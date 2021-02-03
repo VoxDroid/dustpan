@@ -1,11 +1,18 @@
 """Windows paths as text. Nothing in here touches a disk."""
 import ntpath
+from functools import lru_cache
 
 
 def tidy(path):
     """One spelling for a path: backslashes, no dots."""
     path = ntpath.normpath(path.replace("/", "\\"))
     return path
+
+
+@lru_cache(maxsize=1 << 16)
+def key(path):
+    """What two spellings of the same path have in common."""
+    return tidy(path).lower()
 
 
 def join(folder, *names):

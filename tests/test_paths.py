@@ -6,3 +6,6 @@ from dustpan import paths
 class PathTest(unittest.TestCase):
     def test_tidy(self):
         self.assertEqual(paths.tidy("D:/work/./a/../b/"), "D:\\work\\b")
+
+    def test_key_ignores_case(self):
+        self.assertEqual(paths.key("D:\\Work"), paths.key("d:/work"))
