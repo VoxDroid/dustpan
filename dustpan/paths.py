@@ -25,3 +25,11 @@ def name(path):
 
 def parent(path):
     return ntpath.dirname(path)
+
+
+def above(path):
+    """The folders over a path, nearest first, ending at the drive."""
+    path = tidy(path)
+    while parent(path) != path:
+        path = parent(path)
+        yield path
