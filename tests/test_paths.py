@@ -10,5 +10,12 @@ class PathTest(unittest.TestCase):
     def test_key_ignores_case(self):
         self.assertEqual(paths.key("D:\\Work"), paths.key("d:/work"))
 
+    def test_within(self):
+        self.assertTrue(paths.within("D:\\a\\b", "d:\\A"))
+        self.assertTrue(paths.within("D:\\a", "D:\\a"))
+        self.assertTrue(paths.within("D:\\a", "D:\\"))
+        self.assertFalse(paths.within("D:\\ab", "D:\\a"))
+        self.assertFalse(paths.within("D:\\", "D:\\a"))
+
     def test_above(self):
         self.assertEqual(list(paths.above("D:\\a\\b\\c")), ["D:\\a\\b", "D:\\a", "D:\\"])

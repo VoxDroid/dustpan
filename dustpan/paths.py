@@ -27,6 +27,12 @@ def parent(path):
     return ntpath.dirname(path)
 
 
+def within(path, folder):
+    """True when `path` is `folder` itself or somewhere below it."""
+    path, folder = key(path), key(folder)
+    return path == folder or path.startswith(folder.rstrip("\\") + "\\")
+
+
 def above(path):
     """The folders over a path, nearest first, ending at the drive."""
     path = tidy(path)
