@@ -4,8 +4,10 @@ from functools import lru_cache
 
 
 def tidy(path):
-    """One spelling for a path: backslashes, no dots."""
+    """One spelling for a path: backslashes, no dots, a capital drive letter."""
     path = ntpath.normpath(path.replace("/", "\\"))
+    if path[1:2] == ":":
+        path = path[0].upper() + path[1:]
     return path
 
 
