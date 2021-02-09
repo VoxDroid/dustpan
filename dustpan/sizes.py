@@ -8,7 +8,7 @@ def show(size):
     if size < 1024:
         return f"{size} B"
     unit, power = 1024, 1
-    while power < len(UNITS) - 1 and size >= unit * 1024:
+    while power < len(UNITS) - 1 and size * 2 >= unit * 2047:
         unit, power = unit * 1024, power + 1
     tenths = (size * 20 + unit) // (unit * 2)
     if tenths >= 1000:
