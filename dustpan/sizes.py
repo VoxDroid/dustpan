@@ -1,4 +1,5 @@
-"""Sizes in bytes."""
+"""Sizes in bytes, and how people write them."""
+import re
 
 UNITS = ["B", "KB", "MB", "GB", "TB", "PB"]
 
@@ -14,3 +15,13 @@ def show(size):
     if tenths >= 1000:
         return f"{(size * 2 + unit) // (unit * 2)} {UNITS[power]}"
     return f"{tenths // 10}.{tenths % 10} {UNITS[power]}"
+
+
+def read(text):
+    """'2 KB' -> 2048. A bare number is bytes."""
+    found = re.fullmatch(r"\s*(\d+)\s*([kmgtp]?)b?\s*", text, re.I)
+    if not found:
+        raise ValueError(f"not a size: {text!r}")
+    whole, letter = found[1], found[2].upper()
+    unit = 1024 ** " KMGTP".index(letter or " ")
+    return int(whole) * unit
