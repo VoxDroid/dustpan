@@ -18,10 +18,10 @@ def show(size):
 
 
 def read(text):
-    """'2 KB' -> 2048. A bare number is bytes."""
-    found = re.fullmatch(r"\s*(\d+)\s*([kmgtp]?)b?\s*", text, re.I)
+    """'1.5 GB' -> 1610612736. A bare number is bytes."""
+    found = re.fullmatch(r"\s*(\d+)(?:\.(\d+))?\s*([kmgtp]?)b?\s*", text, re.I)
     if not found:
         raise ValueError(f"not a size: {text!r}")
-    whole, letter = found[1], found[2].upper()
+    whole, rest, letter = found[1], found[2] or "", found[3].upper()
     unit = 1024 ** " KMGTP".index(letter or " ")
-    return int(whole) * unit
+    return int(whole + rest) * unit // 10 ** len(rest)

@@ -10,10 +10,10 @@ class SizeTest(unittest.TestCase):
             self.assertEqual(sizes.show(size), text)
 
     def test_read(self):
-        for text, size in (("10", 10), ("1 KB", 1024), ("2M", 2097152)):
+        for text, size in (("10", 10), ("1 KB", 1024), ("1.5gb", 1610612736), ("2M", 2097152)):
             self.assertEqual(sizes.read(text), size)
 
     def test_read_refuses(self):
-        for text in ("", "KB", "-1", "1,5 GB", "1 XB", "1.5"):
+        for text in ("", "KB", "-1", "1,5 GB", "1 XB", "1.5.2"):
             with self.assertRaises(ValueError):
                 sizes.read(text)
