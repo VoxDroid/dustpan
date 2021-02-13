@@ -11,4 +11,4 @@ def show(seconds):
     for unit, word in ((365 * DAY, "year"), (30 * DAY, "month"), (DAY, "day"), (HOUR, "hour")):
         if seconds >= unit:
             count = int(seconds // unit)
-            return f"{count} {word}s"
+            return f"{count} {word}{'' if count == 1 else 's'}"
