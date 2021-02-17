@@ -3,6 +3,8 @@
 
 def columns(rows, right=()):
     """Line up rows of text. Columns in `right` are pushed to the right."""
+    if not rows:
+        return []
     widths = [max(len(row[i]) for row in rows) for i in range(len(rows[0]))]
     lines = []
     for row in rows:
