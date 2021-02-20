@@ -19,3 +19,8 @@ class PathTest(unittest.TestCase):
 
     def test_above(self):
         self.assertEqual(list(paths.above("D:\\a\\b\\c")), ["D:\\a\\b", "D:\\a", "D:\\"])
+
+    def test_lettered(self):
+        self.assertTrue(paths.lettered("C:\\x"))
+        for path in ("C:x", "\\\\server\\share\\x", "\\\\?\\C:\\x", "x", "", "1:\\x"):
+            self.assertFalse(paths.lettered(path), path)
