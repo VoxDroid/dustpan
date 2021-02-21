@@ -24,3 +24,6 @@ class PathTest(unittest.TestCase):
         self.assertTrue(paths.lettered("C:\\x"))
         for path in ("C:x", "\\\\server\\share\\x", "\\\\?\\C:\\x", "x", "", "1:\\x"):
             self.assertFalse(paths.lettered(path), path)
+
+    def test_depth(self):
+        self.assertEqual([paths.depth(p) for p in ("C:\\", "C:\\a", "C:\\a\\b")], [0, 1, 2])

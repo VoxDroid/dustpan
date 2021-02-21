@@ -46,3 +46,8 @@ def above(path):
 def lettered(path):
     """True for full paths on a drive letter, not for shares or devices."""
     return len(path) > 2 and path[0].isascii() and path[0].isalpha() and path[1:3] == ":\\"
+
+
+def depth(path):
+    """How many names follow the drive letter."""
+    return len([part for part in tidy(path)[3:].split("\\") if part])
