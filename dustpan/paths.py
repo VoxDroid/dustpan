@@ -1,6 +1,7 @@
 """Windows paths as text. Nothing in here touches a disk."""
 import ntpath
 from functools import lru_cache
+import re
 
 
 def tidy(path):
@@ -51,3 +52,11 @@ def lettered(path):
 def depth(path):
     """How many names follow the drive letter."""
     return len([part for part in tidy(path)[3:].split("\\") if part])
+
+
+def odd(path):
+    """True when Windows could read a name in this path as something else."""
+    for part in path[3:].split("\\"):
+        if part != part.rstrip(". ") or re.search(r'[<>:"|?*\x00-\x1f]', part):
+            return True
+    return False
