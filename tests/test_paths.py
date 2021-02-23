@@ -29,6 +29,6 @@ class PathTest(unittest.TestCase):
         self.assertEqual([paths.depth(p) for p in ("C:\\", "C:\\a", "C:\\a\\b")], [0, 1, 2])
 
     def test_odd(self):
-        for path in ("C:\\a.\\b", "C:\\a \\b", "C:\\a\\b:c", "C:\\a\tb"):
+        for path in ("C:\\a.\\b", "C:\\a \\b", "C:\\a\\b:c", "C:\\nul\\b", "C:\\a\\com1.txt", "C:\\a\tb"):
             self.assertTrue(paths.odd(path), path)
         self.assertFalse(paths.odd("C:\\a.b\\.cache\\common"))

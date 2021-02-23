@@ -59,4 +59,6 @@ def odd(path):
     for part in path[3:].split("\\"):
         if part != part.rstrip(". ") or re.search(r'[<>:"|?*\x00-\x1f]', part):
             return True
+        if re.fullmatch(r"(con|prn|aux|nul|com\d|lpt\d)(\..*)?", part, re.I):
+            return True
     return False
