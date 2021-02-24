@@ -1,0 +1,26 @@
+"""The only module that reads the real disk. The tests swap in a made-up one."""
+import os
+import stat
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Entry:
+    name: str
+    path: str
+    folder: bool
+
+
+def entry(name, path, info):
+    """An Entry from what Windows says about a file."""
+    attributes = info.st_file_attributes
+    folder = bool(attributes & stat.FILE_ATTRIBUTE_DIRECTORY)
+    return Entry(name, path, folder)
+
+
+class Disk:
+    def listing(self, folder):
+        """Entries of a folder. Raises OSError when it cannot be read."""
+        base = folder.rstrip("\\") + "\\"
+        with os.scandir(folder) as found:
+            return [entry(f.name, base + f.name, f.stat(follow_symlinks=False)) for f in found]
