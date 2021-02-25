@@ -22,8 +22,8 @@ class DiskTest(unittest.TestCase):
         return path
 
     def test_listing(self):
-        self.write("a.txt")
+        self.write("a.txt", data=b"12345")
         self.write("sub", "b.txt")
         found = {e.name: e for e in Disk().listing(self.top)}
-        self.assertFalse(found["a.txt"].folder)
+        self.assertEqual((found["a.txt"].size, found["a.txt"].folder), (5, False))
         self.assertTrue(found["sub"].folder)

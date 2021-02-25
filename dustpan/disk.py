@@ -9,13 +9,16 @@ class Entry:
     name: str
     path: str
     folder: bool
+    size: int
+    changed: float
 
 
 def entry(name, path, info):
     """An Entry from what Windows says about a file."""
     attributes = info.st_file_attributes
     folder = bool(attributes & stat.FILE_ATTRIBUTE_DIRECTORY)
-    return Entry(name, path, folder)
+    size = 0 if folder else info.st_size
+    return Entry(name, path, folder, size, info.st_mtime)
 
 
 class Disk:
