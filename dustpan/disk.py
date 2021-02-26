@@ -3,6 +3,8 @@ import os
 import stat
 from dataclasses import dataclass
 
+from . import paths
+
 
 @dataclass(frozen=True)
 class Entry:
@@ -27,3 +29,10 @@ class Disk:
         base = folder.rstrip("\\") + "\\"
         with os.scandir(folder) as found:
             return [entry(f.name, base + f.name, f.stat(follow_symlinks=False)) for f in found]
+
+    def look(self, path):
+        """The Entry for one path, or None when nothing is there."""
+        try:
+            return entry(paths.name(path), path, os.lstat(path))
+        except (FileNotFoundError, NotADirectoryError):
+            return None
