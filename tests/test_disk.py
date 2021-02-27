@@ -27,3 +27,6 @@ class DiskTest(unittest.TestCase):
         found = {e.name: e for e in Disk().listing(self.top)}
         self.assertEqual((found["a.txt"].size, found["a.txt"].folder), (5, False))
         self.assertTrue(found["sub"].folder)
+
+    def test_look_at_nothing(self):
+        self.assertIsNone(Disk().look(os.path.join(self.top, "no", "such")))
