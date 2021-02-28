@@ -36,3 +36,8 @@ class Disk:
             return entry(paths.name(path), path, os.lstat(path))
         except (FileNotFoundError, NotADirectoryError):
             return None
+
+    def read(self, path, limit):
+        """The first `limit` bytes of a file."""
+        with open(path, "rb") as file:
+            return file.read(limit)
