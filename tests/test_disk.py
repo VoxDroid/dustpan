@@ -30,3 +30,6 @@ class DiskTest(unittest.TestCase):
 
     def test_look_at_nothing(self):
         self.assertIsNone(Disk().look(os.path.join(self.top, "no", "such")))
+
+    def test_read(self):
+        self.assertEqual(Disk().read(self.write("a", data=b"abcdef"), 3), b"abc")
