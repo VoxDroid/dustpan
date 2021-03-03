@@ -8,6 +8,7 @@ from . import paths
 LINKS = {stat.IO_REPARSE_TAG_SYMLINK, stat.IO_REPARSE_TAG_MOUNT_POINT}
 
 
+
 @dataclass(frozen=True)
 class Entry:
     name: str
@@ -15,7 +16,8 @@ class Entry:
     folder: bool
     link: str       # "" for plain ones, "link" for links and junctions, "special" for the rest
     size: int
-    changed: float
+    changed: float  # written or created, whichever is later
+    born: float = 0.0
 
 
 def entry(name, path, info):
@@ -25,8 +27,9 @@ def entry(name, path, info):
     if attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
         link = "link" if info.st_reparse_tag in LINKS else "special"
     folder = bool(attributes & stat.FILE_ATTRIBUTE_DIRECTORY)
+    born = getattr(info, "st_birthtime", info.st_ctime)
     size = 0 if folder or link else info.st_size
-    return Entry(name, path, folder, link, size, info.st_mtime)
+    return Entry(name, path, folder, link, size, max(info.st_mtime, born), born)
 
 
 class Disk:
