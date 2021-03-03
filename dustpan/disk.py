@@ -13,7 +13,7 @@ class Entry:
     name: str
     path: str
     folder: bool
-    link: str       # "" for plain ones, "link" for links and junctions
+    link: str       # "" for plain ones, "link" for links and junctions, "special" for the rest
     size: int
     changed: float
 
@@ -22,8 +22,8 @@ def entry(name, path, info):
     """An Entry from what Windows says about a file, without following links."""
     attributes = info.st_file_attributes
     link = ""
-    if attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT and info.st_reparse_tag in LINKS:
-        link = "link"
+    if attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+        link = "link" if info.st_reparse_tag in LINKS else "special"
     folder = bool(attributes & stat.FILE_ATTRIBUTE_DIRECTORY)
     size = 0 if folder or link else info.st_size
     return Entry(name, path, folder, link, size, info.st_mtime)
