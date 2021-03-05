@@ -1,0 +1,11 @@
+import unittest
+
+from dustpan.measure import measure
+from tests.fake import FakeDisk
+
+
+class MeasureTest(unittest.TestCase):
+    def test_adds_up(self):
+        disk = FakeDisk({"D:\\a\\1": 10, "D:\\a\\b\\2": 20})
+        total = measure(disk, disk.look("D:\\a"))
+        self.assertEqual(total.size, 30)
