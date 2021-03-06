@@ -8,4 +8,4 @@ class MeasureTest(unittest.TestCase):
     def test_adds_up(self):
         disk = FakeDisk({"D:\\a\\1": 10, "D:\\a\\b\\2": 20})
         total = measure(disk, disk.look("D:\\a"))
-        self.assertEqual(total.size, 30)
+        self.assertEqual((total.size, total.files, total.folders), (30, 2, 1))
