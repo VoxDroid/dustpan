@@ -5,6 +5,7 @@ import tempfile
 import unittest
 
 from dustpan.disk import Disk
+from dustpan.measure import measure
 
 
 @unittest.skipUnless(sys.platform == "win32", "needs Windows")
@@ -33,3 +34,13 @@ class DiskTest(unittest.TestCase):
 
     def test_read(self):
         self.assertEqual(Disk().read(self.write("a", data=b"abcdef"), 3), b"abc")
+
+    def test_a_junction_is_a_link(self):
+        import _winapi
+        self.write("outside", "big", data=b"x" * 5000)
+        self.write("inside", "small", data=b"x" * 7)
+        _winapi.CreateJunction(os.path.join(self.top, "outside"), os.path.join(self.top, "inside", "door"))
+        disk = Disk()
+        self.assertEqual(disk.look(os.path.join(self.top, "inside", "door")).link, "link")
+        total = measure(disk, disk.look(os.path.join(self.top, "inside")))
+        self.assertEqual((total.size, total.files, total.links), (7, 1, 1))
