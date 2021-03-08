@@ -8,6 +8,7 @@ class Measure:
     files: int = 0
     folders: int = 0
     links: int = 0      # links and junctions, counted but never followed
+    special: int = 0    # cloud files and other things that only look like files
 
 
 def measure(disk, top):
@@ -16,8 +17,11 @@ def measure(disk, top):
     todo = [top]
     while todo:
         item = todo.pop()
-        if item.link:
+        if item.link == "link":
             total.links += 1
+            continue
+        if item.link:
+            total.special += 1
             continue
         if not item.folder:
             total.files += 1

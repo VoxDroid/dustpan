@@ -11,6 +11,6 @@ class MeasureTest(unittest.TestCase):
         self.assertEqual((total.size, total.files, total.folders), (30, 2, 1))
 
     def test_links_are_not_followed(self):
-        disk = FakeDisk({"D:\\a\\1": 10}, links=["D:\\a\\door"])
+        disk = FakeDisk({"D:\\a\\1": 10}, links=["D:\\a\\door"], special=["D:\\a\\cloud"])
         total = measure(disk, disk.look("D:\\a"))
-        self.assertEqual((total.size, total.links), (10, 1))
+        self.assertEqual((total.size, total.links, total.special), (10, 1, 1))
