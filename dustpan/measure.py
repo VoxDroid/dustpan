@@ -9,6 +9,7 @@ class Measure:
     folders: int = 0
     links: int = 0      # links and junctions, counted but never followed
     special: int = 0    # cloud files and other things that only look like files
+    locked: int = 0     # folders that could not be read
 
 
 def measure(disk, top):
@@ -29,5 +30,10 @@ def measure(disk, top):
             continue
         if item is not top:
             total.folders += 1
-        todo.extend(disk.listing(item.path))
+        try:
+            inside = disk.listing(item.path)
+        except OSError:
+            total.locked += 1
+            continue
+        todo.extend(inside)
     return total
