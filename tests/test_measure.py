@@ -14,3 +14,8 @@ class MeasureTest(unittest.TestCase):
         disk = FakeDisk({"D:\\a\\1": 10}, links=["D:\\a\\door"], special=["D:\\a\\cloud"])
         total = measure(disk, disk.look("D:\\a"))
         self.assertEqual((total.size, total.links, total.special), (10, 1, 1))
+
+    def test_locked_folders_are_counted(self):
+        disk = FakeDisk({"D:\\a\\1": 10, "D:\\a\\b\\2": 20}, locked=["D:\\a\\b"])
+        total = measure(disk, disk.look("D:\\a"))
+        self.assertEqual((total.size, total.locked), (10, 1))
