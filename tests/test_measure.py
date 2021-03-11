@@ -19,3 +19,7 @@ class MeasureTest(unittest.TestCase):
         disk = FakeDisk({"D:\\a\\1": 10, "D:\\a\\b\\2": 20}, locked=["D:\\a\\b"])
         total = measure(disk, disk.look("D:\\a"))
         self.assertEqual((total.size, total.locked), (10, 1))
+
+    def test_repositories_are_counted(self):
+        disk = FakeDisk({"D:\\a\\x\\.git\\HEAD": 10, "D:\\a\\y\\.git": 20})
+        self.assertEqual(measure(disk, disk.look("D:\\a")).repos, 2)

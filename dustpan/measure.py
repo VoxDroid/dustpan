@@ -10,6 +10,7 @@ class Measure:
     links: int = 0      # links and junctions, counted but never followed
     special: int = 0    # cloud files and other things that only look like files
     locked: int = 0     # folders that could not be read
+    repos: int = 0      # git repositories
 
 
 def measure(disk, top):
@@ -18,6 +19,8 @@ def measure(disk, top):
     todo = [top]
     while todo:
         item = todo.pop()
+        if item.name.lower() == ".git":
+            total.repos += 1
         if item.link == "link":
             total.links += 1
             continue
