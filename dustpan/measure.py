@@ -7,6 +7,7 @@ class Measure:
     size: int = 0
     files: int = 0
     folders: int = 0
+    changed: float = 0.0
     links: int = 0      # links and junctions, counted but never followed
     special: int = 0    # cloud files and other things that only look like files
     locked: int = 0     # folders that could not be read
@@ -15,10 +16,11 @@ class Measure:
 
 def measure(disk, top):
     """Measure one Entry with everything below it. Links are never followed."""
-    total = Measure()
+    total = Measure(changed=top.changed)
     todo = [top]
     while todo:
         item = todo.pop()
+        total.changed = max(total.changed, item.changed)
         if item.name.lower() == ".git":
             total.repos += 1
         if item.link == "link":
