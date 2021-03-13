@@ -1,14 +1,15 @@
 import unittest
 
 from dustpan.measure import measure
-from tests.fake import FakeDisk
+from tests.fake import NOW, DAY, FakeDisk
 
 
 class MeasureTest(unittest.TestCase):
     def test_adds_up(self):
-        disk = FakeDisk({"D:\\a\\1": 10, "D:\\a\\b\\2": 20})
+        disk = FakeDisk({"D:\\a\\1": 10, "D:\\a\\b\\2": 20}, ages={"D:\\a\\b\\2": 3})
         total = measure(disk, disk.look("D:\\a"))
         self.assertEqual((total.size, total.files, total.folders), (30, 2, 1))
+        self.assertEqual(total.changed, NOW - 3 * DAY)
 
     def test_links_are_not_followed(self):
         disk = FakeDisk({"D:\\a\\1": 10}, links=["D:\\a\\door"], special=["D:\\a\\cloud"])
