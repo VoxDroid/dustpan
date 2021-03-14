@@ -1,0 +1,22 @@
+import unittest
+
+from dustpan.guard import Guard
+from tests.fake import places
+
+HOME = "C:\\Users\\sam"
+
+
+class GuardTest(unittest.TestCase):
+    def setUp(self):
+        self.guard = Guard(places())
+
+    def refused(self, *paths):
+        for path in paths:
+            self.assertNotEqual(self.guard.refuse(path), "", path)
+
+    def test_normal_folders_may_go(self):
+        for path in ("D:\\work\\app\\target", HOME + "\\Documents\\app\\obj", HOME + "\\code\\x\\node_modules"):
+            self.assertEqual(self.guard.refuse(path), "")
+
+    def test_only_full_tidy_paths(self):
+        self.refused("target", "D:target", "\\\\server\\share\\x\\target", "")

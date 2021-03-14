@@ -2,6 +2,7 @@
 
 from dustpan import paths
 from dustpan.disk import Entry
+from dustpan.places import Places
 
 NOW = 1_600_000_000
 DAY = 86400
@@ -61,3 +62,16 @@ class FakeDisk:
 
     def local(self, path):
         return path[0] not in "XYZ"     # these letters are sticks and shares
+
+
+def places():
+    """The computer of somebody called Sam."""
+    home = "C:\\Users\\sam"
+    local = home + "\\AppData\\Local"
+    return Places(
+        profile=home, local=local,
+        keep={"profile": home, "documents": home + "\\Documents", "downloads": home + "\\Downloads",
+              "desktop": home + "\\Desktop", "pictures": "D:\\Pictures", "local": local,
+              "the folder you are in": home + "\\Documents\\here"},
+        system=("C:\\Windows", "C:\\Program Files", "C:\\Program Files (x86)", "C:\\ProgramData", "C:\\Users\\Public"),
+        data=(home + "\\AppData",), cloud=(home + "\\OneDrive",), downloads=home + "\\Downloads")

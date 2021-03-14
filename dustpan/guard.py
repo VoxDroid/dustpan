@@ -1,0 +1,21 @@
+"""Says no. Every path goes through here before anything may touch it.
+
+`refuse` gives the reason a path must be left alone, or '' when it may go.
+When in doubt it refuses: a folder that stays costs some space, a folder that
+goes by mistake costs somebody's work.
+"""
+from . import paths
+
+
+class Guard:
+    def __init__(self, places):
+        self.places = places
+
+    def refuse(self, path):
+        if not paths.lettered(path):
+            return "not a full path on a drive"
+        return self.closed(path)
+
+    def closed(self, path):
+        """The reason not to look below this path at all, or ''."""
+        return ""
