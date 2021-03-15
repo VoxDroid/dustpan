@@ -12,7 +12,7 @@ class Guard:
         self.places = places
 
     def refuse(self, path):
-        if not paths.lettered(path):
+        if not paths.lettered(path) or paths.tidy(path) != path:
             return "not a full path on a drive"
         return self.closed(path)
 
