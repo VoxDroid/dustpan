@@ -14,6 +14,8 @@ class Guard:
     def refuse(self, path):
         if not paths.lettered(path) or paths.tidy(path) != path:
             return "not a full path on a drive"
+        if paths.odd(path):
+            return "a name Windows may read differently"
         return self.closed(path)
 
     def closed(self, path):
