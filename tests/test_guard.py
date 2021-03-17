@@ -20,3 +20,6 @@ class GuardTest(unittest.TestCase):
 
     def test_only_full_tidy_paths(self):
         self.refused("target", "D:target", "\\\\server\\share\\x\\target", "\\\\?\\D:\\a\\b", "D:/a/b", "D:\\a\\..\\b\\c", "d:\\a\\b", "")
+
+    def test_the_top_of_a_drive(self):
+        self.refused("C:\\", "D:\\", "D:\\target")

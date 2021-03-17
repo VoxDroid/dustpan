@@ -16,6 +16,8 @@ class Guard:
             return "not a full path on a drive"
         if paths.odd(path):
             return "a name Windows may read differently"
+        if paths.depth(path) < 2:
+            return "too close to the top of the drive"
         return self.closed(path)
 
     def closed(self, path):
