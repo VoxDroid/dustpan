@@ -18,6 +18,9 @@ class Guard:
             return "a name Windows may read differently"
         if paths.depth(path) < 2:
             return "too close to the top of the drive"
+        for name, place in self.places.keep.items():
+            if paths.within(place, path):
+                return f"holds {name}"
         return self.closed(path)
 
     def closed(self, path):

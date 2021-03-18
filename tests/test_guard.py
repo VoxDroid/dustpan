@@ -23,3 +23,7 @@ class GuardTest(unittest.TestCase):
 
     def test_the_top_of_a_drive(self):
         self.refused("C:\\", "D:\\", "D:\\target")
+
+    def test_important_folders_and_what_holds_them(self):
+        self.refused(HOME, "C:\\Users", HOME + "\\Documents", HOME.upper(), HOME + "\\Downloads", "D:\\Pictures")
+        self.refused(HOME + "\\Documents\\here")
