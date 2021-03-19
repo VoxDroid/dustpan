@@ -27,3 +27,10 @@ class GuardTest(unittest.TestCase):
     def test_important_folders_and_what_holds_them(self):
         self.refused(HOME, "C:\\Users", HOME + "\\Documents", HOME.upper(), HOME + "\\Downloads", "D:\\Pictures")
         self.refused(HOME + "\\Documents\\here")
+
+    def test_windows_and_programs(self):
+        self.refused("C:\\Windows\\Temp\\x", "C:\\Program Files\\app\\node_modules", "C:\\ProgramData\\x\\y",
+                     "C:\\WINDOWS\\x\\y")
+
+    def test_public(self):
+        self.refused("C:\\Users\\Public\\app\\target")

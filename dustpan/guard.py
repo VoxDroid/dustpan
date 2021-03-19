@@ -25,4 +25,10 @@ class Guard:
 
     def closed(self, path):
         """The reason not to look below this path at all, or ''."""
+        return self.shut(path)
+
+    def shut(self, path):
+        """Places that no rule may ever touch."""
+        if any(paths.within(path, place) for place in self.places.system):
+            return "belongs to Windows or to installed programs"
         return ""
