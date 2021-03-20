@@ -30,7 +30,7 @@ class GuardTest(unittest.TestCase):
 
     def test_windows_and_programs(self):
         self.refused("C:\\Windows\\Temp\\x", "C:\\Program Files\\app\\node_modules", "C:\\ProgramData\\x\\y",
-                     "C:\\WINDOWS\\x\\y")
+                     "D:\\$Recycle.Bin\\x\\y", "D:\\System Volume Information\\x\\y", "D:\\WindowsApps\\x\\y", "C:\\WINDOWS\\x\\y")
 
     def test_public(self):
         self.refused("C:\\Users\\Public\\app\\target")

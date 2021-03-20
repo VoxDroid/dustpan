@@ -6,6 +6,11 @@ goes by mistake costs somebody's work.
 """
 from . import paths
 
+# Folders that Windows keeps at the top of a drive.
+TOP = {"$recycle.bin", "system volume information", "recovery", "boot", "efi", "windows", "windows.old",
+       "windowsapps", "program files", "program files (x86)", "programdata", "perflogs", "$windows.~bt",
+       "$windows.~ws", "$winreagent", "msocache", "documents and settings", "config.msi"}
+
 
 class Guard:
     def __init__(self, places):
@@ -29,6 +34,7 @@ class Guard:
 
     def shut(self, path):
         """Places that no rule may ever touch."""
-        if any(paths.within(path, place) for place in self.places.system):
+        first = path[3:].split("\\")[0].lower()
+        if first in TOP or any(paths.within(path, place) for place in self.places.system):
             return "belongs to Windows or to installed programs"
         return ""
