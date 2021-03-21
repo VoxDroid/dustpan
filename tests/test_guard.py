@@ -32,5 +32,5 @@ class GuardTest(unittest.TestCase):
         self.refused("C:\\Windows\\Temp\\x", "C:\\Program Files\\app\\node_modules", "C:\\ProgramData\\x\\y",
                      "D:\\$Recycle.Bin\\x\\y", "D:\\System Volume Information\\x\\y", "D:\\WindowsApps\\x\\y", "C:\\WINDOWS\\x\\y")
 
-    def test_public(self):
-        self.refused("C:\\Users\\Public\\app\\target")
+    def test_synced_and_public(self):
+        self.refused(HOME + "\\OneDrive\\app\\target", "C:\\Users\\Public\\app\\target")

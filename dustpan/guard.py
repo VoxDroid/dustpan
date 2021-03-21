@@ -37,4 +37,6 @@ class Guard:
         first = path[3:].split("\\")[0].lower()
         if first in TOP or any(paths.within(path, place) for place in self.places.system):
             return "belongs to Windows or to installed programs"
+        if any(paths.within(path, place) for place in self.places.cloud):
+            return "in a synced folder"
         return ""
