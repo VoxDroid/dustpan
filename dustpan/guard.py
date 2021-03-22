@@ -39,4 +39,7 @@ class Guard:
             return "belongs to Windows or to installed programs"
         if any(paths.within(path, place) for place in self.places.cloud):
             return "in a synced folder"
+        users = paths.parent(self.places.profile)
+        if paths.within(path, users) and paths.key(path) != paths.key(users) and not paths.within(path, self.places.profile):
+            return "belongs to another user"
         return ""
