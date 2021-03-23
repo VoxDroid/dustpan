@@ -30,7 +30,7 @@ class Guard:
 
     def closed(self, path):
         """The reason not to look below this path at all, or ''."""
-        return self.shut(path)
+        return self.shut(path) or self.private(path)
 
     def shut(self, path):
         """Places that no rule may ever touch."""
@@ -42,4 +42,13 @@ class Guard:
         users = paths.parent(self.places.profile)
         if paths.within(path, users) and paths.key(path) != paths.key(users) and not paths.within(path, self.places.profile):
             return "belongs to another user"
+        return ""
+
+    def private(self, path):
+        """Places where programs keep their own things."""
+        if any(paths.within(path, place) for place in self.places.data):
+            return "application data"
+        for folder in [path, *paths.above(path)]:
+            if paths.key(paths.parent(folder)) == paths.key(self.places.profile) and paths.name(folder).startswith("."):
+                return "settings of a program"
         return ""

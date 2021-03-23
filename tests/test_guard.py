@@ -34,3 +34,7 @@ class GuardTest(unittest.TestCase):
 
     def test_synced_and_other_people(self):
         self.refused(HOME + "\\OneDrive\\app\\target", "C:\\Users\\kim\\app\\target", "C:\\Users\\Public\\app\\target")
+
+    def test_what_programs_keep(self):
+        self.refused(HOME + "\\AppData\\Local\\app\\node_modules", HOME + "\\.vscode\\extensions\\x\\node_modules")
+        self.assertEqual(self.guard.refuse(HOME + "\\code\\.hidden\\target"), "")
