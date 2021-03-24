@@ -52,3 +52,12 @@ class Guard:
             if paths.key(paths.parent(folder)) == paths.key(self.places.profile) and paths.name(folder).startswith("."):
                 return "settings of a program"
         return ""
+
+    def linked(self, disk, path):
+        """The reason a path is not what it seems on the disk, or ''."""
+        found = disk.look(path)
+        if found is None:
+            return "gone"
+        if found.link:
+            return "a link"
+        return ""
