@@ -1,6 +1,7 @@
 import unittest
 
 from dustpan.guard import Guard
+from tests.fake import FakeDisk
 from tests.fake import places
 
 HOME = "C:\\Users\\sam"
@@ -38,3 +39,9 @@ class GuardTest(unittest.TestCase):
     def test_what_programs_keep(self):
         self.refused(HOME + "\\AppData\\Local\\app\\node_modules", HOME + "\\.vscode\\extensions\\x\\node_modules")
         self.assertEqual(self.guard.refuse(HOME + "\\code\\.hidden\\target"), "")
+
+    def test_links_on_the_way(self):
+        disk = FakeDisk({"D:\\a\\b\\c": 1}, links=["D:\\a\\door"])
+        self.assertEqual(self.guard.linked(disk, "D:\\a\\b"), "")
+        self.assertEqual(self.guard.linked(disk, "D:\\a\\door"), "a link")
+        self.assertEqual(self.guard.linked(disk, "D:\\a\\nothing"), "gone")
