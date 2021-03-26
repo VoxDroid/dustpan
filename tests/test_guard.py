@@ -45,3 +45,5 @@ class GuardTest(unittest.TestCase):
         self.assertEqual(self.guard.linked(disk, "D:\\a\\b"), "")
         self.assertEqual(self.guard.linked(disk, "D:\\a\\door"), "a link")
         self.assertEqual(self.guard.linked(disk, "D:\\a\\nothing"), "gone")
+        disk.entries["d:\\a"] = disk.entries["d:\\a\\door"]
+        self.assertEqual(self.guard.linked(disk, "D:\\a\\b"), "reached through a link")

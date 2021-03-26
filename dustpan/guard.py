@@ -60,4 +60,8 @@ class Guard:
             return "gone"
         if found.link:
             return "a link"
+        for folder in paths.above(path):
+            step = disk.look(folder)
+            if step is None or step.link:
+                return "reached through a link"
         return ""
