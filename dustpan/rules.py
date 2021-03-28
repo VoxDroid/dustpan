@@ -6,6 +6,7 @@ the folder. Each rule names the page or the source it rests on.
 from dataclasses import dataclass
 from typing import Callable
 
+from . import paths
 
 SAFE = "safe"       # made again by the tool that made it
 CHECK = "check"     # probably not needed, but have a look first
@@ -38,15 +39,35 @@ class Rule:
 class Look:
     """What there is to see around one path. Reads only what is asked for."""
 
-    def __init__(self, disk, path, inside=None):
+    def __init__(self, disk, path, inside=None, beside=None):
         self.disk, self.path = disk, path
-        self._inside = inside
+        self._inside, self._beside = inside, beside
 
     @property
     def inside(self):
         if self._inside is None:
             self._inside = self.disk.listing(self.path)
         return self._inside
+
+    @property
+    def beside(self):
+        if self._beside is None:
+            self._beside = self.disk.listing(paths.parent(self.path))
+        return self._beside
+
+
+def files(entries):
+    return {e.name.lower() for e in entries if not e.folder and not e.link}
+
+
+def folders(entries):
+    return {e.name.lower() for e in entries if e.folder and not e.link}
+
+
+def beside(*names):
+    """One of these files next to the folder."""
+    wanted = {n.lower() for n in names}
+    return Need(" or ".join(names) + " beside it", lambda look: bool(wanted & files(look.beside)))
 
 
 RULES = [
