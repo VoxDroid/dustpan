@@ -71,6 +71,10 @@ def beside(*names):
 
 
 RULES = [
+    Rule("rust-target", "Rust build folder", ("target",),
+         (beside("Cargo.toml"),),
+         "cargo build",
+         "https://doc.rust-lang.org/cargo/commands/cargo-clean.html"),
 ]
 
 
