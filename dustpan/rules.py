@@ -70,9 +70,15 @@ def beside(*names):
     return Need(" or ".join(names) + " beside it", lambda look: bool(wanted & files(look.beside)))
 
 
+def inside(*names):
+    """One of these files in the folder."""
+    wanted = {n.lower() for n in names}
+    return Need(" or ".join(names) + " in it", lambda look: bool(wanted & files(look.inside)))
+
+
 RULES = [
     Rule("rust-target", "Rust build folder", ("target",),
-         (beside("Cargo.toml"),),
+         (beside("Cargo.toml"), inside(".rustc_info.json")),
          "cargo build",
          "https://doc.rust-lang.org/cargo/commands/cargo-clean.html"),
 ]

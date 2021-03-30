@@ -20,5 +20,5 @@ class RuleTest(unittest.TestCase):
     def test_rust(self):
         files = {"D:\\a\\Cargo.toml": 1, "D:\\a\\target\\.rustc_info.json": 1}
         self.assertEqual(self.why("rust-target", "D:\\a\\target", files), "")
-        for gone in list(files)[:1]:
+        for gone in files:
             self.assertTrue(self.why("rust-target", "D:\\a\\target", {**{p: s for p, s in files.items() if p != gone}, "D:\\a\\target\\x": 1}))
