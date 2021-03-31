@@ -1,0 +1,12 @@
+# The rules
+
+`python -m dustpan rules` prints the exact evidence and the source of each
+rule. This page says why they are the way they are.
+
+*Safe* means that the tool which made the folder makes it again. *Look first*
+means that you probably do not need it, but only you can know.
+
+## Rust `target`
+
+Needs `Cargo.toml` next to it and cargo's `.rustc_info.json` in it. Plenty of
+folders are called `target`, so the name says little.
