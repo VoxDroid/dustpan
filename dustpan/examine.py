@@ -1,0 +1,41 @@
+"""Decide about one path: may it go, and if not, why not."""
+from dataclasses import dataclass
+
+from . import ages, paths
+from .rules import Look, Rule
+
+
+@dataclass(frozen=True)
+class Find:
+    """Something that may go."""
+    rule: Rule
+    path: str
+
+
+@dataclass(frozen=True)
+class Left:
+    """Something that looked like it, and the reason it stays."""
+    rule: Rule
+    path: str
+    why: str
+
+
+class Examiner:
+    def __init__(self, disk, guard, now):
+        self.disk, self.guard, self.now = disk, guard, now
+
+    def examine(self, rule, path, look=None):
+        """A Find or a Left."""
+        why, found = self._judge(rule, path, look or Look(self.disk, path))
+        return Left(rule, path, why) if why else found
+
+    def _judge(self, rule, path, look):
+        why = self.guard.refuse(path)
+        if why:
+            return why, None
+        if not rule.fits(paths.name(path)):
+            return "another name", None
+        why = rule.missing(look)
+        if why:
+            return why, None
+        return "", Find(rule, path)
