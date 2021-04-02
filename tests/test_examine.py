@@ -1,0 +1,20 @@
+import unittest
+
+from dustpan.examine import Examiner, Find
+from dustpan.guard import Guard
+from dustpan.rules import by_key
+from tests.fake import NOW, FakeDisk, places
+
+RUST = {"D:\\w\\a\\Cargo.toml": 1, "D:\\w\\a\\target\\.rustc_info.json": 10, "D:\\w\\a\\target\\debug\\a.exe": 500}
+
+
+class ExamineTest(unittest.TestCase):
+    def ask(self, files, path="D:\\w\\a\\target", key="rust-target", **more):
+        return Examiner(FakeDisk(files, **more), Guard(places()), NOW).examine(by_key(key), path)
+
+    def test_found(self):
+        found = self.ask(RUST)
+        self.assertIsInstance(found, Find)
+
+    def test_reasons_to_leave(self):
+        self.assertEqual(self.ask({**RUST, "D:\\w\\a\\out\\x": 1}, "D:\\w\\a\\out").why, "another name")
