@@ -15,6 +15,7 @@ class ExamineTest(unittest.TestCase):
     def test_found(self):
         found = self.ask(RUST)
         self.assertIsInstance(found, Find)
+        self.assertEqual(found.measure.size, 510)
 
     def test_reasons_to_leave(self):
         self.assertEqual(self.ask({**RUST, "D:\\w\\a\\out\\x": 1}, "D:\\w\\a\\out").why, "another name")

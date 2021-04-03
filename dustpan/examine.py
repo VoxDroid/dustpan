@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 
 from . import ages, paths
+from .measure import Measure, measure
 from .rules import Look, Rule
 
 
@@ -10,6 +11,8 @@ class Find:
     """Something that may go."""
     rule: Rule
     path: str
+    measure: Measure
+    identity: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -38,4 +41,5 @@ class Examiner:
         why = rule.missing(look)
         if why:
             return why, None
-        return "", Find(rule, path)
+        total = measure(self.disk, self.disk.look(path))
+        return "", Find(rule, path, total)
