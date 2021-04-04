@@ -18,4 +18,7 @@ class ExamineTest(unittest.TestCase):
         self.assertEqual(found.measure.size, 510)
 
     def test_reasons_to_leave(self):
+        inside = "D:\\w\\a\\target\\"
+        self.assertIn("read", self.ask(RUST, locked=[inside + "debug"]).why)
+        self.assertIn("read", self.ask(RUST, locked=[inside[:-1]]).why)
         self.assertEqual(self.ask({**RUST, "D:\\w\\a\\out\\x": 1}, "D:\\w\\a\\out").why, "another name")

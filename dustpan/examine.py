@@ -28,8 +28,11 @@ class Examiner:
         self.disk, self.guard, self.now = disk, guard, now
 
     def examine(self, rule, path, look=None):
-        """A Find or a Left."""
-        why, found = self._judge(rule, path, look or Look(self.disk, path))
+        """A Find or a Left. Anything that cannot be read is left."""
+        try:
+            why, found = self._judge(rule, path, look or Look(self.disk, path))
+        except OSError as error:
+            why, found = f"cannot be read: {error.strerror or error}", None
         return Left(rule, path, why) if why else found
 
     def _judge(self, rule, path, look):
@@ -42,4 +45,6 @@ class Examiner:
         if why:
             return why, None
         total = measure(self.disk, self.disk.look(path))
+        if total.locked:
+            return "some of it cannot be read", None
         return "", Find(rule, path, total)
