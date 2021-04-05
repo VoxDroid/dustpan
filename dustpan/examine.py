@@ -47,4 +47,6 @@ class Examiner:
         total = measure(self.disk, self.disk.look(path))
         if total.locked:
             return "some of it cannot be read", None
+        if total.special:
+            return "holds cloud or special files", None
         return "", Find(rule, path, total)
