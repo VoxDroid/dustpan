@@ -19,6 +19,7 @@ class ExamineTest(unittest.TestCase):
 
     def test_reasons_to_leave(self):
         inside = "D:\\w\\a\\target\\"
+        self.assertIn("git repository", self.ask({**RUST, inside + "x\\.git\\HEAD": 1}).why)
         self.assertIn("special", self.ask(RUST, special=[inside + "cloud"]).why)
         self.assertIn("read", self.ask(RUST, locked=[inside + "debug"]).why)
         self.assertIn("read", self.ask(RUST, locked=[inside[:-1]]).why)

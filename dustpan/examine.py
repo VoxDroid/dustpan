@@ -49,4 +49,6 @@ class Examiner:
             return "some of it cannot be read", None
         if total.special:
             return "holds cloud or special files", None
+        if total.repos:
+            return "holds a git repository", None
         return "", Find(rule, path, total)
