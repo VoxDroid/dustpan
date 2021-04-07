@@ -36,7 +36,7 @@ class Examiner:
         return Left(rule, path, why) if why else found
 
     def _judge(self, rule, path, look):
-        why = self.guard.refuse(path)
+        why = self.guard.refuse(path) or self.guard.linked(self.disk, path)
         if why:
             return why, None
         if not rule.fits(paths.name(path)):

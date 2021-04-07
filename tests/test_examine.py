@@ -23,4 +23,8 @@ class ExamineTest(unittest.TestCase):
         self.assertIn("special", self.ask(RUST, special=[inside + "cloud"]).why)
         self.assertIn("read", self.ask(RUST, locked=[inside + "debug"]).why)
         self.assertIn("read", self.ask(RUST, locked=[inside[:-1]]).why)
+        self.assertEqual(self.ask(RUST, "D:\\w\\a\\debug").why, "gone")
         self.assertEqual(self.ask({**RUST, "D:\\w\\a\\out\\x": 1}, "D:\\w\\a\\out").why, "another name")
+
+    def test_a_link_with_the_right_name(self):
+        self.assertEqual(self.ask({"D:\\w\\a\\Cargo.toml": 1}, links=["D:\\w\\a\\target"]).why, "a link")
