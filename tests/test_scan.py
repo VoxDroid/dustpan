@@ -1,0 +1,23 @@
+import unittest
+
+from dustpan.examine import Examiner, Find
+from dustpan.guard import Guard
+from dustpan.scan import scan
+from tests.fake import NOW, FakeDisk, places
+
+
+def rust(top):
+    return {top + "\\Cargo.toml": 1, top + "\\target\\.rustc_info.json": 10}
+
+
+class ScanTest(unittest.TestCase):
+    def found(self, files, root="D:\\w", **more):
+        out = scan(Examiner(FakeDisk(files, **more), Guard(places()), NOW), root)
+        return [f.path for f in out if isinstance(f, Find)]
+
+    def test_finds_below_the_root(self):
+        self.assertEqual(self.found({**rust("D:\\w\\a"), **rust("D:\\w\\b\\c"), **rust("D:\\x")}),
+                         ["D:\\w\\a\\target", "D:\\w\\b\\c\\target"])
+
+    def test_the_root_itself(self):
+        self.assertEqual(self.found(rust("D:\\w\\a"), "D:\\w\\a\\target"), ["D:\\w\\a\\target"])
