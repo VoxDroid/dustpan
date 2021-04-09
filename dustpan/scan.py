@@ -1,4 +1,5 @@
 """Walk through folders and collect what the rules recognise."""
+from .examine import Find
 from .rules import RULES, Look
 
 
@@ -11,9 +12,18 @@ def scan(examiner, root):
         path = todo.pop()
         inside = disk.listing(path)
         look = Look(disk, path, inside)
+        found = None
         for rule in rules:
-            if rule.fits(name_of(path)):
-                out.append(examiner.examine(rule, path, look))
+            if not rule.fits(name_of(path)):
+                continue
+            answer = examiner.examine(rule, path, look)
+            if isinstance(answer, Find):
+                found = answer
+                break
+            out.append(answer)
+        if found:
+            out.append(found)
+            continue
         todo.extend(e.path for e in reversed(sorted(inside, key=lambda e: e.name.lower())) if e.folder)
     return out
 
