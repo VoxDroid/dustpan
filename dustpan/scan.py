@@ -24,7 +24,7 @@ def scan(examiner, root):
         if found:
             out.append(found)
             continue
-        todo.extend(e.path for e in reversed(sorted(inside, key=lambda e: e.name.lower())) if e.folder)
+        todo.extend(e.path for e in reversed(sorted(inside, key=lambda e: e.name.lower())) if e.folder and not e.link)
     return out
 
 
