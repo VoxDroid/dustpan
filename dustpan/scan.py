@@ -10,7 +10,10 @@ def scan(examiner, root):
     todo = [root]
     while todo:
         path = todo.pop()
-        inside = disk.listing(path)
+        try:
+            inside = disk.listing(path)
+        except OSError:
+            continue
         look = Look(disk, path, inside)
         found = None
         for rule in rules:
