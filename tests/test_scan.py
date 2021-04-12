@@ -22,6 +22,6 @@ class ScanTest(unittest.TestCase):
     def test_the_root_itself(self):
         self.assertEqual(self.found(rust("D:\\w\\a"), "D:\\w\\a\\target"), ["D:\\w\\a\\target"])
 
-    def test_does_not_go_through_links(self):
+    def test_does_not_go_through_links_or_locks(self):
         files = {**rust("D:\\w\\a"), **rust("D:\\w\\b")}
-        self.assertEqual(self.found(files, links=["D:\\w\\door"]), ["D:\\w\\a\\target", "D:\\w\\b\\target"])
+        self.assertEqual(self.found(files, links=["D:\\w\\door"], locked=["D:\\w\\b"]), ["D:\\w\\a\\target"])
