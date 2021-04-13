@@ -25,3 +25,7 @@ class ScanTest(unittest.TestCase):
     def test_does_not_go_through_links_or_locks(self):
         files = {**rust("D:\\w\\a"), **rust("D:\\w\\b")}
         self.assertEqual(self.found(files, links=["D:\\w\\door"], locked=["D:\\w\\b"]), ["D:\\w\\a\\target"])
+
+    def test_closed_places(self):
+        self.assertEqual(self.found(rust("C:\\Windows\\a\\b"), "C:\\"), [])
+        self.assertEqual(self.found(rust("C:\\Users\\sam\\.cargo\\a"), "C:\\Users\\sam"), [])

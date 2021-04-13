@@ -5,11 +5,13 @@ from .rules import RULES, Look
 
 def scan(examiner, root):
     """Everything below `root` that a rule applies to, as Finds and Lefts."""
-    disk, out = examiner.disk, []
+    disk, guard, out = examiner.disk, examiner.guard, []
     rules = RULES
     todo = [root]
     while todo:
         path = todo.pop()
+        if guard.closed(path):
+            continue
         try:
             inside = disk.listing(path)
         except OSError:
