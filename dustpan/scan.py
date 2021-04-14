@@ -2,6 +2,9 @@
 from .examine import Find
 from .rules import RULES, Look
 
+# Never looked into: what is in there belongs to whatever made it.
+SEALED = {".git", "node_modules"}
+
 
 def scan(examiner, root):
     """Everything below `root` that a rule applies to, as Finds and Lefts."""
@@ -28,6 +31,8 @@ def scan(examiner, root):
             out.append(answer)
         if found:
             out.append(found)
+            continue
+        if name_of(path).lower() in SEALED or any(e.name.lower() == "pyvenv.cfg" for e in inside):
             continue
         todo.extend(e.path for e in reversed(sorted(inside, key=lambda e: e.name.lower())) if e.folder and not e.link)
     return out
