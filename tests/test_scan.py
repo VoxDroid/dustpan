@@ -22,6 +22,10 @@ class ScanTest(unittest.TestCase):
     def test_the_root_itself(self):
         self.assertEqual(self.found(rust("D:\\w\\a"), "D:\\w\\a\\target"), ["D:\\w\\a\\target"])
 
+    def test_nothing_inside_a_find_or_a_sealed_folder(self):
+        files = {**rust("D:\\w\\a"), **rust("D:\\w\\a\\target\\package\\a"), **rust("D:\\w\\node_modules\\x")}
+        self.assertEqual(self.found(files), ["D:\\w\\a\\target"])
+
     def test_does_not_go_through_links_or_locks(self):
         files = {**rust("D:\\w\\a"), **rust("D:\\w\\b")}
         self.assertEqual(self.found(files, links=["D:\\w\\door"], locked=["D:\\w\\b"]), ["D:\\w\\a\\target"])
