@@ -30,7 +30,7 @@ def scan(examiner, root):
                 break
             out.append(answer)
         if found:
-            out.append(found)
+            out = [left for left in out if left.path != path] + [found]
             continue
         if name_of(path).lower() in SEALED or any(e.name.lower() == "pyvenv.cfg" for e in inside):
             continue
