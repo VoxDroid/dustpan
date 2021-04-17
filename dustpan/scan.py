@@ -10,16 +10,16 @@ def scan(examiner, root):
     """Everything below `root` that a rule applies to, as Finds and Lefts."""
     disk, guard, out = examiner.disk, examiner.guard, []
     rules = RULES
-    todo = [root]
+    todo = [(root, None)]
     while todo:
-        path = todo.pop()
+        path, beside = todo.pop()
         if guard.closed(path):
             continue
         try:
             inside = disk.listing(path)
         except OSError:
             continue
-        look = Look(disk, path, inside)
+        look = Look(disk, path, inside, beside)
         found = None
         for rule in rules:
             if not rule.fits(name_of(path)):
@@ -34,7 +34,7 @@ def scan(examiner, root):
             continue
         if name_of(path).lower() in SEALED or any(e.name.lower() == "pyvenv.cfg" for e in inside):
             continue
-        todo.extend(e.path for e in reversed(sorted(inside, key=lambda e: e.name.lower())) if e.folder and not e.link)
+        todo.extend((e.path, inside) for e in reversed(sorted(inside, key=lambda e: e.name.lower())) if e.folder and not e.link)
     return out
 
 
