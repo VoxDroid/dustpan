@@ -1,9 +1,5 @@
 """Where things are on this computer."""
-import os
-import sys
 from dataclasses import dataclass, field
-
-from . import paths
 
 
 @dataclass
