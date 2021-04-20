@@ -20,6 +20,10 @@ def from_system():
     known = {name: windows.known_folder(name) for name in windows.KNOWN}
     known = {name: paths.tidy(path) for name, path in known.items() if path}
     keep = dict(known)
+    cloud = [known["onedrive"]] if "onedrive" in known else []
     return Places(
         profile=known["profile"], local=known["local"], keep=keep,
-        system=tuple(known[n] for n in ("windows", "programs", "programs86", "programdata", "public") if n in known))
+        system=tuple(known[n] for n in ("windows", "programs", "programs86", "programdata", "public") if n in known),
+        data=tuple(known[n] for n in ("local", "roaming", "locallow") if n in known)
+        + (paths.join(known["profile"], "AppData"),),
+        cloud=tuple(cloud), downloads=known.get("downloads", ""))

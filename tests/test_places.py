@@ -17,5 +17,5 @@ class PlacesTest(unittest.TestCase):
     def test_everything_important_here_is_refused(self):
         here = places.from_system()
         guard = Guard(here)
-        for path in [*here.keep.values(), *here.system, here.profile]:
+        for path in [*here.keep.values(), *here.system, *here.data, here.profile]:
             self.assertNotEqual(guard.refuse(path), "", path)
