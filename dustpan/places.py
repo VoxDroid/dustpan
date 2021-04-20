@@ -1,6 +1,9 @@
 """Where things are on this computer."""
 from dataclasses import dataclass, field
 
+from . import paths
+from . import windows
+
 
 @dataclass
 class Places:
@@ -11,3 +14,12 @@ class Places:
     data: tuple = ()                            # application data: only by a rule about that spot
     cloud: tuple = ()                           # synced folders
     downloads: str = ""
+
+
+def from_system():
+    known = {name: windows.known_folder(name) for name in windows.KNOWN}
+    known = {name: paths.tidy(path) for name, path in known.items() if path}
+    keep = dict(known)
+    return Places(
+        profile=known["profile"], local=known["local"], keep=keep,
+        system=tuple(known[n] for n in ("windows", "programs", "programs86", "programdata", "public") if n in known))
