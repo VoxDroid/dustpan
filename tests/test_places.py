@@ -1,8 +1,9 @@
 import os
 import sys
 import unittest
+from unittest import mock
 
-from dustpan import places
+from dustpan import places, windows
 from dustpan.guard import Guard
 
 
@@ -13,6 +14,11 @@ class PlacesTest(unittest.TestCase):
         self.assertTrue(os.path.isdir(here.profile))
         self.assertTrue(os.path.isdir(here.local))
         self.assertIn(here.keep["windows"], here.system)
+
+    def test_no_answer_is_an_error(self):
+        with mock.patch.object(windows, "known_folder", lambda name: ""):
+            with self.assertRaises(places.NoPlaces):
+                places.from_system()
 
     def test_everything_important_here_is_refused(self):
         here = places.from_system()

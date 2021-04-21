@@ -16,9 +16,16 @@ class Places:
     downloads: str = ""
 
 
+class NoPlaces(Exception):
+    """Windows did not say where the important folders are."""
+
+
 def from_system():
     known = {name: windows.known_folder(name) for name in windows.KNOWN}
     known = {name: paths.tidy(path) for name, path in known.items() if path}
+    missing = {"profile", "local", "roaming", "windows", "programs", "programdata"} - set(known)
+    if missing:
+        raise NoPlaces("Windows does not say where these are: " + ", ".join(sorted(missing)))
     keep = dict(known)
     cloud = [known["onedrive"]] if "onedrive" in known else []
     return Places(
