@@ -1,4 +1,5 @@
 """Where things are on this computer."""
+import os
 from dataclasses import dataclass, field
 
 from . import paths
@@ -28,6 +29,7 @@ def from_system():
         raise NoPlaces("Windows does not say where these are: " + ", ".join(sorted(missing)))
     keep = dict(known)
     cloud = [known["onedrive"]] if "onedrive" in known else []
+    cloud += [paths.tidy(os.path.realpath(os.environ[n])) for n in ("OneDrive", "OneDriveConsumer", "OneDriveCommercial") if os.environ.get(n)]
     return Places(
         profile=known["profile"], local=known["local"], keep=keep,
         system=tuple(known[n] for n in ("windows", "programs", "programs86", "programdata", "public") if n in known),
