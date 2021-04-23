@@ -1,5 +1,6 @@
 """Where things are on this computer."""
 import os
+import sys
 from dataclasses import dataclass, field
 
 from . import paths
@@ -28,6 +29,10 @@ def from_system():
     if missing:
         raise NoPlaces("Windows does not say where these are: " + ", ".join(sorted(missing)))
     keep = dict(known)
+    keep["the folder you are in"] = paths.tidy(os.path.realpath(os.getcwd()))
+    keep["Python"] = paths.tidy(os.path.realpath(sys.prefix))
+    keep["the real Python"] = paths.tidy(os.path.realpath(sys.base_prefix))
+    keep["dustpan itself"] = paths.tidy(os.path.dirname(os.path.realpath(__file__)))
     cloud = [known["onedrive"]] if "onedrive" in known else []
     cloud += [paths.tidy(os.path.realpath(os.environ[n])) for n in ("OneDrive", "OneDriveConsumer", "OneDriveCommercial") if os.environ.get(n)]
     return Places(
