@@ -62,3 +62,8 @@ def odd(path):
         if re.fullmatch(r"(con|prn|aux|nul|com\d|lpt\d)(\..*)?", part, re.I):
             return True
     return False
+
+
+def wide(path):
+    """The spelling that also works past 260 characters."""
+    return "\\\\?\\" + path if lettered(path) else path

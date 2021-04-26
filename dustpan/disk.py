@@ -8,7 +8,6 @@ from . import paths
 LINKS = {stat.IO_REPARSE_TAG_SYMLINK, stat.IO_REPARSE_TAG_MOUNT_POINT}
 
 
-
 @dataclass(frozen=True)
 class Entry:
     name: str
