@@ -4,8 +4,10 @@ import stat
 from dataclasses import dataclass
 
 from . import paths
+from .paths import wide
 
 LINKS = {stat.IO_REPARSE_TAG_SYMLINK, stat.IO_REPARSE_TAG_MOUNT_POINT}
+
 
 
 @dataclass(frozen=True)
@@ -35,17 +37,17 @@ class Disk:
     def listing(self, folder):
         """Entries of a folder. Raises OSError when it cannot be read."""
         base = folder.rstrip("\\") + "\\"
-        with os.scandir(folder) as found:
+        with os.scandir(wide(folder)) as found:
             return [entry(f.name, base + f.name, f.stat(follow_symlinks=False)) for f in found]
 
     def look(self, path):
         """The Entry for one path, or None when nothing is there."""
         try:
-            return entry(paths.name(path), path, os.lstat(path))
+            return entry(paths.name(path), path, os.lstat(wide(path)))
         except (FileNotFoundError, NotADirectoryError):
             return None
 
     def read(self, path, limit):
         """The first `limit` bytes of a file."""
-        with open(path, "rb") as file:
+        with open(wide(path), "rb") as file:
             return file.read(limit)

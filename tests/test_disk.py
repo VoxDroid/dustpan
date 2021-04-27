@@ -44,3 +44,12 @@ class DiskTest(unittest.TestCase):
         self.assertEqual(disk.look(os.path.join(self.top, "inside", "door")).link, "link")
         total = measure(disk, disk.look(os.path.join(self.top, "inside")))
         self.assertEqual((total.size, total.files, total.links), (7, 1, 1))
+
+    def test_long_paths(self):
+        deep = os.path.join(self.top, *["folder-with-a-long-name"] * 14)
+        os.makedirs("\\\\?\\" + deep)
+        with open("\\\\?\\" + deep + "\\file", "wb") as file:
+            file.write(b"abc")
+        self.assertGreater(len(deep), 300)
+        self.assertEqual([e.size for e in Disk().listing(deep)], [3])
+        self.assertEqual(Disk().look(deep + "\\file").size, 3)
