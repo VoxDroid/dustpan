@@ -12,7 +12,17 @@ from .scan import scan
 
 def parser():
     top = argparse.ArgumentParser(prog="dustpan", description="Find what eats a Windows drive, and clean only what you confirm.")
-    top.add_argument("path", help="the folder to look in")
+    commands = top.add_subparsers(dest="command", required=True)
+
+    def add(name, text, run):
+        command = commands.add_parser(name, help=text, description=text)
+        command.set_defaults(run=run)
+        return command
+
+    def looks(command):
+        command.add_argument("path", help="the folder to look in")
+
+    looks(command := add("scan", "Show what could be cleaned. Changes nothing.", do_scan))
     return top
 
 
@@ -37,4 +47,5 @@ def do_scan(args):
 
 
 def main(argv=None):
-    return do_scan(parser().parse_args(argv))
+    args = parser().parse_args(argv)
+    return args.run(args)
