@@ -20,7 +20,7 @@ def parser():
         return command
 
     def looks(command):
-        command.add_argument("path", help="the folder to look in")
+        command.add_argument("paths", nargs="+", help="folders to look in")
 
     looks(command := add("scan", "Show what could be cleaned. Changes nothing.", do_scan))
     return top
@@ -35,8 +35,13 @@ def examiner_for(args):
 
 
 def look_around(examiner, args):
-    """All finds below the folder that was asked for."""
-    return [item for item in scan(examiner, full(args.path)) if isinstance(item, Find)]
+    """All finds for the paths that were asked for."""
+    out = {}
+    for root in [full(p) for p in args.paths]:
+        for item in scan(examiner, root):
+            if isinstance(item, Find):
+                out[paths.key(item.path)] = item
+    return list(out.values())
 
 
 def do_scan(args):
