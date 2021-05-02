@@ -3,7 +3,7 @@ import argparse
 import os
 import time
 
-from . import paths, places, report
+from . import __version__, paths, places, report
 from .disk import Disk
 from .examine import Examiner, Find
 from .guard import Guard
@@ -12,6 +12,7 @@ from .scan import scan
 
 def parser():
     top = argparse.ArgumentParser(prog="dustpan", description="Find what eats a Windows drive, and clean only what you confirm.")
+    top.add_argument("--version", action="version", version=__version__)
     commands = top.add_subparsers(dest="command", required=True)
 
     def add(name, text, run):
