@@ -1,6 +1,7 @@
 """The command line."""
 import argparse
 import os
+import sys
 import time
 
 from . import __version__, paths, places, report
@@ -53,5 +54,7 @@ def do_scan(args):
 
 
 def main(argv=None):
+    if sys.platform != "win32":
+        raise SystemExit("dustpan only works on Windows.")
     args = parser().parse_args(argv)
     return args.run(args)
