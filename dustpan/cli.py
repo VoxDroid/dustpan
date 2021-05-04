@@ -56,5 +56,7 @@ def do_scan(args):
 def main(argv=None):
     if sys.platform != "win32":
         raise SystemExit("dustpan only works on Windows.")
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(errors="backslashreplace")
     args = parser().parse_args(argv)
     return args.run(args)
