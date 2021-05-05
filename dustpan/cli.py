@@ -40,6 +40,13 @@ def look_around(examiner, args):
     """All finds for the paths that were asked for."""
     out = {}
     for root in [full(p) for p in args.paths]:
+        why = examiner.guard.closed(root)
+        if why:
+            print(f"Not looking in {report.visible(root)}: {why}.", file=sys.stderr)
+            continue
+        if not os.path.isdir(paths.wide(root)):
+            print(f"There is no folder {report.visible(root)}.", file=sys.stderr)
+            continue
         for item in scan(examiner, root):
             if isinstance(item, Find):
                 out[paths.key(item.path)] = item
