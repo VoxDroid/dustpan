@@ -22,7 +22,7 @@ def parser():
         return command
 
     def looks(command):
-        command.add_argument("paths", nargs="+", help="folders to look in")
+        command.add_argument("paths", nargs="*", help="folders to look in; without any, your own folder")
 
     looks(command := add("scan", "Show what could be cleaned. Changes nothing.", do_scan))
     return top
@@ -39,7 +39,7 @@ def examiner_for(args):
 def look_around(examiner, args):
     """All finds for the paths that were asked for."""
     out = {}
-    for root in [full(p) for p in args.paths]:
+    for root in [full(p) for p in args.paths] or [examiner.guard.places.profile]:
         why = examiner.guard.closed(root)
         if why:
             print(f"Not looking in {report.visible(root)}: {why}.", file=sys.stderr)

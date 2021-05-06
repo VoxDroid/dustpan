@@ -41,6 +41,6 @@ class CliTest(unittest.TestCase):
         return out.getvalue()
 
     def test_scan(self):
-        text = self.run_cli("scan", self.home)
+        text = self.run_cli("scan")
         self.assertIn(self.target, text)
         self.assertTrue(os.path.exists(self.target))
