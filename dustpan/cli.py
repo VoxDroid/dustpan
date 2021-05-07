@@ -37,7 +37,7 @@ def examiner_for(args):
 
 
 def look_around(examiner, args):
-    """All finds for the paths that were asked for."""
+    """All finds for the paths that were asked for, biggest first."""
     out = {}
     for root in [full(p) for p in args.paths] or [examiner.guard.places.profile]:
         why = examiner.guard.closed(root)
@@ -50,13 +50,15 @@ def look_around(examiner, args):
         for item in scan(examiner, root):
             if isinstance(item, Find):
                 out[paths.key(item.path)] = item
-    return list(out.values())
+    return sorted(out.values(), key=lambda f: (-f.measure.size, f.path.lower()))
 
 
 def do_scan(args):
     examiner = examiner_for(args)
     found = look_around(examiner, args)
     print("\n".join(report.finds(found, examiner.now)) or "Nothing to clean.")
+    if found:
+        print(f"\n{report.total(found)}. Nothing was changed.")
     return 0
 
 

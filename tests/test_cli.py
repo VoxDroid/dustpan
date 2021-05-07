@@ -43,4 +43,5 @@ class CliTest(unittest.TestCase):
     def test_scan(self):
         text = self.run_cli("scan")
         self.assertIn(self.target, text)
+        self.assertIn("Nothing was changed", text)
         self.assertTrue(os.path.exists(self.target))
