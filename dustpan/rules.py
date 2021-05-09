@@ -81,6 +81,10 @@ RULES = [
          (beside("Cargo.toml"), inside(".rustc_info.json")),
          "cargo build",
          "https://doc.rust-lang.org/cargo/commands/cargo-clean.html"),
+    Rule("node-modules", "Installed npm packages", ("node_modules",),
+         (beside("package.json"), beside("package-lock.json", "npm-shrinkwrap.json")),
+         "npm ci",
+         "https://docs.npmjs.com/cli/v7/configuring-npm/package-lock-json"),
 ]
 
 
