@@ -22,3 +22,9 @@ class RuleTest(unittest.TestCase):
         self.assertEqual(self.why("rust-target", "D:\\a\\target", files), "")
         for gone in files:
             self.assertTrue(self.why("rust-target", "D:\\a\\target", {**{p: s for p, s in files.items() if p != gone}, "D:\\a\\target\\x": 1}))
+
+    def test_node(self):
+        files = {"D:\\a\\package.json": 1, "D:\\a\\package-lock.json": 1, "D:\\a\\node_modules\\x": 1}
+        self.assertEqual(self.why("node-modules", "D:\\a\\node_modules", files), "")
+        for gone in list(files)[:2]:
+            self.assertTrue(self.why("node-modules", "D:\\a\\node_modules", {**{p: s for p, s in files.items() if p != gone}, "D:\\a\\node_modules\\x": 1}))
