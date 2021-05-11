@@ -10,3 +10,10 @@ means that you probably do not need it, but only you can know.
 
 Needs `Cargo.toml` next to it and cargo's `.rustc_info.json` in it. Plenty of
 folders are called `target`, so the name says little.
+
+## `node_modules`
+
+Needs a `package.json` and a lock file next to it, because without a lock file
+an install may bring other versions back.
+
+Workspaces put links to your own packages in here. Dustpan does not follow them.
