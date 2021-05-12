@@ -82,8 +82,8 @@ RULES = [
          "cargo build",
          "https://doc.rust-lang.org/cargo/commands/cargo-clean.html"),
     Rule("node-modules", "Installed npm packages", ("node_modules",),
-         (beside("package.json"), beside("package-lock.json", "npm-shrinkwrap.json")),
-         "npm ci",
+         (beside("package.json"), beside("package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml")),
+         "npm ci, yarn install or pnpm install",
          "https://docs.npmjs.com/cli/v7/configuring-npm/package-lock-json"),
 ]
 
