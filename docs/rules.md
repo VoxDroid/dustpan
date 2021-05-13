@@ -14,6 +14,7 @@ folders are called `target`, so the name says little.
 ## `node_modules`
 
 Needs a `package.json` and a lock file next to it, because without a lock file
-an install may bring other versions back.
+an install may bring other versions back. It also needs the note that npm, Yarn
+or pnpm leaves in it.
 
 Workspaces put links to your own packages in here. Dustpan does not follow them.
