@@ -28,3 +28,5 @@ class RuleTest(unittest.TestCase):
         self.assertEqual(self.why("node-modules", "D:\\a\\node_modules", files), "")
         for gone in files:
             self.assertTrue(self.why("node-modules", "D:\\a\\node_modules", {**{p: s for p, s in files.items() if p != gone}, "D:\\a\\node_modules\\x": 1}))
+        packed = {p.replace("D:\\a", "D:\\app\\resources\\app"): s for p, s in files.items()}
+        self.assertTrue(self.why("node-modules", "D:\\app\\resources\\app\\node_modules", packed))

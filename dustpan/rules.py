@@ -76,6 +76,12 @@ def inside(*names):
     return Need(" or ".join(names) + " in it", lambda look: bool(wanted & files(look.inside)))
 
 
+def not_packaged():
+    """Programs made with Electron carry their own node_modules in resources\\app."""
+    return Need("a project around it, not a packaged program",
+                lambda look: not paths.key(paths.parent(look.path)).endswith("\\resources\\app"))
+
+
 RULES = [
     Rule("rust-target", "Rust build folder", ("target",),
          (beside("Cargo.toml"), inside(".rustc_info.json")),
@@ -83,7 +89,7 @@ RULES = [
          "https://doc.rust-lang.org/cargo/commands/cargo-clean.html"),
     Rule("node-modules", "Installed npm packages", ("node_modules",),
          (beside("package.json"), beside("package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml"),
-          inside(".package-lock.json", ".yarn-integrity", ".modules.yaml")),
+          inside(".package-lock.json", ".yarn-integrity", ".modules.yaml"), not_packaged()),
          "npm ci, yarn install or pnpm install",
          "https://docs.npmjs.com/cli/v7/configuring-npm/package-lock-json"),
 ]
