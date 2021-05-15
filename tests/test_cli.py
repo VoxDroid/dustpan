@@ -45,3 +45,6 @@ class CliTest(unittest.TestCase):
         self.assertIn(self.target, text)
         self.assertIn("Nothing was changed", text)
         self.assertTrue(os.path.exists(self.target))
+
+    def test_min(self):
+        self.assertNotIn(self.target, self.run_cli("scan", self.home, "--min", "5 MB"))
