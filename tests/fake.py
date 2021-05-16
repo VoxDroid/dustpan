@@ -1,4 +1,6 @@
 """A disk that only exists in memory, and a computer to go with it."""
+import hashlib
+import struct
 
 from dustpan import paths
 from dustpan.disk import Entry
@@ -75,3 +77,14 @@ def places():
               "the folder you are in": home + "\\Documents\\here"},
         system=("C:\\Windows", "C:\\Program Files", "C:\\Program Files (x86)", "C:\\ProgramData", "C:\\Users\\Public"),
         data=(home + "\\AppData",), cloud=(home + "\\OneDrive",), downloads=home + "\\Downloads")
+
+
+def index(names, version=2, extra=b""):
+    """The bytes of a git index that holds these names."""
+    out = [b"DIRC", struct.pack(">II", version, len(names))]
+    for name in sorted(n.encode() for n in names):
+        entry = bytes(24) + struct.pack(">I", 0o100644) + bytes(12) + bytes(20) + struct.pack(">H", min(len(name), 0xFFF))
+        size = (len(entry) + len(name) + 8) // 8 * 8
+        out.append((entry + name).ljust(size, b"\0"))
+    data = b"".join(out) + extra
+    return data + hashlib.sha1(data).digest()
