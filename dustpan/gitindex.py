@@ -17,14 +17,20 @@ class Unreadable(Exception):
 
 def names(data, hash_size=20):
     """All paths in an index file."""
+    if len(data) < 12 + hash_size or data[:4] != b"DIRC":
+        raise Unreadable("not an index")
     version, count = struct.unpack(">II", data[4:12])
     if version != 2:
         raise Unreadable(f"index version {version}")
-    out, at = [], 12
+    out, at, end = [], 12, len(data) - hash_size
     for _ in range(count):
         start = at
         at += 40 + hash_size + 2
-        stop = data.index(b"\0", at)
+        if at > end:
+            raise Unreadable("cut short")
+        stop = data.find(b"\0", at, end)
+        if stop <= at:
+            raise Unreadable("a broken name")
         out.append(data[at:stop])
         at = start + (stop - start + 8) // 8 * 8
     return [name.decode("utf-8", "replace") for name in out]
