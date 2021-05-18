@@ -20,7 +20,7 @@ def names(data, hash_size=20):
     if len(data) < 12 + hash_size or data[:4] != b"DIRC":
         raise Unreadable("not an index")
     version, count = struct.unpack(">II", data[4:12])
-    if version != 2:
+    if version not in (2, 3):
         raise Unreadable(f"index version {version}")
     out, at, end = [], 12, len(data) - hash_size
     for _ in range(count):
@@ -28,6 +28,11 @@ def names(data, hash_size=20):
         at += 40 + hash_size + 2
         if at > end:
             raise Unreadable("cut short")
+        flags, = struct.unpack(">H", data[at - 2:at])
+        if flags & 0x4000:
+            if version == 2:
+                raise Unreadable("flags that version 2 does not have")
+            at += 2
         stop = data.find(b"\0", at, end)
         if stop <= at:
             raise Unreadable("a broken name")
