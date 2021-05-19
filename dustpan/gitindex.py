@@ -28,6 +28,9 @@ def names(data, hash_size=20):
         at += 40 + hash_size + 2
         if at > end:
             raise Unreadable("cut short")
+        mode, = struct.unpack(">I", data[start + 24:start + 28])
+        if mode >> 12 not in (0o4, 0o10, 0o12, 0o16):
+            raise Unreadable("a strange file mode")
         flags, = struct.unpack(">H", data[at - 2:at])
         if flags & 0x4000:
             if version == 2:
