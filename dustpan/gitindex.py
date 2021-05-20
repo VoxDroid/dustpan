@@ -41,4 +41,14 @@ def names(data, hash_size=20):
             raise Unreadable("a broken name")
         out.append(data[at:stop])
         at = start + (stop - start + 8) // 8 * 8
+    while at < end:
+        # Extensions: four letters and a length. Small letters must be understood.
+        if at + 8 > end:
+            raise Unreadable("a broken extension")
+        kind, size = struct.unpack(">4sI", data[at:at + 8])
+        if kind != b"sdir" and not 65 <= kind[0] <= 90:
+            raise Unreadable("an extension that must be understood")
+        at += 8 + size
+    if at != end:
+        raise Unreadable("cut short")
     return [name.decode("utf-8", "replace") for name in out]
