@@ -24,3 +24,7 @@ class NamesTest(unittest.TestCase):
         self.assertEqual(gitindex.names(index(["a"], extra=b"TREE\0\0\0\x02xx")), ["a"])
         with self.assertRaises(gitindex.Unreadable):
             gitindex.names(index(["a"], extra=b"link\0\0\0\x02xx"))
+
+    def test_version_4(self):
+        names = ["a", "src/lib.rs", "src/main.rs", "z"]
+        self.assertEqual(gitindex.names(index(names, version=4)), names)

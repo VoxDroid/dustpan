@@ -81,10 +81,25 @@ def places():
 
 def index(names, version=2, extra=b""):
     """The bytes of a git index that holds these names."""
-    out = [b"DIRC", struct.pack(">II", version, len(names))]
+    out, last = [b"DIRC", struct.pack(">II", version, len(names))], b""
     for name in sorted(n.encode() for n in names):
         entry = bytes(24) + struct.pack(">I", 0o100644) + bytes(12) + bytes(20) + struct.pack(">H", min(len(name), 0xFFF))
-        size = (len(entry) + len(name) + 8) // 8 * 8
-        out.append((entry + name).ljust(size, b"\0"))
+        if version == 4:
+            same = 0
+            while same < min(len(last), len(name)) and last[same] == name[same]:
+                same += 1
+            out.append(entry + number(len(last) - same) + name[same:] + b"\0")
+            last = name
+        else:
+            size = (len(entry) + len(name) + 8) // 8 * 8
+            out.append((entry + name).ljust(size, b"\0"))
     data = b"".join(out) + extra
     return data + hashlib.sha1(data).digest()
+
+
+def number(value):
+    out = [value & 127]
+    while value := value >> 7:
+        value -= 1
+        out.append(value & 127 | 128)
+    return bytes(reversed(out))
