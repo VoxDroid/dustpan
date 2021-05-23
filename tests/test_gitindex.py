@@ -26,5 +26,5 @@ class NamesTest(unittest.TestCase):
             gitindex.names(index(["a"], extra=b"link\0\0\0\x02xx"))
 
     def test_version_4(self):
-        names = ["a", "src/lib.rs", "src/main.rs", "z"]
+        names = ["a", "src/lib.rs", "src/main.rs", "y" * 400, "z"]
         self.assertEqual(gitindex.names(index(names, version=4)), names)

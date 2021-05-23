@@ -37,10 +37,7 @@ def names(data, hash_size=20):
                 raise Unreadable("flags that version 2 does not have")
             at += 2
         if version == 4:
-            strip = data[at]
-            at += 1
-            if strip > 127:
-                raise Unreadable("a long number")
+            strip, at = _number(data, at, end)
             stop = data.find(b"\0", at, end)
             if stop < 0 or strip > len(last):
                 raise Unreadable("a broken name")
@@ -64,3 +61,14 @@ def names(data, hash_size=20):
     if at != end:
         raise Unreadable("cut short")
     return [name.decode("utf-8", "replace") for name in out]
+
+
+def _number(data, at, end):
+    """The variable width number that version 4 puts before each name."""
+    value = -1
+    while at < end:
+        value = (value + 1) << 7 | data[at] & 127
+        at += 1
+        if not data[at - 1] & 128:
+            return value, at
+    raise Unreadable("a broken number")
