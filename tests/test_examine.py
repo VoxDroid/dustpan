@@ -4,6 +4,7 @@ from dustpan.examine import Examiner, Find
 from dustpan.guard import Guard
 from dustpan.rules import by_key
 from tests.fake import NOW, FakeDisk, places
+from tests.fake import index
 
 RUST = {"D:\\w\\a\\Cargo.toml": 1, "D:\\w\\a\\target\\.rustc_info.json": 10, "D:\\w\\a\\target\\debug\\a.exe": 500}
 
@@ -28,3 +29,7 @@ class ExamineTest(unittest.TestCase):
 
     def test_a_link_with_the_right_name(self):
         self.assertEqual(self.ask({"D:\\w\\a\\Cargo.toml": 1}, links=["D:\\w\\a\\target"]).why, "a link")
+
+    def test_what_git_has(self):
+        self.assertEqual(self.ask({**RUST, "D:\\w\\.git\\index": index(["a/target/x"])}).why, "git has files of it")
+        self.assertIsInstance(self.ask({**RUST, "D:\\w\\.git\\index": index(["a/src/x"])}), Find)

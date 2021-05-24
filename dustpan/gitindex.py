@@ -72,3 +72,27 @@ def _number(data, at, end):
         if not data[at - 1] & 128:
             return value, at
     raise Unreadable("a broken number")
+
+
+def find(disk, path):
+    """(top of the work tree, index file) of the repository around `path`, or None."""
+    for folder in paths.above(path):
+        dot = disk.look(paths.join(folder, ".git"))
+        if dot is None:
+            continue
+        if not dot.folder:
+            raise Unreadable("a .git file instead of a folder")
+        return folder, paths.join(dot.path, "index")
+    return None
+
+
+def tracked(disk, path):
+    """True when git keeps `path`, or anything below it, in its index."""
+    repo = find(disk, path)
+    if repo is None:
+        return False
+    top, index = repo
+    if disk.look(index) is None:
+        return False
+    here = path[len(top):].strip("\\").replace("\\", "/")
+    return any(name == here or name.startswith(here + "/") for name in names(disk.read(index, LIMIT)))

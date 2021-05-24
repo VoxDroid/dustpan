@@ -1,7 +1,7 @@
 """Decide about one path: may it go, and if not, why not."""
 from dataclasses import dataclass
 
-from . import ages, paths
+from . import ages, gitindex, paths
 from .measure import Measure, measure
 from .rules import Look, Rule
 
@@ -51,4 +51,6 @@ class Examiner:
             return "holds cloud or special files", None
         if total.repos:
             return "holds a git repository", None
+        if gitindex.tracked(self.disk, path):
+            return "git has files of it", None
         return "", Find(rule, path, total)
