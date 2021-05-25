@@ -33,3 +33,4 @@ class ExamineTest(unittest.TestCase):
     def test_what_git_has(self):
         self.assertEqual(self.ask({**RUST, "D:\\w\\.git\\index": index(["a/target/x"])}).why, "git has files of it")
         self.assertIsInstance(self.ask({**RUST, "D:\\w\\.git\\index": index(["a/src/x"])}), Find)
+        self.assertIn("cannot tell", self.ask({**RUST, "D:\\w\\.git\\index": "damaged"}).why)

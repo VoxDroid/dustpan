@@ -51,6 +51,9 @@ class Examiner:
             return "holds cloud or special files", None
         if total.repos:
             return "holds a git repository", None
-        if gitindex.tracked(self.disk, path):
-            return "git has files of it", None
+        try:
+            if gitindex.tracked(self.disk, path):
+                return "git has files of it", None
+        except gitindex.Unreadable as error:
+            return f"cannot tell what git has: {error}", None
         return "", Find(rule, path, total)
