@@ -41,6 +41,10 @@ class TrackedTest(unittest.TestCase):
         self.assertFalse(gitindex.tracked(disk, "D:\\r\\binary"))
         self.assertFalse(gitindex.tracked(disk, "D:\\elsewhere\\bin"))
 
+    def test_the_outer_repository_counts_too(self):
+        disk = self.disk(["bin/sub/x"], **{"D:\\r\\bin\\.git\\index": index(["other"])})
+        self.assertTrue(gitindex.tracked(disk, "D:\\r\\bin\\sub"))
+
 
 @unittest.skipUnless(sys.platform == "win32" and shutil.which("git"), "needs Windows and git")
 class RealGitTest(unittest.TestCase):

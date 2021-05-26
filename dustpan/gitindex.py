@@ -87,12 +87,20 @@ def find(disk, path):
 
 
 def tracked(disk, path):
-    """True when git keeps `path`, or anything below it, in its index."""
-    repo = find(disk, path)
-    if repo is None:
-        return False
-    top, index = repo
-    if disk.look(index) is None:
-        return False
-    here = path[len(top):].strip("\\").replace("\\", "/")
-    return any(name == here or name.startswith(here + "/") for name in names(disk.read(index, LIMIT)))
+    """True when git keeps `path`, or anything below it, in its index.
+
+    Every repository on the way up is asked, not only the nearest one.
+    """
+    while True:
+        repo = find(disk, path)
+        if repo is None:
+            return False
+        top, index = repo
+        if disk.look(index) is not None:
+            data = disk.read(index, LIMIT)
+            known = names(data)
+            here = path[len(top):].strip("\\").replace("\\", "/")
+            for name in known:
+                if name == here or name.startswith(here + "/"):
+                    return True
+        path = top
