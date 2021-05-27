@@ -45,6 +45,10 @@ class TrackedTest(unittest.TestCase):
         disk = self.disk(["bin/sub/x"], **{"D:\\r\\bin\\.git\\index": index(["other"])})
         self.assertTrue(gitindex.tracked(disk, "D:\\r\\bin\\sub"))
 
+    def test_worktree(self):
+        disk = FakeDisk({"D:\\w\\.git": "gitdir: D:/r/.git/worktrees/w\n", "D:\\r\\.git\\worktrees\\w\\index": index(["out/x"])})
+        self.assertTrue(gitindex.tracked(disk, "D:\\w\\out"))
+
 
 @unittest.skipUnless(sys.platform == "win32" and shutil.which("git"), "needs Windows and git")
 class RealGitTest(unittest.TestCase):

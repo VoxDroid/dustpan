@@ -80,9 +80,12 @@ def find(disk, path):
         dot = disk.look(paths.join(folder, ".git"))
         if dot is None:
             continue
-        if not dot.folder:
-            raise Unreadable("a .git file instead of a folder")
-        return folder, paths.join(dot.path, "index")
+        if dot.folder:
+            return folder, paths.join(dot.path, "index")
+        text = disk.read(dot.path, 4096).decode("utf-8", "replace").strip()
+        if dot.link or not text.startswith("gitdir: "):
+            raise Unreadable("a .git file that points nowhere")
+        return folder, paths.join(paths.tidy(paths.join(folder, text[8:].replace("/", "\\"))), "index")
     return None
 
 
