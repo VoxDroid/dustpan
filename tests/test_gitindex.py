@@ -49,6 +49,13 @@ class TrackedTest(unittest.TestCase):
         disk = FakeDisk({"D:\\w\\.git": "gitdir: D:/r/.git/worktrees/w\n", "D:\\r\\.git\\worktrees\\w\\index": index(["out/x"])})
         self.assertTrue(gitindex.tracked(disk, "D:\\w\\out"))
 
+    def test_a_missing_index(self):
+        fresh = {"D:\\r\\.git\\HEAD": "ref: refs/heads/main\n", "D:\\r\\bin\\x": 1}
+        disk = FakeDisk({**fresh, "D:\\r\\.git\\objects\\ab\\cdef": "a commit"})
+        for lost in (disk, FakeDisk(fresh), FakeDisk({"D:\\r\\.git": "gitdir: D:/gone\n", "D:\\r\\bin\\x": 1})):
+            with self.assertRaises(gitindex.Unreadable):
+                gitindex.tracked(lost, "D:\\r\\bin")
+
 
 @unittest.skipUnless(sys.platform == "win32" and shutil.which("git"), "needs Windows and git")
 class RealGitTest(unittest.TestCase):

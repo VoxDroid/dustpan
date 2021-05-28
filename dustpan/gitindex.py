@@ -89,6 +89,17 @@ def find(disk, path):
     return None
 
 
+def _new(disk, folder):
+    """True for a repository without a single commit, which has no index yet."""
+    head = disk.look(paths.join(folder, "HEAD"))
+    if head is None or not disk.read(head.path, 100).startswith(b"ref: "):
+        return False
+    # Anything ever added or fetched is in `objects`; a new one has two empty folders there.
+    objects = paths.join(folder, "objects")
+    return disk.look(paths.join(folder, "commondir")) is None and disk.look(objects) is not None and all(
+        e.folder and not e.link and e.name in ("info", "pack") and not disk.listing(e.path) for e in disk.listing(objects))
+
+
 def tracked(disk, path):
     """True when git keeps `path`, or anything below it, in its index.
 
@@ -99,7 +110,10 @@ def tracked(disk, path):
         if repo is None:
             return False
         top, index = repo
-        if disk.look(index) is not None:
+        if disk.look(index) is None:
+            if not _new(disk, paths.parent(index)):
+                raise Unreadable("its index is missing")
+        else:
             data = disk.read(index, LIMIT)
             known = names(data)
             here = path[len(top):].strip("\\").replace("\\", "/")
