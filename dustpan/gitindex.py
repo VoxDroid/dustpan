@@ -115,7 +115,10 @@ def tracked(disk, path):
                 raise Unreadable("its index is missing")
         else:
             data = disk.read(index, LIMIT)
-            known = names(data)
+            try:
+                known = names(data)
+            except Unreadable:
+                known = names(data, 32)     # repositories that use SHA-256
             here = path[len(top):].strip("\\").replace("\\", "/")
             for name in known:
                 if name == here or name.startswith(here + "/"):
