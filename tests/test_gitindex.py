@@ -60,7 +60,7 @@ class TrackedTest(unittest.TestCase):
 @unittest.skipUnless(sys.platform == "win32" and shutil.which("git"), "needs Windows and git")
 class RealGitTest(unittest.TestCase):
     def test_against_git_itself(self):
-        for version, form in (("2", "sha1"), ("4", "sha1")):
+        for version, form in (("2", "sha1"), ("4", "sha1"), ("2", "sha256")):
             with tempfile.TemporaryDirectory() as folder:
                 top = os.path.realpath(folder)
                 git = lambda *a: subprocess.run(["git", "-C", top, "-c", "core.autocrlf=false", *a], check=True, capture_output=True, text=True).stdout
