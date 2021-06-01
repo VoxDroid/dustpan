@@ -56,6 +56,9 @@ class TrackedTest(unittest.TestCase):
             with self.assertRaises(gitindex.Unreadable):
                 gitindex.tracked(lost, "D:\\r\\bin")
 
+    def test_a_sparse_folder_counts_as_tracked(self):
+        self.assertTrue(gitindex.tracked(self.disk(["lib/"]), "D:\\r\\lib\\target"))
+
 
 @unittest.skipUnless(sys.platform == "win32" and shutil.which("git"), "needs Windows and git")
 class RealGitTest(unittest.TestCase):
