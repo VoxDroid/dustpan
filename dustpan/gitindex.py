@@ -119,8 +119,8 @@ def tracked(disk, path):
                 known = names(data)
             except Unreadable:
                 known = names(data, 32)     # repositories that use SHA-256
-            here = path[len(top):].strip("\\").replace("\\", "/")
-            for name in known:
+            here = path[len(top):].strip("\\").replace("\\", "/").lower()
+            for name in map(str.lower, known):
                 if name == here or name.startswith(here + "/") or name.endswith("/") and here.startswith(name):
                     return True
         path = top

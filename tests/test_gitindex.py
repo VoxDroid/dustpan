@@ -36,7 +36,7 @@ class TrackedTest(unittest.TestCase):
         return FakeDisk({"D:\\r\\.git\\index": index(names), "D:\\r\\bin\\x": 1, "D:\\r\\binary\\x": 1, **more})
 
     def test_tracked(self):
-        disk = self.disk(["bin/x", "readme"])
+        disk = self.disk(["Bin/x", "readme"])
         self.assertTrue(gitindex.tracked(disk, "D:\\r\\bin"))
         self.assertFalse(gitindex.tracked(disk, "D:\\r\\binary"))
         self.assertFalse(gitindex.tracked(disk, "D:\\elsewhere\\bin"))
