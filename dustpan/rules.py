@@ -3,6 +3,7 @@
 A name alone is never enough: every rule also asks for evidence in or next to
 the folder. Each rule names the page or the source it rests on.
 """
+from fnmatch import fnmatchcase
 from dataclasses import dataclass
 from typing import Callable
 
@@ -76,10 +77,25 @@ def inside(*names):
     return Need(" or ".join(names) + " in it", lambda look: bool(wanted & files(look.inside)))
 
 
+def beside_like(*patterns):
+    """A file next to the folder that matches one of the patterns."""
+    def met(look):
+        return any(fnmatchcase(name, p.lower()) for name in files(look.beside) for p in patterns)
+    return Need(" or ".join(patterns) + " beside it", met)
+
+
 def not_packaged():
     """Programs made with Electron carry their own node_modules in resources\\app."""
     return Need("a project around it, not a packaged program",
                 lambda look: not paths.key(paths.parent(look.path)).endswith("\\resources\\app"))
+
+
+def only(*patterns):
+    """Nothing in the folder but files that match, and at least one of them."""
+    def met(look):
+        return bool(look.inside) and all(
+            not e.folder and not e.link and any(fnmatchcase(e.name.lower(), p) for p in patterns) for e in look.inside)
+    return Need("nothing in it but " + " and ".join(patterns), met)
 
 
 RULES = [
@@ -92,6 +108,10 @@ RULES = [
           inside(".package-lock.json", ".yarn-integrity", ".modules.yaml"), not_packaged()),
          "npm ci, yarn install or pnpm install",
          "https://docs.npmjs.com/cli/v7/configuring-npm/package-lock-json"),
+    Rule("python-bytecode", "Compiled Python files", ("__pycache__",),
+         (only("*.pyc"),),
+         "nothing, Python writes them again",
+         "https://docs.python.org/3/tutorial/modules.html"),
 ]
 
 

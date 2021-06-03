@@ -30,3 +30,9 @@ class RuleTest(unittest.TestCase):
             self.assertTrue(self.why("node-modules", "D:\\a\\node_modules", {**{p: s for p, s in files.items() if p != gone}, "D:\\a\\node_modules\\x": 1}))
         packed = {p.replace("D:\\a", "D:\\app\\resources\\app"): s for p, s in files.items()}
         self.assertTrue(self.why("node-modules", "D:\\app\\resources\\app\\node_modules", packed))
+
+    def test_pycache_with_something_else_in_it(self):
+        path = "D:\\a\\__pycache__"
+        self.assertEqual(self.why("python-bytecode", path, {path + "\\m.cpython-39.pyc": 1}), "")
+        self.assertTrue(self.why("python-bytecode", path, {path + "\\m.cpython-39.pyc": 1, path + "\\notes.txt": 1}))
+        self.assertTrue(self.why("python-bytecode", path, {path + "\\m.pyc\\x": 1}))
