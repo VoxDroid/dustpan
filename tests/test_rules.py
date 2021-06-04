@@ -36,3 +36,9 @@ class RuleTest(unittest.TestCase):
         self.assertEqual(self.why("python-bytecode", path, {path + "\\m.cpython-39.pyc": 1}), "")
         self.assertTrue(self.why("python-bytecode", path, {path + "\\m.cpython-39.pyc": 1, path + "\\notes.txt": 1}))
         self.assertTrue(self.why("python-bytecode", path, {path + "\\m.pyc\\x": 1}))
+
+    def test_a_tag_must_be_real(self):
+        path = "D:\\a\\.pytest_cache"
+        self.assertEqual(self.why("pytest-cache", path, {path + "\\CACHEDIR.TAG": TAG + "pytest."}), "")
+        for text in ("pytest", " " + TAG + "pytest."):
+            self.assertTrue(self.why("pytest-cache", path, {path + "\\CACHEDIR.TAG": text}))

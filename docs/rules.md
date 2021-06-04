@@ -19,3 +19,8 @@ or pnpm leaves in it. Programs that ship with their own `node_modules` do not
 have all three.
 
 Workspaces put links to your own packages in here. Dustpan does not follow them.
+
+## Python
+
+`__pycache__` may only hold `.pyc` files. The cache of pytest needs a `CACHEDIR.TAG`, a small file that says "this is a cache"
+(https://bford.info/cachedir/).

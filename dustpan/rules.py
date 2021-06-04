@@ -97,6 +97,18 @@ def only(*patterns):
             not e.folder and not e.link and any(fnmatchcase(e.name.lower(), p) for p in patterns) for e in look.inside)
     return Need("nothing in it but " + " and ".join(patterns), met)
 
+SIGNATURE = b"Signature: 8a477f597d28d172789f06886806bc55"
+
+
+def signed():
+    """A CACHEDIR.TAG with the signature from https://bford.info/cachedir/."""
+    def met(look):
+        if "cachedir.tag" not in files(look.inside):
+            return False
+        text = look.disk.read(paths.join(look.path, "CACHEDIR.TAG"), 400)
+        return text.startswith(SIGNATURE)
+    return Need("a valid CACHEDIR.TAG in it", met)
+
 
 RULES = [
     Rule("rust-target", "Rust build folder", ("target",),
@@ -112,6 +124,10 @@ RULES = [
          (only("*.pyc"),),
          "nothing, Python writes them again",
          "https://docs.python.org/3/tutorial/modules.html"),
+    Rule("pytest-cache", "pytest cache", (".pytest_cache",),
+         (signed(),),
+         "nothing, the next test run writes it again",
+         "https://docs.pytest.org/en/stable/cache.html"),
 ]
 
 
