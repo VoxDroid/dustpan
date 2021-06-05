@@ -22,5 +22,5 @@ Workspaces put links to your own packages in here. Dustpan does not follow them.
 
 ## Python
 
-`__pycache__` may only hold `.pyc` files. The cache of pytest needs a `CACHEDIR.TAG`, a small file that says "this is a cache"
+`__pycache__` may only hold `.pyc` files. The caches of pytest and mypy need a `CACHEDIR.TAG`, a small file that says "this is a cache"
 (https://bford.info/cachedir/).

@@ -128,6 +128,10 @@ RULES = [
          (signed(),),
          "nothing, the next test run writes it again",
          "https://docs.pytest.org/en/stable/cache.html"),
+    Rule("mypy-cache", "mypy cache", (".mypy_cache",),
+         (signed(),),
+         "nothing, the next check is slower once",
+         "https://github.com/python/mypy/blob/master/mypy/build.py"),
 ]
 
 
