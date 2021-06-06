@@ -132,6 +132,10 @@ RULES = [
          (signed(),),
          "nothing, the next check is slower once",
          "https://github.com/python/mypy/blob/master/mypy/build.py"),
+    Rule("tox-environments", "tox environments", (".tox",),
+         (signed(),),
+         "tox",
+         "https://github.com/tox-dev/tox/blob/main/src/tox/util/path.py"),
 ]
 
 
