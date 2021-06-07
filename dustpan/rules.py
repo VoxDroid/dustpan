@@ -100,14 +100,14 @@ def only(*patterns):
 SIGNATURE = b"Signature: 8a477f597d28d172789f06886806bc55"
 
 
-def signed():
+def signed(by=""):
     """A CACHEDIR.TAG with the signature from https://bford.info/cachedir/."""
     def met(look):
         if "cachedir.tag" not in files(look.inside):
             return False
         text = look.disk.read(paths.join(look.path, "CACHEDIR.TAG"), 400)
-        return text.startswith(SIGNATURE)
-    return Need("a valid CACHEDIR.TAG in it", met)
+        return text.startswith(SIGNATURE) and by.encode() in text
+    return Need("a valid CACHEDIR.TAG" + (f" from {by}" if by else "") + " in it", met)
 
 
 RULES = [
@@ -125,15 +125,15 @@ RULES = [
          "nothing, Python writes them again",
          "https://docs.python.org/3/tutorial/modules.html"),
     Rule("pytest-cache", "pytest cache", (".pytest_cache",),
-         (signed(),),
+         (signed("pytest"),),
          "nothing, the next test run writes it again",
          "https://docs.pytest.org/en/stable/cache.html"),
     Rule("mypy-cache", "mypy cache", (".mypy_cache",),
-         (signed(),),
+         (signed("mypy"),),
          "nothing, the next check is slower once",
          "https://github.com/python/mypy/blob/master/mypy/build.py"),
     Rule("tox-environments", "tox environments", (".tox",),
-         (signed(),),
+         (signed("tox"),),
          "tox",
          "https://github.com/tox-dev/tox/blob/main/src/tox/util/path.py"),
 ]
