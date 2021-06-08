@@ -53,3 +53,10 @@ class DiskTest(unittest.TestCase):
         self.assertGreater(len(deep), 300)
         self.assertEqual([e.size for e in Disk().listing(deep)], [3])
         self.assertEqual(Disk().look(deep + "\\file").size, 3)
+
+    def test_identity_stays_when_renamed(self):
+        path = self.write("a")
+        before = Disk().identity(path)
+        os.rename(path, path + "2")
+        self.assertEqual(Disk().identity(path + "2"), before)
+        self.assertNotEqual(Disk().identity(self.write("a")), before)

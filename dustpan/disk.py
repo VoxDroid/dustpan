@@ -51,3 +51,8 @@ class Disk:
         """The first `limit` bytes of a file."""
         with open(wide(path), "rb") as file:
             return file.read(limit)
+
+    def identity(self, path):
+        """Which file or folder this is, whatever it is called."""
+        info = os.lstat(wide(path))
+        return info.st_dev, info.st_ino

@@ -56,4 +56,4 @@ class Examiner:
                 return "git has files of it", None
         except gitindex.Unreadable as error:
             return f"cannot tell what git has: {error}", None
-        return "", Find(rule, path, total)
+        return "", Find(rule, path, total, self.disk.identity(path))
