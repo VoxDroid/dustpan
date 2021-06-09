@@ -47,3 +47,7 @@ class GuardTest(unittest.TestCase):
         self.assertEqual(self.guard.linked(disk, "D:\\a\\nothing"), "gone")
         disk.entries["d:\\a"] = disk.entries["d:\\a\\door"]
         self.assertEqual(self.guard.linked(disk, "D:\\a\\b"), "reached through a link")
+
+    def test_sticks_and_shares(self):
+        disk = FakeDisk({"X:\\a\\b\\c": 1})
+        self.assertEqual(self.guard.linked(disk, "X:\\a\\b"), "not on a built-in drive")

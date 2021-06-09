@@ -40,3 +40,12 @@ def known_folder(name):
         return os.path.realpath(ctypes.wstring_at(found.value))
     finally:
         ole.CoTaskMemFree(found)
+
+FIXED = 3
+
+
+def drive_type(root):
+    """What GetDriveTypeW says about a root like C:\\; 3 is a built-in drive."""
+    call = ctypes.WinDLL("kernel32").GetDriveTypeW
+    call.argtypes = [ctypes.c_wchar_p]
+    return call(root)

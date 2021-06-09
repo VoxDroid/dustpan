@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from . import paths
 from .paths import wide
+from .windows import drive_type, FIXED
 
 LINKS = {stat.IO_REPARSE_TAG_SYMLINK, stat.IO_REPARSE_TAG_MOUNT_POINT}
 
@@ -56,3 +57,7 @@ class Disk:
         """Which file or folder this is, whatever it is called."""
         info = os.lstat(wide(path))
         return info.st_dev, info.st_ino
+
+    def local(self, path):
+        """True on a drive that is built in, not a stick or a share."""
+        return drive_type(path[:3]) == FIXED

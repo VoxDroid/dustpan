@@ -60,3 +60,6 @@ class DiskTest(unittest.TestCase):
         os.rename(path, path + "2")
         self.assertEqual(Disk().identity(path + "2"), before)
         self.assertNotEqual(Disk().identity(self.write("a")), before)
+
+    def test_temp_is_on_a_built_in_drive(self):
+        self.assertTrue(Disk().local(self.top))

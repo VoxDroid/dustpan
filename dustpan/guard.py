@@ -64,4 +64,6 @@ class Guard:
             step = disk.look(folder)
             if step is None or step.link:
                 return "reached through a link"
+        if not disk.local(path):
+            return "not on a built-in drive"
         return ""
