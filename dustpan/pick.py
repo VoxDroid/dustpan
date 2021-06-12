@@ -2,12 +2,14 @@
 
 
 def pick(text, count):
-    """'1 3' -> [1, 3]. Raises ValueError for anything doubtful."""
+    """'1 3-5' -> [1, 3, 4, 5]. Raises ValueError for anything doubtful."""
     out = set()
     for word in text.replace(",", " ").split():
-        if not (word.isascii() and word.isdigit()):
+        first, dash, last = word.partition("-")
+        if not (first.isascii() and first.isdigit()) or dash and not (last.isascii() and last.isdigit()):
             raise ValueError(f"not a number: {word}")
-        if not 1 <= int(word) <= count:
+        low, high = int(first), int(last) if dash else int(first)
+        if not 1 <= low <= high <= count:
             raise ValueError(f"not in the list: {word}")
-        out.add(int(word))
+        out.update(range(low, high + 1))
     return sorted(out)
