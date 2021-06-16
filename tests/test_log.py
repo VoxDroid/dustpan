@@ -1,3 +1,4 @@
+import os
 import tempfile
 import unittest
 
@@ -10,7 +11,7 @@ from dustpan.rules import RULES
 class LogTest(unittest.TestCase):
     def test_lines_come_back(self):
         with tempfile.TemporaryDirectory() as folder:
-            log = Log(folder)
+            log = Log(os.path.join(folder, "new"))
             self.assertEqual(log.lines(), [])
             log.add("recycled", Find(RULES[0], "D:\\\u00fc\\target", Measure(size=5)))
             log.add("failed", Find(RULES[0], "D:\\b\\target", Measure(size=5)), "in use")
