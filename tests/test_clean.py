@@ -26,4 +26,4 @@ class CleanTest(unittest.TestCase):
         examiner, cleaner = self.cleaner(FakeDisk(RUST))
         self.assertTrue(cleaner.clean(examiner.examine(by_key("rust-target"), "D:\\w\\a\\target")).done)
         self.assertEqual(len(self.gone), 1)
-        self.assertEqual(self.log, ["recycled"])
+        self.assertEqual(self.log, ["recycling", "recycled"])
