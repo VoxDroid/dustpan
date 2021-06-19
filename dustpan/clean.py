@@ -16,7 +16,10 @@ class Cleaner:
 
     def clean(self, find):
         """Recycle one find. Never raises for what goes wrong on the disk."""
-        self.log.add("recycling", find)
-        self._recycle(find.path)
+        try:
+            self.log.add("recycling", find)
+            self._recycle(find.path)
+        except OSError as error:
+            return Result(False, str(error))
         self.log.add("recycled", find)
         return Result(True, "recycled")

@@ -27,3 +27,11 @@ class CleanTest(unittest.TestCase):
         self.assertTrue(cleaner.clean(examiner.examine(by_key("rust-target"), "D:\\w\\a\\target")).done)
         self.assertEqual(len(self.gone), 1)
         self.assertEqual(self.log, ["recycling", "recycled"])
+
+    def test_an_error_is_told_not_raised(self):
+        examiner, cleaner = self.cleaner(FakeDisk(RUST))
+        def broken(path):
+            raise OSError("in use")
+        cleaner._recycle = broken
+        result = cleaner.clean(examiner.examine(by_key("rust-target"), "D:\\w\\a\\target"))
+        self.assertEqual((result.done, result.text), (False, "in use"))
