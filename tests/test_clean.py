@@ -28,6 +28,17 @@ class CleanTest(unittest.TestCase):
         self.assertEqual(len(self.gone), 1)
         self.assertEqual(self.log, ["recycling", "recycled"])
 
+    def test_looks_again_first(self):
+        find = self.cleaner(FakeDisk(RUST))[0].examine(by_key("rust-target"), "D:\\w\\a\\target")
+        changed = [
+            {"D:\\w\\a\\target\\.rustc_info.json": 10},                       # Cargo.toml is gone
+            {**RUST, "D:\\w\\a\\target\\.git\\HEAD": 1},
+            {"D:\\w\\a\\Cargo.toml": 1},                                      # nothing there any more
+        ]
+        for files in changed:
+            self.assertFalse(self.cleaner(FakeDisk(files))[1].clean(find).done)
+        self.assertEqual((self.gone, self.log), ([], []))
+
     def test_an_error_is_told_not_raised(self):
         examiner, cleaner = self.cleaner(FakeDisk(RUST))
         def broken(path):
