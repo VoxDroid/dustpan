@@ -33,4 +33,6 @@ class Cleaner:
         now = self.examiner.examine(find.rule, find.path)
         if isinstance(now, Left):
             return now.why
+        if now.identity != find.identity or now.measure != find.measure:
+            return "it changed after you saw it"
         return ""
