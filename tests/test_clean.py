@@ -32,8 +32,10 @@ class CleanTest(unittest.TestCase):
         find = self.cleaner(FakeDisk(RUST))[0].examine(by_key("rust-target"), "D:\\w\\a\\target")
         changed = [
             {"D:\\w\\a\\target\\.rustc_info.json": 10},                       # Cargo.toml is gone
+            {**RUST, "D:\\w\\a\\target\\new": 1},                             # something new in it
             {**RUST, "D:\\w\\a\\target\\.git\\HEAD": 1},
             {"D:\\w\\a\\Cargo.toml": 1},                                      # nothing there any more
+            dict(RUST),                                                       # looks the same, is another folder
         ]
         for files in changed:
             self.assertFalse(self.cleaner(FakeDisk(files))[1].clean(find).done)
