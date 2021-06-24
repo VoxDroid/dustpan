@@ -12,7 +12,9 @@ TEXT = ctypes.c_wchar_p
 FLAGS = (0x4            # FOF_SILENT
          | 0x10         # FOF_NOCONFIRMATION
          | 0x40         # FOF_ALLOWUNDO
-         | 0x400)       # FOF_NOERRORUI
+         | 0x400        # FOF_NOERRORUI
+         | 0x80000      # FOFX_RECYCLEONDELETE
+         | 0x100000)    # FOFX_EARLYFAILURE
 
 # Slots in the tables of functions, counted from zero.
 RELEASE, SET_FLAGS, DELETE_ITEM, PERFORM = 2, 5, 18, 21
