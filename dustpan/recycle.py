@@ -3,8 +3,11 @@
 This uses IFileOperation, the interface behind Explorer's own delete.
 """
 import ctypes
+import os
 import uuid
 from ctypes import POINTER, byref, c_void_p
+
+from .paths import wide
 
 HRESULT, DWORD, UINT = ctypes.c_long, ctypes.c_uint32, ctypes.c_uint
 TEXT = ctypes.c_wchar_p
@@ -68,6 +71,8 @@ def recycle(path):
             _call(operation, PERFORM, [])
         except OSError as error:
             raise NotRecycled(str(error)) from None
+        if os.path.lexists(wide(path)):
+            raise NotRecycled("Windows did not move it to the Recycle Bin")
     finally:
         _release(item)
         _release(operation)

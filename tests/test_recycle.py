@@ -15,3 +15,16 @@ class RecycleTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             with self.assertRaises(recycle.NotRecycled):
                 recycle.recycle(os.path.join(os.path.realpath(folder), "nothing"))
+
+
+@unittest.skipUnless(sys.platform == "win32" and os.environ.get("DUSTPAN_TEST_RECYCLE"), "uses the real Recycle Bin")
+class RealBinTest(unittest.TestCase):
+
+    def test_in_use(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(os.path.realpath(folder), "dustpan-test")
+            os.makedirs(path)
+            with open(os.path.join(path, "file"), "w"):
+                with self.assertRaises(recycle.NotRecycled):
+                    recycle.recycle(path)
+            self.assertEqual(os.listdir(path), ["file"])
