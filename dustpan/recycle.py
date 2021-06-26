@@ -1,6 +1,9 @@
 """Moves one file or folder to the Recycle Bin, or fails without touching it.
 
-This uses IFileOperation, the interface behind Explorer's own delete.
+This uses IFileOperation, the interface behind Explorer's own delete. Windows
+quietly deletes for good what does not fit in the bin, so a listener goes
+along: just before the deletion it sees whether the item will be recycled, and
+stops everything when it will not.
 """
 import ctypes
 import os
@@ -18,9 +21,13 @@ FLAGS = (0x4            # FOF_SILENT
          | 0x400        # FOF_NOERRORUI
          | 0x80000      # FOFX_RECYCLEONDELETE
          | 0x100000)    # FOFX_EARLYFAILURE
+WILL_RECYCLE = 0x80     # TSF_DELETE_RECYCLE_IF_POSSIBLE
+E_ABORT = -2147467260
+E_NOINTERFACE = -2147467262
 
 # Slots in the tables of functions, counted from zero.
-RELEASE, SET_FLAGS, DELETE_ITEM, PERFORM = 2, 5, 18, 21
+RELEASE = 2
+ADVISE, SET_FLAGS, DELETE_ITEM, PERFORM, ANY_ABORTED = 3, 5, 18, 21, 22
 
 
 class NotRecycled(OSError):
@@ -31,6 +38,8 @@ def _guid(text):
     return (ctypes.c_byte * 16).from_buffer_copy(uuid.UUID(text).bytes_le)
 
 
+UNKNOWN = _guid("00000000-0000-0000-C000-000000000046")
+SINK = _guid("04B0F1A7-9490-44BC-96E1-4296A31252E2")
 OPERATION_CLASS = _guid("3AD05575-8857-4850-9277-11B85BDB8E09")
 OPERATION = _guid("947AAB5F-0A5C-4C13-B4D6-4BF7836FC9F8")
 ITEM = _guid("43826D1E-E718-42EE-BC55-A1E261C37BFE")
@@ -50,8 +59,60 @@ def _release(thing):
         ctypes.WINFUNCTYPE(ctypes.c_ulong, c_void_p)(table[RELEASE])(thing)
 
 
+class Listener:
+    """An IFileOperationProgressSink that lets nothing go anywhere but to the bin."""
+
+    def __init__(self):
+        self.allowed, self.result = False, None
+        one, many = c_void_p, [DWORD, c_void_p]
+        # What each function takes after `this`, in the order of the table.
+        shapes = [[], [HRESULT],                                                    # start, finish
+                  many + [TEXT], many + [TEXT, HRESULT, one],                       # rename
+                  many + [one, TEXT], many + [one, TEXT, HRESULT, one],             # move
+                  many + [one, TEXT], many + [one, TEXT, HRESULT, one],             # copy
+                  many, many + [HRESULT, one],                                      # delete
+                  many + [TEXT], many + [TEXT, TEXT, DWORD, HRESULT, one],          # new
+                  [UINT, UINT], [], [], []]                                         # progress and timers
+        kinds = [ctypes.WINFUNCTYPE(HRESULT, c_void_p, *shape) for shape in shapes]
+        actions = [self._fine] * 8 + [self._before, self._after] + [self._fine] * 6
+        self._kept = [
+            ctypes.WINFUNCTYPE(HRESULT, c_void_p, c_void_p, POINTER(c_void_p))(self._query),
+            ctypes.WINFUNCTYPE(ctypes.c_ulong, c_void_p)(lambda this: 1),
+            ctypes.WINFUNCTYPE(ctypes.c_ulong, c_void_p)(lambda this: 1),
+            *[kind(action) for kind, action in zip(kinds, actions)]]
+        self._table = (c_void_p * len(self._kept))(*[ctypes.cast(f, c_void_p).value for f in self._kept])
+        self._object = c_void_p(ctypes.addressof(self._table))
+        self.pointer = c_void_p(ctypes.addressof(self._object))
+
+    def _query(self, this, wanted, out):
+        asked = ctypes.string_at(wanted, 16)
+        if asked in (bytes(UNKNOWN), bytes(SINK)):
+            out[0] = this
+            return 0
+        out[0] = None
+        return E_NOINTERFACE
+
+    def _fine(self, *_):
+        return 0
+
+    def _before(self, this, flags, item):
+        if flags & WILL_RECYCLE:
+            self.allowed = True
+            return 0
+        self.allowed = False
+        return E_ABORT
+
+    def _after(self, this, flags, item, result, new):
+        self.result = result
+        return 0
+
+
 def recycle(path):
     """Recycle one item. Raises NotRecycled."""
+    return _recycle(path, Listener())
+
+
+def _recycle(path, listener):
     ole, shell = ctypes.WinDLL("ole32"), ctypes.WinDLL("shell32")
     shell.SHCreateItemFromParsingName.argtypes = [TEXT, c_void_p, c_void_p, c_void_p]
     ole.CoCreateInstance.argtypes = [c_void_p, c_void_p, DWORD, c_void_p, c_void_p]
@@ -67,7 +128,7 @@ def recycle(path):
             raise NotRecycled("Windows cannot find it; the path may be too long")
         try:
             _call(operation, SET_FLAGS, [DWORD], FLAGS)
-            _call(operation, DELETE_ITEM, [c_void_p, c_void_p], item, None)
+            _call(operation, DELETE_ITEM, [c_void_p, c_void_p], item, listener.pointer)
             _call(operation, PERFORM, [])
         except OSError as error:
             raise NotRecycled(str(error)) from None
