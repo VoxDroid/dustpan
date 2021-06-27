@@ -10,6 +10,7 @@ import os
 import uuid
 from ctypes import POINTER, byref, c_void_p
 
+from . import paths
 from .paths import wide
 
 HRESULT, DWORD, UINT = ctypes.c_long, ctypes.c_uint32, ctypes.c_uint
@@ -24,9 +25,10 @@ FLAGS = (0x4            # FOF_SILENT
 WILL_RECYCLE = 0x80     # TSF_DELETE_RECYCLE_IF_POSSIBLE
 E_ABORT = -2147467260
 E_NOINTERFACE = -2147467262
+FILE_PATH = 0x80058000  # SIGDN_FILESYSPATH
 
 # Slots in the tables of functions, counted from zero.
-RELEASE = 2
+RELEASE, GET_NAME = 2, 5
 ADVISE, SET_FLAGS, DELETE_ITEM, PERFORM, ANY_ABORTED = 3, 5, 18, 21, 22
 
 
@@ -59,11 +61,25 @@ def _release(thing):
         ctypes.WINFUNCTYPE(ctypes.c_ulong, c_void_p)(table[RELEASE])(thing)
 
 
-class Listener:
-    """An IFileOperationProgressSink that lets nothing go anywhere but to the bin."""
+def _path_of(item):
+    """The path of a shell item, or '' when it has none."""
+    text = c_void_p()
+    try:
+        _call(item, GET_NAME, [DWORD, c_void_p], FILE_PATH, byref(text))
+        return ctypes.wstring_at(text.value)
+    except OSError:
+        return ""
+    finally:
+        free = ctypes.WinDLL("ole32").CoTaskMemFree
+        free.argtypes, free.restype = [c_void_p], None
+        free(text)
 
-    def __init__(self):
-        self.allowed, self.result = False, None
+
+class Listener:
+    """An IFileOperationProgressSink that only lets one item go, and only to the bin."""
+
+    def __init__(self, path):
+        self.path, self.allowed, self.result = paths.key(path), False, None
         one, many = c_void_p, [DWORD, c_void_p]
         # What each function takes after `this`, in the order of the table.
         shapes = [[], [HRESULT],                                                    # start, finish
@@ -96,7 +112,7 @@ class Listener:
         return 0
 
     def _before(self, this, flags, item):
-        if flags & WILL_RECYCLE:
+        if flags & WILL_RECYCLE and paths.key(_path_of(item)) == self.path:
             self.allowed = True
             return 0
         self.allowed = False
@@ -109,7 +125,7 @@ class Listener:
 
 def recycle(path):
     """Recycle one item. Raises NotRecycled."""
-    return _recycle(path, Listener())
+    return _recycle(path, Listener(path))
 
 
 def _recycle(path, listener):

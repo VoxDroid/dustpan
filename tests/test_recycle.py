@@ -11,10 +11,17 @@ if sys.platform == "win32":
 @unittest.skipUnless(sys.platform == "win32", "needs Windows")
 class ListenerTest(unittest.TestCase):
     def test_nothing_goes_without_the_recycle_flag(self):
-        listener = recycle.Listener()
-        self.assertEqual(listener._before(None, 0, None), recycle.E_ABORT)
-        self.assertFalse(listener.allowed)
-        self.assertEqual(listener._before(None, recycle.WILL_RECYCLE, None), 0)
+        listener = recycle.Listener("D:\\a\\b")
+        with unittest.mock.patch.object(recycle, "_path_of", lambda item: "D:\\a\\b"):
+            self.assertEqual(listener._before(None, 0, None), recycle.E_ABORT)
+            self.assertFalse(listener.allowed)
+            self.assertEqual(listener._before(None, recycle.WILL_RECYCLE, None), 0)
+
+    def test_nothing_else_goes(self):
+        listener = recycle.Listener("D:\\a\\b")
+        for other in ("D:\\a", "D:\\a\\bc", ""):
+            with unittest.mock.patch.object(recycle, "_path_of", lambda item: other):
+                self.assertEqual(listener._before(None, recycle.WILL_RECYCLE, None), recycle.E_ABORT)
 
     def test_a_path_that_is_not_there(self):
         with tempfile.TemporaryDirectory() as folder:
