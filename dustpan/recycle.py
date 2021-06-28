@@ -90,7 +90,9 @@ class Listener:
                   many + [TEXT], many + [TEXT, TEXT, DWORD, HRESULT, one],          # new
                   [UINT, UINT], [], [], []]                                         # progress and timers
         kinds = [ctypes.WINFUNCTYPE(HRESULT, c_void_p, *shape) for shape in shapes]
-        actions = [self._fine] * 8 + [self._before, self._after] + [self._fine] * 6
+        # Renames, moves, copies and new items are not what was asked for.
+        actions = [self._fine, self._fine, self._stop, self._fine, self._stop, self._fine, self._stop, self._fine,
+                   self._before, self._after, self._stop, self._fine, self._fine, self._fine, self._fine, self._fine]
         self._kept = [
             ctypes.WINFUNCTYPE(HRESULT, c_void_p, c_void_p, POINTER(c_void_p))(self._query),
             ctypes.WINFUNCTYPE(ctypes.c_ulong, c_void_p)(lambda this: 1),
@@ -110,6 +112,9 @@ class Listener:
 
     def _fine(self, *_):
         return 0
+
+    def _stop(self, *_):
+        return E_ABORT
 
     def _before(self, this, flags, item):
         if flags & WILL_RECYCLE and paths.key(_path_of(item)) == self.path:
