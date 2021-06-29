@@ -117,9 +117,13 @@ class Listener:
         return E_ABORT
 
     def _before(self, this, flags, item):
-        if flags & WILL_RECYCLE and paths.key(_path_of(item)) == self.path:
-            self.allowed = True
-            return 0
+        # An error raised in here would be swallowed and count as consent.
+        try:
+            if flags & WILL_RECYCLE and paths.key(_path_of(item)) == self.path:
+                self.allowed = True
+                return 0
+        except Exception:
+            pass
         self.allowed = False
         return E_ABORT
 
