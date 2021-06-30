@@ -23,6 +23,13 @@ class ListenerTest(unittest.TestCase):
             with unittest.mock.patch.object(recycle, "_path_of", lambda item: other):
                 self.assertEqual(listener._before(None, recycle.WILL_RECYCLE, None), recycle.E_ABORT)
 
+    def test_an_error_is_a_no(self):
+        def broken(item):
+            raise RuntimeError
+        listener = recycle.Listener("D:\\a\\b")
+        with unittest.mock.patch.object(recycle, "_path_of", broken):
+            self.assertEqual(listener._before(None, recycle.WILL_RECYCLE, None), recycle.E_ABORT)
+
     def test_a_path_that_is_not_there(self):
         with tempfile.TemporaryDirectory() as folder:
             with self.assertRaises(recycle.NotRecycled):
