@@ -151,6 +151,8 @@ def _recycle(path, listener):
             raise NotRecycled("the Recycle Bin cannot be reached")
         if shell.SHCreateItemFromParsingName(path, None, ITEM, byref(item)) < 0:
             raise NotRecycled("Windows cannot find it; the path may be too long")
+        if paths.key(_path_of(item)) != paths.key(path):
+            raise NotRecycled("Windows understands this path differently")
         try:
             _call(operation, SET_FLAGS, [DWORD], FLAGS)
             _call(operation, DELETE_ITEM, [c_void_p, c_void_p], item, listener.pointer)
