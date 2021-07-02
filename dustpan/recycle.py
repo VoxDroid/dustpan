@@ -159,8 +159,10 @@ def _recycle(path, listener):
             _call(operation, PERFORM, [])
         except OSError as error:
             raise NotRecycled(str(error)) from None
-        if os.path.lexists(wide(path)):
-            raise NotRecycled("Windows did not move it to the Recycle Bin")
+        if listener.result is None or listener.result < 0:
+            if os.path.lexists(wide(path)):
+                raise NotRecycled("Windows did not move it to the Recycle Bin")
+            raise NotRecycled("it is gone, but Windows does not say that it is in the Recycle Bin")
     finally:
         _release(item)
         _release(operation)
