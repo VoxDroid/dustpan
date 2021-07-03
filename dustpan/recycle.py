@@ -79,7 +79,7 @@ class Listener:
     """An IFileOperationProgressSink that only lets one item go, and only to the bin."""
 
     def __init__(self, path):
-        self.path, self.allowed, self.result = paths.key(path), False, None
+        self.path, self.allowed, self.result, self.bin_path = paths.key(path), False, None, ""
         one, many = c_void_p, [DWORD, c_void_p]
         # What each function takes after `this`, in the order of the table.
         shapes = [[], [HRESULT],                                                    # start, finish
@@ -129,11 +129,15 @@ class Listener:
 
     def _after(self, this, flags, item, result, new):
         self.result = result
+        try:
+            self.bin_path = _path_of(new) if new else ""
+        except Exception:
+            pass
         return 0
 
 
 def recycle(path):
-    """Recycle one item. Raises NotRecycled."""
+    """Recycle one item. Returns where it is in the bin; raises NotRecycled."""
     return _recycle(path, Listener(path))
 
 
@@ -159,10 +163,11 @@ def _recycle(path, listener):
             _call(operation, PERFORM, [])
         except OSError as error:
             raise NotRecycled(str(error)) from None
-        if listener.result is None or listener.result < 0:
+        if listener.result is None or listener.result < 0 or not listener.bin_path:
             if os.path.lexists(wide(path)):
                 raise NotRecycled("Windows did not move it to the Recycle Bin")
             raise NotRecycled("it is gone, but Windows does not say that it is in the Recycle Bin")
+        return listener.bin_path
     finally:
         _release(item)
         _release(operation)

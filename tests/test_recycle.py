@@ -38,6 +38,25 @@ class ListenerTest(unittest.TestCase):
 
 @unittest.skipUnless(sys.platform == "win32" and os.environ.get("DUSTPAN_TEST_RECYCLE"), "uses the real Recycle Bin")
 class RealBinTest(unittest.TestCase):
+    def test_there_and_away_again(self):
+        import _winapi
+        with tempfile.TemporaryDirectory() as folder:
+            top = os.path.realpath(folder)
+            os.makedirs(os.path.join(top, "dustpan-test", "sub"))
+            os.makedirs(os.path.join(top, "stays"))
+            open(os.path.join(top, "stays", "file"), "w").close()
+            _winapi.CreateJunction(os.path.join(top, "stays"), os.path.join(top, "dustpan-test", "door"))
+            there = recycle.recycle(os.path.join(top, "dustpan-test"))
+            self.assertEqual(os.listdir(top), ["stays"])
+            self.assertIn("$recycle.bin", there.lower())
+            self.assertTrue(os.path.isdir(os.path.join(there, "sub")))
+            # Take only this one thing out of the bin again.
+            os.rmdir(os.path.join(there, "door"))
+            os.rmdir(os.path.join(there, "sub"))
+            os.rmdir(there)
+            folder_name, name = os.path.split(there)
+            os.unlink(os.path.join(folder_name, name.replace("$R", "$I", 1)))
+            self.assertEqual(os.listdir(os.path.join(top, "stays")), ["file"])
 
     def test_in_use(self):
         with tempfile.TemporaryDirectory() as folder:
