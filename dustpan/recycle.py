@@ -162,7 +162,9 @@ def _recycle(path, listener):
             _call(operation, DELETE_ITEM, [c_void_p, c_void_p], item, listener.pointer)
             _call(operation, PERFORM, [])
         except OSError as error:
-            raise NotRecycled(str(error)) from None
+            if listener.allowed or listener.result is not None:
+                raise NotRecycled(f"it may be in use, or hold paths that are too long ({error})") from None
+            raise NotRecycled("it does not go to the Recycle Bin, it may be too big for it") from None
         if listener.result is None or listener.result < 0 or not listener.bin_path:
             if os.path.lexists(wide(path)):
                 raise NotRecycled("Windows did not move it to the Recycle Bin")
