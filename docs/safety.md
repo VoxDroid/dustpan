@@ -19,3 +19,17 @@ folder that goes by mistake costs somebody's work.
    repository inside.
 6. Git must not have files of it. Dustpan reads git's index itself. If it
    cannot understand the index, the folder stays.
+
+## Before something goes
+
+`clean` asks you to choose numbers and then to type words like `recycle 3`.
+There is no option that answers for you.
+
+Every item is looked at again right before it goes, with all of the checks
+above. If a file was added, changed or removed since you saw the list, or if
+another folder has taken its place, it stays.
+
+## The Recycle Bin
+
+Windows deletes for good, without a word, what does not fit in the bin.
+Dustpan listens while Windows works and stops it when that would happen.
