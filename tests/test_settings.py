@@ -23,4 +23,4 @@ class SettingsTest(unittest.TestCase):
         self.assertEqual(settings.leave_list(self.places), [])
 
     def test_lines(self):
-        self.assertEqual(self.leave("D:\\work\\old\n\nC:\\x\n"), ["D:\\work\\old", "C:\\x"])
+        self.assertEqual(self.leave("d:/work/old/\n\nC:\\x\n"), ["D:\\work\\old", "C:\\x"])

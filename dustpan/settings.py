@@ -1,4 +1,6 @@
 """The list of folders that dustpan must leave alone."""
+import os
+
 from . import paths
 
 
@@ -13,4 +15,6 @@ def leave_list(places):
             lines = [line.strip() for line in file]
     except FileNotFoundError:
         return []
-    return [line for line in lines if line]
+    out = [paths.tidy(os.path.realpath(line)) if paths.lettered(paths.tidy(line)) else line
+           for line in lines if line]
+    return out
