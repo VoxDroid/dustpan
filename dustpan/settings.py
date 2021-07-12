@@ -17,4 +17,7 @@ def leave_list(places):
         return []
     out = [paths.tidy(os.path.realpath(line)) if paths.lettered(paths.tidy(line)) else line
            for line in lines if line and not line.startswith("#")]
+    for path in out:
+        if not paths.lettered(path):
+            raise ValueError(f"leave.txt: not a full path: {path}")
     return out
