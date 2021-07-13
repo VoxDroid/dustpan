@@ -24,3 +24,7 @@ class SettingsTest(unittest.TestCase):
 
     def test_lines(self):
         self.assertEqual(self.leave("# mine\nd:/work/old/\n\nC:\\x\n"), ["D:\\work\\old", "C:\\x"])
+
+    def test_a_mistake_is_not_ignored(self):
+        with self.assertRaises(ValueError):
+            self.leave("work\\old")
