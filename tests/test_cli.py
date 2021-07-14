@@ -48,3 +48,23 @@ class CliTest(unittest.TestCase):
 
     def test_min(self):
         self.assertNotIn(self.target, self.run_cli("scan", self.home, "--min", "5 MB"))
+
+    def clean(self, *answers, args=("clean",)):
+        """Run clean with somebody typing `answers`. Returns what would be recycled."""
+        gone = []
+        with mock.patch.object(cli, "recycle", gone.append), \
+                mock.patch("builtins.input", mock.Mock(side_effect=answers)), \
+                mock.patch.object(cli, "sys", mock.Mock(wraps=sys, platform="win32", stdin=mock.Mock(isatty=lambda: True),
+                                                        stdout=mock.Mock(isatty=lambda: True), stderr=mock.Mock(isatty=lambda: False))):
+            try:
+                self.text = self.run_cli(*args)
+            except SystemExit as stop:
+                self.text = str(stop)
+        return gone
+
+    def test_clean_asks_twice(self):
+        self.assertEqual(self.clean("1", "yes"), [self.target])
+        self.assertEqual(self.clean("1", "no"), [])
+        self.assertEqual(self.clean("1", ""), [])
+        self.assertEqual(self.clean(""), [])
+        self.assertTrue(os.path.exists(self.target))

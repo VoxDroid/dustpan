@@ -4,11 +4,15 @@ import os
 import sys
 import time
 
-from . import __version__, paths, places, report
+from . import __version__, paths, places, report, settings
 from . import sizes
+from .clean import Cleaner
 from .disk import Disk
 from .examine import Examiner, Find
 from .guard import Guard
+from .log import Log
+from .pick import pick
+from .recycle import recycle
 from .scan import scan
 
 
@@ -27,6 +31,7 @@ def parser():
         command.add_argument("--min", type=size, default=sizes.read("1 MB"), metavar="SIZE", help="smallest size to show (1 MB)")
 
     looks(command := add("scan", "Show what could be cleaned. Changes nothing.", do_scan))
+    looks(add("clean", "Choose what to clean.", do_clean))
     return top
 
 
@@ -70,6 +75,29 @@ def do_scan(args):
     if found:
         print(f"\n{report.total(found)}. Nothing was changed.")
     return 0
+
+
+def do_clean(args):
+    examiner = examiner_for(args)
+    found = look_around(examiner, args)
+    print("\n".join(report.finds(found, examiner.now)) or "Nothing to clean.")
+    if not found:
+        return 0
+    chosen = choose(found)
+    if not chosen:
+        print("Nothing was changed.")
+        return 0
+    cleaner = Cleaner(examiner, Log(settings.folder(examiner.guard.places)), recycle)
+    results = [cleaner.clean(find) for find in chosen]
+    return 0 if all(r.done for r in results) else 1
+
+
+def choose(found):
+    """Ask which ones, show them again, and ask for the word that means yes."""
+    chosen = [found[n - 1] for n in pick(input("\nWhich numbers? (like 1 3-5, Enter for none) "), len(found))]
+    if not chosen:
+        return []
+    return chosen if input(f"\n{report.total(chosen)}. Type 'yes' to recycle them: ").strip().lower() == "yes" else []
 
 
 def main(argv=None):
