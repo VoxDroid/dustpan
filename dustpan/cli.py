@@ -97,7 +97,8 @@ def choose(found):
     chosen = [found[n - 1] for n in pick(input("\nWhich numbers? (like 1 3-5, Enter for none) "), len(found))]
     if not chosen:
         return []
-    return chosen if input(f"\n{report.total(chosen)}. Type 'yes' to recycle them: ").strip().lower() == "yes" else []
+    word = f"recycle {len(chosen)}"
+    return chosen if input(f"\n{report.total(chosen)}. Type '{word}' to go on: ").strip().lower() == word else []
 
 
 def main(argv=None):

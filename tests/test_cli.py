@@ -63,8 +63,8 @@ class CliTest(unittest.TestCase):
         return gone
 
     def test_clean_asks_twice(self):
-        self.assertEqual(self.clean("1", "yes"), [self.target])
-        self.assertEqual(self.clean("1", "no"), [])
+        self.assertEqual(self.clean("1", "recycle 1"), [self.target])
+        self.assertEqual(self.clean("1", "yes"), [])
         self.assertEqual(self.clean("1", ""), [])
         self.assertEqual(self.clean(""), [])
         self.assertTrue(os.path.exists(self.target))
