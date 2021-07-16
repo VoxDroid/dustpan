@@ -88,8 +88,7 @@ def do_clean(args):
         print("Nothing was changed.")
         return 0
     cleaner = Cleaner(examiner, Log(settings.folder(examiner.guard.places)), recycle)
-    results = [cleaner.clean(find) for find in chosen]
-    return 0 if all(r.done for r in results) else 1
+    return report_results(chosen, [cleaner.clean(find) for find in chosen])
 
 
 def choose(found):
@@ -99,6 +98,13 @@ def choose(found):
         return []
     word = f"recycle {len(chosen)}"
     return chosen if input(f"\n{report.total(chosen)}. Type '{word}' to go on: ").strip().lower() == word else []
+
+
+def report_results(chosen, results):
+    for find, result in zip(chosen, results):
+        print(f"{'done' if result.done else 'LEFT'}  {report.visible(find.path)}  ({result.text})")
+    print("\nThe space comes back when you empty the Recycle Bin.")
+    return 0 if all(r.done for r in results) else 1
 
 
 def main(argv=None):
