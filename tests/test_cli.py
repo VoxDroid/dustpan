@@ -67,4 +67,5 @@ class CliTest(unittest.TestCase):
         self.assertEqual(self.clean("1", "yes"), [])
         self.assertEqual(self.clean("1", ""), [])
         self.assertEqual(self.clean(""), [])
+        self.assertEqual(self.clean("2"), [])
         self.assertTrue(os.path.exists(self.target))

@@ -93,7 +93,10 @@ def do_clean(args):
 
 def choose(found):
     """Ask which ones, show them again, and ask for the word that means yes."""
-    chosen = [found[n - 1] for n in pick(input("\nWhich numbers? (like 1 3-5, Enter for none) "), len(found))]
+    try:
+        chosen = [found[n - 1] for n in pick(input("\nWhich numbers? (like 1 3-5, Enter for none) "), len(found))]
+    except ValueError as error:
+        raise SystemExit(f"{error}. Nothing was changed.") from None
     if not chosen:
         return []
     word = f"recycle {len(chosen)}"
