@@ -49,3 +49,7 @@ def drive_type(root):
     call = ctypes.WinDLL("kernel32").GetDriveTypeW
     call.argtypes = [ctypes.c_wchar_p]
     return call(root)
+
+
+def is_admin():
+    return bool(ctypes.WinDLL("shell32").IsUserAnAdmin())

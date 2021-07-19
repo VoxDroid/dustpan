@@ -4,7 +4,7 @@ import os
 import sys
 import time
 
-from . import __version__, paths, places, report, settings
+from . import __version__, paths, places, report, settings, windows
 from . import sizes
 from .clean import Cleaner
 from .disk import Disk
@@ -95,6 +95,8 @@ def choose(found):
     """Ask which ones, show them again, and ask for the word that means yes."""
     if not sys.stdin.isatty() or not sys.stdout.isatty():
         raise SystemExit("Cleaning needs a person at the keyboard.")
+    if windows.is_admin():
+        raise SystemExit("Please run this without administrator rights. Nothing it cleans needs them.")
     try:
         chosen = [found[n - 1] for n in pick(input("\nWhich numbers? (like 1 3-5, Enter for none) "), len(found))]
     except ValueError as error:
