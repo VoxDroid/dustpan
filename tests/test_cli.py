@@ -49,10 +49,11 @@ class CliTest(unittest.TestCase):
     def test_min(self):
         self.assertNotIn(self.target, self.run_cli("scan", self.home, "--min", "5 MB"))
 
-    def clean(self, *answers, args=("clean",), tty=True):
+    def clean(self, *answers, args=("clean",), admin=False, tty=True):
         """Run clean with somebody typing `answers`. Returns what would be recycled."""
         gone = []
         with mock.patch.object(cli, "recycle", gone.append), \
+                mock.patch.object(cli.windows, "is_admin", lambda: admin), \
                 mock.patch("builtins.input", mock.Mock(side_effect=answers)), \
                 mock.patch.object(cli, "sys", mock.Mock(wraps=sys, platform="win32", stdin=mock.Mock(isatty=lambda: tty),
                                                         stdout=mock.Mock(isatty=lambda: tty), stderr=mock.Mock(isatty=lambda: False))):
@@ -70,5 +71,6 @@ class CliTest(unittest.TestCase):
         self.assertEqual(self.clean("2"), [])
         self.assertTrue(os.path.exists(self.target))
 
-    def test_clean_needs_a_person(self):
+    def test_clean_needs_a_person_without_admin_rights(self):
         self.assertEqual(self.clean("1", "recycle 1", tty=False), [])
+        self.assertEqual(self.clean("1", "recycle 1", admin=True), [])
