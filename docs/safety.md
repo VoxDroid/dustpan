@@ -22,8 +22,8 @@ folder that goes by mistake costs somebody's work.
 
 ## Before something goes
 
-`clean` asks you to choose numbers and then to type words like `recycle 3`.
-There is no option that answers for you.
+`clean` without `--apply` cannot clean. With it, you choose numbers and then
+type words like `recycle 3`. There is no option that answers for you.
 
 Every item is looked at again right before it goes, with all of the checks
 above. If a file was added, changed or removed since you saw the list, or if

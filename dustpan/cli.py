@@ -31,7 +31,8 @@ def parser():
         command.add_argument("--min", type=size, default=sizes.read("1 MB"), metavar="SIZE", help="smallest size to show (1 MB)")
 
     looks(command := add("scan", "Show what could be cleaned. Changes nothing.", do_scan))
-    looks(add("clean", "Choose what to clean.", do_clean))
+    looks(command := add("clean", "Choose what to clean. Without --apply it only shows the list.", do_clean))
+    command.add_argument("--apply", action="store_true", help="really clean, after you choose and confirm")
     return top
 
 
@@ -82,6 +83,9 @@ def do_clean(args):
     found = look_around(examiner, args)
     print("\n".join(report.finds(found, examiner.now)) or "Nothing to clean.")
     if not found:
+        return 0
+    if not args.apply:
+        print(f"\n{report.total(found)}. This was only a look; add --apply to choose what goes.")
         return 0
     chosen = choose(found)
     if not chosen:

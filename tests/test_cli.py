@@ -49,7 +49,7 @@ class CliTest(unittest.TestCase):
     def test_min(self):
         self.assertNotIn(self.target, self.run_cli("scan", self.home, "--min", "5 MB"))
 
-    def clean(self, *answers, args=("clean",), admin=False, tty=True):
+    def clean(self, *answers, args=("clean", "--apply"), admin=False, tty=True):
         """Run clean with somebody typing `answers`. Returns what would be recycled."""
         gone = []
         with mock.patch.object(cli, "recycle", gone.append), \
@@ -62,6 +62,10 @@ class CliTest(unittest.TestCase):
             except SystemExit as stop:
                 self.text = str(stop)
         return gone
+
+    def test_clean_without_apply_only_looks(self):
+        self.assertEqual(self.clean(args=("clean",)), [])
+        self.assertIn("only a look", self.text)
 
     def test_clean_asks_twice(self):
         self.assertEqual(self.clean("1", "recycle 1"), [self.target])
