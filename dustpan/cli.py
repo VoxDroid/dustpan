@@ -107,6 +107,8 @@ def choose(found):
         raise SystemExit(f"{error}. Nothing was changed.") from None
     if not chosen:
         return []
+    print("\nThis goes to the Recycle Bin:")
+    print("\n".join(report.finds(chosen, time.time())))
     word = f"recycle {len(chosen)}"
     return chosen if input(f"\n{report.total(chosen)}. Type '{word}' to go on: ").strip().lower() == word else []
 
