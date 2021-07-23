@@ -16,6 +16,15 @@ Only the last one can clean. It shows a numbered list, you type the numbers,
 it shows your choice again, and it goes on only when you type the words it
 asks for. What you chose goes to the Recycle Bin.
 
+## What it will not do
+
+Dustpan never cleans because of a name alone. A `target` folder without a
+`Cargo.toml` next to it stays, and so does anything that git has files of.
+Windows, installed programs, OneDrive, application data and your
+Documents, Desktop and similar folders themselves are refused. Links and
+junctions are never followed. [docs/safety.md](docs/safety.md) has all of it,
+[docs/rules.md](docs/rules.md) what each rule is about.
+
 ## Tests
 
     python -m unittest
