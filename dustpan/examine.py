@@ -51,9 +51,15 @@ class Examiner:
             return "holds cloud or special files", None
         if total.repos:
             return "holds a git repository", None
+        if self.kept(path):
+            return "a .dustpan-keep file says so", None
         try:
             if gitindex.tracked(self.disk, path):
                 return "git has files of it", None
         except gitindex.Unreadable as error:
             return f"cannot tell what git has: {error}", None
         return "", Find(rule, path, total, self.disk.identity(path))
+
+    def kept(self, path):
+        """A file called .dustpan-keep protects its folder and all below."""
+        return any(self.disk.look(paths.join(folder, ".dustpan-keep")) for folder in [path, *paths.above(path)])

@@ -34,3 +34,7 @@ class ExamineTest(unittest.TestCase):
         self.assertEqual(self.ask({**RUST, "D:\\w\\.git\\index": index(["a/target/x"])}).why, "git has files of it")
         self.assertIsInstance(self.ask({**RUST, "D:\\w\\.git\\index": index(["a/src/x"])}), Find)
         self.assertIn("cannot tell", self.ask({**RUST, "D:\\w\\.git\\index": "damaged"}).why)
+
+    def test_keep_file(self):
+        for path in ("D:\\w\\.dustpan-keep", "D:\\w\\a\\target\\.dustpan-keep"):
+            self.assertIn("keep", self.ask({**RUST, path: 0}).why)
