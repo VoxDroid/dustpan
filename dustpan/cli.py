@@ -48,7 +48,9 @@ def full(path):
 
 
 def examiner_for(args):
-    return Examiner(Disk(), Guard(places.from_system()), time.time())
+    here = places.from_system()
+    guard = Guard(here, settings.leave_list(here))
+    return Examiner(Disk(), guard, time.time())
 
 
 def look_around(examiner, args):
