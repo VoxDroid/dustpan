@@ -51,3 +51,10 @@ class GuardTest(unittest.TestCase):
     def test_sticks_and_shares(self):
         disk = FakeDisk({"X:\\a\\b\\c": 1})
         self.assertEqual(self.guard.linked(disk, "X:\\a\\b"), "not on a built-in drive")
+
+    def test_leave_list(self):
+        guard = Guard(places(), ["D:\\work\\old"])
+        for path in ("D:\\work\\old", "D:\\work\\old\\a\\target", "D:\\work"):
+            self.assertEqual(guard.refuse("D:\\x" + path[2:]), "")
+            self.assertNotEqual(guard.refuse(path), "")
+        self.assertEqual(guard.refuse("D:\\work\\older\\target"), "")
