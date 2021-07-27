@@ -50,6 +50,9 @@ def full(path):
 def examiner_for(args):
     here = places.from_system()
     guard = Guard(here, settings.leave_list(here))
+    for path in guard.leave:
+        if not os.path.exists(paths.wide(path)):
+            print(f"leave.txt: there is no {report.visible(path)}.", file=sys.stderr)
     return Examiner(Disk(), guard, time.time())
 
 
