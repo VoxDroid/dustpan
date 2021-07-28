@@ -19,6 +19,8 @@ folder that goes by mistake costs somebody's work.
    repository inside.
 6. Git must not have files of it. Dustpan reads git's index itself. If it
    cannot understand the index, the folder stays.
+7. There is no `.dustpan-keep` file in it or above it, and it is not in
+   `leave.txt`.
 
 ## Before something goes
 

@@ -25,6 +25,9 @@ Documents, Desktop and similar folders themselves are refused. Links and
 junctions are never followed. [docs/safety.md](docs/safety.md) has all of it,
 [docs/rules.md](docs/rules.md) what each rule is about.
 
+To keep a folder out of it, put an empty file called `.dustpan-keep` in it, or
+write its path in `%LOCALAPPDATA%\dustpan\leave.txt`, one on each line.
+
 ## Tests
 
     python -m unittest
