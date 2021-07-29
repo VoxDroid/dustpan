@@ -4,6 +4,7 @@ A name alone is never enough: every rule also asks for evidence in or next to
 the folder. Each rule names the page or the source it rests on.
 """
 from fnmatch import fnmatchcase
+import re
 from dataclasses import dataclass
 from typing import Callable
 
@@ -110,6 +111,20 @@ def signed(by=""):
     return Need("a valid CACHEDIR.TAG" + (f" from {by}" if by else "") + " in it", met)
 
 
+def known_folders(names, pattern="", mark=""):
+    """No folder in it that somebody could have put there: only these names, or folders
+    with a mark that are not sources themselves."""
+    def met(look):
+        for name in folders(look.inside):
+            if name in names or pattern and re.fullmatch(pattern, name):
+                continue
+            there = files(look.disk.listing(paths.join(look.path, name))) if mark else ()
+            if mark not in there or "cmakelists.txt" in there:
+                return False
+        return True
+    return Need("no unknown folders in it", met)
+
+
 RULES = [
     Rule("rust-target", "Rust build folder", ("target",),
          (beside("Cargo.toml"), inside(".rustc_info.json")),
@@ -136,6 +151,11 @@ RULES = [
          (signed("tox"),),
          "tox",
          "https://github.com/tox-dev/tox/blob/main/src/tox/util/path.py"),
+    Rule("python-venv", "Python virtual environment", (".venv", "venv", "env"),
+         (inside("pyvenv.cfg"), beside("requirements.txt", "pyproject.toml", "setup.py", "Pipfile"),
+          known_folders({"lib", "lib64", "scripts", "include", "share", "etc", "bin"})),
+         "python -m venv, then install the requirements",
+         "https://docs.python.org/3/library/venv.html", CHECK),
 ]
 
 

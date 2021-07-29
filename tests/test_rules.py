@@ -42,3 +42,8 @@ class RuleTest(unittest.TestCase):
         self.assertEqual(self.why("pytest-cache", path, {path + "\\CACHEDIR.TAG": TAG + "pytest."}), "")
         for text in (TAG + "cargo.", "pytest", " " + TAG + "pytest."):
             self.assertTrue(self.why("pytest-cache", path, {path + "\\CACHEDIR.TAG": text}))
+
+    def test_a_project_inside_a_venv_stays(self):
+        files = {"D:\\a\\setup.py": 1, "D:\\a\\env\\pyvenv.cfg": 1, "D:\\a\\env\\Lib\\x": 1}
+        self.assertEqual(self.why("python-venv", "D:\\a\\env", files), "")
+        self.assertTrue(self.why("python-venv", "D:\\a\\env", {**files, "D:\\a\\env\\mysite\\manage.py": 1}))

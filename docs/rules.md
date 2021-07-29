@@ -24,3 +24,6 @@ Workspaces put links to your own packages in here. Dustpan does not follow them.
 
 `__pycache__` may only hold `.pyc` files. The caches of pytest, mypy and tox need a `CACHEDIR.TAG`, a small file that says "this is a cache"
 (https://bford.info/cachedir/).
+
+Virtual environments are *look first*: something may have been installed by
+hand that no requirements file mentions.
