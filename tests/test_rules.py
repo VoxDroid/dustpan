@@ -47,3 +47,4 @@ class RuleTest(unittest.TestCase):
         files = {"D:\\a\\setup.py": 1, "D:\\a\\env\\pyvenv.cfg": 1, "D:\\a\\env\\Lib\\x": 1}
         self.assertEqual(self.why("python-venv", "D:\\a\\env", files), "")
         self.assertTrue(self.why("python-venv", "D:\\a\\env", {**files, "D:\\a\\env\\mysite\\manage.py": 1}))
+        self.assertTrue(self.why("python-venv", "D:\\a\\env", {**files, "D:\\a\\env\\app.py": 1}))

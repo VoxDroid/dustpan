@@ -125,6 +125,12 @@ def known_folders(names, pattern="", mark=""):
     return Need("no unknown folders in it", met)
 
 
+def known_files(*patterns):
+    """No file directly in it that somebody could have put there."""
+    return Need("no unknown files in it",
+                lambda look: all(any(fnmatchcase(name, p) for p in (*patterns, ".dustpan-keep*")) for name in files(look.inside)))
+
+
 RULES = [
     Rule("rust-target", "Rust build folder", ("target",),
          (beside("Cargo.toml"), inside(".rustc_info.json")),
@@ -153,7 +159,8 @@ RULES = [
          "https://github.com/tox-dev/tox/blob/main/src/tox/util/path.py"),
     Rule("python-venv", "Python virtual environment", (".venv", "venv", "env"),
          (inside("pyvenv.cfg"), beside("requirements.txt", "pyproject.toml", "setup.py", "Pipfile"),
-          known_folders({"lib", "lib64", "scripts", "include", "share", "etc", "bin"})),
+          known_folders({"lib", "lib64", "scripts", "include", "share", "etc", "bin"}),
+          known_files("pyvenv.cfg", ".gitignore", "pip-selfcheck.json")),
          "python -m venv, then install the requirements",
          "https://docs.python.org/3/library/venv.html", CHECK),
 ]
