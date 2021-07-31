@@ -2,7 +2,6 @@
 from dataclasses import dataclass
 
 from .examine import Left
-from .rules import SAFE
 
 
 @dataclass(frozen=True)

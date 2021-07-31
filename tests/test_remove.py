@@ -1,0 +1,59 @@
+"""Deleting for good. Everything here happens in temporary folders."""
+import os
+import sys
+import tempfile
+import unittest
+
+from dustpan.disk import Disk
+from dustpan.remove import remove
+
+
+@unittest.skipUnless(sys.platform == "win32", "needs Windows")
+class RemoveTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.top = os.path.realpath(folder.name)
+        self.goes = os.path.join(self.top, "goes")
+        self.write("goes", "sub", "file")
+
+    def write(self, *names):
+        path = os.path.join(self.top, *names)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w") as file:
+            file.write("x")
+        return path
+
+    def remove(self, path=None):
+        path = path or self.goes
+        remove(Disk(), path, Disk().identity(path))
+
+    def test_only_what_was_asked(self):
+        self.write("stays", "file")
+        self.remove()
+        self.assertEqual(os.listdir(self.top), ["stays"])
+
+    def test_one_file(self):
+        self.remove(self.write("goes", "single"))
+        self.assertEqual(os.listdir(self.goes), ["sub"])
+
+    def test_what_a_junction_points_to_stays(self):
+        import _winapi
+        kept = self.write("stays", "file")
+        _winapi.CreateJunction(os.path.join(self.top, "stays"), os.path.join(self.goes, "sub", "door"))
+        os.mkdir(os.path.join(self.top, "nowhere"))
+        _winapi.CreateJunction(os.path.join(self.top, "nowhere"), os.path.join(self.goes, "broken"))
+        os.rmdir(os.path.join(self.top, "nowhere"))
+        self.remove()
+        self.assertFalse(os.path.exists(self.goes))
+        self.assertTrue(os.path.exists(kept))
+
+    def test_what_a_symlink_points_to_stays(self):
+        kept = self.write("stays", "file")
+        try:
+            os.symlink(kept, os.path.join(self.goes, "link"))
+            os.symlink(os.path.dirname(kept), os.path.join(self.goes, "folder"), target_is_directory=True)
+        except OSError:
+            self.skipTest("symlinks are not allowed here")
+        self.remove()
+        self.assertTrue(os.path.exists(kept))
