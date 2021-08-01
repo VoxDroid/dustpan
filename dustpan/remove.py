@@ -6,6 +6,7 @@ import os
 import stat
 
 from . import paths
+from .paths import wide
 
 
 def remove(disk, path, identity):
@@ -16,11 +17,11 @@ def remove(disk, path, identity):
 
 def _everything(top):
     """[(path, is it a folder)] with what is inside a folder before the folder."""
-    info = os.lstat(top)
+    info = os.lstat(wide(top))
     folder = bool(info.st_file_attributes & stat.FILE_ATTRIBUTE_DIRECTORY)
     out = []
     if folder and not info.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
-        with os.scandir(top) as found:
+        with os.scandir(wide(top)) as found:
             for item in found:
                 out += _everything(paths.join(top, item.name))
     out.append((top, folder))
@@ -28,4 +29,4 @@ def _everything(top):
 
 
 def _delete(path, folder):
-    (os.rmdir if folder else os.unlink)(path)
+    (os.rmdir if folder else os.unlink)(wide(path))

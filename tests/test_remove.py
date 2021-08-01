@@ -57,3 +57,9 @@ class RemoveTest(unittest.TestCase):
             self.skipTest("symlinks are not allowed here")
         self.remove()
         self.assertTrue(os.path.exists(kept))
+
+    def test_long_paths(self):
+        deep = os.path.join(self.goes, *["folder-with-a-long-name"] * 14)
+        os.makedirs("\\\\?\\" + deep)
+        self.remove()
+        self.assertFalse(os.path.exists(self.goes))
