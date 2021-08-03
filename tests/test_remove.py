@@ -58,6 +58,14 @@ class RemoveTest(unittest.TestCase):
         self.remove()
         self.assertTrue(os.path.exists(kept))
 
+    def test_very_deep_folders(self):
+        path = "\\\\?\\" + self.goes
+        for _ in range(1200):
+            path += "\\d"
+            os.mkdir(path)
+        self.remove()
+        self.assertFalse(os.path.exists(self.goes))
+
     def test_long_paths(self):
         deep = os.path.join(self.goes, *["folder-with-a-long-name"] * 14)
         os.makedirs("\\\\?\\" + deep)
