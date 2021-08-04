@@ -25,7 +25,13 @@ def _everything(top):
         out.append((path, folder))
         if folder and not info.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
             with os.scandir(wide(path)) as found:
-                todo.extend(paths.join(path, item.name) for item in found)
+                for item in found:
+                    below = paths.join(path, item.name)
+                    # Plain files need no second look; anything else goes on the list.
+                    if item.stat(follow_symlinks=False).st_file_attributes & (stat.FILE_ATTRIBUTE_DIRECTORY | stat.FILE_ATTRIBUTE_REPARSE_POINT):
+                        todo.append(below)
+                    else:
+                        out.append((below, False))
     out.reverse()
     return out
 
