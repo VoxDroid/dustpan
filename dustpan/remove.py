@@ -9,8 +9,14 @@ from . import paths
 from .paths import wide
 
 
+class NotRemoved(OSError):
+    """Nothing was deleted."""
+
+
 def remove(disk, path, identity):
-    """Delete `path` and everything in it."""
+    """Delete `path` if it still is the thing that was looked at."""
+    if disk.identity(path) != identity:
+        raise NotRemoved("something else has taken its place")
     for item, folder in _everything(path):
         _delete(item, folder)
 

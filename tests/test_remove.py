@@ -2,10 +2,11 @@
 import os
 import sys
 import tempfile
+import time
 import unittest
 
 from dustpan.disk import Disk
-from dustpan.remove import remove
+from dustpan.remove import NotRemoved, remove
 
 
 @unittest.skipUnless(sys.platform == "win32", "needs Windows")
@@ -26,7 +27,14 @@ class RemoveTest(unittest.TestCase):
 
     def remove(self, path=None):
         path = path or self.goes
-        remove(Disk(), path, Disk().identity(path))
+        for tries in range(4):
+            try:
+                return remove(Disk(), path, Disk().identity(path))
+            except NotRemoved:
+                # A virus scanner may hold a new file for a moment.
+                if tries == 3:
+                    raise
+                time.sleep(0.2)
 
     def test_only_what_was_asked(self):
         self.write("stays", "file")
@@ -65,6 +73,14 @@ class RemoveTest(unittest.TestCase):
             os.mkdir(path)
         self.remove()
         self.assertFalse(os.path.exists(self.goes))
+
+    def test_something_else_in_its_place(self):
+        before = Disk().identity(self.goes)
+        os.rename(self.goes, os.path.join(self.top, "moved"))
+        kept = self.write("goes", "new")
+        with self.assertRaises(NotRemoved):
+            remove(Disk(), self.goes, before)
+        self.assertTrue(os.path.exists(kept))
 
     def test_long_paths(self):
         deep = os.path.join(self.goes, *["folder-with-a-long-name"] * 14)
