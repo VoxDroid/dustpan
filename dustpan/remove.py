@@ -3,6 +3,7 @@
 Links and junctions inside are removed as links; what they point to stays.
 """
 import os
+import secrets
 import stat
 
 from . import paths
@@ -14,10 +15,24 @@ class NotRemoved(OSError):
 
 
 def remove(disk, path, identity):
-    """Delete `path` if it still is the thing that was looked at."""
+    """Delete `path` if it still is the thing that was looked at.
+
+    It gets another name first. Windows refuses that while a program has a
+    file in it open. Running programs do not stop it, so they are looked for.
+    When something is in use, the old name comes back and nothing is lost.
+    """
+    _remove(disk, path, identity)
+
+
+def _remove(disk, path, identity):
     if disk.identity(path) != identity:
         raise NotRemoved("something else has taken its place")
-    for item, folder in _everything(path):
+    aside = paths.join(paths.parent(path), f".dustpan-{secrets.token_hex(8)}")
+    try:
+        os.rename(wide(path), wide(aside))
+    except OSError as error:
+        raise NotRemoved(f"in use or not allowed: {error.strerror}") from None
+    for item, folder in _everything(aside):
         _delete(item, folder)
 
 

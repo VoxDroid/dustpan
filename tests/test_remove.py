@@ -74,6 +74,13 @@ class RemoveTest(unittest.TestCase):
         self.remove()
         self.assertFalse(os.path.exists(self.goes))
 
+    def test_a_folder_in_use_stays_whole(self):
+        with open(os.path.join(self.goes, "sub", "file")):
+            with self.assertRaises(NotRemoved):
+                self.remove()
+        self.assertEqual(os.listdir(self.goes), ["sub"])
+        self.assertEqual(os.listdir(self.top), ["goes"])
+
     def test_something_else_in_its_place(self):
         before = Disk().identity(self.goes)
         os.rename(self.goes, os.path.join(self.top, "moved"))
