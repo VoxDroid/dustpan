@@ -25,15 +25,26 @@ def remove(disk, path, identity):
 
 
 def _remove(disk, path, identity):
-    if disk.identity(path) != identity:
-        raise NotRemoved("something else has taken its place")
     aside = paths.join(paths.parent(path), f".dustpan-{secrets.token_hex(8)}")
     try:
         os.rename(wide(path), wide(aside))
     except OSError as error:
         raise NotRemoved(f"in use or not allowed: {error.strerror}") from None
-    for item, folder in _everything(aside):
+    try:
+        why = "" if disk.identity(aside) == identity else "something else has taken its place"
+        doomed = [] if why else _everything(aside)
+    except OSError as error:
+        _back(aside, path)
+        raise NotRemoved(f"cannot be read: {error.strerror}") from None
+    if why:
+        _back(aside, path)
+        raise NotRemoved(why)
+    for item, folder in doomed:
         _delete(item, folder)
+
+
+def _back(aside, path):
+    os.rename(wide(aside), wide(path))
 
 
 def _everything(top):
