@@ -1,5 +1,6 @@
 """Deleting for good. Everything here happens in temporary folders."""
 import os
+import stat
 import sys
 import tempfile
 import time
@@ -65,6 +66,11 @@ class RemoveTest(unittest.TestCase):
             self.skipTest("symlinks are not allowed here")
         self.remove()
         self.assertTrue(os.path.exists(kept))
+
+    def test_read_only_files(self):
+        os.chmod(self.write("goes", "sub", "kept"), stat.S_IREAD)
+        self.remove()
+        self.assertFalse(os.path.exists(self.goes))
 
     def test_very_deep_folders(self):
         path = "\\\\?\\" + self.goes

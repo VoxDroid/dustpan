@@ -69,4 +69,9 @@ def _everything(top):
 
 
 def _delete(path, folder):
-    (os.rmdir if folder else os.unlink)(wide(path))
+    act = os.rmdir if folder else os.unlink
+    try:
+        act(wide(path))
+    except PermissionError:
+        os.chmod(wide(path), stat.S_IWRITE)         # it is marked read-only
+        act(wide(path))
