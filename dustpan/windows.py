@@ -50,6 +50,44 @@ def drive_type(root):
     call.argtypes = [ctypes.c_wchar_p]
     return call(root)
 
+_kernel = None
+
+
+def _files():
+    """kernel32 with the shapes of the calls that open and delete."""
+    global _kernel
+    if _kernel is None:
+        _kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        _kernel.CreateFileW.argtypes = [ctypes.c_wchar_p, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p,
+                                        ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p]
+        _kernel.CreateFileW.restype = ctypes.c_void_p
+        _kernel.CloseHandle.argtypes = [ctypes.c_void_p]
+        _kernel.SetFileInformationByHandle.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p, ctypes.c_uint32]
+    return _kernel
+
+
+def _open(path, access):
+    # Shares everything, opens folders too, and opens a link itself, not what it points to.
+    handle = _files().CreateFileW(path, access, 7, None, 3, 0x02000000 | 0x00200000, None)
+    if handle is None or handle == ctypes.c_void_p(-1).value:
+        raise ctypes.WinError(ctypes.get_last_error())
+    return handle
+
+
+def delete(path):
+    """Delete one file, one empty folder or one link.
+
+    This way Windows skips the read-only mark. Taking the mark off first would
+    also take it off every other name (hard link) of the same file.
+    """
+    handle = _open(path, 0x00010000)                        # DELETE
+    try:
+        flags = ctypes.c_uint32(0x1 | 0x2 | 0x10)           # delete, at once, even when read-only
+        if not _files().SetFileInformationByHandle(handle, 21, ctypes.byref(flags), 4):
+            raise ctypes.WinError(ctypes.get_last_error())
+    finally:
+        _files().CloseHandle(handle)
+
 
 def is_admin():
     return bool(ctypes.WinDLL("shell32").IsUserAnAdmin())

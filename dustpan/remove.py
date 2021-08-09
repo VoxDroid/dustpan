@@ -6,7 +6,7 @@ import os
 import secrets
 import stat
 
-from . import paths
+from . import paths, windows
 from .paths import wide
 
 
@@ -69,9 +69,4 @@ def _everything(top):
 
 
 def _delete(path, folder):
-    act = os.rmdir if folder else os.unlink
-    try:
-        act(wide(path))
-    except PermissionError:
-        os.chmod(wide(path), stat.S_IWRITE)         # it is marked read-only
-        act(wide(path))
+    windows.delete(wide(path))
