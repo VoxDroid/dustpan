@@ -67,10 +67,14 @@ class RemoveTest(unittest.TestCase):
         self.remove()
         self.assertTrue(os.path.exists(kept))
 
-    def test_read_only_files(self):
-        os.chmod(self.write("goes", "sub", "kept"), stat.S_IREAD)
+    def test_read_only_files_and_their_other_names(self):
+        kept = self.write("stays", "file")
+        os.link(kept, os.path.join(self.goes, "same"))
+        os.chmod(kept, stat.S_IREAD)
         self.remove()
         self.assertFalse(os.path.exists(self.goes))
+        self.assertFalse(os.stat(kept).st_mode & stat.S_IWRITE)
+        os.chmod(kept, stat.S_IWRITE)
 
     def test_very_deep_folders(self):
         path = "\\\\?\\" + self.goes
