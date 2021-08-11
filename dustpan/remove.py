@@ -69,4 +69,10 @@ def _everything(top):
 
 
 def _delete(path, folder):
-    windows.delete(wide(path))
+    try:
+        windows.delete(wide(path))
+    except OSError as error:
+        if error.winerror not in (1, 50, 87):       # drives that do not know this call
+            raise
+        # A folder with something in it is refused here too, and so is a read-only file.
+        (os.rmdir if folder else os.unlink)(wide(path))
