@@ -89,5 +89,10 @@ def delete(path):
         _files().CloseHandle(handle)
 
 
+def check_not_running(path):
+    """Raises OSError when a program or library cannot be written, as while it runs."""
+    _files().CloseHandle(_open(path, 0x40000000))           # GENERIC_WRITE
+
+
 def is_admin():
     return bool(ctypes.WinDLL("shell32").IsUserAnAdmin())

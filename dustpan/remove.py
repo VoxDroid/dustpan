@@ -3,11 +3,14 @@
 Links and junctions inside are removed as links; what they point to stays.
 """
 import os
+import re
 import secrets
 import stat
 
 from . import paths, windows
 from .paths import wide
+
+PROGRAMS = re.compile(r"\.(exe|dll|pyd|node|ocx|scr|com|sys)$", re.I)
 
 
 class NotRemoved(OSError):
@@ -33,9 +36,14 @@ def _remove(disk, path, identity):
     try:
         why = "" if disk.identity(aside) == identity else "something else has taken its place"
         doomed = [] if why else _everything(aside)
+        for item, _ in doomed:
+            if PROGRAMS.search(paths.name(item)):
+                why = f"{paths.name(item)} is running or read-only"
+                windows.check_not_running(wide(item))
+                why = ""
     except OSError as error:
         _back(aside, path)
-        raise NotRemoved(f"cannot be read: {error.strerror}") from None
+        raise NotRemoved(why or f"cannot be read: {error.strerror}") from None
     if why:
         _back(aside, path)
         raise NotRemoved(why)
