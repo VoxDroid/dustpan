@@ -76,6 +76,21 @@ class RemoveTest(unittest.TestCase):
         self.assertFalse(os.stat(kept).st_mode & stat.S_IWRITE)
         os.chmod(kept, stat.S_IWRITE)
 
+    def test_a_running_program_stays_whole(self):
+        import shutil
+        import subprocess
+        program = os.path.join(self.goes, "waiting.exe")
+        shutil.copy(os.path.join(os.environ["SystemRoot"], "System32", "more.com"), program)
+        process = subprocess.Popen([program], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL)
+        try:
+            with self.assertRaises(NotRemoved):
+                self.remove()
+            self.assertEqual(sorted(os.listdir(self.goes)), ["sub", "waiting.exe"])
+        finally:
+            process.communicate()
+        self.remove()
+        self.assertFalse(os.path.exists(self.goes))
+
     def test_very_deep_folders(self):
         path = "\\\\?\\" + self.goes
         for _ in range(1200):
