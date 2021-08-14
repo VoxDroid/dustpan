@@ -10,7 +10,8 @@ import stat
 from . import paths, windows
 from .paths import wide
 
-PROGRAMS = re.compile(r"\.(exe|dll|pyd|node|ocx|scr|com|sys)$", re.I)
+# Programs that update themselves rename what is running to .old or the like.
+PROGRAMS = re.compile(r"\.(exe|dll|pyd|node|ocx|scr|com|sys)(\.|$)|\.(old|bak|tmp)$", re.I)
 
 
 class NotRemoved(OSError):

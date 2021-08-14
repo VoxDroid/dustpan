@@ -79,13 +79,13 @@ class RemoveTest(unittest.TestCase):
     def test_a_running_program_stays_whole(self):
         import shutil
         import subprocess
-        program = os.path.join(self.goes, "waiting.exe")
+        program = os.path.join(self.goes, "waiting.exe.old")
         shutil.copy(os.path.join(os.environ["SystemRoot"], "System32", "more.com"), program)
         process = subprocess.Popen([program], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL)
         try:
             with self.assertRaises(NotRemoved):
                 self.remove()
-            self.assertEqual(sorted(os.listdir(self.goes)), ["sub", "waiting.exe"])
+            self.assertEqual(sorted(os.listdir(self.goes)), ["sub", "waiting.exe.old"])
         finally:
             process.communicate()
         self.remove()
@@ -96,6 +96,12 @@ class RemoveTest(unittest.TestCase):
         for _ in range(1200):
             path += "\\d"
             os.mkdir(path)
+        self.remove()
+        self.assertFalse(os.path.exists(self.goes))
+
+    def test_a_folder_name_does_not_make_a_program(self):
+        path = self.write("goes", "shop.com.au", "notes.txt")
+        os.chmod(path, stat.S_IREAD)
         self.remove()
         self.assertFalse(os.path.exists(self.goes))
 
