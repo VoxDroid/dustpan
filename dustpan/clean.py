@@ -11,21 +11,25 @@ class Result:
 
 
 class Cleaner:
-    def __init__(self, examiner, log, recycle):
-        self.examiner, self.log, self._recycle = examiner, log, recycle
+    def __init__(self, examiner, log, recycle, remove):
+        self.examiner, self.log, self._recycle, self._remove = examiner, log, recycle, remove
 
-    def clean(self, find):
-        """Recycle one find. Never raises for what goes wrong on the disk."""
+    def clean(self, find, permanent=False):
+        """Recycle or delete one find. Never raises for what goes wrong on the disk."""
         now = self._again(find)
         if now:
             return Result(False, now)
+        doing, done = ("deleting", "deleted") if permanent else ("recycling", "recycled")
         try:
-            self.log.add("recycling", find)
-            self._recycle(find.path)
+            self.log.add(doing, find)
+            if permanent:
+                self._remove(self.examiner.disk, find.path, find.identity)
+            else:
+                self._recycle(find.path)
         except OSError as error:
             return Result(False, str(error))
-        self.log.add("recycled", find)
-        return Result(True, "recycled")
+        self.log.add(done, find)
+        return Result(True, done)
 
     def _again(self, find):
         """The reason this find is no longer what was shown, or ''."""

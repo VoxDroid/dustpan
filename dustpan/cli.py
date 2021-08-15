@@ -13,6 +13,7 @@ from .guard import Guard
 from .log import Log
 from .pick import pick
 from .recycle import recycle
+from .remove import remove
 from .scan import scan
 
 
@@ -96,7 +97,7 @@ def do_clean(args):
     if not chosen:
         print("Nothing was changed.")
         return 0
-    cleaner = Cleaner(examiner, Log(settings.folder(examiner.guard.places)), recycle)
+    cleaner = Cleaner(examiner, Log(settings.folder(examiner.guard.places)), recycle, remove)
     return report_results(chosen, [cleaner.clean(find) for find in chosen])
 
 

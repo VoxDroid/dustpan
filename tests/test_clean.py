@@ -7,10 +7,11 @@ from dustpan.rules import by_key
 from tests.fake import NOW, FakeDisk, places
 
 RUST = {"D:\\w\\a\\Cargo.toml": 1, "D:\\w\\a\\target\\.rustc_info.json": 10}
+VENV = {"D:\\w\\a\\setup.py": 1, "D:\\w\\a\\venv\\pyvenv.cfg": 10}
 
 
 class FakeLog(list):
-    def add(self, how, find):
+    def add(self, how, find, note=""):
         self.append(how)
 
 
@@ -20,7 +21,8 @@ class CleanTest(unittest.TestCase):
 
     def cleaner(self, disk):
         examiner = Examiner(disk, Guard(places()), NOW)
-        return examiner, Cleaner(examiner, self.log, self.gone.append)
+        return examiner, Cleaner(examiner, self.log, lambda path: self.gone.append(("bin", path)),
+                                 lambda disk, path, identity: self.gone.append(("ever", path)))
 
     def test_recycles_what_was_found(self):
         examiner, cleaner = self.cleaner(FakeDisk(RUST))
@@ -48,3 +50,8 @@ class CleanTest(unittest.TestCase):
         cleaner._recycle = broken
         result = cleaner.clean(examiner.examine(by_key("rust-target"), "D:\\w\\a\\target"))
         self.assertEqual((result.done, result.text), (False, "in use"))
+
+    def test_permanent_deletes(self):
+        examiner, cleaner = self.cleaner(FakeDisk(RUST))
+        cleaner.clean(examiner.examine(by_key("rust-target"), "D:\\w\\a\\target"), permanent=True)
+        self.assertEqual([how for how, _ in self.gone], ["ever"])
