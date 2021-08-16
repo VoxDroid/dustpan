@@ -51,7 +51,8 @@ class CleanTest(unittest.TestCase):
         result = cleaner.clean(examiner.examine(by_key("rust-target"), "D:\\w\\a\\target"))
         self.assertEqual((result.done, result.text), (False, "in use"))
 
-    def test_permanent_deletes(self):
-        examiner, cleaner = self.cleaner(FakeDisk(RUST))
-        cleaner.clean(examiner.examine(by_key("rust-target"), "D:\\w\\a\\target"), permanent=True)
-        self.assertEqual([how for how, _ in self.gone], ["ever"])
+    def test_permanent_is_only_for_what_comes_back(self):
+        examiner, cleaner = self.cleaner(FakeDisk({**RUST, **VENV}))
+        for key, name in (("rust-target", "target"), ("python-venv", "venv")):
+            cleaner.clean(examiner.examine(by_key(key), "D:\\w\\a\\" + name), permanent=True)
+        self.assertEqual([how for how, _ in self.gone], ["ever", "bin"])

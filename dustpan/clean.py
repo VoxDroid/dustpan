@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 
 from .examine import Left
+from .rules import SAFE
 
 
 @dataclass(frozen=True)
@@ -19,6 +20,8 @@ class Cleaner:
         now = self._again(find)
         if now:
             return Result(False, now)
+        # What is not made again by itself only ever goes to the bin.
+        permanent = permanent and find.rule.level == SAFE
         doing, done = ("deleting", "deleted") if permanent else ("recycling", "recycled")
         try:
             self.log.add(doing, find)
