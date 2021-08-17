@@ -18,6 +18,10 @@ class NotRemoved(OSError):
     """Nothing was deleted."""
 
 
+class PartlyRemoved(OSError):
+    """It did not work out completely; the message says what is left where."""
+
+
 def remove(disk, path, identity):
     """Delete `path` if it still is the thing that was looked at.
 
@@ -48,8 +52,14 @@ def _remove(disk, path, identity):
     if why:
         _back(aside, path)
         raise NotRemoved(why)
+    failed = 0
     for item, folder in doomed:
-        _delete(item, folder)
+        try:
+            _delete(item, folder)
+        except OSError:
+            failed += 1
+    if failed:
+        raise PartlyRemoved(f"{failed} items could not be deleted, what is left is in {aside}")
 
 
 def _back(aside, path):
