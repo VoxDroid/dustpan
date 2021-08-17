@@ -14,6 +14,7 @@ from .log import Log
 from .pick import pick
 from .recycle import recycle
 from .remove import remove
+from .rules import SAFE
 from .scan import scan
 
 
@@ -34,6 +35,8 @@ def parser():
     looks(command := add("scan", "Show what could be cleaned. Changes nothing.", do_scan))
     looks(command := add("clean", "Choose what to clean. Without --apply it only shows the list.", do_clean))
     command.add_argument("--apply", action="store_true", help="really clean, after you choose and confirm")
+    command.add_argument("--permanent", action="store_true",
+                         help="delete for good instead of recycling; only for what is marked safe")
     return top
 
 
@@ -93,15 +96,15 @@ def do_clean(args):
     if not args.apply:
         print(f"\n{report.total(found)}. This was only a look; add --apply to choose what goes.")
         return 0
-    chosen = choose(found)
+    chosen = choose(found, args.permanent)
     if not chosen:
         print("Nothing was changed.")
         return 0
     cleaner = Cleaner(examiner, Log(settings.folder(examiner.guard.places)), recycle, remove)
-    return report_results(chosen, [cleaner.clean(find) for find in chosen])
+    return report_results(chosen, [cleaner.clean(find, args.permanent) for find in chosen])
 
 
-def choose(found):
+def choose(found, permanent):
     """Ask which ones, show them again, and ask for the word that means yes."""
     if not sys.stdin.isatty() or not sys.stdout.isatty():
         raise SystemExit("Cleaning needs a person at the keyboard.")
@@ -111,11 +114,15 @@ def choose(found):
         chosen = [found[n - 1] for n in pick(input("\nWhich numbers? (like 1 3-5, Enter for none) "), len(found))]
     except ValueError as error:
         raise SystemExit(f"{error}. Nothing was changed.") from None
+    gone = [f for f in chosen if permanent and f.rule.level == SAFE]
+    kept = [f for f in chosen if f not in gone]
+    for part, text in ((kept, "This goes to the Recycle Bin:"), (gone, "This is DELETED FOR GOOD:")):
+        if part:
+            print(f"\n{text}")
+            print("\n".join(report.finds(part, time.time())))
     if not chosen:
         return []
-    print("\nThis goes to the Recycle Bin:")
-    print("\n".join(report.finds(chosen, time.time())))
-    word = f"recycle {len(chosen)}"
+    word = f"{'delete' if gone else 'recycle'} {len(chosen)}"
     return chosen if input(f"\n{report.total(chosen)}. Type '{word}' to go on: ").strip().lower() == word else []
 
 

@@ -78,3 +78,11 @@ class CliTest(unittest.TestCase):
     def test_clean_needs_a_person_without_admin_rights(self):
         self.assertEqual(self.clean("1", "recycle 1", tty=False), [])
         self.assertEqual(self.clean("1", "recycle 1", admin=True), [])
+
+    def test_permanent(self):
+        args = ("clean", "--apply", "--permanent")
+        self.assertEqual(self.clean("1", "recycle 1", args=args), [])
+        self.assertTrue(os.path.exists(self.target))
+        self.assertEqual(self.clean("1", "delete 1", args=args), [])
+        self.assertFalse(os.path.exists(self.target))
+        self.assertTrue(os.path.exists(self.home + "\\app\\Cargo.toml"))
