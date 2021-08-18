@@ -7,7 +7,7 @@ import time
 import unittest
 
 from dustpan.disk import Disk
-from dustpan.remove import NotRemoved, remove
+from dustpan.remove import NotRemoved, PartlyRemoved, remove
 
 
 @unittest.skipUnless(sys.platform == "win32", "needs Windows")
@@ -125,3 +125,16 @@ class RemoveTest(unittest.TestCase):
         os.makedirs("\\\\?\\" + deep)
         self.remove()
         self.assertFalse(os.path.exists(self.goes))
+
+    def test_what_is_left_is_said(self):
+        from unittest import mock
+        from dustpan import windows
+        real = windows.delete
+        def stubborn(path):
+            if path.endswith("file"):
+                raise PermissionError(13, "Access is denied")
+            real(path)
+        with mock.patch.object(windows, "delete", stubborn), self.assertRaises(PartlyRemoved) as caught:
+            self.remove()
+        left, = os.listdir(self.top)
+        self.assertIn(left, str(caught.exception))
