@@ -63,7 +63,11 @@ def _remove(disk, path, identity):
 
 
 def _back(aside, path):
-    os.rename(wide(aside), wide(path))
+    try:
+        os.rename(wide(aside), wide(path))
+    except OSError:
+        text = f"nothing was deleted, but it is now called {aside}"
+        raise PartlyRemoved(text) from None
 
 
 def _everything(top):
