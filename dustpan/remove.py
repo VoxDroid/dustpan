@@ -8,6 +8,7 @@ import secrets
 import stat
 
 from . import paths, windows
+from .interrupt import Held
 from .paths import wide
 
 # Programs that update themselves rename what is running to .old or the like.
@@ -22,6 +23,14 @@ class PartlyRemoved(OSError):
     """It did not work out completely; the message says what is left where."""
 
 
+class Stopped(KeyboardInterrupt):
+    """Somebody pressed Ctrl+C; the message says what is left where."""
+
+    def __init__(self, text="", done=False):
+        super().__init__(text)
+        self.done = done
+
+
 def remove(disk, path, identity):
     """Delete `path` if it still is the thing that was looked at.
 
@@ -29,7 +38,10 @@ def remove(disk, path, identity):
     file in it open. Running programs do not stop it, so they are looked for.
     When something is in use, the old name comes back and nothing is lost.
     """
-    _remove(disk, path, identity)
+    with Held() as held:
+        _remove(disk, path, identity)
+    if held.stopped:
+        raise Stopped(done=True)
 
 
 def _remove(disk, path, identity):
