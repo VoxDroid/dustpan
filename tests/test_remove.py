@@ -99,6 +99,20 @@ class RemoveTest(unittest.TestCase):
         self.remove()
         self.assertFalse(os.path.exists(self.goes))
 
+    def test_ctrl_c_waits_until_it_is_done(self):
+        from unittest import mock
+        import signal
+        from dustpan import windows
+        from dustpan.remove import Stopped
+        real = windows.delete
+        def press(path):
+            signal.raise_signal(signal.SIGINT)
+            real(path)
+        with mock.patch("dustpan.windows.delete", press), self.assertRaises(Stopped) as caught:
+            self.remove()
+        self.assertTrue(caught.exception.done)
+        self.assertFalse(os.path.exists(self.goes))
+
     def test_a_folder_name_does_not_make_a_program(self):
         path = self.write("goes", "shop.com.au", "notes.txt")
         os.chmod(path, stat.S_IREAD)
