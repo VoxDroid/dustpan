@@ -39,12 +39,12 @@ def remove(disk, path, identity):
     When something is in use, the old name comes back and nothing is lost.
     """
     with Held() as held:
-        _remove(disk, path, identity)
+        _remove(disk, path, identity, held)
     if held.stopped:
         raise Stopped(done=True)
 
 
-def _remove(disk, path, identity):
+def _remove(disk, path, identity, held):
     aside = paths.join(paths.parent(path), f".dustpan-{secrets.token_hex(8)}")
     try:
         os.rename(wide(path), wide(aside))
@@ -66,6 +66,8 @@ def _remove(disk, path, identity):
         raise NotRemoved(why)
     failed = 0
     for item, folder in doomed:
+        if held.stopped:
+            raise Stopped(f"What is left of {path} is in {aside}")
         try:
             _delete(item, folder)
         except OSError:
