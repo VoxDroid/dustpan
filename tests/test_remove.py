@@ -117,6 +117,19 @@ class RemoveTest(unittest.TestCase):
         self.remove()
         self.assertFalse(os.path.exists(self.goes))
 
+    def test_ctrl_c_before_the_first_deletion_changes_nothing(self):
+        from unittest import mock
+        import signal
+        from dustpan.remove import Stopped
+        rename = os.rename
+        def press(old, new):
+            rename(old, new)
+            signal.raise_signal(signal.SIGINT)
+        with mock.patch("os.rename", press), self.assertRaises(Stopped) as caught:
+            self.remove()
+        self.assertEqual((os.listdir(self.top), os.listdir(self.goes)), (["goes"], ["sub"]))
+        self.assertFalse(caught.exception.done)
+
     def test_a_folder_in_use_stays_whole(self):
         with open(os.path.join(self.goes, "sub", "file")):
             with self.assertRaises(NotRemoved):

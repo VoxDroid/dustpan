@@ -54,6 +54,8 @@ def _remove(disk, path, identity, held):
         why = "" if disk.identity(aside) == identity else "something else has taken its place"
         doomed = [] if why else _everything(aside)
         for item, _ in doomed:
+            if held.stopped:
+                break
             if PROGRAMS.search(paths.name(item)):
                 why = f"{paths.name(item)} is running or read-only"
                 windows.check_not_running(wide(item))
@@ -61,6 +63,9 @@ def _remove(disk, path, identity, held):
     except OSError as error:
         _back(aside, path)
         raise NotRemoved(why or f"cannot be read: {error.strerror}") from None
+    if held.stopped:
+        _back(aside, path)
+        raise Stopped()
     if why:
         _back(aside, path)
         raise NotRemoved(why)
