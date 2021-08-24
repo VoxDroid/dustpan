@@ -39,7 +39,12 @@ def remove(disk, path, identity):
     When something is in use, the old name comes back and nothing is lost.
     """
     with Held() as held:
-        _remove(disk, path, identity, held)
+        try:
+            _remove(disk, path, identity, held)
+        except OSError as error:
+            if held.stopped:
+                raise Stopped(str(error)) from None
+            raise
     if held.stopped:
         raise Stopped(done=True)
 
@@ -61,13 +66,13 @@ def _remove(disk, path, identity, held):
                 windows.check_not_running(wide(item))
                 why = ""
     except OSError as error:
-        _back(aside, path)
+        _back(aside, path, held)
         raise NotRemoved(why or f"cannot be read: {error.strerror}") from None
     if held.stopped:
-        _back(aside, path)
+        _back(aside, path, held)
         raise Stopped()
     if why:
-        _back(aside, path)
+        _back(aside, path, held)
         raise NotRemoved(why)
     failed = 0
     for item, folder in doomed:
@@ -81,12 +86,12 @@ def _remove(disk, path, identity, held):
         raise PartlyRemoved(f"{failed} items could not be deleted, what is left is in {aside}")
 
 
-def _back(aside, path):
+def _back(aside, path, held):
     try:
         os.rename(wide(aside), wide(path))
     except OSError:
         text = f"nothing was deleted, but it is now called {aside}"
-        raise PartlyRemoved(text) from None
+        raise (Stopped if held.stopped else PartlyRemoved)(text) from None
 
 
 def _everything(top):
