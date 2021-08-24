@@ -111,6 +111,18 @@ class RemoveTest(unittest.TestCase):
         self.assertIn(left, str(caught.exception))
         self.assertFalse(caught.exception.done)
 
+    def test_ctrl_c_is_not_lost_behind_an_error(self):
+        from unittest import mock
+        import signal
+        from dustpan.remove import Stopped
+        def press(old, new):
+            signal.raise_signal(signal.SIGINT)
+            raise PermissionError(13, "Access is denied")
+        with mock.patch("os.rename", press), self.assertRaises(Stopped) as caught:
+            self.remove()
+        self.assertIn("in use", str(caught.exception))
+        self.assertTrue(os.path.exists(self.goes))
+
     def test_a_folder_name_does_not_make_a_program(self):
         path = self.write("goes", "shop.com.au", "notes.txt")
         os.chmod(path, stat.S_IREAD)
