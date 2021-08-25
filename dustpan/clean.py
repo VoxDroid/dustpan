@@ -29,7 +29,12 @@ class Cleaner:
                 self._remove(self.examiner.disk, find.path, find.identity)
             else:
                 self._recycle(find.path)
+        except KeyboardInterrupt as error:
+            finished = getattr(error, "done", False) or not permanent and self.examiner.disk.look(find.path) is None
+            self.log.add(done if finished else "stopped", find, str(error))
+            raise
         except OSError as error:
+            self.log.add("failed", find, str(error))
             return Result(False, str(error))
         self.log.add(done, find)
         return Result(True, done)
