@@ -56,3 +56,11 @@ class CleanTest(unittest.TestCase):
         for key, name in (("rust-target", "target"), ("python-venv", "venv")):
             cleaner.clean(examiner.examine(by_key(key), "D:\\w\\a\\" + name), permanent=True)
         self.assertEqual([how for how, _ in self.gone], ["ever", "bin"])
+
+    def test_no_log_no_cleaning(self):
+        examiner, cleaner = self.cleaner(FakeDisk(RUST))
+        def full(how, find, note=""):
+            raise OSError("disk full")
+        self.log.add = full
+        self.assertFalse(cleaner.clean(examiner.examine(by_key("rust-target"), "D:\\w\\a\\target")).done)
+        self.assertEqual(self.gone, [])

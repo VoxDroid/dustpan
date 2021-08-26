@@ -31,13 +31,20 @@ class Cleaner:
                 self._recycle(find.path)
         except KeyboardInterrupt as error:
             finished = getattr(error, "done", False) or not permanent and self.examiner.disk.look(find.path) is None
-            self.log.add(done if finished else "stopped", find, str(error))
+            self._note(done if finished else "stopped", find, str(error))
             raise
         except OSError as error:
-            self.log.add("failed", find, str(error))
+            self._note("failed", find, str(error))
             return Result(False, str(error))
-        self.log.add(done, find)
+        self._note(done, find)
         return Result(True, done)
+
+    def _note(self, how, find, note=""):
+        """Log something that already happened; a full disk must not hide it."""
+        try:
+            self.log.add(how, find, note)
+        except OSError:
+            pass
 
     def _again(self, find):
         """The reason this find is no longer what was shown, or ''."""
