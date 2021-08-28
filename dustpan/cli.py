@@ -105,7 +105,8 @@ def do_clean(args):
     for find in chosen:
         results.append(cleaner.clean(find, args.permanent))
         print(f"{'done' if results[-1].done else 'LEFT'}  {report.visible(find.path)}  ({results[-1].text})")
-    print("\nThe space comes back when you empty the Recycle Bin.")
+    if any(r.text == "recycled" for r in results):
+        print("\nThe space of recycled things comes back when you empty the Recycle Bin.")
     return 0 if all(r.done for r in results) else 1
 
 
