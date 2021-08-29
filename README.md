@@ -15,6 +15,8 @@ It looks for things that can be made again, such as Rust `target` folders,
 Only the last one can clean. It shows a numbered list, you type the numbers,
 it shows your choice again, and it goes on only when you type the words it
 asks for. What you chose goes to the Recycle Bin.
+- `clean --apply --permanent` deletes for good. Only things marked *safe* are
+  deleted; what is marked *look first* still goes to the Recycle Bin.
 
 ## What it will not do
 
