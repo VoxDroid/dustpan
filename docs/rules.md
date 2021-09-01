@@ -27,3 +27,9 @@ Workspaces put links to your own packages in here. Dustpan does not follow them.
 
 Virtual environments are *look first*: something may have been installed by
 hand that no requirements file mentions.
+
+## .NET `obj`, but not `bin`
+
+`obj` needs a project file next to it and `project.assets.json` in it. `bin` is
+left alone: programs that run from there often keep their data next to
+themselves.
