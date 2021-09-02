@@ -16,6 +16,7 @@ from .recycle import recycle
 from .remove import remove
 from .rules import SAFE
 from .scan import scan
+from .table import columns
 
 
 def parser():
@@ -37,6 +38,7 @@ def parser():
     command.add_argument("--apply", action="store_true", help="really clean, after you choose and confirm")
     command.add_argument("--permanent", action="store_true",
                          help="delete for good instead of recycling; only for what is marked safe")
+    add("history", "List what was cleaned before.", do_history)
     return top
 
 
@@ -130,6 +132,13 @@ def choose(found, permanent):
         return []
     word = f"{'delete' if gone else 'recycle'} {len(chosen)}"
     return chosen if input(f"\n{report.total(chosen)}. Type '{word}' to go on: ").strip().lower() == word else []
+
+
+def do_history(args):
+    lines = Log(settings.folder(places.from_system())).lines()
+    rows = [[line["time"], line["how"], sizes.show(line["size"]), report.visible(line["path"])] for line in lines]
+    print("\n".join(columns(rows, right=(2,))) or "Nothing was cleaned yet.")
+    return 0
 
 
 def main(argv=None):

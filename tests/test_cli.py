@@ -86,3 +86,8 @@ class CliTest(unittest.TestCase):
         self.assertEqual(self.clean("1", "delete 1", args=args), [])
         self.assertFalse(os.path.exists(self.target))
         self.assertTrue(os.path.exists(self.home + "\\app\\Cargo.toml"))
+
+    def test_history(self):
+        self.assertIn("Nothing", self.run_cli("history"))
+        self.clean("1", "recycle 1")
+        self.assertIn("recycled", self.run_cli("history"))
