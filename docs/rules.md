@@ -33,3 +33,8 @@ hand that no requirements file mentions.
 `obj` needs a project file next to it and `project.assets.json` in it. `bin` is
 left alone: programs that run from there often keep their data next to
 themselves.
+
+## Maven
+
+Maven's `target` needs `pom.xml` and one of the folders Maven's own plugins
+write.

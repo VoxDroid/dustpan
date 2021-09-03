@@ -111,6 +111,15 @@ def signed(by=""):
     return Need("a valid CACHEDIR.TAG" + (f" from {by}" if by else "") + " in it", met)
 
 
+def beside_folder(name):
+    return Need(f"a folder {name} beside it", lambda look: name.lower() in folders(look.beside))
+
+
+def inside_folder(*names):
+    wanted = {n.lower() for n in names}
+    return Need("a folder " + " or ".join(names) + " in it", lambda look: bool(wanted & folders(look.inside)))
+
+
 def known_folders(names, pattern="", mark=""):
     """No folder in it that somebody could have put there: only these names, or folders
     with a mark that are not sources themselves."""
@@ -157,6 +166,10 @@ RULES = [
          (beside_like("*.csproj", "*.fsproj", "*.vbproj"), inside("project.assets.json")),
          "dotnet build",
          "https://docs.microsoft.com/en-us/nuget/consume-packages/package-restore"),
+    Rule("maven-target", "Maven build folder", ("target",),
+         (beside("pom.xml"), inside_folder("maven-status", "maven-archiver")),
+         "mvn package",
+         "https://maven.apache.org/plugins/maven-clean-plugin/"),
     Rule("tox-environments", "tox environments", (".tox",),
          (signed("tox"),),
          "tox",
