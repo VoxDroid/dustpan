@@ -34,7 +34,8 @@ hand that no requirements file mentions.
 left alone: programs that run from there often keep their data next to
 themselves.
 
-## Maven
+## Maven and Gradle
 
 Maven's `target` needs `pom.xml` and one of the folders Maven's own plugins
-write.
+write. For Gradle only the project cache `.gradle` is offered. Its `build`
+folder has no mark that proves where it came from.
