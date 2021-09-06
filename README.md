@@ -17,6 +17,11 @@ it shows your choice again, and it goes on only when you type the words it
 asks for. What you chose goes to the Recycle Bin.
 - `clean --apply --permanent` deletes for good. Only things marked *safe* are
   deleted; what is marked *look first* still goes to the Recycle Bin.
+
+Other commands:
+
+    python -m dustpan top C:\             what takes the most space, cleanable or not
+    python -m dustpan drives              how full the drives are
     python -m dustpan history             what was cleaned before
 
 ## What it will not do

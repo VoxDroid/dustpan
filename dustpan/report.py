@@ -20,3 +20,9 @@ def finds(found, now):
 def total(found):
     count = len(found)
     return f"{count} thing{'' if count == 1 else 's'}, {sizes.show(sum(f.measure.size for f in found))}"
+
+
+def shares(pairs):
+    """[(name, size)] as lines."""
+    rows = [[sizes.show(size), visible(name)] for name, size in pairs]
+    return columns(rows, right=(0,))

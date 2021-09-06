@@ -6,6 +6,7 @@ import time
 
 from . import __version__, paths, places, report, settings, windows
 from . import sizes
+from . import biggest
 from .clean import Cleaner
 from .disk import Disk
 from .examine import Examiner, Find
@@ -38,6 +39,8 @@ def parser():
     command.add_argument("--apply", action="store_true", help="really clean, after you choose and confirm")
     command.add_argument("--permanent", action="store_true",
                          help="delete for good instead of recycling; only for what is marked safe")
+    command = add("top", "Show what takes the most space in a folder.", do_top)
+    command.add_argument("path", nargs="?", default=".")
     add("history", "List what was cleaned before.", do_history)
     return top
 
@@ -132,6 +135,15 @@ def choose(found, permanent):
         return []
     word = f"{'delete' if gone else 'recycle'} {len(chosen)}"
     return chosen if input(f"\n{report.total(chosen)}. Type '{word}' to go on: ").strip().lower() == word else []
+
+
+def do_top(args):
+    disk, root = Disk(), full(args.path)
+    found = biggest.folders(disk, root)
+    whole = sum(m.size for _, m in found)
+    print(f"{report.visible(root)}: {sizes.show(whole)}\n")
+    print("\n".join(report.shares([(e.name + ("\\" if e.folder else ""), m.size) for e, m in found])))
+    return 0
 
 
 def do_history(args):

@@ -87,6 +87,9 @@ class CliTest(unittest.TestCase):
         self.assertFalse(os.path.exists(self.target))
         self.assertTrue(os.path.exists(self.home + "\\app\\Cargo.toml"))
 
+    def test_top(self):
+        self.assertIn("app\\", self.run_cli("top", self.home))
+
     def test_history(self):
         self.assertIn("Nothing", self.run_cli("history"))
         self.clean("1", "recycle 1")
