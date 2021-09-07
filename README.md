@@ -20,7 +20,7 @@ asks for. What you chose goes to the Recycle Bin.
 
 Other commands:
 
-    python -m dustpan top C:\             what takes the most space, cleanable or not
+    python -m dustpan top C:\ --count 20  what takes the most space, cleanable or not
     python -m dustpan drives              how full the drives are
     python -m dustpan history             what was cleaned before
 
