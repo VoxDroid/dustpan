@@ -2,6 +2,7 @@
 
 from . import ages, sizes
 from .table import columns
+from .table import bar
 
 
 def visible(text):
@@ -22,7 +23,7 @@ def total(found):
     return f"{count} thing{'' if count == 1 else 's'}, {sizes.show(sum(f.measure.size for f in found))}"
 
 
-def shares(pairs):
-    """[(name, size)] as lines."""
-    rows = [[sizes.show(size), visible(name)] for name, size in pairs]
+def shares(pairs, whole):
+    """[(name, size)] with a bar for each."""
+    rows = [[sizes.show(size), bar(size, whole), visible(name)] for name, size in pairs]
     return columns(rows, right=(0,))

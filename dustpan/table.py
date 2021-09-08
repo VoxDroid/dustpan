@@ -19,3 +19,11 @@ def columns(rows, right=()):
         cells = [cell.rjust(w) if i in right else cell.ljust(w) for i, (cell, w) in enumerate(zip(row, widths))]
         lines.append("  ".join(cells).rstrip())
     return lines
+
+
+def bar(part, whole, width=20):
+    """A bar of # signs. Anything above nothing shows at least one."""
+    if not whole or not part:
+        return "." * width
+    full = max(1, min(width, (part * width * 2 + whole) // (whole * 2)))
+    return "#" * full + "." * (width - full)
