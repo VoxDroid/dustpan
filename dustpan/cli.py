@@ -144,6 +144,10 @@ def do_top(args):
     whole = sum(m.size for _, m in found)
     print(f"{report.visible(root)}: {sizes.show(whole)}\n")
     print("\n".join(report.shares([(e.name + ("\\" if e.folder else ""), m.size) for e, m in found[:args.count]], whole)))
+    files = biggest.files(disk, root, args.count)
+    if files:
+        print("\nBiggest files:")
+        print("\n".join(report.shares(files, whole)))
     return 0
 
 
