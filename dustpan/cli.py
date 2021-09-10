@@ -144,6 +144,9 @@ def do_top(args):
     whole = sum(m.size for _, m in found)
     print(f"{report.visible(root)}: {sizes.show(whole)}\n")
     print("\n".join(report.shares([(e.name + ("\\" if e.folder else ""), m.size) for e, m in found[:args.count]], whole)))
+    locked = sum(m.locked for _, m in found)
+    if locked:
+        print(f"\n{locked} folders could not be read and are not counted.")
     files = biggest.files(disk, root, args.count)
     if files:
         print("\nBiggest files:")
