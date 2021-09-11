@@ -90,6 +90,9 @@ class CliTest(unittest.TestCase):
     def test_top(self):
         self.assertIn("app\\", self.run_cli("top", self.home))
 
+    def test_drives(self):
+        self.assertIn("free of", self.run_cli("drives"))
+
     def test_history(self):
         self.assertIn("Nothing", self.run_cli("history"))
         self.clean("1", "recycle 1")

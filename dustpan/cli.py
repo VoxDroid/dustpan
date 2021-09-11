@@ -1,6 +1,7 @@
 """The command line."""
 import argparse
 import os
+import shutil
 import sys
 import time
 
@@ -17,6 +18,7 @@ from .recycle import recycle
 from .remove import remove
 from .rules import SAFE
 from .scan import scan
+from .table import bar
 from .table import columns
 
 
@@ -42,6 +44,7 @@ def parser():
     command = add("top", "Show what takes the most space in a folder.", do_top)
     command.add_argument("path", nargs="?", default=".")
     command.add_argument("--count", type=int, default=15, help="how many lines (15)")
+    add("drives", "Show how full the built-in drives are.", do_drives)
     add("history", "List what was cleaned before.", do_history)
     return top
 
@@ -151,6 +154,16 @@ def do_top(args):
     if files:
         print("\nBiggest files:")
         print("\n".join(report.shares(files, whole)))
+    return 0
+
+
+def do_drives(args):
+    for root in windows.drives():
+        try:
+            space = shutil.disk_usage(root)
+        except OSError:
+            continue
+        print(f"{root}  {bar(space.used, space.total, 30)}  {sizes.show(space.free)} free of {sizes.show(space.total)}")
     return 0
 
 
