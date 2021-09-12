@@ -29,6 +29,7 @@ class Rule:
     rebuild: str
     source: str
     level: str = SAFE
+    home: Callable = None   # Places -> the one folder this rule is about
 
     def fits(self, name):
         return not self.names or name.lower() in self.names

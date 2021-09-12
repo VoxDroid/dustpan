@@ -40,6 +40,15 @@ class GuardTest(unittest.TestCase):
         self.refused(HOME + "\\AppData\\Local\\app\\node_modules", HOME + "\\.vscode\\extensions\\x\\node_modules")
         self.assertEqual(self.guard.refuse(HOME + "\\code\\.hidden\\target"), "")
 
+    def test_a_home_opens_only_that_one_place(self):
+        cache = HOME + "\\AppData\\Local\\npm-cache\\_cacache"
+        self.assertEqual(self.guard.refuse(cache, cache), "")
+        self.assertNotEqual(self.guard.refuse(cache + "\\tmp", cache), "")
+
+    def test_a_home_never_opens_windows(self):
+        self.assertNotEqual(self.guard.refuse("C:\\Windows\\Temp", "C:\\Windows\\Temp"), "")
+        self.assertNotEqual(self.guard.refuse(HOME + "\\AppData\\Local", HOME + "\\AppData\\Local"), "")
+
     def test_links_on_the_way(self):
         disk = FakeDisk({"D:\\a\\b\\c": 1}, links=["D:\\a\\door"])
         self.assertEqual(self.guard.linked(disk, "D:\\a\\b"), "")

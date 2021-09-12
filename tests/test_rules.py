@@ -14,7 +14,8 @@ class RuleTest(unittest.TestCase):
         for rule in RULES:
             self.assertTrue(rule.title and rule.rebuild)
             self.assertTrue(rule.source.startswith("https://"), rule.key)
-            self.assertTrue(rule.needs, rule.key)
+            self.assertTrue(rule.needs or rule.home, rule.key)
+            self.assertTrue(rule.names == tuple(n.lower() for n in rule.names))
         self.assertEqual(len({rule.key for rule in RULES}), len(RULES))
 
     def test_rust(self):
