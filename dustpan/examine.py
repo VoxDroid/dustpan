@@ -39,7 +39,7 @@ class Examiner:
         home = rule.home(self.guard.places) if rule.home else ""
         if rule.home and not home:
             return "not where the rule says", None
-        why = self.guard.refuse(path, home) or self.guard.linked(self.disk, path)
+        why = self.guard.refuse(path, home, rule.each) or self.guard.linked(self.disk, path)
         if why:
             return why, None
         if not rule.fits(paths.name(path)):

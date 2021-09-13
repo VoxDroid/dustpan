@@ -41,12 +41,16 @@ class GuardTest(unittest.TestCase):
         self.assertEqual(self.guard.refuse(HOME + "\\code\\.hidden\\target"), "")
 
     def test_a_home_opens_only_that_one_place(self):
+        temp = HOME + "\\AppData\\Local\\Temp"
+        self.assertEqual(self.guard.refuse(temp + "\\x", temp, True), "")
+        self.assertNotEqual(self.guard.refuse(temp + "\\x\\y", temp, True), "")
+        self.assertNotEqual(self.guard.refuse(temp, temp, True), "")
         cache = HOME + "\\AppData\\Local\\npm-cache\\_cacache"
         self.assertEqual(self.guard.refuse(cache, cache), "")
         self.assertNotEqual(self.guard.refuse(cache + "\\tmp", cache), "")
 
     def test_a_home_never_opens_windows(self):
-        self.assertNotEqual(self.guard.refuse("C:\\Windows\\Temp", "C:\\Windows\\Temp"), "")
+        self.assertNotEqual(self.guard.refuse("C:\\Windows\\Temp\\x", "C:\\Windows\\Temp", True), "")
         self.assertNotEqual(self.guard.refuse(HOME + "\\AppData\\Local", HOME + "\\AppData\\Local"), "")
 
     def test_links_on_the_way(self):

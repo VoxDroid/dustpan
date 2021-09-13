@@ -17,7 +17,7 @@ class Guard:
         self.places = places
         self.leave = [paths.tidy(path) for path in leave]
 
-    def refuse(self, path, home=""):
+    def refuse(self, path, home="", each=False):
         if not paths.lettered(path) or paths.tidy(path) != path:
             return "not a full path on a drive"
         if paths.odd(path):
@@ -35,7 +35,8 @@ class Guard:
             return shut
         if home:
             # Application data is only ever touched where a rule points at it.
-            return "" if paths.key(path) == paths.key(home) else "not where the rule says"
+            there = paths.parent(path) if each else path
+            return "" if paths.key(there) == paths.key(home) else "not where the rule says"
         return self.private(path)
 
     def closed(self, path):
