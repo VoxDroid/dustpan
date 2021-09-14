@@ -1,7 +1,7 @@
 """Decide about one path: may it go, and if not, why not."""
 from dataclasses import dataclass
 
-from . import gitindex, paths
+from . import ages, gitindex, paths
 from .measure import Measure, measure
 from .rules import Look, Rule
 
@@ -24,8 +24,8 @@ class Left:
 
 
 class Examiner:
-    def __init__(self, disk, guard, now):
-        self.disk, self.guard, self.now = disk, guard, now
+    def __init__(self, disk, guard, now, days=0):
+        self.disk, self.guard, self.now, self.days = disk, guard, now, days
 
     def examine(self, rule, path, look=None):
         """A Find or a Left. Anything that cannot be read is left."""
@@ -56,6 +56,9 @@ class Examiner:
             return "holds a git repository", None
         if self.kept(path):
             return "a .dustpan-keep file says so", None
+        age = self.now - total.changed
+        if age < max(rule.days, self.days) * ages.DAY:
+            return f"changed {'just now' if age < ages.HOUR else ages.show(age) + ' ago'}", None
         try:
             if gitindex.tracked(self.disk, path):
                 return "git has files of it", None

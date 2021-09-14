@@ -31,6 +31,7 @@ class Rule:
     level: str = SAFE
     home: Callable = None   # Places -> the one folder this rule is about
     each: bool = False      # applies to the things directly in `home`, not to `home`
+    days: int = 0           # untouched for at least this long
 
     def fits(self, name):
         return not self.names or name.lower() in self.names
