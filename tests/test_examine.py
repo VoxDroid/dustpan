@@ -38,3 +38,13 @@ class ExamineTest(unittest.TestCase):
     def test_keep_file(self):
         for path in ("D:\\w\\.dustpan-keep", "D:\\w\\a\\target\\.dustpan-keep"):
             self.assertIn("keep", self.ask({**RUST, path: 0}).why)
+
+    def test_temp(self):
+        temp = places().temp
+        files = {temp + "\\old\\x": 9, temp + "\\new\\x": 9, temp + "\\repo\\.git\\HEAD": 1}
+        ages = {temp + "\\new\\x": 6}
+        self.assertIsInstance(self.ask(files, temp + "\\old", "old-temp", ages=ages), Find)
+        self.assertEqual(self.ask(files, temp + "\\new", "old-temp", ages=ages).why, "changed 6 days ago")
+        self.assertIn("git", self.ask(files, temp + "\\repo", "old-temp").why)
+        self.assertEqual(self.ask(files, temp + "\\old\\x", "old-temp").why, "not where the rule says")
+        self.assertEqual(self.ask({"D:\\w\\x\\y": 1}, "D:\\w\\x", "old-temp").why, "not where the rule says")

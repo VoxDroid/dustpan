@@ -17,6 +17,11 @@ class Places:
     cloud: tuple = ()                           # synced folders
     downloads: str = ""
 
+    @property
+    def temp(self):
+        """The user's own temp folder. A TEMP that points elsewhere is ignored."""
+        return paths.join(self.local, "Temp")
+
 
 class NoPlaces(Exception):
     """Windows did not say where the important folders are."""

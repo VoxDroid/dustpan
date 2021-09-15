@@ -188,6 +188,10 @@ RULES = [
           known_files("pyvenv.cfg", ".gitignore", "pip-selfcheck.json")),
          "python -m venv, then install the requirements",
          "https://docs.python.org/3/library/venv.html", CHECK),
+    Rule("old-temp", "Left in the temp folder", (), (),
+         "nothing, unless a program still wanted it",
+         "https://docs.microsoft.com/en-us/windows-server/administration/windows-commands/cleanmgr", CHECK,
+         home=lambda places: places.temp, each=True, days=7),
 ]
 
 
