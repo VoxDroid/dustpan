@@ -17,7 +17,7 @@ from .pick import pick
 from .recycle import recycle
 from .remove import remove
 from .rules import SAFE
-from .scan import scan
+from .scan import scan, scan_homes
 from .table import bar
 from .table import columns
 
@@ -81,6 +81,10 @@ def look_around(examiner, args):
             print(f"There is no folder {report.visible(root)}.", file=sys.stderr)
             continue
         for item in scan(examiner, root):
+            if isinstance(item, Find):
+                out[paths.key(item.path)] = item
+    if not args.paths:
+        for item in scan_homes(examiner):
             if isinstance(item, Find):
                 out[paths.key(item.path)] = item
     found = [f for f in out.values() if f.measure.size >= args.min]

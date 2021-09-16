@@ -1,4 +1,5 @@
 """Walk through folders and collect what the rules recognise."""
+from . import paths
 from .examine import Find
 from .rules import RULES, Look
 
@@ -9,7 +10,7 @@ SEALED = {".git", "node_modules"}
 def scan(examiner, root):
     """Everything below `root` that a rule applies to, as Finds and Lefts."""
     disk, guard, out = examiner.disk, examiner.guard, []
-    rules = RULES
+    rules = [rule for rule in RULES if not rule.home]
     todo = [(root, None)]
     while todo:
         path, beside = todo.pop()
@@ -40,3 +41,24 @@ def scan(examiner, root):
 
 def name_of(path):
     return path.rstrip("\\").rsplit("\\", 1)[-1]
+
+
+def scan_homes(examiner):
+    """The rules that are about one known place, such as the temp folder."""
+    out = []
+    for rule in RULES:
+        home = rule.home(examiner.guard.places) if rule.home else ""
+        if not home:
+            continue
+        try:
+            there = examiner.disk.look(home)
+            if there is None:
+                continue
+            spots = sorted((e.path for e in examiner.disk.listing(home)), key=str.lower) if rule.each else [home]
+        except OSError:
+            continue
+        for path in spots:
+            if rule.each and rule.missing(Look(examiner.disk, paths.tidy(path))):
+                continue
+            out.append(examiner.examine(rule, path))
+    return out
