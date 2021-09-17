@@ -34,6 +34,8 @@ def parser():
 
     def looks(command):
         command.add_argument("paths", nargs="*", help="folders to look in; without any, your own folder")
+        command.add_argument("--spots", action="store_true",
+                             help="also the temp folder, caches, crash dumps and old installers (always on without a path)")
         command.add_argument("--min", type=size, default=sizes.read("1 MB"), metavar="SIZE", help="smallest size to show (1 MB)")
 
     looks(command := add("scan", "Show what could be cleaned. Changes nothing.", do_scan))
@@ -83,7 +85,7 @@ def look_around(examiner, args):
         for item in scan(examiner, root):
             if isinstance(item, Find):
                 out[paths.key(item.path)] = item
-    if not args.paths:
+    if args.spots or not args.paths:
         for item in scan_homes(examiner):
             if isinstance(item, Find):
                 out[paths.key(item.path)] = item
