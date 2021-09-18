@@ -123,6 +123,24 @@ def inside_folder(*names):
     return Need("a folder " + " or ".join(names) + " in it", lambda look: bool(wanted & folders(look.inside)))
 
 
+def starts(magic, what):
+    """The file really is what its name says."""
+    return Need(what, lambda look: look.disk.read(look.path, len(magic)) == magic)
+
+
+def named(*patterns):
+    """The name matches one of the patterns."""
+    return Need("a name like " + " or ".join(patterns),
+                lambda look: any(fnmatchcase(paths.name(look.path).lower(), p) for p in patterns))
+
+
+def plain_file():
+    def met(look):
+        found = look.disk.look(look.path)
+        return bool(found) and not found.folder and not found.link
+    return Need("a plain file", met)
+
+
 def known_folders(names, pattern="", mark=""):
     """No folder in it that somebody could have put there: only these names, or folders
     with a mark that are not sources themselves."""
@@ -192,6 +210,11 @@ RULES = [
          "nothing, unless a program still wanted it",
          "https://docs.microsoft.com/en-us/windows-server/administration/windows-commands/cleanmgr", CHECK,
          home=lambda places: places.temp, each=True, days=7),
+    Rule("crash-dumps", "Memory dump of a crashed program", (),
+         (named("*.dmp"), plain_file(), starts(b"MDMP", "a real minidump")),
+         "nothing; only useful for finding out why it crashed",
+         "https://docs.microsoft.com/en-us/windows/win32/wer/collecting-user-mode-dumps", CHECK,
+         home=lambda places: paths.join(places.local, "CrashDumps"), each=True, days=7),
 ]
 
 

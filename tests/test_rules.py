@@ -49,3 +49,9 @@ class RuleTest(unittest.TestCase):
         self.assertEqual(self.why("python-venv", "D:\\a\\env", files), "")
         self.assertTrue(self.why("python-venv", "D:\\a\\env", {**files, "D:\\a\\env\\mysite\\manage.py": 1}))
         self.assertTrue(self.why("python-venv", "D:\\a\\env", {**files, "D:\\a\\env\\app.py": 1}))
+
+    def test_a_dump_must_be_a_dump(self):
+        path = "D:\\a\\x.dmp"
+        self.assertEqual(self.why("crash-dumps", path, {path: "MDMP..."}), "")
+        self.assertTrue(self.why("crash-dumps", path, {path: "text"}))
+        self.assertTrue(self.why("crash-dumps", path, {path + "\\x": 1}))
