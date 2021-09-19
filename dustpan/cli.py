@@ -7,6 +7,7 @@ import time
 
 from . import __version__, paths, places, report, settings, windows
 from . import sizes
+from . import ages
 from . import biggest
 from .clean import Cleaner
 from .disk import Disk
@@ -37,6 +38,7 @@ def parser():
         command.add_argument("--spots", action="store_true",
                              help="also the temp folder, caches, crash dumps and old installers (always on without a path)")
         command.add_argument("--min", type=size, default=sizes.read("1 MB"), metavar="SIZE", help="smallest size to show (1 MB)")
+        command.add_argument("--older", type=age, default=0, metavar="AGE", help="only what is unchanged for this long: 30d, 6m, 1y")
 
     looks(command := add("scan", "Show what could be cleaned. Changes nothing.", do_scan))
     looks(command := add("clean", "Choose what to clean. Without --apply it only shows the list.", do_clean))
@@ -58,6 +60,13 @@ def size(text):
         raise argparse.ArgumentTypeError(error) from None
 
 
+def age(text):
+    try:
+        return ages.read(text)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError(error) from None
+
+
 def full(path):
     return paths.tidy(os.path.abspath(path))
 
@@ -68,7 +77,7 @@ def examiner_for(args):
     for path in guard.leave:
         if not os.path.exists(paths.wide(path)):
             print(f"leave.txt: there is no {report.visible(path)}.", file=sys.stderr)
-    return Examiner(Disk(), guard, time.time())
+    return Examiner(Disk(), guard, time.time(), getattr(args, "older", 0))
 
 
 def look_around(examiner, args):
