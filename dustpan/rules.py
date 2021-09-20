@@ -215,6 +215,11 @@ RULES = [
          "nothing; only useful for finding out why it crashed",
          "https://docs.microsoft.com/en-us/windows/win32/wer/collecting-user-mode-dumps", CHECK,
          home=lambda places: paths.join(places.local, "CrashDumps"), each=True, days=7),
+    Rule("old-msi", "Old installer (msi)", (),
+         (named("*.msi"), plain_file()),
+         "download it again",
+         "https://docs.microsoft.com/en-us/windows/win32/msi/windows-installer-portal", CHECK,
+         home=lambda places: places.downloads, each=True, days=90),
 ]
 
 
