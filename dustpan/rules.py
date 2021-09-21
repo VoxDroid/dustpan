@@ -220,6 +220,11 @@ RULES = [
          "download it again",
          "https://docs.microsoft.com/en-us/windows/win32/msi/windows-installer-portal", CHECK,
          home=lambda places: places.downloads, each=True, days=90),
+    Rule("old-setup", "Old installer (exe)", (),
+         (named("*setup*.exe", "*installer*.exe"), plain_file()),
+         "download it again",
+         "https://docs.microsoft.com/en-us/windows/win32/debug/pe-format", CHECK,
+         home=lambda places: places.downloads, each=True, days=90),
 ]
 
 

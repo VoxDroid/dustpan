@@ -55,3 +55,7 @@ class RuleTest(unittest.TestCase):
         self.assertEqual(self.why("crash-dumps", path, {path: "MDMP..."}), "")
         self.assertTrue(self.why("crash-dumps", path, {path: "text"}))
         self.assertTrue(self.why("crash-dumps", path, {path + "\\x": 1}))
+
+    def test_a_program_without_setup_in_its_name_stays(self):
+        self.assertEqual(self.why("old-setup", "D:\\a\\App-Setup-1.2.exe", {"D:\\a\\App-Setup-1.2.exe": "MZ.."}), "")
+        self.assertTrue(self.why("old-setup", "D:\\a\\tool.exe", {"D:\\a\\tool.exe": "MZ.."}))
