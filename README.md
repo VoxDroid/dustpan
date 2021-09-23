@@ -16,6 +16,9 @@ Only the last one can clean. It shows a numbered list, you type the numbers,
 it shows your choice again, and it goes on only when you type the words it
 asks for. What you chose goes to the Recycle Bin.
 
+Without a folder it looks through your own user folder, and also at the temp
+folder, crash dumps, old installers in Downloads and the npm and cargo caches.
+
 - `--min 100MB` hides everything smaller (1 MB if you say nothing).
 - `--older 30d` only shows what has not changed for that long.
 - `clean --apply --permanent` deletes for good. Only things marked *safe* are
