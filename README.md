@@ -42,6 +42,16 @@ junctions are never followed. [docs/safety.md](docs/safety.md) has all of it,
 To keep a folder out of it, put an empty file called `.dustpan-keep` in it, or
 write its path in `%LOCALAPPDATA%\dustpan\leave.txt`, one on each line.
 
+## Good to know
+
+- Looking through a whole user folder can take some minutes, because every
+  size is added up.
+- The space comes back when you empty the Recycle Bin, not before.
+- Hard links are counted once for every name, so a `node_modules` made by pnpm
+  looks bigger than what cleaning it gives back.
+- Cleaning does not work with administrator rights, from a script, on USB
+  sticks or on network drives. That is on purpose.
+
 ## Tests
 
     python -m unittest
