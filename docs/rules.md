@@ -39,3 +39,13 @@ themselves.
 Maven's `target` needs `pom.xml` and one of the folders Maven's own plugins
 write. For Gradle only the project cache `.gradle` is offered. Its `build`
 folder has no mark that proves where it came from.
+
+## Known places
+
+- **Temp folder**: things in which nothing was written for 7 days, the limit
+  that Windows' own Disk Cleanup uses.
+- **Crash dumps**: 7 days old, and really a dump.
+- **Old installers**: `.msi` files, and programs with *setup* or *installer* in
+  their name, directly in Downloads and unchanged for 90 days.
+- **npm and cargo**: the download caches. Both tools say they fetch again what
+  is missing.
