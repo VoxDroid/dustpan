@@ -225,6 +225,11 @@ RULES = [
          "download it again",
          "https://docs.microsoft.com/en-us/windows/win32/debug/pe-format", CHECK,
          home=lambda places: places.downloads, each=True, days=90),
+    Rule("npm-cache", "npm download cache", (),
+         (inside_folder("content-v2"), inside_folder("index-v5")),
+         "nothing, npm downloads again what it needs",
+         "https://docs.npmjs.com/cli/v7/commands/npm-cache",
+         home=lambda places: paths.join(places.local, "npm-cache", "_cacache")),
 ]
 
 

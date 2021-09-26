@@ -100,3 +100,10 @@ class CliTest(unittest.TestCase):
         self.assertIn("Nothing", self.run_cli("history"))
         self.clean("1", "recycle 1")
         self.assertIn("recycled", self.run_cli("history"))
+
+    def test_spots(self):
+        path = self.write("AppData\\Local\\npm-cache\\_cacache\\content-v2\\x", 3_000_000)
+        self.write("AppData\\Local\\npm-cache\\_cacache\\index-v5\\x")
+        self.assertIn("_cacache", self.run_cli("scan"))
+        self.assertNotIn("_cacache", self.run_cli("scan", self.home))
+        self.assertTrue(os.path.exists(path))
