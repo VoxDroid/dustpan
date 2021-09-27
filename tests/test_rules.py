@@ -59,3 +59,9 @@ class RuleTest(unittest.TestCase):
     def test_a_program_without_setup_in_its_name_stays(self):
         self.assertEqual(self.why("old-setup", "D:\\a\\App-Setup-1.2.exe", {"D:\\a\\App-Setup-1.2.exe": "MZ.."}), "")
         self.assertTrue(self.why("old-setup", "D:\\a\\tool.exe", {"D:\\a\\tool.exe": "MZ.."}))
+
+    def test_crate_cache(self):
+        base = "D:\\r\\registry\\"
+        files = {base + "index\\x": 1, base + "cache\\github.com-1ecc6299db9ec823\\a.crate": 1}
+        self.assertEqual(self.why("cargo-registry-cache", base + "cache", files), "")
+        self.assertTrue(self.why("cargo-registry-cache", base + "cache", {**files, base + "cache\\mine\\x": 1}))

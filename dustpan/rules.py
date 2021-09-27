@@ -161,6 +161,14 @@ def known_files(*patterns):
                 lambda look: all(any(fnmatchcase(name, p) for p in (*patterns, ".dustpan-keep*")) for name in files(look.inside)))
 
 
+def registries():
+    """Only folders that cargo names after a registry, like github.com-1ecc6299db9ec823."""
+    def met(look):
+        return bool(look.inside) and all(
+            e.folder and not e.link and re.fullmatch(r"[\w.-]+-[0-9a-f]{16}", e.name) for e in look.inside)
+    return Need("nothing in it but folders of registries", met)
+
+
 RULES = [
     Rule("rust-target", "Rust build folder", ("target",),
          (beside("Cargo.toml"), inside(".rustc_info.json")),
@@ -230,6 +238,11 @@ RULES = [
          "nothing, npm downloads again what it needs",
          "https://docs.npmjs.com/cli/v7/commands/npm-cache",
          home=lambda places: paths.join(places.local, "npm-cache", "_cacache")),
+    Rule("cargo-registry-cache", "Downloaded crates", (),
+         (beside_folder("index"), registries()),
+         "nothing, cargo downloads again what it needs",
+         "https://doc.rust-lang.org/cargo/guide/cargo-home.html",
+         home=lambda places: paths.join(places.profile, ".cargo", "registry", "cache")),
 ]
 
 
