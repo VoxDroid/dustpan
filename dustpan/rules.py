@@ -243,6 +243,11 @@ RULES = [
          "nothing, cargo downloads again what it needs",
          "https://doc.rust-lang.org/cargo/guide/cargo-home.html",
          home=lambda places: paths.join(places.profile, ".cargo", "registry", "cache")),
+    Rule("cargo-registry-src", "Unpacked crates", (),
+         (beside_folder("index"), registries()),
+         "nothing, cargo unpacks them again",
+         "https://doc.rust-lang.org/cargo/guide/cargo-home.html",
+         home=lambda places: paths.join(places.profile, ".cargo", "registry", "src")),
 ]
 
 
