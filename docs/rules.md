@@ -40,9 +40,9 @@ Maven's `target` needs `pom.xml` and one of the folders Maven's own plugins
 write. For Gradle only the project cache `.gradle` is offered. Its `build`
 folder has no mark that proves where it came from.
 
-## Next.js and Dart
+## Next.js, SvelteKit and Dart
 
-`.next` and `.dart_tool` need the project files next to them and
+`.next`, `.svelte-kit` and `.dart_tool` need the project files next to them and
 a file that only their tool writes.
 
 ## Known places
