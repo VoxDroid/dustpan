@@ -1,0 +1,35 @@
+"""Caches that have an owner: dustpan shows them but never touches them.
+
+Their own tools know what is still needed, and some of them say that
+ nobody else may change the folder. So here is only where they are and the
+command that empties them.
+"""
+from dataclasses import dataclass
+
+from . import paths
+
+
+@dataclass(frozen=True)
+class Cache:
+    title: str
+    base: str       # "local" or "profile"
+    below: tuple
+    command: str
+    source: str
+
+    def path(self, places):
+        return paths.join(getattr(places, self.base), *self.below)
+
+
+CACHES = [
+    Cache("pip", "local", ("pip", "Cache"), "pip cache purge",
+          "https://pip.pypa.io/en/stable/cli/pip_cache/"),
+    Cache("Yarn 1", "local", ("Yarn", "Cache"), "yarn cache clean",
+          "https://classic.yarnpkg.com/lang/en/docs/cli/cache/"),
+]
+
+
+def present(disk, places):
+    """[(Cache, Entry)] for the caches that exist here."""
+    found = [(cache, disk.look(cache.path(places))) for cache in CACHES]
+    return [(cache, entry) for cache, entry in found if entry and entry.folder]
