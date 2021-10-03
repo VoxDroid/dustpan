@@ -54,3 +54,8 @@ a file that only their tool writes.
   their name, directly in Downloads and unchanged for 90 days.
 - **npm and cargo**: the download caches. Both tools say they fetch again what
   is missing.
+
+## Caches that are only shown
+
+`python -m dustpan caches` lists caches that have their own command for this.
+Dustpan prints the command and leaves the rest to you.

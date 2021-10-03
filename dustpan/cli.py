@@ -9,6 +9,8 @@ from . import __version__, paths, places, report, settings, windows
 from . import sizes
 from . import ages
 from . import biggest
+from . import advice
+from .measure import measure
 from .clean import Cleaner
 from .disk import Disk
 from .examine import Examiner, Find
@@ -49,6 +51,7 @@ def parser():
     command.add_argument("path", nargs="?", default=".")
     command.add_argument("--count", type=int, default=15, help="how many lines (15)")
     add("drives", "Show how full the built-in drives are.", do_drives)
+    add("caches", "Show caches that their own tools should empty, and how.", do_caches)
     add("history", "List what was cleaned before.", do_history)
     return top
 
@@ -179,6 +182,16 @@ def do_drives(args):
         except OSError:
             continue
         print(f"{root}  {bar(space.used, space.total, 30)}  {sizes.show(space.free)} free of {sizes.show(space.total)}")
+    return 0
+
+
+def do_caches(args):
+    disk = Disk()
+    found = [(cache, measure(disk, entry).size) for cache, entry in advice.present(disk, places.from_system())]
+    rows = [[sizes.show(size), cache.title, cache.command] for cache, size in sorted(found, key=lambda pair: -pair[1])]
+    print("\n".join(columns(rows, right=(0,))) or "None found.")
+    if rows:
+        print("\nDustpan does not touch these. The command on the right empties each one.")
     return 0
 
 
