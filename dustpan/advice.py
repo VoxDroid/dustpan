@@ -32,4 +32,4 @@ CACHES = [
 def present(disk, places):
     """[(Cache, Entry)] for the caches that exist here."""
     found = [(cache, disk.look(cache.path(places))) for cache in CACHES]
-    return [(cache, entry) for cache, entry in found if entry and entry.folder]
+    return [(cache, entry) for cache, entry in found if entry and entry.folder and not entry.link]
