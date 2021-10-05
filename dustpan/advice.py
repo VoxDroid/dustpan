@@ -26,6 +26,10 @@ CACHES = [
           "https://pip.pypa.io/en/stable/cli/pip_cache/"),
     Cache("Yarn 1", "local", ("Yarn", "Cache"), "yarn cache clean",
           "https://classic.yarnpkg.com/lang/en/docs/cli/cache/"),
+    Cache("NuGet packages", "profile", (".nuget", "packages"), "dotnet nuget locals global-packages --clear",
+          "https://docs.microsoft.com/en-us/nuget/consume-packages/managing-the-global-packages-and-cache-folders"),
+    Cache("NuGet downloads", "local", ("NuGet", "v3-cache"), "dotnet nuget locals http-cache --clear",
+          "https://docs.microsoft.com/en-us/nuget/consume-packages/managing-the-global-packages-and-cache-folders"),
 ]
 
 
