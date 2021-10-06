@@ -58,4 +58,4 @@ a file that only their tool writes.
 ## Caches that are only shown
 
 `python -m dustpan caches` lists caches that have their own command for this.
-Dustpan prints the command and leaves the rest to you.
+The pnpm store is shared by all projects. Dustpan prints the command and leaves the rest to you.

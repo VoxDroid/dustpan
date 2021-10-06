@@ -30,6 +30,9 @@ CACHES = [
           "https://docs.microsoft.com/en-us/nuget/consume-packages/managing-the-global-packages-and-cache-folders"),
     Cache("NuGet downloads", "local", ("NuGet", "v3-cache"), "dotnet nuget locals http-cache --clear",
           "https://docs.microsoft.com/en-us/nuget/consume-packages/managing-the-global-packages-and-cache-folders"),
+    Cache("Go builds", "local", ("go-build",), "go clean -cache", "https://pkg.go.dev/cmd/go"),
+    Cache("Go modules", "profile", ("go", "pkg", "mod"), "go clean -modcache", "https://pkg.go.dev/cmd/go"),
+    Cache("pnpm store", "profile", (".pnpm-store",), "pnpm store prune", "https://pnpm.io/cli/store"),
 ]
 
 
