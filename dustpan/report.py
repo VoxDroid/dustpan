@@ -23,6 +23,20 @@ def total(found):
     return f"{count} thing{'' if count == 1 else 's'}, {sizes.show(sum(f.measure.size for f in found))}"
 
 
+def rules(known):
+    """Every rule with its evidence and its source."""
+    lines = []
+    for rule in known:
+        lines.append(f"{rule.key}: {rule.title}" + (" (look first)" if rule.level == "check" else ""))
+        if rule.names:
+            lines.append("  called:   " + " or ".join(rule.names))
+        lines += [f"  needs:    {need.text}" for need in rule.needs]
+        if rule.days:
+            lines.append(f"  needs:    unchanged for {rule.days} days")
+        lines += [f"  get back: {rule.rebuild}", f"  source:   {rule.source}", ""]
+    return lines[:-1]
+
+
 def shares(pairs, whole):
     """[(name, size)] with a bar for each."""
     rows = [[sizes.show(size), bar(size, whole), visible(name)] for name, size in pairs]
