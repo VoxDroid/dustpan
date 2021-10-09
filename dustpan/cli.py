@@ -19,6 +19,7 @@ from .log import Log
 from .pick import pick
 from .recycle import recycle
 from .remove import remove
+from .rules import RULES
 from .rules import SAFE
 from .scan import scan, scan_homes
 from .table import bar
@@ -52,6 +53,7 @@ def parser():
     command.add_argument("--count", type=int, default=15, help="how many lines (15)")
     add("drives", "Show how full the built-in drives are.", do_drives)
     add("caches", "Show caches that their own tools should empty, and how.", do_caches)
+    add("rules", "List what can be cleaned, the evidence it needs and the source.", do_rules)
     add("history", "List what was cleaned before.", do_history)
     return top
 
@@ -192,6 +194,11 @@ def do_caches(args):
     print("\n".join(columns(rows, right=(0,))) or "None found.")
     if rows:
         print("\nDustpan does not touch these. The command on the right empties each one.")
+    return 0
+
+
+def do_rules(args):
+    print("\n".join(report.rules(RULES)))
     return 0
 
 

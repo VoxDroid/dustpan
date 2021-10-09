@@ -100,6 +100,9 @@ class CliTest(unittest.TestCase):
         self.write("AppData\\Local\\pip\\Cache\\x", 5000)
         self.assertIn("pip cache purge", self.run_cli("caches"))
 
+    def test_rules(self):
+        self.assertIn("rust-target", self.run_cli("rules"))
+
     def test_history(self):
         self.assertIn("Nothing", self.run_cli("history"))
         self.clean("1", "recycle 1")
