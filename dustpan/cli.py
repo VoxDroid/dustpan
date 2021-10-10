@@ -54,6 +54,8 @@ def parser():
     add("drives", "Show how full the built-in drives are.", do_drives)
     add("caches", "Show caches that their own tools should empty, and how.", do_caches)
     add("rules", "List what can be cleaned, the evidence it needs and the source.", do_rules)
+    command = add("why", "Explain why a folder would or would not be offered.", do_why)
+    command.add_argument("path")
     add("history", "List what was cleaned before.", do_history)
     return top
 
@@ -199,6 +201,24 @@ def do_caches(args):
 
 def do_rules(args):
     print("\n".join(report.rules(RULES)))
+    return 0
+
+
+def do_why(args):
+    examiner, path = examiner_for(args), full(args.path)
+    said = False
+    for rule in RULES:
+        if rule.home or not rule.fits(paths.name(path)):
+            continue
+        answer = examiner.examine(rule, path)
+        if isinstance(answer, Find):
+            print(f"{rule.key}: would be offered, {sizes.show(answer.measure.size)}")
+            said = True
+        elif rule.names or not answer.why.startswith("missing"):
+            print(f"{rule.key}: stays, {answer.why}")
+            said = True
+    if not said:
+        print("No rule is about this.")
     return 0
 
 
