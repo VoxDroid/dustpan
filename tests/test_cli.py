@@ -103,6 +103,12 @@ class CliTest(unittest.TestCase):
     def test_rules(self):
         self.assertIn("rust-target", self.run_cli("rules"))
 
+    def test_why(self):
+        self.assertIn("would be offered", self.run_cli("why", self.target))
+        os.unlink(self.home + "\\app\\Cargo.toml")
+        self.assertIn("missing: Cargo.toml", self.run_cli("why", self.target))
+        self.assertIn("No rule", self.run_cli("why", self.home + "\\app"))
+
     def test_history(self):
         self.assertIn("Nothing", self.run_cli("history"))
         self.clean("1", "recycle 1")
