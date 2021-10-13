@@ -208,7 +208,12 @@ def do_why(args):
     examiner, path = examiner_for(args), full(args.path)
     said = False
     for rule in RULES:
-        if rule.home or not rule.fits(paths.name(path)):
+        home = rule.home(examiner.guard.places) if rule.home else ""
+        if rule.home:
+            there = paths.parent(path) if rule.each else path
+            if not home or paths.key(there) != paths.key(home):
+                continue
+        elif not rule.fits(paths.name(path)):
             continue
         answer = examiner.examine(rule, path)
         if isinstance(answer, Find):
