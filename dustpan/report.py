@@ -1,4 +1,5 @@
 """Turns finds into text."""
+import json
 
 from . import ages, sizes
 from .table import columns
@@ -41,3 +42,9 @@ def shares(pairs, whole):
     """[(name, size)] with a bar for each."""
     rows = [[sizes.show(size), bar(size, whole), visible(name)] for name, size in pairs]
     return columns(rows, right=(0,))
+
+
+def as_json(found):
+    return json.dumps([{"rule": f.rule.key, "level": f.rule.level, "path": f.path, "size": f.measure.size,
+                        "files": f.measure.files, "changed": int(f.measure.changed)} for f in found],
+                      indent=2, ensure_ascii=True)

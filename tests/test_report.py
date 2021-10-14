@@ -21,3 +21,6 @@ class ReportTest(unittest.TestCase):
         text = "\n".join(report.rules(RULES))
         for rule in RULES:
             self.assertIn(rule.source, text)
+
+    def test_json(self):
+        self.assertIn('"size": 2048', report.as_json(FOUND))
