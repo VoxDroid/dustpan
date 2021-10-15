@@ -45,6 +45,11 @@ folder has no mark that proves where it came from.
 `.next`, `.svelte-kit` and `.dart_tool` need the project files next to them and
 a file that only their tool writes.
 
+## Unity
+
+Unity's `Library` can be made again, but importing a big project takes hours,
+so it is *look first*.
+
 ## Known places
 
 - **Temp folder**: things in which nothing was written for 7 days, the limit
