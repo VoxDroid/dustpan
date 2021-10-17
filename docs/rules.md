@@ -45,10 +45,11 @@ folder has no mark that proves where it came from.
 `.next`, `.svelte-kit` and `.dart_tool` need the project files next to them and
 a file that only their tool writes.
 
-## Unity
+## Unity and Unreal
 
 Unity's `Library` can be made again, but importing a big project takes hours,
-so it is *look first*.
+so it is *look first*. For Unreal only `Intermediate` is offered, never
+`Saved`, which has autosaves in it.
 
 ## Known places
 
