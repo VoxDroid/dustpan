@@ -24,6 +24,7 @@ from .rules import SAFE
 from .scan import scan, scan_homes
 from .table import bar
 from .table import columns
+from .table import shorten
 
 
 def parser():
@@ -99,15 +100,32 @@ def look_around(examiner, args):
         if not os.path.isdir(paths.wide(root)):
             print(f"There is no folder {report.visible(root)}.", file=sys.stderr)
             continue
-        for item in scan(examiner, root):
+        for item in scan(examiner, root, Progress()):
             if isinstance(item, Find):
                 out[paths.key(item.path)] = item
     if args.spots or not args.paths:
         for item in scan_homes(examiner):
             if isinstance(item, Find):
                 out[paths.key(item.path)] = item
+    Progress.clear()
     found = [f for f in out.values() if f.measure.size >= args.min]
     return sorted(found, key=lambda f: (-f.measure.size, f.path.lower()))
+
+
+class Progress:
+    """Shows on a terminal which folder is being read."""
+    last = 0.0
+
+    def __call__(self, folder):
+        now = time.monotonic()
+        if sys.stderr.isatty() and now - Progress.last > 0.2:
+            Progress.last = now
+            print("\r" + shorten(report.visible(folder), 70).ljust(75), end="", file=sys.stderr, flush=True)
+
+    @staticmethod
+    def clear():
+        if sys.stderr.isatty():
+            print("\r" + " " * 76 + "\r", end="", file=sys.stderr, flush=True)
 
 
 def do_scan(args):

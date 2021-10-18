@@ -7,7 +7,7 @@ from .rules import RULES, Look
 SEALED = {".git", "node_modules"}
 
 
-def scan(examiner, root):
+def scan(examiner, root, progress=lambda folder: None):
     """Everything below `root` that a rule applies to, as Finds and Lefts."""
     disk, guard, out = examiner.disk, examiner.guard, []
     rules = [rule for rule in RULES if not rule.home]
@@ -16,6 +16,7 @@ def scan(examiner, root):
         path, beside = todo.pop()
         if guard.closed(path):
             continue
+        progress(path)
         try:
             inside = disk.listing(path)
         except OSError:
