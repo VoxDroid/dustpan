@@ -51,6 +51,11 @@ Unity's `Library` can be made again, but importing a big project takes hours,
 so it is *look first*. For Unreal only `Intermediate` is offered, never
 `Saved`, which has autosaves in it.
 
+## Folders with any name
+
+Some build folders have a name you gave them. Cargo leaves enough behind to
+recognise them anyway.
+
 ## Known places
 
 - **Temp folder**: things in which nothing was written for 7 days, the limit

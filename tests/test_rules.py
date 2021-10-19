@@ -50,6 +50,13 @@ class RuleTest(unittest.TestCase):
         self.assertTrue(self.why("python-venv", "D:\\a\\env", {**files, "D:\\a\\env\\mysite\\manage.py": 1}))
         self.assertTrue(self.why("python-venv", "D:\\a\\env", {**files, "D:\\a\\env\\app.py": 1}))
 
+    def test_cargo_folder_with_another_name(self):
+        path = "D:\\a\\build-one"
+        files = {path + "\\CACHEDIR.TAG": TAG + "cargo.", path + "\\.rustc_info.json": 1}
+        self.assertEqual(self.why("cargo-elsewhere", path, files), "")
+        self.assertTrue(self.why("cargo-elsewhere", path, {path + "\\.rustc_info.json": 1}))
+        self.assertTrue(self.why("cargo-elsewhere", path, {**files, path + "\\photos\\x": 1}))
+
     def test_a_dump_must_be_a_dump(self):
         path = "D:\\a\\x.dmp"
         self.assertEqual(self.why("crash-dumps", path, {path: "MDMP..."}), "")
