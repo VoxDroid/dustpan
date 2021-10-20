@@ -2,7 +2,7 @@
 import unittest
 from pathlib import Path
 
-from dustpan import sizes
+from dustpan import ages, sizes
 
 HERE = Path(__file__).parent / "cases"
 
@@ -23,3 +23,6 @@ class Cases(unittest.TestCase):
 
     def test_sizes(self):
         self.check("sizes", lambda text: sizes.show(int(text[5:])) if text.startswith("show") else or_refused(sizes.read, text[5:]))
+
+    def test_ages(self):
+        self.check("ages", lambda text: ages.show(int(text[5:])) if text.startswith("show") else or_refused(ages.read, text[5:]))
