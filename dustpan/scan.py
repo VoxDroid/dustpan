@@ -26,6 +26,8 @@ def scan(examiner, root, progress=lambda folder: None):
         for rule in rules:
             if not rule.fits(name_of(path)):
                 continue
+            if not rule.names and rule.missing(look):
+                continue        # a rule for any name is silent until the evidence is there
             answer = examiner.examine(rule, path, look)
             if isinstance(answer, Find):
                 found = answer
