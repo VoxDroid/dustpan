@@ -236,7 +236,7 @@ RULES = [
          "https://docs.unrealengine.com/4.26/en-US/Basics/DirectoryStructure/", CHECK),
     Rule("cargo-elsewhere", "Rust build folder with another name", (),
          (inside(".rustc_info.json"), signed("cargo"),
-          known_folders({"debug", "release", "doc", "tmp", "package"}),
+          known_folders({"debug", "release", "doc", "tmp", "package"}, r"(x86_64|i[56]86|aarch64|armv?\w*|thumb\w*|wasm32|riscv\w*)-[\w-]+"),
           known_files(".rustc_info.json", "cachedir.tag", ".cargo-lock")),
          "cargo build",
          "https://doc.rust-lang.org/cargo/commands/cargo-clean.html", CHECK),
