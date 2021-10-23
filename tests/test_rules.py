@@ -56,7 +56,7 @@ class RuleTest(unittest.TestCase):
         self.assertEqual(self.why("cargo-elsewhere", path, files), "")
         self.assertTrue(self.why("cargo-elsewhere", path, {path + "\\.rustc_info.json": 1}))
         self.assertTrue(self.why("cargo-elsewhere", path, {**files, path + "\\photos\\x": 1}))
-        self.assertEqual(self.why("cargo-elsewhere", path, {**files, path + "\\x86_64-pc-windows-msvc\\x": 1}), "")
+        self.assertEqual(self.why("cargo-elsewhere", path, {**files, path + "\\x86_64-pc-windows-msvc\\x": 1, path + "\\fast\\.cargo-lock": 1}), "")
 
     def test_a_dump_must_be_a_dump(self):
         path = "D:\\a\\x.dmp"
