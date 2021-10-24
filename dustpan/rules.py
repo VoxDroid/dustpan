@@ -161,6 +161,24 @@ def known_files(*patterns):
                 lambda look: all(any(fnmatchcase(name, p) for p in (*patterns, ".dustpan-keep*")) for name in files(look.inside)))
 
 
+def cmake_home():
+    """CMakeCache.txt says the sources are in another folder that still exists."""
+    def met(look):
+        cache = paths.join(look.path, "CMakeCache.txt")
+        text = look.disk.read(cache, 1 << 20).decode("utf-8", "replace")
+        for line in text.splitlines():
+            if line.startswith("CMAKE_HOME_DIRECTORY:INTERNAL="):
+                home = paths.tidy(line.split("=", 1)[1])
+                found = look.disk.look(paths.join(home, "CMakeLists.txt")) if paths.lettered(home) else None
+                if not found or found.folder or "cmakelists.txt" in files(look.inside):
+                    return False
+                # The same folder can have two spellings, so ask the disk which folder it is.
+                here = look.disk.identity(look.path)
+                return all(look.disk.identity(folder) != here for folder in [home, *paths.above(home)])
+        return False
+    return Need("a CMakeCache.txt whose sources are elsewhere", met)
+
+
 def registries():
     """Only folders that cargo names after a registry, like github.com-1ecc6299db9ec823."""
     def met(look):
