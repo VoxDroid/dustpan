@@ -161,6 +161,14 @@ def known_files(*patterns):
                 lambda look: all(any(fnmatchcase(name, p) for p in (*patterns, ".dustpan-keep*")) for name in files(look.inside)))
 
 
+def nothing_older(name):
+    """Nothing in it was there before the tool made its own folder."""
+    def met(look):
+        first = min((e.born for e in look.inside if e.name.lower() == name), default=0)
+        return all(e.born >= first - 60 for e in look.inside)
+    return Need("nothing in it from before the build", met)
+
+
 def cmake_home():
     """CMakeCache.txt says the sources are in another folder that still exists."""
     def met(look):
