@@ -58,6 +58,31 @@ class RuleTest(unittest.TestCase):
         self.assertTrue(self.why("cargo-elsewhere", path, {**files, path + "\\photos\\x": 1}))
         self.assertEqual(self.why("cargo-elsewhere", path, {**files, path + "\\x86_64-pc-windows-msvc\\x": 1, path + "\\fast\\.cargo-lock": 1}), "")
 
+    def test_cmake_in_the_sources_stays(self):
+        def why(home, **more):
+            files = {"D:\\p\\CMakeLists.txt": 1, "D:\\p\\out\\CMakeFiles\\x": 1, "D:\\p\\CMakeFiles\\x": 1, **more}
+            files["D:\\p\\out\\CMakeCache.txt"] = files["D:\\p\\CMakeCache.txt"] = "A:B=C\nCMAKE_HOME_DIRECTORY:INTERNAL=" + home + "\n"
+            return files
+        self.assertEqual(self.why("cmake-build", "D:\\p\\out", why("D:/p")), "")
+        self.assertTrue(self.why("cmake-build", "D:\\p", why("D:/p")))
+        self.assertTrue(self.why("cmake-build", "D:\\p\\out", why("D:/gone")))
+        self.assertTrue(self.why("cmake-build", "D:\\p\\out", why("")))
+
+    def test_cmake_does_not_take_your_folders_or_sources(self):
+        files = {"D:\\p\\CMakeLists.txt": 1, "D:\\p\\out\\CMakeFiles\\x": 1, "D:\\p\\out\\sub\\cmake_install.cmake": 1,
+                 "D:\\p\\out\\CMakeCache.txt": "CMAKE_HOME_DIRECTORY:INTERNAL=D:/p\n"}
+        self.assertEqual(self.why("cmake-build", "D:\\p\\out", files), "")
+        self.assertTrue(self.why("cmake-build", "D:\\p\\out", {**files, "D:\\p\\out\\thesis\\a.docx": 1}))
+        self.assertTrue(self.why("cmake-build", "D:\\p\\out", {**files, "D:\\p\\out\\CMakeLists.txt": 1}))
+        self.assertTrue(self.why("cmake-build", "D:\\p\\out", {**files, "D:\\p\\out\\sub\\CMakeLists.txt": 1}))
+        disk = FakeDisk({**files, "D:\\p\\out\\thesis.docx": 1}, born={"D:\\p\\out\\CMakeFiles": 5000, "D:\\p\\out\\sub": 5000, "D:\\p\\out\\CMakeCache.txt": 5000})
+        self.assertIn("before the build", by_key("cmake-build").missing(Look(disk, "D:\\p\\out")))
+        # The same sources, reached through a drive made with subst.
+        disk = FakeDisk({**files, "W:\\CMakeLists.txt": 1, "D:\\p\\out\\CMakeCache.txt": "CMAKE_HOME_DIRECTORY:INTERNAL=W:/\n"})
+        ask = disk.identity
+        disk.identity = lambda path: ask("D:\\p\\out" if path == "W:\\" else path)
+        self.assertTrue(by_key("cmake-build").missing(Look(disk, "D:\\p\\out")))
+
     def test_a_dump_must_be_a_dump(self):
         path = "D:\\a\\x.dmp"
         self.assertEqual(self.why("crash-dumps", path, {path: "MDMP..."}), "")
