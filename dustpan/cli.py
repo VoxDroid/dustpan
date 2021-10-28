@@ -262,4 +262,11 @@ def main(argv=None):
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(errors="backslashreplace")
     args = parser().parse_args(argv)
-    return args.run(args)
+    try:
+        return args.run(args)
+    except (KeyboardInterrupt, EOFError) as error:
+        print(f"\nStopped. {error}".rstrip(), file=sys.stderr)
+        return 130
+    except (places.NoPlaces, ValueError, OSError) as error:
+        print(f"dustpan: {error}", file=sys.stderr)
+        return 1
