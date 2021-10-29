@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 from . import paths
 from .paths import wide
-from .windows import drive_type, FIXED
+from .windows import FIXED, drive_type, final_path
 
 LINKS = {stat.IO_REPARSE_TAG_SYMLINK, stat.IO_REPARSE_TAG_MOUNT_POINT}
 
@@ -61,3 +61,7 @@ class Disk:
     def local(self, path):
         """True on a drive that is built in, not a stick or a share."""
         return drive_type(path[:3]) == FIXED
+
+    def real(self, path):
+        """The path Windows itself uses for this. Another one means a second name."""
+        return final_path(wide(path))

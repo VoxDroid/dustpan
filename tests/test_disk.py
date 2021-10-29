@@ -61,5 +61,13 @@ class DiskTest(unittest.TestCase):
         self.assertEqual(Disk().identity(path + "2"), before)
         self.assertNotEqual(Disk().identity(self.write("a")), before)
 
+    def test_short_names(self):
+        import ctypes
+        path = self.write("a folder with a long name", "file")
+        short = ctypes.create_unicode_buffer(500)
+        ctypes.windll.kernel32.GetShortPathNameW(path, short, 500)
+        self.assertEqual(Disk().real(path).lower(), path.lower())
+        self.assertEqual(Disk().real(short.value).lower(), path.lower())
+
     def test_temp_is_on_a_built_in_drive(self):
         self.assertTrue(Disk().local(self.top))

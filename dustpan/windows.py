@@ -50,6 +50,28 @@ def drive_type(root):
     call.argtypes = [ctypes.c_wchar_p]
     return call(root)
 
+
+def final_path(path):
+    """The one real path of what `path` opens, past links, short names and made-up drives."""
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateFileW.argtypes = [ctypes.c_wchar_p, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p,
+                                   ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p]
+    kernel.CreateFileW.restype = ctypes.c_void_p
+    kernel.CloseHandle.argtypes = [ctypes.c_void_p]
+    kernel.GetFinalPathNameByHandleW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_uint32, ctypes.c_uint32]
+    # No access is asked for, everything is shared, and folders are allowed.
+    handle = kernel.CreateFileW(path, 0, 7, None, 3, 0x02000000, None)
+    if handle is None or handle == ctypes.c_void_p(-1).value:
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        text = ctypes.create_unicode_buffer(32768)
+        length = kernel.GetFinalPathNameByHandleW(handle, text, len(text), 0)
+        if not 0 < length < len(text):
+            raise ctypes.WinError(ctypes.get_last_error())
+        return text.value[4:] if text.value.startswith("\\\\?\\") else text.value
+    finally:
+        kernel.CloseHandle(handle)
+
 _kernel = None
 
 
