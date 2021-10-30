@@ -71,3 +71,9 @@ class GuardTest(unittest.TestCase):
             self.assertEqual(guard.refuse("D:\\x" + path[2:]), "")
             self.assertNotEqual(guard.refuse(path), "")
         self.assertEqual(guard.refuse("D:\\work\\older\\target"), "")
+
+    def test_a_second_name(self):
+        disk = FakeDisk({"C:\\PROGRA~1\\app\\target\\x": 1})
+        self.assertEqual(self.guard.linked(disk, "C:\\PROGRA~1\\app\\target"), "")
+        disk.aliases = {"c:\\progra~1\\app\\target": "C:\\Program Files\\app\\target"}
+        self.assertNotEqual(self.guard.linked(disk, "C:\\PROGRA~1\\app\\target"), "")

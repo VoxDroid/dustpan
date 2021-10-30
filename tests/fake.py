@@ -65,6 +65,9 @@ class FakeDisk:
     def local(self, path):
         return path[0] not in "XYZ"     # these letters are sticks and shares
 
+    def real(self, path):
+        return self.aliases.get(paths.key(path), path)
+
 
 def places():
     """The computer of somebody called Sam."""

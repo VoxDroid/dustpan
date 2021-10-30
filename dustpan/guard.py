@@ -77,4 +77,7 @@ class Guard:
                 return "reached through a link"
         if not disk.local(path):
             return "not on a built-in drive"
+        # Short names like PROGRA~1 and drives made with subst end here.
+        if paths.key(disk.real(path)) != paths.key(path):
+            return "only another name for something else"
         return ""
