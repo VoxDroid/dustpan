@@ -77,7 +77,7 @@ def age(text):
 
 
 def full(path):
-    return paths.tidy(os.path.abspath(path))
+    return paths.tidy(os.path.realpath(path))
 
 
 def examiner_for(args):
