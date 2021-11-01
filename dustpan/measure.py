@@ -1,6 +1,8 @@
 """Add up what is inside a folder."""
 from dataclasses import dataclass
 
+KEEP = {".dustpan-keep"}
+
 
 @dataclass
 class Measure:
@@ -12,6 +14,7 @@ class Measure:
     special: int = 0    # cloud files and other things that only look like files
     locked: int = 0     # folders that could not be read
     repos: int = 0      # git repositories
+    keeps: int = 0      # .dustpan-keep files
 
 
 def measure(disk, top):
@@ -23,6 +26,8 @@ def measure(disk, top):
         total.changed = max(total.changed, item.changed)
         if item.name.lower() == ".git":
             total.repos += 1
+        if item.name.lower() in KEEP:
+            total.keeps += 1
         if item.link == "link":
             total.links += 1
             continue
