@@ -48,3 +48,7 @@ class ExamineTest(unittest.TestCase):
         self.assertIn("git", self.ask(files, temp + "\\repo", "old-temp").why)
         self.assertEqual(self.ask(files, temp + "\\old\\x", "old-temp").why, "not where the rule says")
         self.assertEqual(self.ask({"D:\\w\\x\\y": 1}, "D:\\w\\x", "old-temp").why, "not where the rule says")
+
+    def test_keep_file_deep_inside(self):
+        for name in (".dustpan-keep",):
+            self.assertIn("keep", self.ask({**RUST, "D:\\w\\a\\target\\mine\\" + name: 0}).why)
