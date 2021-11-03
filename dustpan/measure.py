@@ -46,4 +46,6 @@ def measure(disk, top):
             total.locked += 1
             continue
         todo.extend(inside)
+        if {"head", "objects", "refs"} <= {e.name.lower() for e in inside}:
+            total.repos += item.name.lower() != ".git"
     return total
