@@ -24,3 +24,7 @@ class MeasureTest(unittest.TestCase):
     def test_repositories_are_counted(self):
         disk = FakeDisk({"D:\\a\\x\\.git\\HEAD": 10, "D:\\a\\y\\.git": 20})
         self.assertEqual(measure(disk, disk.look("D:\\a")).repos, 2)
+
+    def test_bare_repositories_are_counted(self):
+        disk = FakeDisk({"D:\\a\\b.git\\" + name: 1 for name in ("HEAD", "objects\\x", "refs\\y")}, links=["D:\\a\\c\\.git"])
+        self.assertEqual(measure(disk, disk.look("D:\\a")).repos, 2)
