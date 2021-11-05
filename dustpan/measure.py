@@ -1,7 +1,7 @@
 """Add up what is inside a folder."""
 from dataclasses import dataclass
 
-KEEP = {".dustpan-keep"}
+KEEP = {".dustpan-keep", ".dustpan-keep.txt"}    # Explorer likes to add the .txt
 
 
 @dataclass
