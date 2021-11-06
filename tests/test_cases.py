@@ -2,7 +2,8 @@
 import unittest
 from pathlib import Path
 
-from dustpan import ages, sizes
+from dustpan import ages, paths, sizes
+from dustpan.table import shorten
 
 HERE = Path(__file__).parent / "cases"
 
@@ -26,3 +27,13 @@ class Cases(unittest.TestCase):
 
     def test_ages(self):
         self.check("ages", lambda text: ages.show(int(text[5:])) if text.startswith("show") else or_refused(ages.read, text[5:]))
+
+    def test_paths(self):
+        def answer(text):
+            word, rest = text.split(" ", 1)
+            if word == "within":
+                return "yes" if paths.within(*rest.split(" | ")) else "no"
+            if word == "shorten":
+                return shorten(rest.split(" ", 1)[1], int(rest.split(" ", 1)[0]))
+            return paths.tidy(rest) if word == "tidy" else "odd" if paths.odd(rest) else "fine"
+        self.check("paths", answer)
