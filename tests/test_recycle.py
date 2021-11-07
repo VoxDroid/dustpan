@@ -66,3 +66,15 @@ class RealBinTest(unittest.TestCase):
                 with self.assertRaises(recycle.NotRecycled):
                     recycle.recycle(path)
             self.assertEqual(os.listdir(path), ["file"])
+
+    def test_a_page_and_its_files_are_two_things(self):
+        with tempfile.TemporaryDirectory() as folder:
+            top = os.path.realpath(folder)
+            os.makedirs(os.path.join(top, "page_files"))
+            open(os.path.join(top, "page_files", "x"), "w").close()
+            open(os.path.join(top, "page.htm"), "w").close()
+            there = recycle.recycle(os.path.join(top, "page.htm"))
+            self.assertEqual(os.listdir(top), ["page_files"])
+            os.unlink(there)
+            folder_name, name = os.path.split(there)
+            os.unlink(os.path.join(folder_name, name.replace("$R", "$I", 1)))

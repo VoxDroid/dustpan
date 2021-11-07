@@ -20,6 +20,7 @@ FLAGS = (0x4            # FOF_SILENT
          | 0x10         # FOF_NOCONFIRMATION
          | 0x40         # FOF_ALLOWUNDO
          | 0x400        # FOF_NOERRORUI
+         | 0x2000       # FOF_NO_CONNECTED_ELEMENTS: page.htm must not take page_files along
          | 0x80000      # FOFX_RECYCLEONDELETE
          | 0x100000)    # FOFX_EARLYFAILURE
 WILL_RECYCLE = 0x80     # TSF_DELETE_RECYCLE_IF_POSSIBLE
