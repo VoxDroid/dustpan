@@ -82,11 +82,14 @@ class RealBinTest(unittest.TestCase):
 
 @unittest.skipUnless(sys.platform == "win32", "needs Windows")
 class InterruptTest(unittest.TestCase):
-    def test_ctrl_c_is_not_lost(self):
+    def test_ctrl_c_is_a_no_and_is_not_lost(self):
         import signal
         def working(path, listener):
             signal.raise_signal(signal.SIGINT)
+            with unittest.mock.patch.object(recycle, "_path_of", lambda item: path):
+                self.answer = listener._before(None, recycle.WILL_RECYCLE, None)
         before = signal.getsignal(signal.SIGINT)
         with unittest.mock.patch.object(recycle, "_recycle", working), self.assertRaises(KeyboardInterrupt):
             recycle.recycle("D:\\a\\b")
+        self.assertEqual(self.answer, recycle.E_ABORT)
         self.assertIs(signal.getsignal(signal.SIGINT), before)

@@ -122,7 +122,7 @@ class Listener:
     def _before(self, this, flags, item):
         # An error raised in here would be swallowed and count as consent.
         try:
-            if flags & WILL_RECYCLE and paths.key(_path_of(item)) == self.path:
+            if not self.held.stopped and flags & WILL_RECYCLE and paths.key(_path_of(item)) == self.path:
                 self.allowed = True
                 return 0
         except Exception:
