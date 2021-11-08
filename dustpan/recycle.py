@@ -12,6 +12,7 @@ from ctypes import POINTER, byref, c_void_p
 
 from . import paths
 from .paths import wide
+from .interrupt import Held
 
 HRESULT, DWORD, UINT = ctypes.c_long, ctypes.c_uint32, ctypes.c_uint
 TEXT = ctypes.c_wchar_p
@@ -81,6 +82,7 @@ class Listener:
 
     def __init__(self, path):
         self.path, self.allowed, self.result, self.bin_path = paths.key(path), False, None, ""
+        self.held = Held()
         one, many = c_void_p, [DWORD, c_void_p]
         # What each function takes after `this`, in the order of the table.
         shapes = [[], [HRESULT],                                                    # start, finish
@@ -138,8 +140,18 @@ class Listener:
 
 
 def recycle(path):
-    """Recycle one item. Returns where it is in the bin; raises NotRecycled."""
-    return _recycle(path, Listener(path))
+    """Recycle one item. Returns where it is in the bin; raises NotRecycled.
+
+    Ctrl+C is held back until Windows is done. Python would raise it inside the
+    listener, where it gets lost and Windows reads a random number as the answer.
+    """
+    listener = Listener(path)
+    try:
+        with listener.held:
+            return _recycle(path, listener)
+    finally:
+        if listener.held.stopped:
+            raise KeyboardInterrupt
 
 
 def _recycle(path, listener):

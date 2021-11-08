@@ -78,3 +78,15 @@ class RealBinTest(unittest.TestCase):
             os.unlink(there)
             folder_name, name = os.path.split(there)
             os.unlink(os.path.join(folder_name, name.replace("$R", "$I", 1)))
+
+
+@unittest.skipUnless(sys.platform == "win32", "needs Windows")
+class InterruptTest(unittest.TestCase):
+    def test_ctrl_c_is_not_lost(self):
+        import signal
+        def working(path, listener):
+            signal.raise_signal(signal.SIGINT)
+        before = signal.getsignal(signal.SIGINT)
+        with unittest.mock.patch.object(recycle, "_recycle", working), self.assertRaises(KeyboardInterrupt):
+            recycle.recycle("D:\\a\\b")
+        self.assertIs(signal.getsignal(signal.SIGINT), before)
