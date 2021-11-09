@@ -9,6 +9,8 @@ from .windows import FIXED, drive_type, final_path
 
 LINKS = {stat.IO_REPARSE_TAG_SYMLINK, stat.IO_REPARSE_TAG_MOUNT_POINT}
 
+# Offline, or fetched as soon as somebody opens or reads it.
+CLOUD = 0x1000 | 0x40000 | 0x400000
 
 
 @dataclass(frozen=True)
@@ -28,6 +30,8 @@ def entry(name, path, info):
     link = ""
     if attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
         link = "link" if info.st_reparse_tag in LINKS else "special"
+    if attributes & CLOUD and not link:
+        link = "special"
     folder = bool(attributes & stat.FILE_ATTRIBUTE_DIRECTORY)
     born = getattr(info, "st_birthtime", info.st_ctime)
     size = 0 if folder or link else info.st_size

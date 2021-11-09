@@ -71,3 +71,9 @@ class DiskTest(unittest.TestCase):
 
     def test_temp_is_on_a_built_in_drive(self):
         self.assertTrue(Disk().local(self.top))
+
+    def test_cloud_files_are_special(self):
+        from types import SimpleNamespace
+        from dustpan.disk import entry
+        info = SimpleNamespace(st_file_attributes=0x400020, st_ctime=0, st_mtime=0, st_size=5, st_reparse_tag=0)
+        self.assertEqual(entry("x", "D:\\x", info).link, "special")
