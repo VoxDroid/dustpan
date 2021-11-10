@@ -123,5 +123,10 @@ def drives():
     return [root for root in roots if drive_type(root) == FIXED]
 
 
+def show_cloud_files():
+    """Ask Windows not to pass off cloud files as plain ones."""
+    ctypes.WinDLL("ntdll").RtlSetProcessPlaceholderCompatibilityMode(ctypes.c_byte(2))
+
+
 def is_admin():
     return bool(ctypes.WinDLL("shell32").IsUserAnAdmin())

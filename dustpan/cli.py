@@ -261,6 +261,7 @@ def main(argv=None):
         raise SystemExit("dustpan only works on Windows.")
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(errors="backslashreplace")
+    windows.show_cloud_files()
     args = parser().parse_args(argv)
     try:
         return args.run(args)
