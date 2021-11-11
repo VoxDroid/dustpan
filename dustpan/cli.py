@@ -156,6 +156,7 @@ def do_clean(args):
     cleaner = Cleaner(examiner, Log(settings.folder(examiner.guard.places)), recycle, remove)
     results = []
     for find in chosen:
+        examiner.guard = Guard(examiner.guard.places, settings.leave_list(examiner.guard.places))
         results.append(cleaner.clean(find, args.permanent))
         print(f"{'done' if results[-1].done else 'LEFT'}  {report.visible(find.path)}  ({results[-1].text})")
     if any(r.text == "recycled" for r in results):
