@@ -124,3 +124,19 @@ class CliTest(unittest.TestCase):
         self.assertIn("_cacache", self.run_cli("scan"))
         self.assertNotIn("_cacache", self.run_cli("scan", self.home))
         self.assertTrue(os.path.exists(path))
+
+    def test_a_line_added_while_the_list_is_shown(self):
+        def answer(question):
+            if "numbers" in question:
+                return "1"
+            self.write("AppData\\Local\\dustpan\\leave.txt")
+            with open(self.home + "\\AppData\\Local\\dustpan\\leave.txt", "w", encoding="utf-8") as file:
+                file.write(self.home + "\\app\n")
+            return "recycle 1"
+        gone = []
+        with mock.patch("builtins.input", answer), mock.patch.object(cli, "recycle", gone.append), \
+                mock.patch.object(cli.windows, "is_admin", lambda: False), \
+                mock.patch.object(cli, "sys", mock.Mock(wraps=sys, platform="win32", stdin=mock.Mock(isatty=lambda: True),
+                                                        stdout=mock.Mock(isatty=lambda: True), stderr=mock.Mock(isatty=lambda: False))):
+            self.assertIn("leave-alone list", self.run_cli("clean", "--apply"))
+        self.assertEqual(gone, [])
