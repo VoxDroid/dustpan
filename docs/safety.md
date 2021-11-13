@@ -19,8 +19,8 @@ folder that goes by mistake costs somebody's work.
    repository inside.
 6. Git must not have files of it. Dustpan reads git's index itself. If it
    cannot understand the index, the folder stays.
-7. There is no `.dustpan-keep` file in it or above it, and it is not in
-   `leave.txt`.
+7. There is no `.dustpan-keep` file above it or anywhere in it, and it is not
+   in `leave.txt`.
 
 ## Before something goes
 
@@ -49,6 +49,11 @@ be deleted by hand.
 
 ## What it cannot know
 
+- It knows the folder of OneDrive. Folders of other sync programs are only
+  recognised by files that are still in the cloud.
+- If CMake was once run in the wrong folder, what you saved there later looks
+  like part of the build. That is one reason why such folders are *look first*.
+- When the Recycle Bin is nearly full, a big item can push out older ones.
 - If you put a file of your own into a build folder, dustpan sees a build
   folder. `cargo clean` would delete that file as well.
 - A program you start straight from `target\release` has to be built again.
