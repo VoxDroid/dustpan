@@ -28,3 +28,8 @@ class MeasureTest(unittest.TestCase):
     def test_bare_repositories_are_counted(self):
         disk = FakeDisk({"D:\\a\\b.git\\" + name: 1 for name in ("HEAD", "objects\\x", "refs\\y")}, links=["D:\\a\\c\\.git"])
         self.assertEqual(measure(disk, disk.look("D:\\a")).repos, 2)
+
+    def test_stops_when_something_is_too_new(self):
+        disk = FakeDisk({"D:\\a\\1": 10, "D:\\a\\b\\2": 20}, ages={"D:\\a\\1": 1})
+        self.assertGreater(measure(disk, disk.look("D:\\a"), NOW - 7 * DAY).changed, NOW - 7 * DAY)
+        self.assertEqual(measure(disk, disk.look("D:\\a\\b"), NOW - 7 * DAY).size, 20)

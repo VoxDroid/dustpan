@@ -15,10 +15,15 @@ class Measure:
     locked: int = 0     # folders that could not be read
     repos: int = 0      # git repositories
     keeps: int = 0      # .dustpan-keep files
+    cut: bool = False   # stopped early, so the rest means nothing
 
 
-def measure(disk, top):
-    """Measure one Entry with everything below it. Links are never followed."""
+def measure(disk, top, newest=float("inf")):
+    """Measure one Entry with everything below it. Links are never followed.
+
+    Stops at the first thing that changed after `newest`: then the answer is no
+    already, and only `changed` is of use.
+    """
     total = Measure(changed=top.changed)
     todo = [top]
     while todo:
@@ -26,6 +31,9 @@ def measure(disk, top):
         total.changed = max(total.changed, item.changed)
         if item.name.lower() == ".git":
             total.repos += 1
+        if item.changed > newest:
+            total.cut = True
+            return total
         if item.name.lower() in KEEP:
             total.keeps += 1
         if item.link == "link":

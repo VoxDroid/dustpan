@@ -47,7 +47,8 @@ class Examiner:
         why = rule.missing(look)
         if why:
             return why, None
-        total = measure(self.disk, self.disk.look(path))
+        days = max(rule.days, self.days)
+        total = measure(self.disk, self.disk.look(path), self.now - days * ages.DAY if days else float("inf"))
         if total.locked:
             return "some of it cannot be read", None
         if total.special:
@@ -59,7 +60,7 @@ class Examiner:
         if self.kept(path):
             return "a .dustpan-keep file says so", None
         age = self.now - total.changed
-        if age < max(rule.days, self.days) * ages.DAY:
+        if total.cut or age < days * ages.DAY:
             return f"changed {'just now' if age < ages.HOUR else ages.show(age) + ' ago'}", None
         try:
             if gitindex.tracked(self.disk, path):
