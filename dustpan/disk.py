@@ -55,7 +55,8 @@ class Disk:
     def read(self, path, limit):
         """The first `limit` bytes of a file."""
         with open(wide(path), "rb") as file:
-            return file.read(limit)
+            # Asking for more than there is would reserve memory for all of it.
+            return file.read(min(limit, os.fstat(file.fileno()).st_size))
 
     def identity(self, path):
         """Which file or folder this is, whatever it is called."""
