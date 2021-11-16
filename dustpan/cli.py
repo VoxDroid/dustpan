@@ -5,26 +5,19 @@ import shutil
 import sys
 import time
 
-from . import __version__, paths, places, report, settings, windows
-from . import sizes
-from . import ages
-from . import biggest
-from . import advice
-from .measure import measure
+from . import __version__, advice, ages, biggest, paths, places, report, settings, sizes, windows
 from .clean import Cleaner
 from .disk import Disk
 from .examine import Examiner, Find
 from .guard import Guard
 from .log import Log
+from .measure import measure
 from .pick import pick
 from .recycle import recycle
 from .remove import remove
-from .rules import RULES
-from .rules import SAFE
+from .rules import RULES, SAFE
 from .scan import scan, scan_homes
-from .table import bar
-from .table import columns
-from .table import shorten
+from .table import bar, columns, shorten
 
 
 def parser():
