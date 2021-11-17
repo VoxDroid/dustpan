@@ -97,9 +97,6 @@ class CliTest(unittest.TestCase):
     def test_top(self):
         self.assertIn("app\\", self.run_cli("top", self.home))
 
-    def test_drives(self):
-        self.assertIn("free of", self.run_cli("drives"))
-
     def test_caches(self):
         self.write("AppData\\Local\\pip\\Cache\\x", 5000)
         self.assertIn("pip cache purge", self.run_cli("caches"))

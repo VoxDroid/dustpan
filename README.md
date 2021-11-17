@@ -20,19 +20,16 @@ Without a folder it looks through your own user folder, and also at the temp
 folder, crash dumps, old installers in Downloads and the npm and cargo caches.
 
 - `--min 100MB` hides everything smaller (1 MB if you say nothing).
-- `--older 30d` only shows what has not changed for that long.
-- `scan --json` prints the list for other programs.
+- `--older 30d` only shows what has not changed for that long.\n- `scan --json` prints the list for other programs.
 - `clean --apply --permanent` deletes for good. Only things marked *safe* are
   deleted; what is marked *look first* still goes to the Recycle Bin.
 
 Other commands:
 
     python -m dustpan top C:\ --count 20  what takes the most space, cleanable or not
-    python -m dustpan drives              how full the drives are
     python -m dustpan rules               every rule, its evidence and its source
     python -m dustpan why D:\app\target   why a folder is offered, or is not
-    python -m dustpan caches              caches to empty with their own tool
-    python -m dustpan history             what was cleaned before
+    python -m dustpan caches              caches to empty with their own tool\n    python -m dustpan history             what was cleaned before
 
 ## What it will not do
 

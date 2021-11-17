@@ -116,13 +116,6 @@ def check_not_running(path):
     _files().CloseHandle(_open(path, 0x40000000))           # GENERIC_WRITE
 
 
-def drives():
-    """The roots of all built-in drives."""
-    mask = ctypes.WinDLL("kernel32").GetLogicalDrives()
-    roots = [f"{chr(65 + n)}:\\" for n in range(26) if mask >> n & 1]
-    return [root for root in roots if drive_type(root) == FIXED]
-
-
 def show_cloud_files():
     """Ask Windows not to pass off cloud files as plain ones."""
     ctypes.WinDLL("ntdll").RtlSetProcessPlaceholderCompatibilityMode(ctypes.c_byte(2))
