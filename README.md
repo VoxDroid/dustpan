@@ -29,7 +29,7 @@ Other commands:
     python -m dustpan top C:\ --count 20  what takes the most space, cleanable or not
     python -m dustpan rules               every rule, its evidence and its source
     python -m dustpan why D:\app\target   why a folder is offered, or is not
-    python -m dustpan caches              caches to empty with their own tool\n    python -m dustpan history             what was cleaned before
+    python -m dustpan caches              caches to empty with their own tool
 
 ## What it will not do
 
@@ -50,6 +50,7 @@ write its path in `%LOCALAPPDATA%\dustpan\leave.txt`, one on each line.
 - The space comes back when you empty the Recycle Bin, not before.
 - Hard links are counted once for every name, so a `node_modules` made by pnpm
   looks bigger than what cleaning it gives back.
+- `%LOCALAPPDATA%\dustpan\history.jsonl` lists everything that was cleaned.
 - Cleaning does not work with administrator rights, from a script, on USB
   sticks or on network drives. That is on purpose.
 

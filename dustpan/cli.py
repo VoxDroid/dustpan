@@ -49,7 +49,6 @@ def parser():
     add("rules", "List what can be cleaned, the evidence it needs and the source.", do_rules)
     command = add("why", "Explain why a folder would or would not be offered.", do_why)
     command.add_argument("path")
-    add("history", "List what was cleaned before.", do_history)
     return top
 
 
@@ -228,13 +227,6 @@ def do_why(args):
             said = True
     if not said:
         print("No rule is about this.")
-    return 0
-
-
-def do_history(args):
-    lines = Log(settings.folder(places.from_system())).lines()
-    rows = [[line["time"], line["how"], sizes.show(line["size"]), report.visible(line["path"])] for line in lines]
-    print("\n".join(columns(rows, right=(2,))) or "Nothing was cleaned yet.")
     return 0
 
 
