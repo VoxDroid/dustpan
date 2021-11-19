@@ -36,8 +36,7 @@ def parser():
         command.add_argument("--min", type=size, default=sizes.read("1 MB"), metavar="SIZE", help="smallest size to show (1 MB)")
         command.add_argument("--older", type=age, default=0, metavar="AGE", help="only what is unchanged for this long: 30d, 6m, 1y")
 
-    looks(command := add("scan", "Show what could be cleaned. Changes nothing.", do_scan))
-    command.add_argument("--json", action="store_true", help="for other programs")
+    looks(add("scan", "Show what could be cleaned. Changes nothing.", do_scan))
     looks(command := add("clean", "Choose what to clean. Without --apply it only shows the list.", do_clean))
     command.add_argument("--apply", action="store_true", help="really clean, after you choose and confirm")
     command.add_argument("--permanent", action="store_true",
@@ -121,9 +120,6 @@ class Progress:
 def do_scan(args):
     examiner = examiner_for(args)
     found = look_around(examiner, args)
-    if args.json:
-        print(report.as_json(found))
-        return 0
     print("\n".join(report.finds(found, examiner.now)) or "Nothing to clean.")
     if found:
         print(f"\n{report.total(found)}. Nothing was changed.")

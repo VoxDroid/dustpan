@@ -52,10 +52,6 @@ class CliTest(unittest.TestCase):
     def test_older(self):
         self.assertNotIn(self.target, self.run_cli("scan", self.home, "--older", "1d"))
 
-    def test_json(self):
-        import json
-        self.assertEqual([f["path"] for f in json.loads(self.run_cli("scan", "--json"))], [self.target])
-
     def clean(self, *answers, args=("clean", "--apply"), admin=False, tty=True):
         """Run clean with somebody typing `answers`. Returns what would be recycled."""
         gone = []
