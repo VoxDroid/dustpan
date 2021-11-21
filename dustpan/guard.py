@@ -13,9 +13,8 @@ TOP = {"$recycle.bin", "system volume information", "recovery", "boot", "efi", "
 
 
 class Guard:
-    def __init__(self, places, leave=()):
+    def __init__(self, places):
         self.places = places
-        self.leave = [paths.tidy(path) for path in leave]
 
     def refuse(self, path, home="", each=False):
         if not paths.lettered(path) or paths.tidy(path) != path:
@@ -27,9 +26,6 @@ class Guard:
         for name, place in self.places.keep.items():
             if paths.within(place, path):
                 return f"holds {name}"
-        for place in self.leave:
-            if paths.within(path, place) or paths.within(place, path):
-                return "on your leave-alone list"
         shut = self.shut(path)
         if shut:
             return shut

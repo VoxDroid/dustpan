@@ -4,7 +4,7 @@ import os
 import sys
 import time
 
-from . import __version__, advice, ages, biggest, paths, places, report, settings, sizes, windows
+from . import __version__, advice, ages, biggest, paths, places, report, sizes, windows
 from .clean import Cleaner
 from .disk import Disk
 from .examine import Examiner, Find
@@ -70,12 +70,7 @@ def full(path):
 
 
 def examiner_for(args):
-    here = places.from_system()
-    guard = Guard(here, settings.leave_list(here))
-    for path in guard.leave:
-        if not os.path.exists(paths.wide(path)):
-            print(f"leave.txt: there is no {report.visible(path)}.", file=sys.stderr)
-    return Examiner(Disk(), guard, time.time(), getattr(args, "older", 0))
+    return Examiner(Disk(), Guard(places.from_system()), time.time(), getattr(args, "older", 0))
 
 
 def look_around(examiner, args):
@@ -139,10 +134,9 @@ def do_clean(args):
     if not chosen:
         print("Nothing was changed.")
         return 0
-    cleaner = Cleaner(examiner, Log(settings.folder(examiner.guard.places)), recycle, remove)
+    cleaner = Cleaner(examiner, Log(paths.join(examiner.guard.places.local, "dustpan")), recycle, remove)
     results = []
     for find in chosen:
-        examiner.guard = Guard(examiner.guard.places, settings.leave_list(examiner.guard.places))
         results.append(cleaner.clean(find, args.permanent))
         print(f"{'done' if results[-1].done else 'LEFT'}  {report.visible(find.path)}  ({results[-1].text})")
     if any(r.text == "recycled" for r in results):
