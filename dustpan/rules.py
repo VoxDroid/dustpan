@@ -134,6 +134,14 @@ def named(*patterns):
                 lambda look: any(fnmatchcase(paths.name(look.path).lower(), p) for p in patterns))
 
 
+def installer():
+    """The file starts like an msi or like a program, whichever its name says."""
+    def met(look):
+        magic = bytes.fromhex("D0CF11E0A1B11AE1") if look.path.lower().endswith(".msi") else b"MZ"
+        return look.disk.read(look.path, len(magic)) == magic
+    return Need("a real installer", met)
+
+
 def plain_file():
     def met(look):
         found = look.disk.look(look.path)
@@ -282,15 +290,10 @@ RULES = [
          "nothing; only useful for finding out why it crashed",
          "https://docs.microsoft.com/en-us/windows/win32/wer/collecting-user-mode-dumps", CHECK,
          home=lambda places: paths.join(places.local, "CrashDumps"), each=True, days=7),
-    Rule("old-msi", "Old installer (msi)", (),
-         (named("*.msi"), plain_file(), starts(bytes.fromhex("D0CF11E0A1B11AE1"), "a real msi file")),
+    Rule("old-installer", "Old installer", (),
+         (named("*.msi", "*setup*.exe", "*installer*.exe"), plain_file(), installer()),
          "download it again",
          "https://docs.microsoft.com/en-us/windows/win32/msi/windows-installer-portal", CHECK,
-         home=lambda places: places.downloads, each=True, days=90),
-    Rule("old-setup", "Old installer (exe)", (),
-         (named("*setup*.exe", "*installer*.exe"), plain_file(), starts(b"MZ", "a real program")),
-         "download it again",
-         "https://docs.microsoft.com/en-us/windows/win32/debug/pe-format", CHECK,
          home=lambda places: places.downloads, each=True, days=90),
     Rule("npm-cache", "npm download cache", (),
          (inside_folder("content-v2"), inside_folder("index-v5")),

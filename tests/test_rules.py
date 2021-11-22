@@ -89,9 +89,11 @@ class RuleTest(unittest.TestCase):
         self.assertTrue(self.why("crash-dumps", path, {path: "text"}))
         self.assertTrue(self.why("crash-dumps", path, {path + "\\x": 1}))
 
-    def test_a_program_without_setup_in_its_name_stays(self):
-        self.assertEqual(self.why("old-setup", "D:\\a\\App-Setup-1.2.exe", {"D:\\a\\App-Setup-1.2.exe": "MZ.."}), "")
-        self.assertTrue(self.why("old-setup", "D:\\a\\tool.exe", {"D:\\a\\tool.exe": "MZ.."}))
+    def test_installers(self):
+        for name, start, offered in (("App-Setup-1.2.exe", b"MZ..", True), ("tool.exe", b"MZ..", False), ("app-setup.exe", b"PK..", False),
+                                    ("app.msi", bytes.fromhex("D0CF11E0A1B11AE1"), True), ("app.msi", b"MZ......", False)):
+            why = self.why("old-installer", "D:\\a\\" + name, {"D:\\a\\" + name: start})
+            self.assertEqual(why == "", offered, name)
 
     def test_crate_cache(self):
         base = "D:\\r\\registry\\"
