@@ -38,11 +38,11 @@ class RuleTest(unittest.TestCase):
         self.assertTrue(self.why("python-bytecode", path, {path + "\\m.cpython-39.pyc": 1, path + "\\notes.txt": 1}))
         self.assertTrue(self.why("python-bytecode", path, {path + "\\m.pyc\\x": 1}))
 
-    def test_tag_must_be_real_and_from_the_right_tool(self):
+    def test_a_tag_must_be_real(self):
         path = "D:\\a\\.pytest_cache"
-        self.assertEqual(self.why("pytest-cache", path, {path + "\\CACHEDIR.TAG": TAG + "pytest."}), "")
-        for text in (TAG + "cargo.", "pytest", " " + TAG + "pytest."):
-            self.assertTrue(self.why("pytest-cache", path, {path + "\\CACHEDIR.TAG": text}))
+        self.assertEqual(self.why("python-tools", path, {path + "\\CACHEDIR.TAG": TAG + "pytest."}), "")
+        for text in ("pytest", " " + TAG + "pytest."):
+            self.assertTrue(self.why("python-tools", path, {path + "\\CACHEDIR.TAG": text}))
 
     def test_a_project_inside_a_venv_stays(self):
         files = {"D:\\a\\setup.py": 1, "D:\\a\\env\\pyvenv.cfg": 1, "D:\\a\\env\\Lib\\x": 1}
