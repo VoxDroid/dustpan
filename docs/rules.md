@@ -34,16 +34,10 @@ hand that no requirements file mentions.
 left alone: programs that run from there often keep their data next to
 themselves.
 
-## Maven and Gradle
+## Maven and Next.js
 
 Maven's `target` needs `pom.xml` and one of the folders Maven's own plugins
-write. For Gradle only the project cache `.gradle` is offered. Its `build`
-folder has no mark that proves where it came from.
-
-## Next.js, SvelteKit and Dart
-
-`.next`, `.svelte-kit` and `.dart_tool` need the project files next to them and
-a file that only their tool writes.
+write. Next.js takes `.next` as its own and may empty it at any time.
 
 ## Unity and Unreal
 
