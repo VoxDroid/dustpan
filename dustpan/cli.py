@@ -199,23 +199,23 @@ def do_rules(args):
 
 def do_why(args):
     examiner, path = examiner_for(args), full(args.path)
-    said = False
+    answers = []
     for rule in RULES:
-        home = rule.home(examiner.guard.places) if rule.home else ""
         if rule.home:
-            there = paths.parent(path) if rule.each else path
-            if not home or paths.key(there) != paths.key(home):
-                continue
-        elif not rule.fits(paths.name(path)):
-            continue
-        answer = examiner.examine(rule, path)
+            home = rule.home(examiner.guard.places)
+            fits = home and paths.key(paths.parent(path) if rule.each else path) == paths.key(home)
+        else:
+            fits = rule.fits(paths.name(path))
+        if fits:
+            answers.append(examiner.examine(rule, path))
+    for answer in answers:
         if isinstance(answer, Find):
-            print(f"{rule.key}: would be offered, {sizes.show(answer.measure.size)}")
-            said = True
-        elif rule.names or not answer.why.startswith("missing"):
-            print(f"{rule.key}: stays, {answer.why}")
-            said = True
-    if not said:
+            print(f"It may go: {answer.rule.title}, {sizes.show(answer.measure.size)}. To get it back: {answer.rule.rebuild}.")
+            return 0
+    answers = [left for left in answers if left.rule.names or not left.why.startswith("missing")]
+    for left in answers:
+        print(f"{left.rule.key}: stays, {left.why}")
+    if not answers:
         print("No rule is about this.")
     return 0
 

@@ -101,9 +101,9 @@ class CliTest(unittest.TestCase):
         self.assertIn("rust-target", self.run_cli("rules"))
 
     def test_why(self):
-        self.assertIn("would be offered", self.run_cli("why", self.target))
+        self.assertIn("may go: Rust build", self.run_cli("why", self.target))
         os.unlink(self.home + "\\app\\Cargo.toml")
-        self.assertIn("missing: Cargo.toml", self.run_cli("why", self.target))
+        self.assertIn("stays, missing: Cargo.toml", self.run_cli("why", self.target))
         self.assertIn("No rule", self.run_cli("why", self.home + "\\app"))
 
     def test_spots(self):
