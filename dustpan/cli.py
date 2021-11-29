@@ -214,9 +214,9 @@ def do_why(args):
             return 0
     answers = [left for left in answers if left.rule.names or not left.why.startswith("missing")]
     for left in answers:
-        print(f"{left.rule.key}: stays, {left.why}")
+        print(f"It stays: {left.why} ({left.rule.title}).")
     if not answers:
-        print("No rule is about this.")
+        print("It stays: dustpan does not know what this is.")
     return 0
 
 
