@@ -14,7 +14,7 @@ from .measure import measure
 from .pick import pick
 from .recycle import recycle
 from .remove import remove
-from .rules import RULES, SAFE
+from .rules import RULES, SAFE, Look
 from .scan import scan, scan_homes
 from .table import bar, columns, shorten
 
@@ -204,15 +204,16 @@ def do_why(args):
         if rule.home:
             home = rule.home(examiner.guard.places)
             fits = home and paths.key(paths.parent(path) if rule.each else path) == paths.key(home)
-        else:
+        elif rule.names:
             fits = rule.fits(paths.name(path))
+        else:
+            fits = os.path.isdir(paths.wide(path)) and not rule.missing(Look(examiner.disk, path))
         if fits:
             answers.append(examiner.examine(rule, path))
     for answer in answers:
         if isinstance(answer, Find):
             print(f"It may go: {answer.rule.title}, {sizes.show(answer.measure.size)}. To get it back: {answer.rule.rebuild}.")
             return 0
-    answers = [left for left in answers if left.rule.names or not left.why.startswith("missing")]
     for left in answers:
         print(f"It stays: {left.why} ({left.rule.title}).")
     if not answers:
