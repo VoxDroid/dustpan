@@ -16,8 +16,9 @@ CHECK = "check"     # probably not needed, but have a look first
 
 @dataclass(frozen=True)
 class Need:
-    text: str
-    met: Callable
+    text: str           # what must be there
+    met: Callable       # Look -> is it there?
+    lacking: str = ""   # what to say when it is not
 
 
 @dataclass(frozen=True)
@@ -38,7 +39,7 @@ class Rule:
 
     def missing(self, look):
         """The first piece of evidence that is not there, or ''."""
-        return next((f"missing: {need.text}" for need in self.needs if not need.met(look)), "")
+        return next((need.lacking or f"no {need.text}" for need in self.needs if not need.met(look)), "")
 
 
 class Look:
@@ -90,8 +91,9 @@ def beside_like(*patterns):
 
 def not_packaged():
     """Programs made with Electron carry their own node_modules in resources\\app."""
-    return Need("a project around it, not a packaged program",
-                lambda look: not paths.key(paths.parent(look.path)).endswith("\\resources\\app"))
+    return Need("a project around it",
+                lambda look: not paths.key(paths.parent(look.path)).endswith("\\resources\\app"),
+                "part of an installed program")
 
 
 def only(*patterns):
@@ -99,7 +101,7 @@ def only(*patterns):
     def met(look):
         return bool(look.inside) and all(
             not e.folder and not e.link and any(fnmatchcase(e.name.lower(), p) for p in patterns) for e in look.inside)
-    return Need("nothing in it but " + " and ".join(patterns), met)
+    return Need("nothing in it but " + " and ".join(patterns), met, "something else in it than " + " and ".join(patterns))
 
 SIGNATURE = b"Signature: 8a477f597d28d172789f06886806bc55"
 
@@ -160,13 +162,14 @@ def known_folders(names, pattern="", mark=""):
             if mark not in there or "cmakelists.txt" in there:
                 return False
         return True
-    return Need("no unknown folders in it", met)
+    return Need("only folders that the tool makes", met, "a folder in it that the tool did not make")
 
 
 def known_files(*patterns):
     """No file directly in it that somebody could have put there."""
-    return Need("no unknown files in it",
-                lambda look: all(any(fnmatchcase(name, p) for p in (*patterns, ".dustpan-keep*")) for name in files(look.inside)))
+    return Need("only files that the tool makes",
+                lambda look: all(any(fnmatchcase(name, p) for p in (*patterns, ".dustpan-keep*")) for name in files(look.inside)),
+                "a file in it that the tool did not make")
 
 
 def nothing_older(name):
@@ -174,7 +177,7 @@ def nothing_older(name):
     def met(look):
         first = min((e.born for e in look.inside if e.name.lower() == name), default=0)
         return all(e.born >= first - 60 for e in look.inside)
-    return Need("nothing in it from before the build", met)
+    return Need("nothing in it from before the build", met, "something in it from before the build")
 
 
 def cmake_home():
@@ -200,7 +203,7 @@ def registries():
     def met(look):
         return bool(look.inside) and all(
             e.folder and not e.link and re.fullmatch(r"[\w.-]+-[0-9a-f]{16}", e.name) for e in look.inside)
-    return Need("nothing in it but folders of registries", met)
+    return Need("nothing in it but folders of registries", met, "something else in it than folders of registries")
 
 
 RULES = [
