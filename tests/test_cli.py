@@ -105,6 +105,8 @@ class CliTest(unittest.TestCase):
         os.unlink(self.home + "\\app\\Cargo.toml")
         self.assertIn("stays: no Cargo.toml", self.run_cli("why", self.target))
         self.assertIn("does not know", self.run_cli("why", self.home + "\\app"))
+        self.assertIn("application data", self.run_cli("why", self.home + "\\AppData\\Local\\x"))
+        self.assertIn("gone", self.run_cli("why", self.home + "\\nothing\\here"))
 
     def test_spots(self):
         path = self.write("AppData\\Local\\npm-cache\\_cacache\\content-v2\\x", 3_000_000)

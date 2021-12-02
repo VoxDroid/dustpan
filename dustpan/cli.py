@@ -214,9 +214,13 @@ def do_why(args):
         if isinstance(answer, Find):
             print(f"It may go: {answer.rule.title}, {sizes.show(answer.measure.size)}. To get it back: {answer.rule.rebuild}.")
             return 0
-    for left in answers:
-        print(f"It stays: {left.why} ({left.rule.title}).")
-    if not answers:
+    never = examiner.guard.refuse(path) or examiner.guard.linked(examiner.disk, path)
+    if answers and not (never and examiner.guard.closed(path)):
+        for left in answers:
+            print(f"It stays: {left.why} ({left.rule.title}).")
+    elif never:
+        print(f"It stays: {never}.")
+    else:
         print("It stays: dustpan does not know what this is.")
     return 0
 
