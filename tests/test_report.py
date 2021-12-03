@@ -3,16 +3,20 @@ import unittest
 from dustpan import report
 from dustpan.examine import Find
 from dustpan.measure import Measure
-from dustpan.rules import RULES
+from dustpan.rules import RULES, by_key
 from tests.fake import DAY, NOW
 
-FOUND = [Find(RULES[0], "D:\\a\\target", Measure(size=2048, files=3, changed=NOW - 3 * DAY))]
+def find(path, size=2048, key="rust-target", days=3):
+    return Find(by_key(key), path, Measure(size=size, changed=NOW - days * DAY))
 
 
 class ReportTest(unittest.TestCase):
-    def test_finds(self):
-        self.assertEqual(report.finds(FOUND, NOW), ["1  2.0 KB  Rust build  safe  3 days  D:\\a\\target"])
-        self.assertEqual(report.total(FOUND), "1 thing, 2.0 KB")
+    def test_table(self):
+        shown = [find("D:\\w\\a\\target"), find("D:\\w\\b\\venv", 9000, "python-venv", 400)]
+        self.assertEqual(report.finds(shown, NOW), [
+            "1  2.0 KB  Rust build   safe        3 days ago  D:\\w\\a\\target",
+            "2  8.8 KB  Python venv  look first  1 year ago  D:\\w\\b\\venv"])
+        self.assertEqual(report.total(shown), "2 things, 10.8 KB")
 
     def test_names_that_try_to_look_different(self):
         self.assertEqual(report.visible("a\u202eexe.txt\x1b"), "a\\u202eexe.txt\\u001b")

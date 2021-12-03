@@ -50,7 +50,7 @@ class CliTest(unittest.TestCase):
         self.assertNotIn(self.target, self.run_cli("scan", self.home, "--min", "5 MB"))
 
     def test_older(self):
-        self.assertNotIn(self.target, self.run_cli("scan", self.home, "--older", "1d"))
+        self.assertIn("Nothing to clean", self.run_cli("scan", self.home, "--older", "1d"))
 
     def clean(self, *answers, args=("clean", "--apply"), admin=False, tty=True):
         """Run clean with somebody typing `answers`. Returns what would be recycled."""

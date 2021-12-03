@@ -1,7 +1,6 @@
 """Turns finds into text."""
 from . import ages, sizes
-from .table import columns
-from .table import bar
+from .table import bar, columns
 
 
 def visible(text):
@@ -13,7 +12,7 @@ def finds(found, now):
     """A numbered table."""
     rows = [[str(n), sizes.show(f.measure.size), f.rule.title,
              "look first" if f.rule.level == "check" else "safe",
-             ages.show(now - f.measure.changed), visible(f.path)] for n, f in enumerate(found, 1)]
+             ages.ago(now - f.measure.changed), visible(f.path)] for n, f in enumerate(found, 1)]
     return columns(rows, right=(0, 1))
 
 

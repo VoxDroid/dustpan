@@ -21,3 +21,8 @@ def read(text):
     if not found:
         raise ValueError(f"not an age: {text!r}")
     return int(found[1]) * {"": 1, "d": 1, "w": 7, "m": 30, "y": 365}[found[2].lower()]
+
+
+def ago(seconds):
+    age = show(seconds)
+    return age if age == "just now" else age + " ago"
