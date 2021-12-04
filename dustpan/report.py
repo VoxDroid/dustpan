@@ -1,5 +1,6 @@
 """Turns finds into text."""
 from . import ages, sizes
+from .rules import SAFE
 from .table import bar, columns
 
 
@@ -25,7 +26,7 @@ def rules(known):
     """Every rule with its evidence and its source."""
     lines = []
     for rule in known:
-        lines.append(f"{rule.key}: {rule.title}" + (" (look first)" if rule.level == "check" else ""))
+        lines.append(f"{rule.title}" + ("" if rule.level == SAFE else " (look first)"))
         if rule.names:
             lines.append("  called:   " + " or ".join(rule.names))
         lines += [f"  needs:    {need.text}" for need in rule.needs]

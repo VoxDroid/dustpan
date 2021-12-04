@@ -98,7 +98,7 @@ class CliTest(unittest.TestCase):
         self.assertIn("pip cache purge", self.run_cli("caches"))
 
     def test_rules(self):
-        self.assertIn("rust-target", self.run_cli("rules"))
+        self.assertIn("Rust build", self.run_cli("rules"))
 
     def test_why(self):
         self.assertIn("may go: Rust build", self.run_cli("why", self.target))
