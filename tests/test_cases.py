@@ -3,7 +3,9 @@ import unittest
 from pathlib import Path
 
 from dustpan import ages, paths, sizes
+from dustpan.guard import Guard
 from dustpan.table import shorten
+from tests.fake import places
 
 HERE = Path(__file__).parent / "cases"
 
@@ -37,3 +39,6 @@ class Cases(unittest.TestCase):
                 return shorten(rest.split(" ", 1)[1], int(rest.split(" ", 1)[0]))
             return paths.tidy(rest) if word == "tidy" else "odd" if paths.odd(rest) else "fine"
         self.check("paths", answer)
+
+    def test_guard(self):
+        self.check("guard", lambda path: "stays" if Guard(places()).refuse(path) else "goes")
