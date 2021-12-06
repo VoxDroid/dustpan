@@ -93,7 +93,7 @@ def look_around(examiner, args):
                 out[paths.key(item.path)] = item
     Progress.clear()
     found = [f for f in out.values() if f.measure.size >= args.min]
-    return sorted(found, key=lambda f: (-f.measure.size, f.path.lower()))
+    return sorted(found, key=lambda f: (f.rule.level != SAFE, -f.measure.size, f.path.lower()))
 
 
 class Progress:

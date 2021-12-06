@@ -14,8 +14,11 @@ class ReportTest(unittest.TestCase):
     def test_table(self):
         shown = [find("D:\\w\\a\\target"), find("D:\\w\\b\\venv", 9000, "python-venv", 400)]
         self.assertEqual(report.finds(shown, NOW), [
-            "1  2.0 KB  Rust build   safe        3 days ago  D:\\w\\a\\target",
-            "2  8.8 KB  Python venv  look first  1 year ago  D:\\w\\b\\venv"])
+            "Safe to clean, the tool that made it makes it again:",
+            "1  2.0 KB  Rust build   3 days ago  D:\\w\\a\\target",
+            "",
+            "Have a look first, only you know if you need it:",
+            "2  8.8 KB  Python venv  1 year ago  D:\\w\\b\\venv"])
         self.assertEqual(report.total(shown), "2 things, 10.8 KB")
 
     def test_names_that_try_to_look_different(self):

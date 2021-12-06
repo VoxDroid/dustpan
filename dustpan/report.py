@@ -10,11 +10,18 @@ def visible(text):
 
 
 def finds(found, now):
-    """A numbered table."""
-    rows = [[str(n), sizes.show(f.measure.size), f.rule.title,
-             "look first" if f.rule.level == "check" else "safe",
-             ages.ago(now - f.measure.changed), visible(f.path)] for n, f in enumerate(found, 1)]
-    return columns(rows, right=(0, 1))
+    """A numbered table under its two headings."""
+    cells = [[str(n), sizes.show(f.measure.size), f.rule.title, ages.ago(now - f.measure.changed), visible(f.path)]
+             for n, f in enumerate(found, 1)]
+    lines = columns(cells, right=(0, 1))
+    safe = [line for line, f in zip(lines, found) if f.rule.level == SAFE]
+    rest = [line for line, f in zip(lines, found) if f.rule.level != SAFE]
+    out = []
+    if safe:
+        out += ["Safe to clean, the tool that made it makes it again:", *safe, ""]
+    if rest:
+        out += ["Have a look first, only you know if you need it:", *rest, ""]
+    return out[:-1]
 
 
 def total(found):
