@@ -13,13 +13,17 @@ def find(path, size=2048, key="rust-target", days=3):
 class ReportTest(unittest.TestCase):
     def test_table(self):
         shown = [find("D:\\w\\a\\target"), find("D:\\w\\b\\venv", 9000, "python-venv", 400)]
-        self.assertEqual(report.finds(shown, NOW), [
+        self.assertEqual(report.finds(shown, NOW, "D:\\w"), [
             "Safe to clean, the tool that made it makes it again:",
-            "1  2.0 KB  Rust build   3 days ago  D:\\w\\a\\target",
+            "1  2.0 KB  Rust build   3 days ago  a\\target",
             "",
             "Have a look first, only you know if you need it:",
-            "2  8.8 KB  Python venv  1 year ago  D:\\w\\b\\venv"])
+            "2  8.8 KB  Python venv  1 year ago  b\\venv"])
         self.assertEqual(report.total(shown), "2 things, 10.8 KB")
+
+    def test_paths_outside_the_folder_stay_whole(self):
+        self.assertEqual(report.short("D:\\w\\a", "D:\\w"), "a")
+        self.assertEqual(report.short("D:\\a", "D:\\"), "a")
 
     def test_names_that_try_to_look_different(self):
         self.assertEqual(report.visible("a\u202eexe.txt\x1b"), "a\\u202eexe.txt\\u001b")

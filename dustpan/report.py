@@ -9,9 +9,15 @@ def visible(text):
     return "".join(c if c.isprintable() else f"\\u{ord(c):04x}" for c in text)
 
 
-def finds(found, now):
+def short(path, base):
+    if base and path.lower().startswith(base.lower()):
+        path = path[len(base):].lstrip("\\")
+    return visible(path)
+
+
+def finds(found, now, base=""):
     """A numbered table under its two headings."""
-    cells = [[str(n), sizes.show(f.measure.size), f.rule.title, ages.ago(now - f.measure.changed), visible(f.path)]
+    cells = [[str(n), sizes.show(f.measure.size), f.rule.title, ages.ago(now - f.measure.changed), short(f.path, base)]
              for n, f in enumerate(found, 1)]
     lines = columns(cells, right=(0, 1))
     safe = [line for line, f in zip(lines, found) if f.rule.level == SAFE]
