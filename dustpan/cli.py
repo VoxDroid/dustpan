@@ -74,9 +74,9 @@ def examiner_for(args):
 
 
 def look_around(examiner, args):
-    """All finds for the paths that were asked for, biggest first."""
-    out = {}
-    for root in [full(p) for p in args.paths] or [examiner.guard.places.profile]:
+    """(finds to show, the folder all paths are in)"""
+    out, roots = {}, [full(p) for p in args.paths] or [examiner.guard.places.profile]
+    for root in roots:
         why = examiner.guard.closed(root)
         if why:
             print(f"Not looking in {report.visible(root)}: {why}.", file=sys.stderr)
@@ -93,7 +93,15 @@ def look_around(examiner, args):
                 out[paths.key(item.path)] = item
     Progress.clear()
     found = [f for f in out.values() if f.measure.size >= args.min]
-    return sorted(found, key=lambda f: (f.rule.level != SAFE, -f.measure.size, f.path.lower()))
+    found.sort(key=lambda f: (f.rule.level != SAFE, -f.measure.size, f.path.lower()))
+    return found, roots[0] if len(roots) == 1 else ""
+
+
+def show(examiner, found, base):
+    """Print the list."""
+    if base:
+        print(f"In {report.visible(base)}:\n")
+    print("\n".join(report.finds(found, examiner.now, base)) or "Nothing to clean.")
 
 
 class Progress:
@@ -114,8 +122,8 @@ class Progress:
 
 def do_scan(args):
     examiner = examiner_for(args)
-    found = look_around(examiner, args)
-    print("\n".join(report.finds(found, examiner.now)) or "Nothing to clean.")
+    found, base = look_around(examiner, args)
+    show(examiner, found, base)
     if found:
         print(f"\n{report.total(found)}. Nothing was changed.")
     return 0
@@ -123,14 +131,14 @@ def do_scan(args):
 
 def do_clean(args):
     examiner = examiner_for(args)
-    found = look_around(examiner, args)
-    print("\n".join(report.finds(found, examiner.now)) or "Nothing to clean.")
+    found, base = look_around(examiner, args)
+    show(examiner, found, base)
     if not found:
         return 0
     if not args.apply:
         print(f"\n{report.total(found)}. This was only a look; add --apply to choose what goes.")
         return 0
-    chosen = choose(found, args.permanent)
+    chosen = choose(found, args.permanent, base)
     if not chosen:
         print("Nothing was changed.")
         return 0
@@ -144,7 +152,7 @@ def do_clean(args):
     return 0 if all(r.done for r in results) else 1
 
 
-def choose(found, permanent):
+def choose(found, permanent, base):
     """Ask which ones, show them again, and ask for the word that means yes."""
     if not sys.stdin.isatty() or not sys.stdout.isatty():
         raise SystemExit("Cleaning needs a person at the keyboard.")
@@ -159,7 +167,7 @@ def choose(found, permanent):
     for part, text in ((kept, "This goes to the Recycle Bin:"), (gone, "This is DELETED FOR GOOD:")):
         if part:
             print(f"\n{text}")
-            print("\n".join(report.finds(part, time.time())))
+            print("\n".join(report.finds(part, time.time(), base)))
     if not chosen:
         return []
     word = f"{'delete' if gone else 'recycle'} {len(chosen)}"

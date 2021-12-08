@@ -42,12 +42,12 @@ class CliTest(unittest.TestCase):
 
     def test_scan(self):
         text = self.run_cli("scan")
-        self.assertIn(self.target, text)
+        self.assertIn("  app\\target", text)
         self.assertIn("Nothing was changed", text)
         self.assertTrue(os.path.exists(self.target))
 
     def test_min(self):
-        self.assertNotIn(self.target, self.run_cli("scan", self.home, "--min", "5 MB"))
+        self.assertNotIn("app\\target", self.run_cli("scan", self.home, "--min", "5 MB"))
 
     def test_older(self):
         self.assertIn("Nothing to clean", self.run_cli("scan", self.home, "--older", "1d"))
