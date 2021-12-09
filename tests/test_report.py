@@ -23,6 +23,7 @@ class ReportTest(unittest.TestCase):
 
     def test_paths_outside_the_folder_stay_whole(self):
         self.assertEqual(report.short("D:\\w\\a", "D:\\w"), "a")
+        self.assertEqual(report.short("D:\\work\\a", "D:\\w"), "D:\\work\\a")
         self.assertEqual(report.short("D:\\a", "D:\\"), "a")
 
     def test_names_that_try_to_look_different(self):

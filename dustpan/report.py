@@ -1,5 +1,5 @@
 """Turns finds into text."""
-from . import ages, sizes
+from . import ages, paths, sizes
 from .rules import SAFE
 from .table import bar, columns
 
@@ -10,7 +10,7 @@ def visible(text):
 
 
 def short(path, base):
-    if base and path.lower().startswith(base.lower()):
+    if base and paths.within(path, base) and paths.key(path) != paths.key(base):
         path = path[len(base):].lstrip("\\")
     return visible(path)
 
