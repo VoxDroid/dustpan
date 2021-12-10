@@ -114,3 +114,9 @@ class CliTest(unittest.TestCase):
         self.assertIn("_cacache", self.run_cli("scan"))
         self.assertNotIn("_cacache", self.run_cli("scan", self.home))
         self.assertTrue(os.path.exists(path))
+
+    def test_folders_that_cannot_be_looked_in(self):
+        for path, why in ((self.home + "\\nothing", "no folder"), (self.home + "\\AppData\\Local", "application data")):
+            with self.assertRaises(SystemExit) as stop:
+                self.run_cli("scan", path)
+            self.assertIn(why, str(stop.exception))

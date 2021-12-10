@@ -79,11 +79,9 @@ def look_around(examiner, args):
     for root in roots:
         why = examiner.guard.closed(root)
         if why:
-            print(f"Not looking in {report.visible(root)}: {why}.", file=sys.stderr)
-            continue
+            raise SystemExit(f"Not looking in {report.visible(root)}: {why}.")
         if not os.path.isdir(paths.wide(root)):
-            print(f"There is no folder {report.visible(root)}.", file=sys.stderr)
-            continue
+            raise SystemExit(f"There is no folder {report.visible(root)}.")
         for item in scan(examiner, root, Progress()):
             if isinstance(item, Find):
                 out[paths.key(item.path)] = item
