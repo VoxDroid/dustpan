@@ -75,24 +75,26 @@ def examiner_for(args):
 
 def look_around(examiner, args):
     """(finds to show, the folder all paths are in)"""
-    out, roots = {}, [full(p) for p in args.paths] or [examiner.guard.places.profile]
-    for root in roots:
+    roots = []
+    for root in map(full, args.paths or [examiner.guard.places.profile]):
         why = examiner.guard.closed(root)
         if why:
             raise SystemExit(f"Not looking in {report.visible(root)}: {why}.")
         if not os.path.isdir(paths.wide(root)):
             raise SystemExit(f"There is no folder {report.visible(root)}.")
+        roots.append(root)
+    found = {}
+    for root in roots:
         for item in scan(examiner, root, Progress()):
-            if isinstance(item, Find):
-                out[paths.key(item.path)] = item
+            found[paths.key(item.path)] = item
     if args.spots or not args.paths:
         for item in scan_homes(examiner):
-            if isinstance(item, Find):
-                out[paths.key(item.path)] = item
+            found[paths.key(item.path)] = item
     Progress.clear()
-    found = [f for f in out.values() if f.measure.size >= args.min]
-    found.sort(key=lambda f: (f.rule.level != SAFE, -f.measure.size, f.path.lower()))
-    return found, roots[0] if len(roots) == 1 else ""
+    every = [item for item in found.values() if isinstance(item, Find)]
+    every.sort(key=lambda f: (f.rule.level != SAFE, -f.measure.size, f.path.lower()))
+    big = [f for f in every if f.measure.size >= args.min]
+    return big, roots[0] if len(roots) == 1 else ""
 
 
 def show(examiner, found, base):
