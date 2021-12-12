@@ -30,9 +30,7 @@ def parser():
         return command
 
     def looks(command):
-        command.add_argument("paths", nargs="*", help="folders to look in; without any, your own folder")
-        command.add_argument("--spots", action="store_true",
-                             help="also the temp folder, caches, crash dumps and old installers (always on without a path)")
+        command.add_argument("paths", nargs="*", help="folders to look in; without any, your own folder with its temp files, caches and downloads")
         command.add_argument("--min", type=size, default=sizes.read("1 MB"), metavar="SIZE", help="smallest size to show (1 MB)")
         command.add_argument("--older", type=age, default=0, metavar="AGE", help="only what is unchanged for this long: 30d, 6m, 1y")
 
@@ -87,7 +85,7 @@ def look_around(examiner, args):
     for root in roots:
         for item in scan(examiner, root, Progress()):
             found[paths.key(item.path)] = item
-    if args.spots or not args.paths:
+    if not args.paths:
         for item in scan_homes(examiner):
             found[paths.key(item.path)] = item
     Progress.clear()
