@@ -31,7 +31,7 @@ def parser():
 
     def looks(command):
         command.add_argument("paths", nargs="*", help="folders to look in; without any, your own folder with its temp files, caches and downloads")
-        command.add_argument("--min", type=size, default=sizes.read("1 MB"), metavar="SIZE", help="smallest size to show (1 MB)")
+        command.add_argument("--min", type=size, default=sizes.read("10 MB"), metavar="SIZE", help="smallest size to show (10 MB)")
         command.add_argument("--older", type=age, default=0, metavar="AGE", help="only what is unchanged for this long: 30d, 6m, 1y")
 
     looks(add("scan", "Show what could be cleaned. Changes nothing.", do_scan))
