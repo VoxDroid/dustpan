@@ -23,7 +23,7 @@ class CliTest(unittest.TestCase):
         patch.start()
         self.addCleanup(patch.stop)
         self.write("app\\Cargo.toml")
-        self.write("app\\target\\.rustc_info.json", 2_000_000)
+        self.write("app\\target\\.rustc_info.json", 20_000_000)
         self.target = self.home + "\\app\\target"
 
     def write(self, name, size=1):
@@ -47,7 +47,7 @@ class CliTest(unittest.TestCase):
         self.assertTrue(os.path.exists(self.target))
 
     def test_min(self):
-        self.assertNotIn("app\\target", self.run_cli("scan", self.home, "--min", "5 MB"))
+        self.assertNotIn("app\\target", self.run_cli("scan", self.home, "--min", "50 MB"))
 
     def test_older(self):
         self.assertIn("Nothing to clean", self.run_cli("scan", self.home, "--older", "1d"))
@@ -109,7 +109,7 @@ class CliTest(unittest.TestCase):
         self.assertIn("gone", self.run_cli("why", self.home + "\\nothing\\here"))
 
     def test_spots(self):
-        path = self.write("AppData\\Local\\npm-cache\\_cacache\\content-v2\\x", 3_000_000)
+        path = self.write("AppData\\Local\\npm-cache\\_cacache\\content-v2\\x", 30_000_000)
         self.write("AppData\\Local\\npm-cache\\_cacache\\index-v5\\x")
         self.assertIn("_cacache", self.run_cli("scan"))
         self.assertNotIn("_cacache", self.run_cli("scan", self.home))
