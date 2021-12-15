@@ -123,7 +123,7 @@ def do_scan(args):
     found, base = look_around(examiner, args)
     show(examiner, found, base)
     if found:
-        print(f"\n{report.total(found)}. Nothing was changed.")
+        print(f"\n{report.total(found)} in all. Nothing was changed.")
     return 0
 
 
@@ -134,7 +134,7 @@ def do_clean(args):
     if not found:
         return 0
     if not args.apply:
-        print(f"\n{report.total(found)}. This was only a look; add --apply to choose what goes.")
+        print(f"\n{report.total(found)} in all. This was only a look; add --apply to choose what goes.")
         return 0
     chosen = choose(found, args.permanent, base)
     if not chosen:
@@ -169,7 +169,7 @@ def choose(found, permanent, base):
     if not chosen:
         return []
     word = f"{'delete' if gone else 'recycle'} {len(chosen)}"
-    return chosen if input(f"\n{report.total(chosen)}. Type '{word}' to go on: ").strip().lower() == word else []
+    return chosen if input(f"\n{report.total(chosen)} in all. Type '{word}' to go on: ").strip().lower() == word else []
 
 
 def do_top(args):

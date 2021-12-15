@@ -31,8 +31,7 @@ def finds(found, now, base=""):
 
 
 def total(found):
-    count = len(found)
-    return f"{count} thing{'' if count == 1 else 's'}, {sizes.show(sum(f.measure.size for f in found))}"
+    return sizes.show(sum(f.measure.size for f in found))
 
 
 def rules(known):

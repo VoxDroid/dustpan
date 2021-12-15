@@ -19,7 +19,7 @@ class ReportTest(unittest.TestCase):
             "",
             "Have a look first, only you know if you need it:",
             "2  8.8 KB  Python venv  1 year ago  b\\venv"])
-        self.assertEqual(report.total(shown), "2 things, 10.8 KB")
+        self.assertEqual(report.total(shown), "10.8 KB")
 
     def test_paths_outside_the_folder_stay_whole(self):
         self.assertEqual(report.short("D:\\w\\a", "D:\\w"), "a")
