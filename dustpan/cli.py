@@ -72,7 +72,7 @@ def examiner_for(args):
 
 
 def look_around(examiner, args):
-    """(finds to show, the folder all paths are in)"""
+    """(finds to show, all of them, the folder all paths are in)"""
     roots = []
     for root in map(full, args.paths or [examiner.guard.places.profile]):
         why = examiner.guard.closed(root)
@@ -92,14 +92,17 @@ def look_around(examiner, args):
     every = [item for item in found.values() if isinstance(item, Find)]
     every.sort(key=lambda f: (f.rule.level != SAFE, -f.measure.size, f.path.lower()))
     big = [f for f in every if f.measure.size >= args.min]
-    return big, roots[0] if len(roots) == 1 else ""
+    return big, every, roots[0] if len(roots) == 1 else ""
 
 
-def show(examiner, found, base):
-    """Print the list."""
+def show(examiner, found, everything, base):
+    """Print the list and what is not in it."""
     if base:
         print(f"In {report.visible(base)}:\n")
     print("\n".join(report.finds(found, examiner.now, base)) or "Nothing to clean.")
+    hidden = [f for f in everything if f not in found]
+    if hidden:
+        print(f"\n{len(hidden)} smaller ({report.total(hidden)}) not shown; --min 0 shows them.")
 
 
 class Progress:
@@ -120,8 +123,8 @@ class Progress:
 
 def do_scan(args):
     examiner = examiner_for(args)
-    found, base = look_around(examiner, args)
-    show(examiner, found, base)
+    found, everything, base = look_around(examiner, args)
+    show(examiner, found, everything, base)
     if found:
         print(f"\n{report.total(found)} in all. Nothing was changed.")
     return 0
@@ -129,8 +132,8 @@ def do_scan(args):
 
 def do_clean(args):
     examiner = examiner_for(args)
-    found, base = look_around(examiner, args)
-    show(examiner, found, base)
+    found, everything, base = look_around(examiner, args)
+    show(examiner, found, everything, base)
     if not found:
         return 0
     if not args.apply:
