@@ -72,7 +72,7 @@ def examiner_for(args):
 
 
 def look_around(examiner, args):
-    """(finds to show, all of them, the folder all paths are in)"""
+    """(rows to show, how many smaller ones are hidden, the folder all paths are in)"""
     roots = []
     for root in map(full, args.paths or [examiner.guard.places.profile]):
         why = examiner.guard.closed(root)
@@ -89,18 +89,17 @@ def look_around(examiner, args):
         for item in scan_homes(examiner):
             found[paths.key(item.path)] = item
     Progress.clear()
-    every = [item for item in found.values() if isinstance(item, Find)]
-    every.sort(key=lambda f: (f.rule.level != SAFE, -f.measure.size, f.path.lower()))
-    big = [f for f in every if f.measure.size >= args.min]
-    return big, every, roots[0] if len(roots) == 1 else ""
+    rows = report.rows([item for item in found.values() if isinstance(item, Find)])
+    big = [row for row in rows if row.size >= args.min]
+    return big, rows, roots[0] if len(roots) == 1 else ""
 
 
-def show(examiner, found, everything, base):
+def show(examiner, rows, everything, base):
     """Print the list and what is not in it."""
     if base:
         print(f"In {report.visible(base)}:\n")
-    print("\n".join(report.finds(found, examiner.now, base)) or "Nothing to clean.")
-    hidden = [f for f in everything if f not in found]
+    print("\n".join(report.table(rows, examiner.now, base)) or "Nothing to clean.")
+    hidden = [row for row in everything if row not in rows]
     if hidden:
         print(f"\n{len(hidden)} smaller ({report.total(hidden)}) not shown; --min 0 shows them.")
 
@@ -123,52 +122,53 @@ class Progress:
 
 def do_scan(args):
     examiner = examiner_for(args)
-    found, everything, base = look_around(examiner, args)
-    show(examiner, found, everything, base)
-    if found:
-        print(f"\n{report.total(found)} in all. Nothing was changed.")
+    rows, everything, base = look_around(examiner, args)
+    show(examiner, rows, everything, base)
+    if rows:
+        print(f"\n{report.total(rows)} in all. Nothing was changed.")
     return 0
 
 
 def do_clean(args):
     examiner = examiner_for(args)
-    found, everything, base = look_around(examiner, args)
-    show(examiner, found, everything, base)
-    if not found:
+    rows, everything, base = look_around(examiner, args)
+    show(examiner, rows, everything, base)
+    if not rows:
         return 0
     if not args.apply:
-        print(f"\n{report.total(found)} in all. This was only a look; add --apply to choose what goes.")
+        print(f"\n{report.total(rows)} in all. This was only a look; add --apply to choose what goes.")
         return 0
-    chosen = choose(found, args.permanent, base)
+    chosen = choose(rows, args.permanent, base)
     if not chosen:
         print("Nothing was changed.")
         return 0
     cleaner = Cleaner(examiner, Log(paths.join(examiner.guard.places.local, "dustpan")), recycle, remove)
     results = []
-    for find in chosen:
-        results.append(cleaner.clean(find, args.permanent))
-        print(f"{'done' if results[-1].done else 'LEFT'}  {report.visible(find.path)}  ({results[-1].text})")
+    for row in chosen:
+        for find in row.finds:
+            results.append(cleaner.clean(find, args.permanent))
+            print(f"{'done' if results[-1].done else 'LEFT'}  {report.visible(find.path)}  ({results[-1].text})")
     if any(r.text == "recycled" for r in results):
         print("\nThe space of recycled things comes back when you empty the Recycle Bin.")
     return 0 if all(r.done for r in results) else 1
 
 
-def choose(found, permanent, base):
+def choose(rows, permanent, base):
     """Ask which ones, show them again, and ask for the word that means yes."""
     if not sys.stdin.isatty() or not sys.stdout.isatty():
         raise SystemExit("Cleaning needs a person at the keyboard.")
     if windows.is_admin():
         raise SystemExit("Please run this without administrator rights. Nothing it cleans needs them.")
     try:
-        chosen = [found[n - 1] for n in pick(input("\nWhich numbers? (like 1 3-5, Enter for none) "), len(found))]
+        chosen = [rows[n - 1] for n in pick(input("\nWhich numbers? (like 1 3-5, Enter for none) "), len(rows))]
     except ValueError as error:
         raise SystemExit(f"{error}. Nothing was changed.") from None
-    gone = [f for f in chosen if permanent and f.rule.level == SAFE]
-    kept = [f for f in chosen if f not in gone]
+    gone = [row for row in chosen if permanent and row.rule.level == SAFE]
+    kept = [row for row in chosen if row not in gone]
     for part, text in ((kept, "This goes to the Recycle Bin:"), (gone, "This is DELETED FOR GOOD:")):
         if part:
             print(f"\n{text}")
-            print("\n".join(report.finds(part, time.time(), base)))
+            print("\n".join(report.table(part, time.time(), base)))
     if not chosen:
         return []
     word = f"{'delete' if gone else 'recycle'} {len(chosen)}"

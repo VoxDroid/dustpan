@@ -1,4 +1,6 @@
 """Turns finds into text."""
+from dataclasses import dataclass
+
 from . import ages, paths, sizes
 from .rules import SAFE
 from .table import bar, columns
@@ -9,19 +11,47 @@ def visible(text):
     return "".join(c if c.isprintable() else f"\\u{ord(c):04x}" for c in text)
 
 
+@dataclass(frozen=True)
+class Row:
+    """One numbered line of the list."""
+    finds: tuple
+
+    @property
+    def rule(self):
+        return self.finds[0].rule
+
+    @property
+    def size(self):
+        return sum(find.measure.size for find in self.finds)
+
+    @property
+    def changed(self):
+        return max(find.measure.changed for find in self.finds)
+
+    def where(self, base=""):
+        """The path, without `base` when it is inside of that."""
+        return short(self.finds[0].path, base)
+
+
 def short(path, base):
     if base and paths.within(path, base) and paths.key(path) != paths.key(base):
         path = path[len(base):].lstrip("\\")
     return visible(path)
 
 
-def finds(found, now, base=""):
-    """A numbered table under its two headings."""
-    cells = [[str(n), sizes.show(f.measure.size), f.rule.title, ages.ago(now - f.measure.changed), short(f.path, base)]
-             for n, f in enumerate(found, 1)]
+def rows(finds):
+    """Rows in the order they are shown: safe ones first, then by size."""
+    out = [Row((find,)) for find in finds]
+    return sorted(out, key=lambda row: (row.rule.level != SAFE, -row.size, row.finds[0].path.lower()))
+
+
+def table(shown, now, base=""):
+    """The rows under their two headings."""
+    cells = [[str(n), sizes.show(row.size), row.rule.title, ages.ago(now - row.changed), row.where(base)]
+             for n, row in enumerate(shown, 1)]
     lines = columns(cells, right=(0, 1))
-    safe = [line for line, f in zip(lines, found) if f.rule.level == SAFE]
-    rest = [line for line, f in zip(lines, found) if f.rule.level != SAFE]
+    safe = [line for line, row in zip(lines, shown) if row.rule.level == SAFE]
+    rest = [line for line, row in zip(lines, shown) if row.rule.level != SAFE]
     out = []
     if safe:
         out += ["Safe to clean, the tool that made it makes it again:", *safe, ""]
@@ -30,8 +60,8 @@ def finds(found, now, base=""):
     return out[:-1]
 
 
-def total(found):
-    return sizes.show(sum(f.measure.size for f in found))
+def total(shown):
+    return sizes.show(sum(row.size for row in shown))
 
 
 def rules(known):

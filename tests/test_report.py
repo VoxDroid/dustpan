@@ -12,8 +12,8 @@ def find(path, size=2048, key="rust-target", days=3):
 
 class ReportTest(unittest.TestCase):
     def test_table(self):
-        shown = [find("D:\\w\\a\\target"), find("D:\\w\\b\\venv", 9000, "python-venv", 400)]
-        self.assertEqual(report.finds(shown, NOW, "D:\\w"), [
+        shown = report.rows([find("D:\\w\\a\\target"), find("D:\\w\\b\\venv", 9000, "python-venv", 400)])
+        self.assertEqual(report.table(shown, NOW, "D:\\w"), [
             "Safe to clean, the tool that made it makes it again:",
             "1  2.0 KB  Rust build   3 days ago  a\\target",
             "",
