@@ -33,6 +33,7 @@ class Rule:
     home: Callable = None   # Places -> the one folder this rule is about
     each: bool = False      # applies to the things directly in `home`, not to `home`
     days: int = 0           # untouched for at least this long
+    together: bool = False  # many small ones, shown as one
 
     def fits(self, name):
         return not self.names or name.lower() in self.names
@@ -219,11 +220,11 @@ RULES = [
     Rule("python-bytecode", "Python bytecode", ("__pycache__",),
          (only("*.pyc"),),
          "nothing, Python writes them again",
-         "https://docs.python.org/3/tutorial/modules.html"),
+         "https://docs.python.org/3/tutorial/modules.html", together=True),
     Rule("python-tools", "Python tool cache", (".pytest_cache", ".mypy_cache", ".tox"),
          (signed(),),
          "nothing, the next run is slower once",
-         "https://docs.pytest.org/en/stable/cache.html"),
+         "https://docs.pytest.org/en/stable/cache.html", together=True),
     Rule("dotnet-obj", ".NET obj", ("obj",),
          (beside_like("*.csproj", "*.fsproj", "*.vbproj"), inside("project.assets.json")),
          "dotnet build",

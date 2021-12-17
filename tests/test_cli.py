@@ -115,6 +115,11 @@ class CliTest(unittest.TestCase):
         self.assertNotIn("_cacache", self.run_cli("scan", self.home))
         self.assertTrue(os.path.exists(path))
 
+    def test_small_things_are_shown_and_cleaned_together(self):
+        names = [self.write(f"app\\{part}\\__pycache__\\m.cpython-39.pyc", 6_000_000) for part in "ab"]
+        self.assertIn("2 in app", self.run_cli("scan"))
+        self.assertEqual(self.clean("2", "recycle 1"), [os.path.dirname(name) for name in names])
+
     def test_folders_that_cannot_be_looked_in(self):
         for path, why in ((self.home + "\\nothing", "no folder"), (self.home + "\\AppData\\Local", "application data")):
             with self.assertRaises(SystemExit) as stop:

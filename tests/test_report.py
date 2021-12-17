@@ -21,6 +21,13 @@ class ReportTest(unittest.TestCase):
             "2  8.8 KB  Python venv  1 year ago  b\\venv"])
         self.assertEqual(report.total(shown), "10.8 KB")
 
+    def test_small_things_of_one_kind_are_one_row(self):
+        finds = [find("D:\\w\\a\\__pycache__", 10, "python-bytecode"), find("D:\\w\\b\\c\\__pycache__", 30, "python-bytecode"),
+                 find("D:\\w\\a\\target"), find("D:\\w\\b\\target")]
+        shown = report.rows(finds)
+        self.assertEqual([(len(row.finds), row.size) for row in shown], [(1, 2048), (1, 2048), (2, 40)])
+        self.assertEqual(shown[2].where("D:\\"), "2 in w")
+
     def test_paths_outside_the_folder_stay_whole(self):
         self.assertEqual(report.short("D:\\w\\a", "D:\\w"), "a")
         self.assertEqual(report.short("D:\\work\\a", "D:\\w"), "D:\\work\\a")

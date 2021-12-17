@@ -1,4 +1,5 @@
 """Turns finds into text."""
+import ntpath
 from dataclasses import dataclass
 
 from . import ages, paths, sizes
@@ -13,7 +14,7 @@ def visible(text):
 
 @dataclass(frozen=True)
 class Row:
-    """One numbered line of the list."""
+    """One numbered line: a find, or many small ones of the same kind."""
     finds: tuple
 
     @property
@@ -29,8 +30,12 @@ class Row:
         return max(find.measure.changed for find in self.finds)
 
     def where(self, base=""):
-        """The path, without `base` when it is inside of that."""
-        return short(self.finds[0].path, base)
+        """The path, or how many paths; without `base` when it is inside of that."""
+        if len(self.finds) == 1:
+            return short(self.finds[0].path, base)
+        top = ntpath.commonpath([paths.parent(find.path) for find in self.finds])
+        count = f"{len(self.finds):,}"
+        return f"{count} in {short(top, base)}"
 
 
 def short(path, base):
@@ -41,7 +46,11 @@ def short(path, base):
 
 def rows(finds):
     """Rows in the order they are shown: safe ones first, then by size."""
-    out = [Row((find,)) for find in finds]
+    groups = {}
+    for find in finds:
+        alone = not find.rule.together
+        groups.setdefault(find.path if alone else find.rule.key, []).append(find)
+    out = [Row(tuple(sorted(group, key=lambda f: (-f.measure.size, f.path.lower())))) for group in groups.values()]
     return sorted(out, key=lambda row: (row.rule.level != SAFE, -row.size, row.finds[0].path.lower()))
 
 
