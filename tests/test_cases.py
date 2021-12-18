@@ -3,9 +3,11 @@ import unittest
 from pathlib import Path
 
 from dustpan import ages, paths, sizes
+from dustpan.examine import Examiner, Find
 from dustpan.guard import Guard
+from dustpan.scan import scan
 from dustpan.table import shorten
-from tests.fake import places
+from tests.fake import NOW, FakeDisk, index, places
 
 HERE = Path(__file__).parent / "cases"
 
@@ -15,6 +17,52 @@ def or_refused(function, text):
         return function(text)
     except ValueError:
         return "refused"
+
+
+class MadeUp:
+    """Turns words like `target/a.exe` or `link:door` into a disk.
+
+    In front of a name can stand: link (a junction), cloud (a cloud file), locked
+    (a folder that cannot be read), git (a file that git has), tag and cargo-tag (a
+    real CACHEDIR.TAG), cmake, cmake-in and cmake-gone (a CMakeCache.txt whose
+    sources are next to its folder, in it, or gone), mz, msi, mdmp and head (how
+    the file starts), and an age such as 7d. A name
+    with a slash at the end is an empty folder.
+    """
+    TAG = "Signature: 8a477f597d28d172789f06886806bc55\n# made by "
+    STARTS = {"mz": b"MZ..", "msi": bytes.fromhex("D0CF11E0A1B11AE1"), "mdmp": b"MDMP", "head": "ref: refs/heads/main", "tag": TAG + "a tool", "cargo-tag": TAG + "cargo"}
+
+    def __init__(self, words, top):
+        self.files, self.tracked, self.ages, self.empty, self.others = {}, [], {}, [], {"link": [], "cloud": [], "locked": []}
+        for word in words:
+            *kinds, name = word.split(":")
+            path = top + "\\" + name.replace("/", "\\")
+            if name.endswith("/"):
+                self.empty.append(path.rstrip("\\"))
+                continue
+            text = 5
+            for kind in kinds:
+                if kind in self.others:
+                    self.others[kind].append(path)
+                elif kind == "git":
+                    self.tracked.append(name)
+                elif kind.startswith("cmake"):
+                    home = {"cmake": paths.parent(paths.parent(path)), "cmake-in": paths.parent(path), "cmake-gone": top + "\\gone"}[kind]
+                    text = "CMAKE_HOME_DIRECTORY:INTERNAL=" + home.replace("\\", "/")
+                elif kind in self.STARTS:
+                    text = self.STARTS[kind]
+                else:
+                    self.ages[path] = int(kind.rstrip("d"))
+            if not {"link", "cloud", "locked"} & set(kinds):
+                self.files[path] = text
+        if self.tracked:
+            self.files[top + "\\.git\\index"] = index(self.tracked)
+
+    def disk(self):
+        disk = FakeDisk(self.files, self.others["link"], self.others["cloud"], self.others["locked"], self.ages)
+        for path in self.empty:
+            disk._add(path, True, "", 0)
+        return disk
 
 
 class Cases(unittest.TestCase):
@@ -42,3 +90,15 @@ class Cases(unittest.TestCase):
 
     def test_guard(self):
         self.check("guard", lambda path: "stays" if Guard(places()).refuse(path) else "goes")
+
+    def found(self, scanner, words, top):
+        disk = MadeUp(words.split(), top).disk()
+        found = scanner(Examiner(disk, Guard(places()), NOW))
+        names = [item.path[len(top) + 1:].replace("\\", "/") for item in found if isinstance(item, Find)]
+        return " ".join(sorted(names, key=str.lower)) or "nothing"
+
+    def test_rust(self):
+        self.projects("rust")
+
+    def projects(self, name):
+        self.check(name, lambda words: self.found(lambda examiner: scan(examiner, "D:\\p"), words, "D:\\p"))
