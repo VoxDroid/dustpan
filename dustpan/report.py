@@ -54,9 +54,9 @@ def rows(finds):
     return sorted(out, key=lambda row: (row.rule.level != SAFE, -row.size, row.finds[0].path.lower()))
 
 
-def table(shown, now, base=""):
+def table(shown, now, base="", numbers=True):
     """The rows under their two headings."""
-    cells = [[str(n), sizes.show(row.size), row.rule.title, ages.ago(now - row.changed), row.where(base)]
+    cells = [[str(n) if numbers else "", sizes.show(row.size), row.rule.title, ages.ago(now - row.changed), row.where(base)]
              for n, row in enumerate(shown, 1)]
     lines = columns(cells, right=(0, 1))
     safe = [line for line, row in zip(lines, shown) if row.rule.level == SAFE]
