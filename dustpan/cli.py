@@ -143,14 +143,20 @@ def do_clean(args):
         print("Nothing was changed.")
         return 0
     cleaner = Cleaner(examiner, Log(paths.join(examiner.guard.places.local, "dustpan")), recycle, remove)
-    results = []
+    left = bin_used = 0
     for row in chosen:
+        results = []
         for find in row.finds:
             results.append(cleaner.clean(find, args.permanent))
-            print(f"{'done' if results[-1].done else 'LEFT'}  {report.visible(find.path)}  ({results[-1].text})")
-    if any(r.text == "recycled" for r in results):
+        failed = [(find, result) for find, result in zip(row.finds, results) if not result.done]
+        left += len(failed)
+        bin_used += any(result.text == "recycled" for result in results)
+        print(f"{'done' if not failed else 'LEFT'}  {row.where(base)}")
+        for find, result in failed[:5]:
+            print(f"      {report.short(find.path, base)}: {result.text}")
+    if bin_used:
         print("\nThe space of recycled things comes back when you empty the Recycle Bin.")
-    return 0 if all(r.done for r in results) else 1
+    return 1 if left else 0
 
 
 def choose(rows, permanent, base):
