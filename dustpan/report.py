@@ -35,7 +35,7 @@ class Row:
             return short(self.finds[0].path, base)
         top = ntpath.commonpath([paths.parent(find.path) for find in self.finds])
         count = f"{len(self.finds):,}"
-        return f"{count} in {short(top, base)}"
+        return f"{count} places" if base and paths.key(top) == paths.key(base) else f"{count} in {short(top, base)}"
 
 
 def short(path, base):
