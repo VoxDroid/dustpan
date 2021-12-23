@@ -49,7 +49,7 @@ def rows(finds):
     groups = {}
     for find in finds:
         alone = not find.rule.together
-        groups.setdefault(find.path if alone else find.rule.key, []).append(find)
+        groups.setdefault(find.path if alone else find.rule.key + find.path[0], []).append(find)
     out = [Row(tuple(sorted(group, key=lambda f: (-f.measure.size, f.path.lower())))) for group in groups.values()]
     return sorted(out, key=lambda row: (row.rule.level != SAFE, -row.size, row.finds[0].path.lower()))
 
