@@ -119,6 +119,7 @@ class CliTest(unittest.TestCase):
         names = [self.write(f"app\\{part}\\__pycache__\\m.cpython-39.pyc", 6_000_000) for part in "ab"]
         self.assertIn("2 in app", self.run_cli("scan"))
         self.assertEqual(self.clean("2", "recycle 1"), [os.path.dirname(name) for name in names])
+        self.assertIn("a\\__pycache__", self.run_cli("scan", "--each", "--min", "0"))
 
     def test_folders_that_cannot_be_looked_in(self):
         for path, why in ((self.home + "\\nothing", "no folder"), (self.home + "\\AppData\\Local", "application data")):

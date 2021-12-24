@@ -44,11 +44,11 @@ def short(path, base):
     return visible(path)
 
 
-def rows(finds):
+def rows(finds, each=False):
     """Rows in the order they are shown: safe ones first, then by size."""
     groups = {}
     for find in finds:
-        alone = not find.rule.together
+        alone = each or not find.rule.together
         groups.setdefault(find.path if alone else find.rule.key + find.path[0], []).append(find)
     out = [Row(tuple(sorted(group, key=lambda f: (-f.measure.size, f.path.lower())))) for group in groups.values()]
     return sorted(out, key=lambda row: (row.rule.level != SAFE, -row.size, row.finds[0].path.lower()))

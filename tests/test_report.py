@@ -28,6 +28,7 @@ class ReportTest(unittest.TestCase):
         self.assertEqual([(len(row.finds), row.size) for row in shown], [(1, 2048), (1, 2048), (2, 40)])
         self.assertEqual(shown[2].where("D:\\"), "2 in w")
         self.assertEqual(shown[2].where("D:\\w"), "2 places")
+        self.assertEqual(len(report.rows(finds, each=True)), 4)
 
     def test_paths_outside_the_folder_stay_whole(self):
         self.assertEqual(report.short("D:\\w\\a", "D:\\w"), "a")

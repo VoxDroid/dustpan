@@ -33,6 +33,7 @@ def parser():
         command.add_argument("paths", nargs="*", help="folders to look in; without any, your own folder with its temp files, caches and downloads")
         command.add_argument("--min", type=size, default=sizes.read("10 MB"), metavar="SIZE", help="smallest size to show (10 MB)")
         command.add_argument("--older", type=age, default=0, metavar="AGE", help="only what is unchanged for this long: 30d, 6m, 1y")
+        command.add_argument("--each", action="store_true", help="do not take small things of one kind together")
 
     looks(add("scan", "Show what could be cleaned. Changes nothing.", do_scan))
     looks(command := add("clean", "Choose what to clean. Without --apply it only shows the list.", do_clean))
@@ -89,7 +90,7 @@ def look_around(examiner, args):
         for item in scan_homes(examiner):
             found[paths.key(item.path)] = item
     Progress.clear()
-    rows = report.rows([item for item in found.values() if isinstance(item, Find)])
+    rows = report.rows([item for item in found.values() if isinstance(item, Find)], args.each)
     big = [row for row in rows if row.size >= args.min]
     return big, rows, roots[0] if len(roots) == 1 else ""
 
