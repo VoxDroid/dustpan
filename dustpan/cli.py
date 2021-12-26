@@ -148,7 +148,9 @@ def do_clean(args):
     for row in chosen:
         results = []
         for find in row.finds:
+            Progress()(find.path)
             results.append(cleaner.clean(find, args.permanent))
+        Progress.clear()
         failed = [(find, result) for find, result in zip(row.finds, results) if not result.done]
         left += len(failed)
         bin_used += any(result.text == "recycled" for result in results)
