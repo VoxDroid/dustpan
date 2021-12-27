@@ -1,5 +1,5 @@
 """Walk through folders and collect what the rules recognise."""
-from . import paths
+from .ages import DAY
 from .examine import Find
 from .rules import RULES, Look
 
@@ -57,11 +57,13 @@ def scan_homes(examiner):
             there = examiner.disk.look(home)
             if there is None:
                 continue
-            spots = sorted((e.path for e in examiner.disk.listing(home)), key=str.lower) if rule.each else [home]
+            spots = sorted(examiner.disk.listing(home), key=lambda e: e.path.lower()) if rule.each else [there]
         except OSError:
             continue
-        for path in spots:
-            if rule.each and rule.missing(Look(examiner.disk, paths.tidy(path))):
+        # A temp folder can hold tens of thousands of things, nearly all of them too new.
+        newest = examiner.now - max(rule.days, examiner.days) * DAY
+        for entry in spots:
+            if rule.each and (entry.changed > newest or rule.missing(Look(examiner.disk, entry.path))):
                 continue
-            out.append(examiner.examine(rule, path))
+            out.append(examiner.examine(rule, entry.path))
     return out

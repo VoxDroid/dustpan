@@ -2,7 +2,7 @@ import unittest
 
 from dustpan.examine import Examiner, Find
 from dustpan.guard import Guard
-from dustpan.scan import scan
+from dustpan.scan import scan, scan_homes
 from tests.fake import NOW, FakeDisk, places
 
 
@@ -33,3 +33,13 @@ class ScanTest(unittest.TestCase):
     def test_closed_places(self):
         self.assertEqual(self.found(rust("C:\\Windows\\a\\b"), "C:\\"), [])
         self.assertEqual(self.found(rust("C:\\Users\\sam\\.cargo\\a"), "C:\\Users\\sam"), [])
+
+    def test_new_things_in_temp_are_not_opened(self):
+        temp = places().temp
+        disk = FakeDisk({temp + "\\old\\x": 5, temp + "\\new\\x": 5, temp + "\\inside\\x": 5},
+                        ages={temp + "\\new": 1, temp + "\\inside\\x": 1})
+        opened, listing = [], disk.listing
+        disk.listing = lambda folder: opened.append(folder) or listing(folder)
+        found = scan_homes(Examiner(disk, Guard(places()), NOW))
+        self.assertEqual([f.path for f in found if isinstance(f, Find)], [temp + "\\old"])
+        self.assertNotIn(temp + "\\new", opened)
