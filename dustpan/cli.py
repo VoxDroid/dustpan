@@ -43,7 +43,6 @@ def parser():
     command = add("top", "Show what takes the most space in a folder.", do_top)
     command.add_argument("path", nargs="?", default=".")
     command.add_argument("--count", type=int, default=15, help="how many lines (15)")
-    add("caches", "Show caches that their own tools should empty, and how.", do_caches)
     add("rules", "List what can be cleaned, the evidence it needs and the source.", do_rules)
     command = add("why", "Explain why a folder would or would not be offered.", do_why)
     command.add_argument("path")
@@ -121,10 +120,22 @@ class Progress:
             print("\r" + " " * 76 + "\r", end="", file=sys.stderr, flush=True)
 
 
+def show_caches(examiner):
+    """Caches that dustpan leaves to their own tool."""
+    found = []
+    for cache, entry in advice.present(examiner.disk, examiner.guard.places):
+        found.append((measure(examiner.disk, entry).size, cache))
+    cells = [[sizes.show(size), cache.title, cache.command] for size, cache in sorted(found, key=lambda pair: -pair[0])]
+    if cells:
+        print("\nNot cleaned by dustpan, these commands do it:")
+        print("\n".join("    " + line for line in columns(cells, right=(0,))))
+
+
 def do_scan(args):
     examiner = examiner_for(args)
     rows, everything, base = look_around(examiner, args)
     show(examiner, rows, everything, base)
+    show_caches(examiner)
     if rows:
         print(f"\n{report.total(rows)} in all. Nothing was changed.")
     return 0
@@ -198,16 +209,6 @@ def do_top(args):
     if files:
         print("\nBiggest files:")
         print("\n".join(report.shares(files, whole)))
-    return 0
-
-
-def do_caches(args):
-    disk = Disk()
-    found = [(cache, measure(disk, entry).size) for cache, entry in advice.present(disk, places.from_system())]
-    rows = [[sizes.show(size), cache.title, cache.command] for cache, size in sorted(found, key=lambda pair: -pair[1])]
-    print("\n".join(columns(rows, right=(0,))) or "None found.")
-    if rows:
-        print("\nDustpan does not touch these. The command on the right empties each one.")
     return 0
 
 

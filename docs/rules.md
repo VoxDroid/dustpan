@@ -63,5 +63,5 @@ sources are somewhere else and still exist.
 
 ## Caches that are only shown
 
-`python -m dustpan caches` lists caches that have their own command for this.
+A scan of your user folder ends with caches that have their own command for this.
 The pnpm store is shared by all projects. Dustpan prints the command and leaves the rest to you.

@@ -29,7 +29,6 @@ Other commands:
     python -m dustpan top C:\ --count 20  what takes the most space, cleanable or not
     python -m dustpan rules               every rule, its evidence and its source
     python -m dustpan why D:\app\target   why a folder is offered, or is not
-    python -m dustpan caches              caches to empty with their own tool
 
 ## What it will not do
 
