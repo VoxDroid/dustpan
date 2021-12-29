@@ -46,7 +46,7 @@ def name_of(path):
     return path.rstrip("\\").rsplit("\\", 1)[-1]
 
 
-def scan_homes(examiner):
+def scan_homes(examiner, progress=lambda folder: None):
     """The rules that are about one known place, such as the temp folder."""
     out = []
     for rule in RULES:
@@ -65,5 +65,6 @@ def scan_homes(examiner):
         for entry in spots:
             if rule.each and (entry.changed > newest or rule.missing(Look(examiner.disk, entry.path))):
                 continue
+            progress(entry.path)
             out.append(examiner.examine(rule, entry.path))
     return out

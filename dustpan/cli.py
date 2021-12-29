@@ -86,7 +86,7 @@ def look_around(examiner, args):
         for item in scan(examiner, root, Progress()):
             found[paths.key(item.path)] = item
     if not args.paths:
-        for item in scan_homes(examiner):
+        for item in scan_homes(examiner, Progress()):
             found[paths.key(item.path)] = item
     Progress.clear()
     rows = report.rows([item for item in found.values() if isinstance(item, Find)], args.each)
@@ -124,7 +124,9 @@ def show_caches(examiner):
     """Caches that dustpan leaves to their own tool."""
     found = []
     for cache, entry in advice.present(examiner.disk, examiner.guard.places):
+        Progress()(entry.path)
         found.append((measure(examiner.disk, entry).size, cache))
+    Progress.clear()
     cells = [[sizes.show(size), cache.title, cache.command] for size, cache in sorted(found, key=lambda pair: -pair[0])]
     if cells:
         print("\nNot cleaned by dustpan, these commands do it:")
