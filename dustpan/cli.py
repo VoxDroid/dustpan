@@ -137,7 +137,8 @@ def do_scan(args):
     examiner = examiner_for(args)
     rows, everything, base = look_around(examiner, args)
     show(examiner, rows, everything, base)
-    show_caches(examiner)
+    if not args.paths:
+        show_caches(examiner)
     if rows:
         print(f"\n{report.total(rows)} in all. Nothing was changed.")
     return 0
