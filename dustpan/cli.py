@@ -120,14 +120,14 @@ class Progress:
             print("\r" + " " * 76 + "\r", end="", file=sys.stderr, flush=True)
 
 
-def show_caches(examiner):
+def show_caches(examiner, least):
     """Caches that dustpan leaves to their own tool."""
     found = []
     for cache, entry in advice.present(examiner.disk, examiner.guard.places):
         Progress()(entry.path)
         found.append((measure(examiner.disk, entry).size, cache))
     Progress.clear()
-    cells = [[sizes.show(size), cache.title, cache.command] for size, cache in sorted(found, key=lambda pair: -pair[0])]
+    cells = [[sizes.show(size), cache.title, cache.command] for size, cache in sorted(found, key=lambda pair: -pair[0]) if size >= least]
     if cells:
         print("\nNot cleaned by dustpan, these commands do it:")
         print("\n".join("    " + line for line in columns(cells, right=(0,))))
@@ -138,7 +138,7 @@ def do_scan(args):
     rows, everything, base = look_around(examiner, args)
     show(examiner, rows, everything, base)
     if not args.paths:
-        show_caches(examiner)
+        show_caches(examiner, args.min)
     if rows:
         print(f"\n{report.total(rows)} in all. Nothing was changed.")
     return 0
