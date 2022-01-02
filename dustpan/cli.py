@@ -16,7 +16,7 @@ from .recycle import recycle
 from .remove import remove
 from .rules import RULES, SAFE, Look
 from .scan import scan, scan_homes
-from .table import bar, columns, shorten
+from .table import columns, shorten
 
 
 def parser():
@@ -42,7 +42,6 @@ def parser():
                          help="delete for good instead of recycling; only for what is marked safe")
     command = add("top", "Show what takes the most space in a folder.", do_top)
     command.add_argument("path", nargs="?", default=".")
-    command.add_argument("--count", type=int, default=15, help="how many lines (15)")
     add("rules", "List what can be cleaned, the evidence it needs and the source.", do_rules)
     command = add("why", "Explain why a folder would or would not be offered.", do_why)
     command.add_argument("path")
@@ -201,17 +200,15 @@ def choose(rows, permanent, base):
 
 def do_top(args):
     disk, root = Disk(), full(args.path)
-    found = biggest.folders(disk, root)
-    whole = sum(m.size for _, m in found)
-    print(f"{report.visible(root)}: {sizes.show(whole)}\n")
-    print("\n".join(report.shares([(e.name + ("\\" if e.folder else ""), m.size) for e, m in found[:args.count]], whole)))
-    locked = sum(m.locked for _, m in found)
-    if locked:
-        print(f"\n{locked} folders could not be read and are not counted.")
-    files = biggest.files(disk, root, args.count)
+    whole = biggest.tree(disk, root)
+    print(f"{report.visible(root)}: {sizes.show(whole.size)}\n")
+    least = max(whole.size // 50, 1)
+    found = [("  " * level + name + "\\", size) for level, name, size in biggest.lines(whole, least)]
+    print("\n".join(report.shares(found, whole.size)))
+    files = biggest.files(disk, root, 15)
     if files:
         print("\nBiggest files:")
-        print("\n".join(report.shares(files, whole)))
+        print("\n".join(report.shares(files, whole.size)))
     return 0
 
 

@@ -26,7 +26,7 @@ folder, crash dumps, old installers in Downloads and the npm and cargo caches.
 
 Other commands:
 
-    python -m dustpan top C:\ --count 20  what takes the most space, cleanable or not
+    python -m dustpan top C:\             what takes the most space, cleanable or not
     python -m dustpan rules               every rule, its evidence and its source
     python -m dustpan why D:\app\target   why a folder is offered, or is not
 
