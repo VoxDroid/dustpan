@@ -199,16 +199,13 @@ def choose(rows, permanent, base):
 
 
 def do_top(args):
-    disk, root = Disk(), full(args.path)
-    whole = biggest.tree(disk, root)
+    root = full(args.path)
+    whole = biggest.tree(Disk(), root)
     print(f"{report.visible(root)}: {sizes.show(whole.size)}\n")
     least = max(whole.size // 50, 1)
-    found = [("  " * level + name + "\\", size) for level, name, size in biggest.lines(whole, least)]
+    found = [("  " * level + name + ("\\" if folder else ""), size)
+             for level, name, size, folder in biggest.lines(whole, least)]
     print("\n".join(report.shares(found, whole.size)))
-    files = biggest.files(disk, root, 15)
-    if files:
-        print("\nBiggest files:")
-        print("\n".join(report.shares(files, whole.size)))
     return 0
 
 

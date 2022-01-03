@@ -13,8 +13,6 @@ class BiggestTest(unittest.TestCase):
         top = biggest.tree(DISK, "D:\\w")
         self.assertEqual(top.size, 47 * MB + 10)
         self.assertEqual(biggest.lines(top, 8 * MB), [
-            (0, "a", 30 * MB + 10), (1, "deep", 30 * MB), (2, "down", 30 * MB), (0, "b", 17 * MB)])
-        self.assertEqual(len(biggest.lines(top, 20 * MB)), 3)
-
-    def test_files(self):
-        self.assertEqual(biggest.files(DISK, "D:\\w", 2), [("D:\\w\\a\\deep\\down\\one", 30 * MB), ("D:\\w\\b\\x", 9 * MB)])
+            (0, "a", 30 * MB + 10, True), (1, "deep", 30 * MB, True), (2, "down", 30 * MB, True), (3, "one", 30 * MB, False),
+            (0, "b", 17 * MB, True), (1, "x", 9 * MB, False), (1, "y", 8 * MB, False)])
+        self.assertEqual(len(biggest.lines(top, 20 * MB)), 4)
