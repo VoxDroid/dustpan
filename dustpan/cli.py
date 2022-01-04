@@ -42,6 +42,7 @@ def parser():
                          help="delete for good instead of recycling; only for what is marked safe")
     command = add("top", "Show what takes the most space in a folder.", do_top)
     command.add_argument("path", nargs="?", default=".")
+    command.add_argument("--min", type=size, metavar="SIZE", help="smallest size to show (a fiftieth of the whole)")
     add("rules", "List what can be cleaned, the evidence it needs and the source.", do_rules)
     command = add("why", "Explain why a folder would or would not be offered.", do_why)
     command.add_argument("path")
@@ -202,10 +203,11 @@ def do_top(args):
     root = full(args.path)
     whole = biggest.tree(Disk(), root)
     print(f"{report.visible(root)}: {sizes.show(whole.size)}\n")
-    least = max(whole.size // 50, 1)
+    least = args.min if args.min is not None else max(whole.size // 50, 1)
     found = [("  " * level + name + ("\\" if folder else ""), size)
              for level, name, size, folder in biggest.lines(whole, least)]
     print("\n".join(report.shares(found, whole.size)))
+    print(f"\nEverything of at least {sizes.show(least)}.")
     return 0
 
 
