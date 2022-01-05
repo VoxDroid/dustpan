@@ -13,8 +13,3 @@ class TableTest(unittest.TestCase):
         short = table.shorten("D:\\work\\a\\long\\way\\down\\target", 20)
         self.assertEqual(len(short), 20)
         self.assertTrue(short.endswith("down\\target"))
-
-    def test_bar(self):
-        self.assertEqual(table.bar(1, 2, 10), "#####.....")
-        self.assertEqual(table.bar(1, 10 ** 9, 10), "#.........")
-        self.assertEqual(table.bar(0, 5, 4), "....")

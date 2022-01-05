@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 from . import ages, paths, sizes
 from .rules import SAFE
-from .table import bar, columns
+from .table import columns
 
 
 def visible(text):
@@ -85,9 +85,3 @@ def rules(known):
             lines.append(f"  needs:    unchanged for {rule.days} days")
         lines += [f"  get back: {rule.rebuild}", f"  source:   {rule.source}", ""]
     return lines[:-1]
-
-
-def shares(pairs, whole):
-    """[(name, size)] with a bar for each."""
-    rows = [[sizes.show(size), bar(size, whole), visible(name)] for name, size in pairs]
-    return columns(rows, right=(0,))

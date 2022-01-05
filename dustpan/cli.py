@@ -202,11 +202,11 @@ def choose(rows, permanent, base):
 def do_top(args):
     root = full(args.path)
     whole = biggest.tree(Disk(), root)
-    print(f"{report.visible(root)}: {sizes.show(whole.size)}\n")
+    print(f"{sizes.show(whole.size)}  {report.visible(root)}")
     least = args.min if args.min is not None else max(whole.size // 50, 1)
-    found = [("  " * level + name + ("\\" if folder else ""), size)
+    cells = [[sizes.show(size), "  " * level + report.visible(name) + ("\\" if folder else "")]
              for level, name, size, folder in biggest.lines(whole, least)]
-    print("\n".join(report.shares(found, whole.size)))
+    print("\n".join(columns([[sizes.show(whole.size), ""], *cells], right=(0,))[1:]))
     print(f"\nEverything of at least {sizes.show(least)}.")
     return 0
 
