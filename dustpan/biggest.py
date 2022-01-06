@@ -11,7 +11,7 @@ class Node:
 
 
 def tree(disk, root):
-    """The whole folder as Nodes. Files are its leaves."""
+    """The whole folder as Nodes. Files under 1 MB only count in their folder."""
     top = Node(root)
     order, todo = [], [(root, top, None)]
     while todo:
@@ -26,7 +26,8 @@ def tree(disk, root):
                 todo.append((item.path, Node(item.name), node))
                 continue
             node.size += item.size
-            node.below.append(Node(item.name, item.size, folder=False))
+            if item.size >= 1 << 20:
+                node.below.append(Node(item.name, item.size, folder=False))
     for node, parent in reversed(order):        # folders are added up from the inside out
         if parent:
             parent.size += node.size
