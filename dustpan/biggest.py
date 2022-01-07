@@ -22,6 +22,8 @@ def tree(disk, root):
         except OSError:
             continue
         for item in found:
+            if item.link:
+                continue
             if item.folder:
                 todo.append((item.path, Node(item.name), node))
                 continue
