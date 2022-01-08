@@ -8,6 +8,7 @@ class Node:
     size: int = 0
     folder: bool = True
     below: list = field(default_factory=list)
+    locked: int = 0
 
 
 def tree(disk, root):
@@ -20,6 +21,7 @@ def tree(disk, root):
         try:
             found = disk.listing(path)
         except OSError:
+            node.locked = 1
             continue
         for item in found:
             if item.link:
@@ -33,6 +35,7 @@ def tree(disk, root):
     for node, parent in reversed(order):        # folders are added up from the inside out
         if parent:
             parent.size += node.size
+            parent.locked += node.locked
             parent.below.append(node)
     return top
 

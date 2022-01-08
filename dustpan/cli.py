@@ -208,6 +208,8 @@ def do_top(args):
              for level, name, size, folder in biggest.lines(whole, least)]
     print("\n".join(columns([[sizes.show(whole.size), ""], *cells], right=(0,))[1:]))
     print(f"\nEverything of at least {sizes.show(least)}.")
+    if whole.locked:
+        print(f"{whole.locked} folders could not be read and are not counted.")
     return 0
 
 
