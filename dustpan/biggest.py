@@ -21,6 +21,8 @@ def tree(disk, root):
         try:
             found = disk.listing(path)
         except OSError:
+            if node is top:
+                raise
             node.locked = 1
             continue
         for item in found:
