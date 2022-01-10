@@ -11,13 +11,14 @@ class Node:
     locked: int = 0
 
 
-def tree(disk, root):
+def tree(disk, root, progress=lambda folder: None):
     """The whole folder as Nodes. Files under 1 MB only count in their folder."""
     top = Node(root)
     order, todo = [], [(root, top, None)]
     while todo:
         path, node, parent = todo.pop()
         order.append((node, parent))
+        progress(path)
         try:
             found = disk.listing(path)
         except OSError:

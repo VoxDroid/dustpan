@@ -201,7 +201,8 @@ def choose(rows, permanent, base):
 
 def do_top(args):
     root = full(args.path)
-    whole = biggest.tree(Disk(), root)
+    whole = biggest.tree(Disk(), root, Progress())
+    Progress.clear()
     print(f"{sizes.show(whole.size)}  {report.visible(root)}")
     least = args.min if args.min is not None else max(whole.size // 50, 1)
     cells = [[sizes.show(size), "  " * level + report.visible(name) + ("\\" if folder else "")]
