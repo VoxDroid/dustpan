@@ -13,9 +13,9 @@ class BiggestTest(unittest.TestCase):
         top = biggest.tree(DISK, "D:\\w")
         self.assertEqual((top.size, top.locked), (47 * MB + 10, 1))
         self.assertEqual(biggest.lines(top, 8 * MB), [
-            (0, "a", 30 * MB + 10, True), (1, "deep", 30 * MB, True), (2, "down", 30 * MB, True), (3, "one", 30 * MB, False),
+            (0, "a\\deep\\down\\one", 30 * MB, False),
             (0, "b", 17 * MB, True), (1, "x", 9 * MB, False), (1, "y", 8 * MB, False)])
-        self.assertEqual(len(biggest.lines(top, 20 * MB)), 4)
+        self.assertEqual(len(biggest.lines(top, 20 * MB)), 1)
 
     def test_a_folder_that_cannot_be_read_at_all(self):
         with self.assertRaises(OSError):

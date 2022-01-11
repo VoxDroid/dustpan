@@ -44,11 +44,21 @@ def tree(disk, root, progress=lambda folder: None):
 
 
 def lines(node, least, level=0):
-    """[(level, name, size, is it a folder)] for everything of at least that size."""
+    """[(level, name, size, is it a folder)] for everything of at least that size.
+
+    A folder that is nearly all one thing goes on one line with that thing.
+    """
     out = []
     for item in sorted(node.below, key=lambda n: (-n.size, n.name.lower())):
         if item.size < least:
             break
-        out.append((level, item.name, item.size, item.folder))
+        name = item.name
+        while item.folder:
+            big = [n for n in item.below if n.size >= least]
+            if len(big) != 1 or item.size - big[0].size >= least:
+                break
+            item = big[0]
+            name += "\\" + item.name
+        out.append((level, name, item.size, item.folder))
         out += lines(item, least, level + 1)
     return out
