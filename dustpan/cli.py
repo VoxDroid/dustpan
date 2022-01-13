@@ -203,11 +203,11 @@ def do_top(args):
     root = full(args.path)
     whole = biggest.tree(Disk(), root, Progress())
     Progress.clear()
-    print(f"{sizes.show(whole.size)}  {report.visible(root)}")
     least = args.min if args.min is not None else max(whole.size // 50, 1)
-    cells = [[sizes.show(size), "  " * level + report.visible(name) + ("\\" if folder else "")]
+    cells = [[sizes.show(whole.size), report.visible(root)]]
+    cells += [[sizes.show(size), "  " * (level + 1) + report.visible(name) + ("\\" if folder else "")]
              for level, name, size, folder in biggest.lines(whole, least)]
-    print("\n".join(columns([[sizes.show(whole.size), ""], *cells], right=(0,))[1:]))
+    print("\n".join(columns(cells, right=(0,))))
     print(f"\nEverything of at least {sizes.show(least)}.")
     if whole.locked:
         print(f"{whole.locked} folders could not be read and are not counted.")
