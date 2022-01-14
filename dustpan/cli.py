@@ -22,7 +22,7 @@ from .table import columns, shorten
 def parser():
     top = argparse.ArgumentParser(prog="dustpan", description="Find what eats a Windows drive, and clean only what you confirm.")
     top.add_argument("--version", action="version", version=__version__)
-    commands = top.add_subparsers(dest="command", required=True)
+    commands = top.add_subparsers(dest="command", metavar="command")
 
     def add(name, text, run):
         command = commands.add_parser(name, help=text, description=text)
@@ -254,6 +254,9 @@ def main(argv=None):
         stream.reconfigure(errors="backslashreplace")
     windows.show_cloud_files()
     args = parser().parse_args(argv)
+    if not args.command:
+        parser().print_help()
+        return 0
     try:
         return args.run(args)
     except (KeyboardInterrupt, EOFError) as error:

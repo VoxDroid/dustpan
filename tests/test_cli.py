@@ -70,6 +70,9 @@ class CliTest(unittest.TestCase):
         self.assertEqual(self.clean(args=("clean",)), [])
         self.assertIn("only a look", self.text)
 
+    def test_no_command_shows_help(self):
+        self.assertIn("scan", self.run_cli())
+
     def test_clean_asks_twice(self):
         self.assertEqual(self.clean("1", "recycle 1"), [self.target])
         self.assertEqual(self.clean("1", "yes"), [])
