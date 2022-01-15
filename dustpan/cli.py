@@ -262,6 +262,10 @@ def main(argv=None):
     except (KeyboardInterrupt, EOFError) as error:
         print(f"\nStopped. {error}".rstrip(), file=sys.stderr)
         return 130
-    except (places.NoPlaces, ValueError, OSError) as error:
-        print(f"dustpan: {error}", file=sys.stderr)
+    except OSError as error:
+        where = f": {report.visible(paths.narrow(error.filename))}" if isinstance(error.filename, str) else ""
+        print(f"{error.strerror or error}{where}", file=sys.stderr)
+        return 1
+    except places.NoPlaces as error:
+        print(error, file=sys.stderr)
         return 1

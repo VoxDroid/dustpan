@@ -67,3 +67,8 @@ def odd(path):
 def wide(path):
     """The spelling that also works past 260 characters."""
     return "\\\\?\\" + path if lettered(path) else path
+
+
+def narrow(path):
+    """The spelling people know."""
+    return path.removeprefix("\\\\?\\")
