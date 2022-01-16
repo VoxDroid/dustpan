@@ -28,6 +28,10 @@ class PathTest(unittest.TestCase):
     def test_depth(self):
         self.assertEqual([paths.depth(p) for p in ("C:\\", "C:\\a", "C:\\a\\b")], [0, 1, 2])
 
+    def test_wide_and_narrow(self):
+        self.assertEqual(paths.wide("C:\\a"), "\\\\?\\C:\\a")
+        self.assertEqual(paths.narrow(paths.wide("C:\\a")), "C:\\a")
+
     def test_odd(self):
         for path in ("C:\\a.\\b", "C:\\a \\b", "C:\\a\\b:c", "C:\\nul\\b", "C:\\a\\com1.txt", "C:\\a\tb"):
             self.assertTrue(paths.odd(path), path)

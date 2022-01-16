@@ -73,6 +73,11 @@ class CliTest(unittest.TestCase):
     def test_no_command_shows_help(self):
         self.assertIn("scan", self.run_cli())
 
+    def test_errors_are_one_plain_line(self):
+        text = self.run_cli("top", self.home + "\\nothing")
+        self.assertEqual((self.code, text.count("\n")), (1, 1))
+        self.assertTrue(text.endswith(": " + self.home + "\\nothing\n"), text)
+
     def test_clean_asks_twice(self):
         self.assertEqual(self.clean("1", "recycle 1"), [self.target])
         self.assertEqual(self.clean("1", "yes"), [])
