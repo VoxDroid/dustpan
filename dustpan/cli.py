@@ -145,6 +145,10 @@ def do_scan(args):
 
 
 def do_clean(args):
+    if not sys.stdin.isatty() or not sys.stdout.isatty():
+        raise SystemExit("Cleaning needs a person at the keyboard. Use scan to only look.")
+    if windows.is_admin():
+        raise SystemExit("Please run this without administrator rights. Nothing it cleans needs them.")
     examiner = examiner_for(args)
     rows, everything, base = look_around(examiner, args)
     show(examiner, rows, everything, base)
@@ -178,10 +182,6 @@ def do_clean(args):
 
 def choose(rows, permanent, base):
     """Ask which ones, show them again, and ask for the word that means yes."""
-    if not sys.stdin.isatty() or not sys.stdout.isatty():
-        raise SystemExit("Cleaning needs a person at the keyboard.")
-    if windows.is_admin():
-        raise SystemExit("Please run this without administrator rights. Nothing it cleans needs them.")
     try:
         chosen = [rows[n - 1] for n in pick(input("\nWhich numbers? (like 1 3-5, Enter for none) "), len(rows))]
     except ValueError as error:
