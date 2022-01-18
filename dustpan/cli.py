@@ -36,8 +36,7 @@ def parser():
         command.add_argument("--each", action="store_true", help="do not take small things of one kind together")
 
     looks(add("scan", "Show what could be cleaned. Changes nothing.", do_scan))
-    looks(command := add("clean", "Choose what to clean. Without --apply it only shows the list.", do_clean))
-    command.add_argument("--apply", action="store_true", help="really clean, after you choose and confirm")
+    looks(command := add("clean", "Show the same list, let you choose from it, and clean that.", do_clean))
     command.add_argument("--permanent", action="store_true",
                          help="delete for good instead of recycling; only for what is marked safe")
     command = add("top", "Show what takes the most space in a folder.", do_top)
@@ -140,7 +139,7 @@ def do_scan(args):
     if not args.paths:
         show_caches(examiner, args.min)
     if rows:
-        print(f"\n{report.total(rows)} in all. Nothing was changed.")
+        print(f"\n{report.total(rows)} in all. Nothing was changed; clean lets you choose from this list.")
     return 0
 
 
@@ -153,9 +152,6 @@ def do_clean(args):
     rows, everything, base = look_around(examiner, args)
     show(examiner, rows, everything, base)
     if not rows:
-        return 0
-    if not args.apply:
-        print(f"\n{report.total(rows)} in all. This was only a look; add --apply to choose what goes.")
         return 0
     chosen = choose(rows, args.permanent, base)
     if not chosen:

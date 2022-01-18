@@ -52,7 +52,7 @@ class CliTest(unittest.TestCase):
     def test_older(self):
         self.assertIn("Nothing to clean", self.run_cli("scan", self.home, "--older", "1d"))
 
-    def clean(self, *answers, args=("clean", "--apply"), admin=False, tty=True):
+    def clean(self, *answers, args=("clean",), admin=False, tty=True):
         """Run clean with somebody typing `answers`. Returns what would be recycled."""
         gone = []
         with mock.patch.object(cli, "recycle", gone.append), \
@@ -65,10 +65,6 @@ class CliTest(unittest.TestCase):
             except SystemExit as stop:
                 self.text = str(stop)
         return gone
-
-    def test_clean_without_apply_only_looks(self):
-        self.assertEqual(self.clean(args=("clean",)), [])
-        self.assertIn("only a look", self.text)
 
     def test_no_command_shows_help(self):
         self.assertIn("scan", self.run_cli())
@@ -91,7 +87,7 @@ class CliTest(unittest.TestCase):
         self.assertEqual(self.clean("1", "recycle 1", admin=True), [])
 
     def test_permanent(self):
-        args = ("clean", "--apply", "--permanent")
+        args = ("clean", "--permanent")
         self.assertEqual(self.clean("1", "recycle 1", args=args), [])
         self.assertTrue(os.path.exists(self.target))
         self.assertEqual(self.clean("1", "delete 1", args=args), [])
