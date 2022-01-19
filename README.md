@@ -8,26 +8,23 @@ It looks for things that can be made again, such as Rust `target` folders,
 
 ## Use
 
-    python -m dustpan scan D:\work        what could be cleaned there
-    python -m dustpan clean D:\work       the same list, and you choose from it
+    python -m dustpan scan                    what could be cleaned; changes nothing
+    python -m dustpan clean                   the same list, and you choose from it
+    python -m dustpan top D:\                 what takes the most space, cleanable or not
+    python -m dustpan why D:\app\target       why a folder may go, or stays
+    python -m dustpan rules                   everything it knows, with evidence and source
 
-`clean` shows a numbered list, you type the numbers, it shows your choice
-again, and it goes on only when you type the words it asks for. What you chose
-goes to the Recycle Bin.
+`scan` and `clean` take folders to look in. Without any they look through your
+own user folder, with its temp files, crash dumps, download caches and old
+installers.
 
-Without a folder it looks through your own user folder, and also at the temp
-folder, crash dumps, old installers in Downloads and the npm and cargo caches.
+`clean` asks which numbers you want, shows them again, and goes on only when
+you type the words it asks for. What you chose goes to the Recycle Bin.
 
 - `--min 100MB` hides everything smaller (1 MB if you say nothing).
 - `--older 30d` only shows what has not changed for that long.
-- `clean --permanent` deletes for good. Only things marked *safe* are
-  deleted; what is marked *look first* still goes to the Recycle Bin.
-
-Other commands:
-
-    python -m dustpan top C:\             what takes the most space, cleanable or not
-    python -m dustpan rules               every rule, its evidence and its source
-    python -m dustpan why D:\app\target   why a folder is offered, or is not
+- `clean --permanent` deletes for good. This is only for what is listed as
+  safe; anything else still goes to the Recycle Bin.
 
 ## What it will not do
 
