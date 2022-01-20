@@ -21,8 +21,9 @@ installers.
 `clean` asks which numbers you want, shows them again, and goes on only when
 you type the words it asks for. What you chose goes to the Recycle Bin.
 
-- `--min 100MB` hides everything smaller (1 MB if you say nothing).
+- `--min 100MB` hides everything smaller. The default is 10 MB.
 - `--older 30d` only shows what has not changed for that long.
+- `--each` gives every small thing a line of its own.
 - `clean --permanent` deletes for good. This is only for what is listed as
   safe; anything else still goes to the Recycle Bin.
 
