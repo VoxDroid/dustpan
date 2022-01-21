@@ -217,29 +217,27 @@ def do_rules(args):
 
 def do_why(args):
     examiner, path = examiner_for(args), full(args.path)
-    answers = []
+    homes = [(rule, rule.home(examiner.guard.places)) for rule in RULES if rule.home]
+    fitting = [rule for rule, home in homes if home and paths.key(paths.parent(path) if rule.each else path) == paths.key(home)]
+    never = "" if fitting else examiner.guard.closed(path)
+    if never:
+        print(f"It stays: {never}.")
+        return 0
+    look = Look(examiner.disk, path)
     for rule in RULES:
-        if rule.home:
-            home = rule.home(examiner.guard.places)
-            fits = home and paths.key(paths.parent(path) if rule.each else path) == paths.key(home)
-        elif rule.names:
-            fits = rule.fits(paths.name(path))
-        else:
-            fits = os.path.isdir(paths.wide(path)) and not rule.missing(Look(examiner.disk, path))
-        if fits:
-            answers.append(examiner.examine(rule, path))
+        # A rule without a name has an opinion only when its evidence is there.
+        if not rule.home and (rule.fits(paths.name(path)) if rule.names else os.path.isdir(paths.wide(path)) and not rule.missing(look)):
+            fitting.append(rule)
+    answers = [examiner.examine(rule, path) for rule in fitting]
     for answer in answers:
         if isinstance(answer, Find):
             print(f"It may go: {answer.rule.title}, {sizes.show(answer.measure.size)}. To get it back: {answer.rule.rebuild}.")
             return 0
-    never = examiner.guard.refuse(path) or examiner.guard.linked(examiner.disk, path)
-    if answers and not (never and examiner.guard.closed(path)):
-        for left in answers:
-            print(f"It stays: {left.why} ({left.rule.title}).")
-    elif never:
-        print(f"It stays: {never}.")
-    else:
-        print("It stays: dustpan does not know what this is.")
+    for left in answers:
+        print(f"It stays: {left.why} ({left.rule.title}).")
+    if not answers:
+        never = examiner.guard.refuse(path) or examiner.guard.linked(examiner.disk, path)
+        print(f"It stays: {never or 'dustpan does not know what this is'}.")
     return 0
 
 
