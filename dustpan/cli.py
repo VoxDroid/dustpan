@@ -223,6 +223,8 @@ def do_why(args):
     if never:
         print(f"It stays: {never}.")
         return 0
+    if not os.path.lexists(paths.wide(path)):
+        raise SystemExit(f"There is nothing at {report.visible(path)}.")
     look = Look(examiner.disk, path)
     for rule in RULES:
         # A rule without a name has an opinion only when its evidence is there.
