@@ -215,7 +215,7 @@ RULES = [
     Rule("node-modules", "npm packages", ("node_modules",),
          (beside("package.json"), beside("package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml"),
           inside(".package-lock.json", ".yarn-integrity", ".modules.yaml"), not_packaged()),
-         "npm ci, yarn install or pnpm install",
+         "npm ci, yarn install --frozen-lockfile or pnpm install",
          "https://docs.npmjs.com/cli/v7/configuring-npm/package-lock-json"),
     Rule("python-bytecode", "Python bytecode", ("__pycache__",),
          (only("*.pyc"),),
