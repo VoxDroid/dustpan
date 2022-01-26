@@ -222,6 +222,9 @@ def do_why(args):
     never = "" if fitting else examiner.guard.closed(path)
     if never:
         print(f"It stays: {never}.")
+        for cache in advice.CACHES:
+            if paths.within(path, cache.path(examiner.guard.places)):
+                print(f"{cache.title} empties it with: {cache.command}")
         return 0
     if not os.path.lexists(paths.wide(path)):
         raise SystemExit(f"There is nothing at {report.visible(path)}.")
