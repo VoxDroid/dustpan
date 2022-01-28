@@ -24,25 +24,25 @@ class Cleaner:
         permanent = permanent and find.rule.level == SAFE
         doing, done = ("deleting", "deleted") if permanent else ("recycling", "recycled")
         try:
-            self.log.add(doing, find)
+            self.log.add(doing, [find])
             if permanent:
                 self._remove(self.examiner.disk, find.path, find.identity)
             else:
                 self._recycle(find.path)
         except KeyboardInterrupt as error:
             finished = getattr(error, "done", False) or not permanent and self.examiner.disk.look(find.path) is None
-            self._note(done if finished else "stopped", find, str(error))
+            self._note(done if finished else "stopped", [find], str(error))
             raise
         except OSError as error:
-            self._note("failed", find, str(error))
+            self._note("failed", [find], str(error))
             return Result(False, str(error))
-        self._note(done, find)
+        self._note(done, [find])
         return Result(True, done)
 
-    def _note(self, how, find, note=""):
+    def _note(self, how, finds, note=""):
         """Log something that already happened; a full disk must not hide it."""
         try:
-            self.log.add(how, find, note)
+            self.log.add(how, finds, note)
         except OSError:
             pass
 

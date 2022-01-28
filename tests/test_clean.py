@@ -11,7 +11,7 @@ VENV = {"D:\\w\\a\\setup.py": 1, "D:\\w\\a\\venv\\pyvenv.cfg": 10}
 
 
 class FakeLog(list):
-    def add(self, how, find, note=""):
+    def add(self, how, finds, note=""):
         self.append(how)
 
 
@@ -59,7 +59,7 @@ class CleanTest(unittest.TestCase):
 
     def test_no_log_no_cleaning(self):
         examiner, cleaner = self.cleaner(FakeDisk(RUST))
-        def full(how, find, note=""):
+        def full(how, finds, note=""):
             raise OSError("disk full")
         self.log.add = full
         self.assertFalse(cleaner.clean(examiner.examine(by_key("rust-target"), "D:\\w\\a\\target")).done)
