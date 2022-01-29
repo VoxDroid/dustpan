@@ -57,17 +57,11 @@ def _remove(disk, path, identity, held):
         raise NotRemoved(f"in use or not allowed: {error.strerror}") from None
     try:
         why = "" if disk.identity(aside) == identity else "something else has taken its place"
-        doomed = [] if why else _everything(aside)
-        for item, _ in doomed:
-            if held.stopped:
-                break
-            if PROGRAMS.search(paths.name(item)):
-                why = f"{paths.name(item)} is running or read-only"
-                windows.check_not_running(wide(item))
-                why = ""
+        doomed = [] if why else everything(aside)
+        why = why or running(doomed, held)
     except OSError as error:
         _back(aside, path, held)
-        raise NotRemoved(why or f"cannot be read: {error.strerror}") from None
+        raise NotRemoved(f"cannot be read: {error.strerror}") from None
     if held.stopped:
         _back(aside, path, held)
         raise Stopped()
@@ -86,6 +80,19 @@ def _remove(disk, path, identity, held):
         raise PartlyRemoved(f"{failed} items could not be deleted, what is left is in {aside}")
 
 
+def running(items, held):
+    """Why a program or library among these cannot go now, or ''."""
+    for item, _ in items:
+        if held.stopped:
+            break
+        if PROGRAMS.search(paths.name(item)):
+            try:
+                windows.check_not_running(wide(item))
+            except OSError:
+                return f"{paths.name(item)} is running or read-only"
+    return ""
+
+
 def _back(aside, path, held):
     try:
         os.rename(wide(aside), wide(path))
@@ -94,7 +101,7 @@ def _back(aside, path, held):
         raise (Stopped if held.stopped else PartlyRemoved)(text) from None
 
 
-def _everything(top):
+def everything(top):
     """[(path, is it a folder)] with what is inside a folder before the folder."""
     out, todo = [], [top]
     while todo:
