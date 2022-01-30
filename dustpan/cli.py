@@ -160,10 +160,7 @@ def do_clean(args):
     cleaner = Cleaner(examiner, Log(paths.join(examiner.guard.places.local, "dustpan")), recycle, remove)
     left = bin_used = 0
     for row in chosen:
-        results = []
-        for find in row.finds:
-            Progress()(find.path)
-            results.append(cleaner.clean(find, args.permanent))
+        results = cleaner.clean(row.finds, args.permanent, Progress())
         Progress.clear()
         failed = [(find, result) for find, result in zip(row.finds, results) if not result.done]
         left += len(failed)

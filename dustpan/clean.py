@@ -1,4 +1,4 @@
-"""Cleans one find, after looking at it all over again."""
+"""Cleans what was chosen, after looking at it all over again."""
 from dataclasses import dataclass
 
 from .examine import Left
@@ -15,8 +15,15 @@ class Cleaner:
     def __init__(self, examiner, log, recycle, remove):
         self.examiner, self.log, self._recycle, self._remove = examiner, log, recycle, remove
 
-    def clean(self, find, permanent=False):
-        """Recycle or delete one find. Never raises for what goes wrong on the disk."""
+    def clean(self, finds, permanent=False, progress=lambda path: None):
+        """[Result] for finds of one rule. Never raises for what goes wrong on the disk."""
+        results = []
+        for find in finds:
+            progress(find.path)
+            results.append(self._clean_one(find, permanent))
+        return results
+
+    def _clean_one(self, find, permanent):
         now = self._again(find)
         if now:
             return Result(False, now)

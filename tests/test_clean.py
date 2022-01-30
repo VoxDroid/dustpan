@@ -26,7 +26,7 @@ class CleanTest(unittest.TestCase):
 
     def test_recycles_what_was_found(self):
         examiner, cleaner = self.cleaner(FakeDisk(RUST))
-        self.assertTrue(cleaner.clean(examiner.examine(by_key("rust-target"), "D:\\w\\a\\target")).done)
+        self.assertTrue(cleaner.clean([examiner.examine(by_key("rust-target"), "D:\\w\\a\\target")])[0].done)
         self.assertEqual(len(self.gone), 1)
         self.assertEqual(self.log, ["recycling", "recycled"])
 
@@ -40,7 +40,7 @@ class CleanTest(unittest.TestCase):
             dict(RUST),                                                       # looks the same, is another folder
         ]
         for files in changed:
-            self.assertFalse(self.cleaner(FakeDisk(files))[1].clean(find).done)
+            self.assertFalse(self.cleaner(FakeDisk(files))[1].clean([find])[0].done)
         self.assertEqual((self.gone, self.log), ([], []))
 
     def test_an_error_is_told_not_raised(self):
@@ -48,13 +48,13 @@ class CleanTest(unittest.TestCase):
         def broken(path):
             raise OSError("in use")
         cleaner._recycle = broken
-        result = cleaner.clean(examiner.examine(by_key("rust-target"), "D:\\w\\a\\target"))
+        result, = cleaner.clean([examiner.examine(by_key("rust-target"), "D:\\w\\a\\target")])
         self.assertEqual((result.done, result.text), (False, "in use"))
 
     def test_permanent_is_only_for_what_comes_back(self):
         examiner, cleaner = self.cleaner(FakeDisk({**RUST, **VENV}))
         for key, name in (("rust-target", "target"), ("python-venv", "venv")):
-            cleaner.clean(examiner.examine(by_key(key), "D:\\w\\a\\" + name), permanent=True)
+            cleaner.clean([examiner.examine(by_key(key), "D:\\w\\a\\" + name)], permanent=True)
         self.assertEqual([how for how, _ in self.gone], ["ever", "bin"])
 
     def test_no_log_no_cleaning(self):
@@ -62,5 +62,5 @@ class CleanTest(unittest.TestCase):
         def full(how, finds, note=""):
             raise OSError("disk full")
         self.log.add = full
-        self.assertFalse(cleaner.clean(examiner.examine(by_key("rust-target"), "D:\\w\\a\\target")).done)
+        self.assertFalse(cleaner.clean([examiner.examine(by_key("rust-target"), "D:\\w\\a\\target")])[0].done)
         self.assertEqual(self.gone, [])
