@@ -1,0 +1,50 @@
+"""Many things as one entry in the bin. Everything here is in temporary folders."""
+import os
+import sys
+import tempfile
+import unittest
+import unittest.mock
+
+from dustpan.disk import Disk
+from dustpan.examine import Find
+from dustpan.measure import Measure
+from dustpan.rules import by_key
+
+if sys.platform == "win32":
+    from dustpan.together import recycle_together
+
+
+@unittest.skipUnless(sys.platform == "win32", "needs Windows")
+class TogetherTest(unittest.TestCase):
+    def setUp(self):
+        folder, elsewhere = tempfile.TemporaryDirectory(), tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.addCleanup(elsewhere.cleanup)
+        self.top, self.bin = os.path.realpath(folder.name), os.path.join(os.path.realpath(elsewhere.name), "bin")
+        for name in "abc":
+            os.mkdir(os.path.join(self.top, name))
+            with open(os.path.join(self.top, name, "file"), "w") as file:
+                file.write(name)
+        self.finds = [self.find(name) for name in "abc"]
+
+    def find(self, name):
+        path = os.path.join(self.top, name)
+        return Find(by_key("old-temp"), path, Measure(), Disk().identity(path))
+
+    def recycle(self, path):
+        os.rename(path, self.bin)
+
+    def go(self, recycle=None):
+        return list(recycle_together(Disk(), self.finds, recycle or self.recycle).values())
+
+    def test_all_go_as_one(self):
+        self.assertEqual(self.go(), ["", "", ""])
+        self.assertEqual((os.listdir(self.top), sorted(os.listdir(self.bin))), ([], ["a", "b", "c"]))
+
+    def test_everything_goes_back_when_the_bin_says_no(self):
+        def full(path):
+            raise OSError("too big")
+        with self.assertRaises(OSError):
+            self.go(full)
+        self.assertEqual(sorted(os.listdir(self.top)), ["a", "b", "c"])
+        self.assertEqual(os.listdir(os.path.join(self.top, "a")), ["file"])
