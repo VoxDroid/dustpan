@@ -41,10 +41,16 @@ class TogetherTest(unittest.TestCase):
         self.assertEqual(self.go(), ["", "", ""])
         self.assertEqual((os.listdir(self.top), sorted(os.listdir(self.bin))), ([], ["a", "b", "c"]))
 
+    def test_what_is_in_use_stays(self):
+        with open(os.path.join(self.top, "b", "file")):
+            answers = self.go()
+        self.assertEqual([bool(why) for why in answers], [False, True, False])
+        self.assertEqual(os.listdir(self.top), ["b"])
+        self.assertEqual(os.listdir(os.path.join(self.top, "b")), ["file"])
+
     def test_everything_goes_back_when_the_bin_says_no(self):
         def full(path):
             raise OSError("too big")
-        with self.assertRaises(OSError):
-            self.go(full)
+        self.assertEqual(self.go(full), ["too big"] * 3)
         self.assertEqual(sorted(os.listdir(self.top)), ["a", "b", "c"])
         self.assertEqual(os.listdir(os.path.join(self.top, "a")), ["file"])

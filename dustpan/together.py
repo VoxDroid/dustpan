@@ -13,20 +13,34 @@ from .paths import wide
 
 
 def recycle_together(disk, finds, recycle):
-    """{path: ''} when they all went. All finds are in the same folder."""
+    """{path: why it stayed, or '' when it went}. All finds are in the same folder."""
     parent = paths.parent(finds[0].path)
     box = paths.join(parent, "dustpan " + time.strftime("%Y-%m-%d %H.%M.%S"))
     os.mkdir(wide(box))
-    moved = []
-    try:
-        for find in finds:
-            os.rename(wide(find.path), wide(paths.join(box, paths.name(find.path))))
+    answers, moved = {}, []
+    for find in finds:
+        answers[find.path] = _move(find, box)
+        if not answers[find.path]:
             moved.append(find.path)
-        recycle(box)
-    except OSError:
+    if not moved:
         _put_back(box, moved)
-        raise
-    return {path: "" for path in moved}
+        return answers
+    try:
+        recycle(box)
+    except OSError as error:
+        _put_back(box, moved)
+        answers.update({path: str(error) for path in moved})
+    return answers
+
+
+def _move(find, box):
+    """Put one thing in the box. Returns why it stayed, or ''."""
+    target = paths.join(box, paths.name(find.path))
+    try:
+        os.rename(wide(find.path), wide(target))
+    except OSError as error:
+        return f"in use or not allowed: {error.strerror}"
+    return ""
 
 
 def _put_back(box, moved):
