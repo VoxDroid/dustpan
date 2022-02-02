@@ -28,8 +28,8 @@ def recycle_together(disk, finds, recycle):
     try:
         recycle(box)
     except OSError as error:
-        _put_back(box, moved)
-        answers.update({path: str(error) for path in moved})
+        stuck = _put_back(box, moved)
+        answers.update({path: stuck.get(path, str(error)) for path in moved})
     return answers
 
 
@@ -44,7 +44,16 @@ def _move(find, box):
 
 
 def _put_back(box, moved):
-    """Undo the moves."""
+    """Undo the moves. Returns {path: where it is now} for what could not go back."""
+    stuck = {}
     for path in moved:
-        os.rename(wide(paths.join(box, paths.name(path))), wide(path))
-    os.rmdir(wide(box))
+        inside = paths.join(box, paths.name(path))
+        try:
+            os.rename(wide(inside), wide(path))
+        except OSError:
+            stuck[path] = f"it was not cleaned, but it is now {inside}"
+    try:
+        os.rmdir(wide(box))     # refused while something is still in it
+    except OSError:
+        pass
+    return stuck
