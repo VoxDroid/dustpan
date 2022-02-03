@@ -54,3 +54,12 @@ class TogetherTest(unittest.TestCase):
         self.assertEqual(self.go(full), ["too big"] * 3)
         self.assertEqual(sorted(os.listdir(self.top)), ["a", "b", "c"])
         self.assertEqual(os.listdir(os.path.join(self.top, "a")), ["file"])
+
+    def test_what_cannot_go_back_is_named(self):
+        def no(path):
+            os.mkdir(os.path.join(self.top, "a"))
+            raise OSError("no")
+        answers = self.go(no)
+        self.assertIn("it is now", answers[0])
+        self.assertTrue(os.path.exists(os.path.join(answers[0].split("it is now ")[1], "file")))
+        self.assertEqual(answers[1:], ["no", "no"])
