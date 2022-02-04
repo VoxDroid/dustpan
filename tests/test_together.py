@@ -1,5 +1,6 @@
 """Many things as one entry in the bin. Everything here is in temporary folders."""
 import os
+import shutil
 import sys
 import tempfile
 import unittest
@@ -63,3 +64,9 @@ class TogetherTest(unittest.TestCase):
         self.assertIn("it is now", answers[0])
         self.assertTrue(os.path.exists(os.path.join(answers[0].split("it is now ")[1], "file")))
         self.assertEqual(answers[1:], ["no", "no"])
+
+    def test_gone_but_not_in_the_bin_is_not_called_done(self):
+        def lost(path):
+            shutil.rmtree(path)
+            raise OSError("it is gone")
+        self.assertEqual(self.go(lost), ["it is gone"] * 3)

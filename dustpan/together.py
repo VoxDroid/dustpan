@@ -28,7 +28,8 @@ def recycle_together(disk, finds, recycle):
     try:
         recycle(box)
     except OSError as error:
-        stuck = _put_back(box, moved)
+        there = os.path.lexists(wide(box))
+        stuck = _put_back(box, moved) if there else {}
         answers.update({path: stuck.get(path, str(error)) for path in moved})
     return answers
 
