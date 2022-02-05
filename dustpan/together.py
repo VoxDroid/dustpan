@@ -9,6 +9,7 @@ import os
 import time
 
 from . import paths
+from .interrupt import Held
 from .paths import wide
 
 
@@ -18,10 +19,16 @@ def recycle_together(disk, finds, recycle):
     box = paths.join(parent, "dustpan " + time.strftime("%Y-%m-%d %H.%M.%S"))
     os.mkdir(wide(box))
     answers, moved = {}, []
-    for find in finds:
-        answers[find.path] = _move(find, box)
-        if not answers[find.path]:
-            moved.append(find.path)
+    with Held() as held:
+        for find in finds:
+            if held.stopped:
+                break
+            answers[find.path] = _move(find, box)
+            if not answers[find.path]:
+                moved.append(find.path)
+    if held.stopped:
+        _put_back(box, moved)
+        raise KeyboardInterrupt
     if not moved:
         _put_back(box, moved)
         return answers
