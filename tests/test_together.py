@@ -1,6 +1,7 @@
 """Many things as one entry in the bin. Everything here is in temporary folders."""
 import os
 import shutil
+import signal
 import sys
 import tempfile
 import unittest
@@ -55,6 +56,16 @@ class TogetherTest(unittest.TestCase):
         self.assertEqual(self.go(full), ["too big"] * 3)
         self.assertEqual(sorted(os.listdir(self.top)), ["a", "b", "c"])
         self.assertEqual(os.listdir(os.path.join(self.top, "a")), ["file"])
+
+    def test_ctrl_c_puts_everything_back(self):
+        rename = os.rename
+        def press(old, new):
+            rename(old, new)
+            if new.endswith("a") and "dustpan" in new:
+                signal.raise_signal(signal.SIGINT)
+        with unittest.mock.patch("os.rename", press), self.assertRaises(KeyboardInterrupt):
+            self.go()
+        self.assertEqual(sorted(os.listdir(self.top)), ["a", "b", "c"])
 
     def test_what_cannot_go_back_is_named(self):
         def no(path):
