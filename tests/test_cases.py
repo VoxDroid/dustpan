@@ -108,3 +108,6 @@ class Cases(unittest.TestCase):
             start, words = words.split(" ", 1)
             return self.found(lambda examiner: scan(examiner, "D:\\p\\" + start[1:].replace("/", "\\")), words, "D:\\p")
         self.check("start", answer)
+
+    def test_names(self):
+        self.projects("names")
