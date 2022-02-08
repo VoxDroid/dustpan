@@ -65,6 +65,10 @@ class TogetherTest(unittest.TestCase):
                 signal.raise_signal(signal.SIGINT)
         with unittest.mock.patch("os.rename", press), self.assertRaises(KeyboardInterrupt):
             self.go()
+        def later(path):
+            raise KeyboardInterrupt
+        with self.assertRaises(KeyboardInterrupt):
+            self.go(later)
         self.assertEqual(sorted(os.listdir(self.top)), ["a", "b", "c"])
 
     def test_what_cannot_go_back_is_named(self):

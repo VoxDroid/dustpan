@@ -34,9 +34,11 @@ def recycle_together(disk, finds, recycle):
         return answers
     try:
         recycle(box)
-    except OSError as error:
+    except BaseException as error:
         there = os.path.lexists(wide(box))
         stuck = _put_back(box, moved) if there else {}
+        if not isinstance(error, OSError):
+            raise
         answers.update({path: stuck.get(path, str(error)) for path in moved})
     return answers
 
