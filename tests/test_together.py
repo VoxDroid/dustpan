@@ -2,6 +2,7 @@
 import os
 import shutil
 import signal
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -49,6 +50,15 @@ class TogetherTest(unittest.TestCase):
         self.assertEqual([bool(why) for why in answers], [False, True, False])
         self.assertEqual(os.listdir(self.top), ["b"])
         self.assertEqual(os.listdir(os.path.join(self.top, "b")), ["file"])
+
+    def test_a_running_program_does_not_hold_up_the_rest(self):
+        program = os.path.join(self.top, "c", "waiting.exe")
+        shutil.copy(os.path.join(os.environ["SystemRoot"], "System32", "more.com"), program)
+        process = subprocess.Popen([program], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL)
+        try:
+            self.assertEqual([bool(why) for why in self.go()], [False, False, True])
+        finally:
+            process.communicate()
 
     def test_everything_goes_back_when_the_bin_says_no(self):
         def full(path):

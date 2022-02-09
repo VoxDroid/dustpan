@@ -11,6 +11,7 @@ import time
 from . import paths
 from .interrupt import Held
 from .paths import wide
+from .remove import everything, running
 
 
 def recycle_together(disk, finds, recycle):
@@ -23,7 +24,7 @@ def recycle_together(disk, finds, recycle):
         for find in finds:
             if held.stopped:
                 break
-            answers[find.path] = _move(find, box)
+            answers[find.path] = _move(find, box, held)
             if not answers[find.path]:
                 moved.append(find.path)
     if held.stopped:
@@ -43,10 +44,13 @@ def recycle_together(disk, finds, recycle):
     return answers
 
 
-def _move(find, box):
+def _move(find, box, held):
     """Put one thing in the box. Returns why it stayed, or ''."""
     target = paths.join(box, paths.name(find.path))
     try:
+        why = running(everything(find.path), held)
+        if why or held.stopped:
+            return why or "stopped"
         os.rename(wide(find.path), wide(target))
     except OSError as error:
         return f"in use or not allowed: {error.strerror}"
