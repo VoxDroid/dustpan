@@ -60,6 +60,13 @@ class TogetherTest(unittest.TestCase):
         finally:
             process.communicate()
 
+    def test_something_else_in_its_place(self):
+        path = os.path.join(self.top, "b")
+        os.rename(path, self.bin + "2")
+        os.mkdir(path)
+        self.assertIn("taken its place", self.go()[1])
+        self.assertEqual(os.listdir(self.top), ["b"])
+
     def test_everything_goes_back_when_the_bin_says_no(self):
         def full(path):
             raise OSError("too big")

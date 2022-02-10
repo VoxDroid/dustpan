@@ -24,7 +24,7 @@ def recycle_together(disk, finds, recycle):
         for find in finds:
             if held.stopped:
                 break
-            answers[find.path] = _move(find, box, held)
+            answers[find.path] = _move(disk, find, box, held)
             if not answers[find.path]:
                 moved.append(find.path)
     if held.stopped:
@@ -44,7 +44,7 @@ def recycle_together(disk, finds, recycle):
     return answers
 
 
-def _move(find, box, held):
+def _move(disk, find, box, held):
     """Put one thing in the box. Returns why it stayed, or ''."""
     target = paths.join(box, paths.name(find.path))
     try:
@@ -54,7 +54,13 @@ def _move(find, box, held):
         os.rename(wide(find.path), wide(target))
     except OSError as error:
         return f"in use or not allowed: {error.strerror}"
-    return ""
+    try:
+        if disk.identity(target) == find.identity:
+            return ""
+        os.rename(wide(target), wide(find.path))
+        return "something else has taken its place"
+    except OSError:
+        return f"it was not cleaned, but it is now {target}"
 
 
 def _put_back(box, moved):
