@@ -16,33 +16,32 @@ It looks for things that can be made again, such as Rust `target` folders,
 
 `scan` and `clean` take folders to look in. Without any they look through your
 own user folder, with its temp files, crash dumps, download caches and old
-installers.
-
-`clean` asks which numbers you want, shows them again, and goes on only when
-you type the words it asks for. What you chose goes to the Recycle Bin.
+installers. `scan` then also lists caches that have a command of their own,
+like `pip cache purge`.
 
 - `--min 100MB` hides everything smaller. The default is 10 MB.
 - `--older 30d` only shows what has not changed for that long.
 - `--each` gives every small thing a line of its own.
-- `clean --permanent` deletes for good. This is only for what is listed as
-  safe; anything else still goes to the Recycle Bin.
+
+`clean` asks which numbers you want, shows them again, and goes on only when
+you type the words it asks for. What you chose goes to the Recycle Bin, so the
+space comes back when you empty that. With `--permanent` it is deleted for
+good, but only what is listed as safe; the rest still goes to the Recycle Bin.
 
 ## What it will not do
 
-Dustpan never cleans because of a name alone. A `target` folder without a
-`Cargo.toml` next to it stays, and so does anything that git has files of.
-Windows, installed programs, OneDrive, application data and your
-Documents, Desktop and similar folders themselves are refused. Links and
-junctions are never followed. [docs/safety.md](docs/safety.md) has all of it,
-[docs/rules.md](docs/rules.md) what each rule is about.
+A name alone is never enough: a `target` folder without a `Cargo.toml` next to
+it stays, and so does anything that git has files of. Windows, installed
+programs, OneDrive, application data, and your Documents, Desktop and similar
+folders themselves are refused. Links and junctions are never followed.
 
 To keep a folder out of it, put an empty file called `.dustpan-keep` in it.
 
+[docs/safety.md](docs/safety.md) has all the checks, and
+[docs/rules.md](docs/rules.md) says why the rules are the way they are.
+
 ## Good to know
 
-- Looking through a whole user folder can take some minutes, because every
-  size is added up.
-- The space comes back when you empty the Recycle Bin, not before.
 - Hard links are counted once for every name, so a `node_modules` made by pnpm
   looks bigger than what cleaning it gives back.
 - `%LOCALAPPDATA%\dustpan\history.jsonl` lists everything that was cleaned.
