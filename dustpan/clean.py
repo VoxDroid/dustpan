@@ -3,6 +3,9 @@ from dataclasses import dataclass
 
 from .examine import Left
 from .rules import SAFE
+from .together import recycle_together
+
+MANY = 10       # from here on, things from one folder go to the bin as one
 
 
 @dataclass(frozen=True)
@@ -17,11 +20,38 @@ class Cleaner:
 
     def clean(self, finds, permanent=False, progress=lambda path: None):
         """[Result] for finds of one rule. Never raises for what goes wrong on the disk."""
-        results = []
+        results = {}
+        if len(finds) >= MANY and finds[0].rule.each:
+            ready = []
+            for find in finds:
+                progress(find.path)
+                why = self._again(find)
+                if why:
+                    results[find.path] = Result(False, why)
+                else:
+                    ready.append(find)
+            if ready:
+                results.update(self._clean_together(ready))
+        else:
+            for find in finds:
+                progress(find.path)
+                results[find.path] = self._clean_one(find, permanent)
+        return [results[find.path] for find in finds]
+
+    def _clean_together(self, finds):
+        try:
+            self.log.add("recycling", finds)
+            answers = recycle_together(self.examiner.disk, finds, self._recycle)
+        except KeyboardInterrupt:
+            self._note("stopped", finds)
+            raise
+        except OSError as error:
+            answers = {find.path: str(error) for find in finds}
+        self._note("recycled", [find for find in finds if not answers[find.path]])
         for find in finds:
-            progress(find.path)
-            results.append(self._clean_one(find, permanent))
-        return results
+            if answers[find.path]:
+                self._note("failed", [find], answers[find.path])
+        return {path: Result(not why, why or "recycled") for path, why in answers.items()}
 
     def _clean_one(self, find, permanent):
         now = self._again(find)

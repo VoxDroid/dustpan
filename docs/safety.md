@@ -35,6 +35,11 @@ another folder has taken its place, it stays.
 Windows deletes for good, without a word, what does not fit in the bin.
 Dustpan listens while Windows works and stops it when that would happen.
 
+Every entry in the bin takes Windows a good part of a second. So ten or more
+things from the temp folder first move into one new folder there, called
+`dustpan` and the time, and that folder goes to the bin. If Windows says no,
+everything moves back. To restore them, restore that folder.
+
 ## Deleting for good
 
 `--permanent` only works for rules marked *safe*. The folder gets another name
