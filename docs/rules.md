@@ -1,67 +1,36 @@
 # The rules
 
-`python -m dustpan rules` prints the exact evidence and the source of each
-rule. This page says why they are the way they are.
+`dustpan rules` prints the exact evidence and the source of each rule. This
+page says why they are the way they are.
 
 *Safe* means that the tool which made the folder makes it again. *Look first*
 means that you probably do not need it, but only you can know.
 
-## Rust `target`
+**Rust `target`** needs `Cargo.toml` next to it and cargo's `.rustc_info.json`
+in it. Plenty of folders are called `target`, so the name says little.
 
-Needs `Cargo.toml` next to it and cargo's `.rustc_info.json` in it. Plenty of
-folders are called `target`, so the name says little.
+**`node_modules`** needs a lock file next to it, because without one an install
+may bring other versions back. It also needs the note that npm, Yarn or pnpm
+leaves in it. Installed programs that carry their own `node_modules` rarely
+have both, and `resources\app` is left alone anyway.
 
-## `node_modules`
+**Python venvs** are *look first*: something may have been installed by hand
+that no requirements file mentions.
 
-Needs a `package.json` and a lock file next to it, because without a lock file
-an install may bring other versions back. It also needs the note that npm, Yarn
-or pnpm leaves in it. Programs that ship with their own `node_modules` do not
-have all three.
+**.NET `obj`** is offered, **`bin`** is not: programs that run from there often
+keep their data next to themselves.
 
-Workspaces put links to your own packages in here. Dustpan does not follow them.
+**Unity's `Library`** can be made again, but importing a big project takes
+hours. **Unreal's `Intermediate`** is offered, never `Saved`, which has
+autosaves in it. 
 
-## Python
+**Rust and CMake builds with any name** are recognised by what the tools leave
+in them. A CMake folder is only offered when its sources are somewhere else,
+and when nothing in it is older than the build.
 
-`__pycache__` may only hold `.pyc` files. The caches of pytest, mypy and tox need a `CACHEDIR.TAG`, a small file that says "this is a cache"
-(https://bford.info/cachedir/).
+**Temp files** are offered when nothing in them was written for 7 days, the
+limit that Windows' own Disk Cleanup uses. **Crash dumps** must be 7 days old
+as well, **installers** in Downloads 90 days.
 
-Virtual environments are *look first*: something may have been installed by
-hand that no requirements file mentions.
-
-## .NET `obj`, but not `bin`
-
-`obj` needs a project file next to it and `project.assets.json` in it. `bin` is
-left alone: programs that run from there often keep their data next to
-themselves.
-
-## Maven and Next.js
-
-Maven's `target` needs `pom.xml` and one of the folders Maven's own plugins
-write. Next.js takes `.next` as its own and may empty it at any time.
-
-## Unity and Unreal
-
-Unity's `Library` can be made again, but importing a big project takes hours,
-so it is *look first*. For Unreal only `Intermediate` is offered, never
-`Saved`, which has autosaves in it.
-
-## Folders with any name
-
-Some build folders have a name you gave them. Cargo and CMake leave enough
-behind to recognise them anyway. A CMake folder is only offered when its
-sources are somewhere else and still exist.
-
-## Known places
-
-- **Temp folder**: things in which nothing was written for 7 days, the limit
-  that Windows' own Disk Cleanup uses.
-- **Crash dumps**: 7 days old, and really a dump.
-- **Old installers**: `.msi` files, and programs with *setup* or *installer* in
-  their name, directly in Downloads and unchanged for 90 days.
-- **npm and cargo**: the download caches. Both tools say they fetch again what
-  is missing.
-
-## Caches that are only shown
-
-A scan of your user folder ends with caches that have their own command for this.
-The pnpm store is shared by all projects. Dustpan prints the command and leaves the rest to you.
+**pnpm, pip and other caches** are only listed. The pnpm store is shared by
+all projects, so dustpan prints their command and leaves the rest to you.
