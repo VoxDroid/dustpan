@@ -2,9 +2,24 @@
 
 Finds what eats a Windows drive, and cleans only what you confirm.
 
-It looks for things that can be made again, such as Rust `target` folders,
-`node_modules` and tool caches, and shows how big they are. It needs Python
-3.9 or newer and nothing else.
+It looks for big folders that can be made again: Rust builds, `node_modules`,
+Python environments, download caches, old temp files and the like. It needs
+Windows and Python 3.9 or newer, and nothing else.
+
+    > dustpan scan D:\work
+
+    In D:\work:
+
+    Safe to clean, the tool that made it makes it again:
+    1   8.4 GB  Rust build    3 days ago    kettle\target
+    2   612 MB  npm packages  2 months ago  site\node_modules
+
+    Have a look first, only you know if you need it:
+    3   2.1 GB  Python venv   1 year ago    old\plotter\.venv
+
+    2 smaller (9.3 MB) not shown; --min 0 shows them.
+
+    11.1 GB in all. Nothing was changed; clean lets you choose from this list.
 
 ## Use
 
