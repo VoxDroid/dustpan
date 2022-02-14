@@ -3,8 +3,7 @@
 Finds what eats a Windows drive, and cleans only what you confirm.
 
 It looks for big folders that can be made again: Rust builds, `node_modules`,
-Python environments, download caches, old temp files and the like. It needs
-Windows and Python 3.9 or newer, and nothing else.
+Python environments, download caches, old temp files and the like.
 
     > dustpan scan D:\work
 
@@ -21,13 +20,21 @@ Windows and Python 3.9 or newer, and nothing else.
 
     11.1 GB in all. Nothing was changed; clean lets you choose from this list.
 
+## Install
+
+It needs Windows and Python 3.9 or newer, and nothing else. In this folder:
+
+    pip install .
+
+Without installing, use `python -m dustpan` in place of `dustpan`.
+
 ## Use
 
-    python -m dustpan scan                    what could be cleaned; changes nothing
-    python -m dustpan clean                   the same list, and you choose from it
-    python -m dustpan top D:\                 what takes the most space, cleanable or not
-    python -m dustpan why D:\app\target       why a folder may go, or stays
-    python -m dustpan rules                   everything it knows, with evidence and source
+    dustpan scan                  what could be cleaned; changes nothing
+    dustpan clean                 the same list, and you choose from it
+    dustpan top D:\               what takes the most space, cleanable or not
+    dustpan why D:\app\target     why a folder may go, or stays
+    dustpan rules                 everything it knows, with evidence and source
 
 `scan` and `clean` take folders to look in. Without any they look through your
 own user folder, with its temp files, crash dumps, download caches and old
