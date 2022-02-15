@@ -74,6 +74,9 @@ To keep a folder out of it, put an empty file called `.dustpan-keep` in it.
 
     python -m unittest
 
+The one test that uses the real Recycle Bin, and takes its own things out
+again, only runs when `DUSTPAN_TEST_RECYCLE` is set.
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
