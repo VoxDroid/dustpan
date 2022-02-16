@@ -228,7 +228,7 @@ def do_why(args):
     look = Look(examiner.disk, path)
     for rule in RULES:
         # A rule without a name has an opinion only when its evidence is there.
-        if not rule.home and (rule.fits(paths.name(path)) if rule.names else os.path.isdir(paths.wide(path)) and not rule.missing(look)):
+        if not rule.home and (rule.fits(paths.name(path)) if rule.names else os.path.isdir(paths.wide(path)) and rule.seen(look)):
             fitting.append(rule)
     answers = [examiner.examine(rule, path) for rule in fitting]
     for answer in answers:

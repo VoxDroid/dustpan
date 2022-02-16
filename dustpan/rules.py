@@ -42,6 +42,13 @@ class Rule:
         """The first piece of evidence that is not there, or ''."""
         return next((need.lacking or f"no {need.text}" for need in self.needs if not need.met(look)), "")
 
+    def seen(self, look):
+        """True when all evidence is there. What cannot be read is no evidence."""
+        try:
+            return not self.missing(look)
+        except OSError:
+            return False
+
 
 class Look:
     """What there is to see around one path. Reads only what is asked for."""

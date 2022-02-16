@@ -26,7 +26,7 @@ def scan(examiner, root, progress=lambda folder: None):
         for rule in rules:
             if not rule.fits(name_of(path)):
                 continue
-            if not rule.names and rule.missing(look):
+            if not rule.names and not rule.seen(look):
                 continue        # a rule for any name is silent until the evidence is there
             answer = examiner.examine(rule, path, look)
             if isinstance(answer, Find):
@@ -63,7 +63,7 @@ def scan_homes(examiner, progress=lambda folder: None):
         # A temp folder can hold tens of thousands of things, nearly all of them too new.
         newest = examiner.now - max(rule.days, examiner.days) * DAY
         for entry in spots:
-            if rule.each and (entry.changed > newest or rule.missing(Look(examiner.disk, entry.path))):
+            if rule.each and (entry.changed > newest or not rule.seen(Look(examiner.disk, entry.path))):
                 continue
             progress(entry.path)
             out.append(examiner.examine(rule, entry.path))
