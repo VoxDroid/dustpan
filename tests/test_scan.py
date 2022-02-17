@@ -43,3 +43,11 @@ class ScanTest(unittest.TestCase):
         found = scan_homes(Examiner(disk, Guard(places()), NOW))
         self.assertEqual([f.path for f in found if isinstance(f, Find)], [temp + "\\old"])
         self.assertNotIn(temp + "\\new", opened)
+
+    def test_evidence_that_cannot_be_read(self):
+        disk = FakeDisk({**rust("D:\\w\\a"), "D:\\w\\b\\.rustc_info.json": 1, "D:\\w\\b\\CACHEDIR.TAG": 1})
+        def closed(path, limit):
+            raise PermissionError(13, "Access is denied")
+        disk.read = closed
+        out = scan(Examiner(disk, Guard(places()), NOW), "D:\\w")
+        self.assertEqual([f.path for f in out if isinstance(f, Find)], ["D:\\w\\a\\target"])
