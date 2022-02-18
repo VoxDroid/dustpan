@@ -1,10 +1,7 @@
 """The few calls into Windows itself."""
 import ctypes
 import os
-import sys
 import uuid
-
-WINDOWS = sys.platform == "win32"
 
 KNOWN = {
     "profile": "{5E6C858F-0E22-4760-9AFE-EA3317B67173}",
