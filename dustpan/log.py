@@ -19,4 +19,4 @@ class Log:
                 line = {"time": now, "how": how, "rule": find.rule.key, "path": find.path, "size": find.measure.size}
                 if note:
                     line["note"] = note
-                file.write(json.dumps(line, ensure_ascii=False) + "\n")
+                file.write(json.dumps(line, ensure_ascii=True) + "\n")

@@ -18,3 +18,9 @@ class LogTest(unittest.TestCase):
             with open(log.path, encoding="utf-8") as file:
                 lines = [json.loads(line) for line in file]
             self.assertEqual([(l["how"], l["path"]) for l in lines], [("recycled", "D:\\\u00fc\\target"), ("failed", "D:\\b\\target")])
+
+    def test_a_name_that_is_half_a_character(self):
+        with tempfile.TemporaryDirectory() as folder:
+            log = Log(folder)
+            log.add("recycled", [Find(RULES[0], "D:\\\ud83d\\target", Measure(size=5))])
+            self.assertTrue(os.path.getsize(log.path))
