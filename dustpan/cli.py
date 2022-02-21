@@ -88,7 +88,7 @@ def look_around(examiner, args):
         for item in scan_homes(examiner, Progress()):
             found[paths.key(item.path)] = item
     Progress.clear()
-    rows = report.rows([item for item in found.values() if isinstance(item, Find)], args.each)
+    rows = report.rows([item for item in found.values() if isinstance(item, Find)], args.min, args.each)
     big = [row for row in rows if row.size >= args.min]
     return big, rows, roots[0] if len(roots) == 1 else ""
 
