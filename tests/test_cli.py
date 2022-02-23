@@ -126,7 +126,8 @@ class CliTest(unittest.TestCase):
     def test_small_things_are_shown_and_cleaned_together(self):
         names = [self.write(f"app\\{part}\\__pycache__\\m.cpython-39.pyc", 6_000_000) for part in "ab"]
         self.assertIn("2 in app", self.run_cli("scan"))
-        self.assertEqual(self.clean("2", "recycle 1"), [os.path.dirname(name) for name in names])
+        self.assertEqual(self.clean("2", "recycle 1"), [])
+        self.assertEqual(self.clean("2", "recycle 2"), [os.path.dirname(name) for name in names])
         self.assertIn("a\\__pycache__", self.run_cli("scan", "--each", "--min", "0"))
 
     def test_folders_that_cannot_be_looked_in(self):

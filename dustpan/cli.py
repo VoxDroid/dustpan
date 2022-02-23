@@ -188,7 +188,7 @@ def choose(rows, permanent, base):
                 print(f"  {sizes.show(row.size)}  {row.rule.title}  {row.where(base)}")
     if not chosen:
         return []
-    word = f"{'delete' if gone else 'recycle'} {len(chosen)}"
+    word = f"{'delete' if gone else 'recycle'} {sum(len(row.finds) for row in chosen)}"
     return chosen if input(f"\n{report.total(chosen)} in all. Type '{word}' to go on: ").strip().lower() == word else []
 
 
