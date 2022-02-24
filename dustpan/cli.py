@@ -184,8 +184,7 @@ def choose(rows, permanent, base):
     for part, text in ((kept, "This goes to the Recycle Bin:"), (gone, "This is DELETED FOR GOOD:")):
         if part:
             print(f"\n{text}")
-            for row in part:
-                print(f"  {sizes.show(row.size)}  {row.rule.title}  {row.where(base)}")
+            print("\n".join(report.chosen(part, base)))
     if not chosen:
         return []
     word = f"{'delete' if gone else 'recycle'} {sum(len(row.finds) for row in chosen)}"

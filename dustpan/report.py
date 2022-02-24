@@ -89,3 +89,13 @@ def rules(known):
             lines.append(f"  needs:    unchanged for {rule.days} days")
         lines += [f"  get back: {rule.rebuild}", f"  source:   {rule.source}", ""]
     return lines[:-1]
+
+
+def chosen(rows, base):
+    """What was chosen, once more, with names for what was taken together."""
+    lines = []
+    for row in rows:
+        lines.append(f"  {sizes.show(row.size)}  {row.rule.title}  {row.where(base)}")
+        if len(row.finds) > 1:
+            lines += [f"      {sizes.show(find.measure.size)}  {short(find.path, base)}" for find in row.finds]
+    return lines
