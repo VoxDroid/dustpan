@@ -97,5 +97,7 @@ def chosen(rows, base):
     for row in rows:
         lines.append(f"  {sizes.show(row.size)}  {row.rule.title}  {row.where(base)}")
         if len(row.finds) > 1:
-            lines += [f"      {sizes.show(find.measure.size)}  {short(find.path, base)}" for find in row.finds]
+            lines += [f"      {sizes.show(find.measure.size)}  {short(find.path, base)}" for find in row.finds[:3]]
+            if len(row.finds) > 3:
+                lines.append(f"      and {len(row.finds) - 3:,} more; --each lists them all")
     return lines

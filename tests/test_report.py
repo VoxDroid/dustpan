@@ -37,6 +37,7 @@ class ReportTest(unittest.TestCase):
         self.assertEqual([row.where() for row in shown], [temp + "my thesis", "5 in " + temp[:-1]])
         text = "\n".join(report.chosen(shown, ""))
         self.assertIn(temp + "2", text)
+        self.assertIn("and 2 more; --each", text)
 
     def test_paths_outside_the_folder_stay_whole(self):
         self.assertEqual(report.short("D:\\w\\a", "D:\\w"), "a")
