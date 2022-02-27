@@ -71,10 +71,11 @@ class CleanTest(unittest.TestCase):
         examiner, cleaner = self.cleaner(FakeDisk({f"{temp}\\old{n}\\x": 5 for n in range(12)}))
         finds = [examiner.examine(by_key("old-temp"), f"{temp}\\old{n}") for n in range(12)]
         examiner.disk = FakeDisk({f"{temp}\\old{n}\\x": 5 for n in range(12)})     # looks the same, is not
-        with mock.patch("dustpan.clean.recycle_together") as together:
+        with mock.patch("dustpan.clean.Together") as together:
             self.assertFalse(any(result.done for result in cleaner.clean(finds)))
             together.assert_not_called()
         examiner, cleaner = self.cleaner(FakeDisk({f"{temp}\\old{n}\\x": 5 for n in range(12)}))
         finds = [examiner.examine(by_key("old-temp"), f"{temp}\\old{n}") for n in range(12)]
-        with mock.patch("dustpan.clean.recycle_together", lambda disk, finds, recycle: {f.path: "" for f in finds}):
+        together = mock.Mock(clean=lambda finds: {f.path: "" for f in finds})
+        with mock.patch("dustpan.clean.Together", return_value=together):
             self.assertTrue(all(result.done for result in cleaner.clean(finds, permanent=True)))

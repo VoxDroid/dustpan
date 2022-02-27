@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 from .examine import Left
 from .rules import SAFE
-from .together import recycle_together
+from .together import Together
 
 MANY = 10       # from here on, things from one folder go to the bin as one
 
@@ -41,7 +41,7 @@ class Cleaner:
     def _clean_together(self, finds):
         try:
             self.log.add("recycling", finds)
-            answers = recycle_together(self.examiner.disk, finds, self._recycle)
+            answers = Together(self.examiner.disk, self._recycle).clean(finds)
         except KeyboardInterrupt:
             self._note("stopped", finds)
             raise

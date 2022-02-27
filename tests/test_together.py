@@ -6,7 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-import unittest.mock
+from unittest import mock
 
 from dustpan.disk import Disk
 from dustpan.examine import Find
@@ -14,7 +14,7 @@ from dustpan.measure import Measure
 from dustpan.rules import by_key
 
 if sys.platform == "win32":
-    from dustpan.together import recycle_together
+    from dustpan.together import Together
 
 
 @unittest.skipUnless(sys.platform == "win32", "needs Windows")
@@ -38,7 +38,7 @@ class TogetherTest(unittest.TestCase):
         os.rename(path, self.bin)
 
     def go(self, recycle=None):
-        return list(recycle_together(Disk(), self.finds, recycle or self.recycle).values())
+        return list(Together(Disk(), recycle or self.recycle).clean(self.finds).values())
 
     def test_all_go_as_one(self):
         self.assertEqual(self.go(), ["", "", ""])
@@ -80,7 +80,7 @@ class TogetherTest(unittest.TestCase):
             rename(old, new)
             if new.endswith("a") and "dustpan" in new:
                 signal.raise_signal(signal.SIGINT)
-        with unittest.mock.patch("os.rename", press), self.assertRaises(KeyboardInterrupt):
+        with mock.patch("os.rename", press), self.assertRaises(KeyboardInterrupt):
             self.go()
         def later(path):
             raise KeyboardInterrupt
