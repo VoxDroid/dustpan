@@ -17,7 +17,7 @@ from .remove import everything, running
 class Together:
     def __init__(self, disk, recycle):
         self.disk, self._recycle = disk, recycle
-        self.answers = {}
+        self.answers, self.stopped = {}, False
 
     def clean(self, finds):
         """{path: why it stayed, or '' when it went}. All finds are in the same folder."""
@@ -32,22 +32,20 @@ class Together:
                 self.answers[find.path] = why
                 if not why:
                     moved.append(find)
-        if held.stopped:
-            self._put_back(box, moved, "stopped")
-            raise KeyboardInterrupt
-        if not moved:
-            self._put_back(box, moved, "")
-            return self.answers
-        try:
-            self._recycle(box)
-        except BaseException as error:
-            if os.path.lexists(wide(box)):
-                self._put_back(box, moved, str(error))
-            else:
-                self.answers.update({find.path: str(error) for find in moved})
-            if not isinstance(error, OSError):
-                raise
-        return self.answers
+        self.stopped = held.stopped
+        refused = None
+        if moved and not self.stopped:
+            try:
+                self._recycle(box)
+            except KeyboardInterrupt:
+                self.stopped, refused = True, "stopped"
+            except OSError as error:
+                refused = str(error)
+        if os.path.lexists(wide(box)):
+            self._put_back(box, moved, refused or "stopped")
+        elif refused:
+            self.answers.update({find.path: refused for find in moved})
+        return {find.path: self.answers.get(find.path, "stopped before it") for find in finds}
 
     def _move(self, find, box, held):
         """Put one thing in the box. Returns why it stayed, or ''."""

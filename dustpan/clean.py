@@ -3,6 +3,7 @@ from dataclasses import dataclass
 
 from .examine import Left
 from .rules import SAFE
+from .remove import Stopped
 from .together import Together
 
 MANY = 10       # from here on, things from one folder go to the bin as one
@@ -39,18 +40,18 @@ class Cleaner:
         return [results[find.path] for find in finds]
 
     def _clean_together(self, finds):
+        together = Together(self.examiner.disk, self._recycle)
         try:
             self.log.add("recycling", finds)
-            answers = Together(self.examiner.disk, self._recycle).clean(finds)
-        except KeyboardInterrupt:
-            self._note("stopped", finds)
-            raise
+            answers = together.clean(finds)
         except OSError as error:
             answers = {find.path: str(error) for find in finds}
         self._note("recycled", [find for find in finds if not answers[find.path]])
         for find in finds:
             if answers[find.path]:
                 self._note("failed", [find], answers[find.path])
+        if together.stopped:
+            raise Stopped()
         return {path: Result(not why, why or "recycled") for path, why in answers.items()}
 
     def _clean_one(self, find, permanent):

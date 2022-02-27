@@ -38,7 +38,8 @@ class TogetherTest(unittest.TestCase):
         os.rename(path, self.bin)
 
     def go(self, recycle=None):
-        return list(Together(Disk(), recycle or self.recycle).clean(self.finds).values())
+        self.together = Together(Disk(), recycle or self.recycle)
+        return list(self.together.clean(self.finds).values())
 
     def test_all_go_as_one(self):
         self.assertEqual(self.go(), ["", "", ""])
@@ -80,12 +81,12 @@ class TogetherTest(unittest.TestCase):
             rename(old, new)
             if new.endswith("a") and "dustpan" in new:
                 signal.raise_signal(signal.SIGINT)
-        with mock.patch("os.rename", press), self.assertRaises(KeyboardInterrupt):
-            self.go()
+        with mock.patch("os.rename", press):
+            self.assertEqual(self.go(), ["stopped"] + ["stopped before it"] * 2)
+        self.assertTrue(self.together.stopped)
         def later(path):
             raise KeyboardInterrupt
-        with self.assertRaises(KeyboardInterrupt):
-            self.go(later)
+        self.assertEqual(self.go(later), ["stopped"] * 3)
         self.assertEqual(sorted(os.listdir(self.top)), ["a", "b", "c"])
 
     def test_what_cannot_go_back_is_named(self):

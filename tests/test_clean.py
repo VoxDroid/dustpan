@@ -65,17 +65,31 @@ class CleanTest(unittest.TestCase):
         self.assertFalse(cleaner.clean([examiner.examine(by_key("rust-target"), "D:\\w\\a\\target")])[0].done)
         self.assertEqual(self.gone, [])
 
+    def many(self, disk):
+        temp = places().temp
+        examiner, cleaner = self.cleaner(disk)
+        return examiner, cleaner, [examiner.examine(by_key("old-temp"), f"{temp}\\old{n}") for n in range(12)]
+
     def test_many_from_one_folder_go_together(self):
         from unittest import mock
-        temp = places().temp
-        examiner, cleaner = self.cleaner(FakeDisk({f"{temp}\\old{n}\\x": 5 for n in range(12)}))
-        finds = [examiner.examine(by_key("old-temp"), f"{temp}\\old{n}") for n in range(12)]
-        examiner.disk = FakeDisk({f"{temp}\\old{n}\\x": 5 for n in range(12)})     # looks the same, is not
-        with mock.patch("dustpan.clean.Together") as together:
+        files = {f"{places().temp}\\old{n}\\x": 5 for n in range(12)}
+        for stopped in (False, True):
+            _, cleaner, finds = self.many(FakeDisk(files))
+            answers = {find.path: "" for find in finds}
+            answers[finds[3].path] = "in use"
+            with mock.patch("dustpan.clean.Together", return_value=mock.Mock(clean=lambda finds: answers, stopped=stopped)):
+                if stopped:
+                    with self.assertRaises(KeyboardInterrupt):
+                        cleaner.clean(finds)
+                else:
+                    self.assertEqual([result.done for result in cleaner.clean(finds, permanent=True)].index(False), 3)
+        self.assertEqual(self.log, ["recycling", "recycled", "failed"] * 2)
+        self.assertEqual(self.gone, [])
+
+    def test_many_are_looked_at_again_too(self):
+        files = {f"{places().temp}\\old{n}\\x": 5 for n in range(12)}
+        examiner, cleaner, finds = self.many(FakeDisk(files))
+        examiner.disk = FakeDisk(files)         # looks the same, is not
+        from unittest import mock
+        with mock.patch("os.mkdir"), mock.patch("os.rmdir"):
             self.assertFalse(any(result.done for result in cleaner.clean(finds)))
-            together.assert_not_called()
-        examiner, cleaner = self.cleaner(FakeDisk({f"{temp}\\old{n}\\x": 5 for n in range(12)}))
-        finds = [examiner.examine(by_key("old-temp"), f"{temp}\\old{n}") for n in range(12)]
-        together = mock.Mock(clean=lambda finds: {f.path: "" for f in finds})
-        with mock.patch("dustpan.clean.Together", return_value=together):
-            self.assertTrue(all(result.done for result in cleaner.clean(finds, permanent=True)))
