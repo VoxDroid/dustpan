@@ -42,7 +42,9 @@ class Together:
             except OSError as error:
                 refused = str(error)
         if os.path.lexists(wide(box)):
-            self._put_back(box, moved, refused or "stopped")
+            with Held() as held:
+                self._put_back(box, moved, refused or "stopped")
+            self.stopped = self.stopped or held.stopped
         elif refused:
             self.answers.update({find.path: refused for find in moved})
         return {find.path: self.answers.get(find.path, "stopped before it") for find in finds}
