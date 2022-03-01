@@ -23,18 +23,22 @@ class Together:
         """{path: why it stayed, or '' when it went}. All finds are in the same folder."""
         box = paths.join(paths.parent(finds[0].path), "dustpan " + time.strftime("%Y-%m-%d %H.%M.%S"))
         os.mkdir(wide(box))
-        moved = []
         with Held() as held:
-            for find in finds:
-                if held.stopped:
-                    break
-                why = self._move(find, box, held)
-                self.answers[find.path] = why
-                if not why:
-                    moved.append(find)
-        self.stopped = held.stopped
+            self._clean(finds, box, held)
+            self.stopped = self.stopped or held.stopped
+        return {find.path: self.answers.get(find.path, "stopped before it") for find in finds}
+
+    def _clean(self, finds, box, held):
+        moved = []
+        for find in finds:
+            if held.stopped:
+                break
+            why = self._move(find, box, held)
+            self.answers[find.path] = why
+            if not why:
+                moved.append(find)
         refused = None
-        if moved and not self.stopped:
+        if moved and not held.stopped:
             try:
                 self._recycle(box)
             except KeyboardInterrupt:
@@ -42,12 +46,9 @@ class Together:
             except OSError as error:
                 refused = str(error)
         if os.path.lexists(wide(box)):
-            with Held() as held:
-                self._put_back(box, moved, refused or "stopped")
-            self.stopped = self.stopped or held.stopped
+            self._put_back(box, moved, refused or "stopped")
         elif refused:
             self.answers.update({find.path: refused for find in moved})
-        return {find.path: self.answers.get(find.path, "stopped before it") for find in finds}
 
     def _move(self, find, box, held):
         """Put one thing in the box. Returns why it stayed, or ''."""

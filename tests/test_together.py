@@ -101,6 +101,13 @@ class TogetherTest(unittest.TestCase):
             self.go()
         self.assertTrue(self.together.stopped and self.whole())
 
+    def test_ctrl_c_while_the_bin_works_lets_it_finish(self):
+        def late(path):
+            signal.raise_signal(signal.SIGINT)
+            self.recycle(path)
+        self.assertEqual(self.go(late), ["", "", ""])
+        self.assertTrue(self.together.stopped)
+
     def test_what_cannot_go_back_is_named(self):
         def no(path):
             os.makedirs(os.path.join(self.top, "a"), exist_ok=True)
