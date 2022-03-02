@@ -21,14 +21,14 @@ class Together:
 
     def clean(self, finds):
         """{path: why it stayed, or '' when it went}. All finds are in the same folder."""
-        box = paths.join(paths.parent(finds[0].path), "dustpan " + time.strftime("%Y-%m-%d %H.%M.%S"))
-        os.mkdir(wide(box))
         with Held() as held:
-            self._clean(finds, box, held)
+            self._clean(finds, held)
             self.stopped = self.stopped or held.stopped
         return {find.path: self.answers.get(find.path, "stopped before it") for find in finds}
 
-    def _clean(self, finds, box, held):
+    def _clean(self, finds, held):
+        box = paths.join(paths.parent(finds[0].path), "dustpan " + time.strftime("%Y-%m-%d %H.%M.%S"))
+        os.mkdir(wide(box))
         moved = []
         for find in finds:
             if held.stopped:
