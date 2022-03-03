@@ -78,35 +78,24 @@ class TogetherTest(unittest.TestCase):
         self.assertEqual(self.go(full), ["too big"] * 3)
         self.assertTrue(self.whole())
 
-    def test_ctrl_c_puts_everything_back(self):
-        rename = os.rename
-        def press(old, new):
-            rename(old, new)
-            if new.endswith("a") and "dustpan" in new:
-                signal.raise_signal(signal.SIGINT)
-        with mock.patch("os.rename", press):
-            self.assertEqual(self.go(), ["stopped"] + ["stopped before it"] * 2)
-        self.assertTrue(self.together.stopped and self.whole())
-        def later(path):
-            raise KeyboardInterrupt
-        self.assertEqual(self.go(later), ["stopped"] * 3)
-        self.assertTrue(self.whole())
-
-    def test_a_second_ctrl_c_does_not_stop_the_way_back(self):
-        rename = os.rename
-        def press(old, new):
-            rename(old, new)
-            signal.raise_signal(signal.SIGINT)
-        with mock.patch("os.rename", press):
-            self.go()
-        self.assertTrue(self.together.stopped and self.whole())
-
-    def test_ctrl_c_while_the_bin_works_lets_it_finish(self):
-        def late(path):
-            signal.raise_signal(signal.SIGINT)
-            self.recycle(path)
-        self.assertEqual(self.go(late), ["", "", ""])
-        self.assertTrue(self.together.stopped)
+    def test_ctrl_c_at_any_moment_and_more_than_once(self):
+        rename, mkdir = os.rename, os.mkdir
+        for moment in range(1, 8):
+            for presses in (1, 3):
+                calls = [0]
+                def press(real):
+                    def call(*args):
+                        calls[0] += 1
+                        if moment <= calls[0] < moment + presses:
+                            signal.raise_signal(signal.SIGINT)
+                        return real(*args)
+                    return call
+                def refuse(path):
+                    raise OSError("no")
+                with mock.patch("os.rename", press(rename)), mock.patch("os.mkdir", press(mkdir)):
+                    self.go(press(refuse))
+                self.assertTrue(self.together.stopped or calls[0] < moment, moment)
+                self.assertTrue(self.whole(), moment)
 
     def test_what_cannot_go_back_is_named(self):
         def no(path):
