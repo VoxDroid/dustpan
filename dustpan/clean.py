@@ -51,7 +51,8 @@ class Cleaner:
             if answers[find.path]:
                 self._note("failed", [find], answers[find.path])
         if together.stopped:
-            raise Stopped()
+            stuck = [why for why in answers.values() if "it is now" in why]
+            raise Stopped(f"{len(stuck)} things could not go back: {stuck[0]}" if stuck else "")
         return {path: Result(not why, why or "recycled") for path, why in answers.items()}
 
     def _clean_one(self, find, permanent):
