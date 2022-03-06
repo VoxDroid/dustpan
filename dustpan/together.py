@@ -42,7 +42,7 @@ class Together:
             try:
                 self._recycle(box)
             except KeyboardInterrupt:
-                self.stopped, refused = True, "stopped"
+                self.stopped = True
             except OSError as error:
                 refused = str(error)
         if os.path.lexists(wide(box)):

@@ -97,6 +97,13 @@ class TogetherTest(unittest.TestCase):
                 self.assertTrue(self.together.stopped or calls[0] < moment, moment)
                 self.assertTrue(self.whole(), moment)
 
+    def test_ctrl_c_when_the_bin_has_them_already(self):
+        def late(path):
+            self.recycle(path)
+            raise KeyboardInterrupt
+        self.assertEqual(self.go(late), ["", "", ""])
+        self.assertTrue(self.together.stopped)
+
     def test_what_cannot_go_back_is_named(self):
         def no(path):
             os.makedirs(os.path.join(self.top, "a"), exist_ok=True)
