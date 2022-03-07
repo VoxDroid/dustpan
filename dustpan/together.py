@@ -15,8 +15,9 @@ from .remove import everything, running
 
 
 class Together:
-    def __init__(self, disk, recycle):
-        self.disk, self._recycle = disk, recycle
+    def __init__(self, disk, recycle, again):
+        """`again` says why a find must stay after all, or ''."""
+        self.disk, self._recycle, self._again = disk, recycle, again
         self.answers, self.stopped = {}, False
 
     def clean(self, finds):
@@ -33,7 +34,7 @@ class Together:
         for find in finds:
             if held.stopped:
                 break
-            why = self._move(find, box, held)
+            why = self._again(find) or self._move(find, box, held)
             self.answers[find.path] = why
             if not why:
                 moved.append(find)

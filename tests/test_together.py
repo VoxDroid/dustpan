@@ -37,8 +37,8 @@ class TogetherTest(unittest.TestCase):
     def recycle(self, path):
         os.rename(path, os.path.join(self.bin, str(len(os.listdir(self.bin)))))
 
-    def go(self, recycle=None):
-        self.together = Together(Disk(), recycle or self.recycle)
+    def go(self, recycle=None, again=lambda find: ""):
+        self.together = Together(Disk(), recycle or self.recycle, again)
         return list(self.together.clean(self.finds).values())
 
     def whole(self):
@@ -64,6 +64,14 @@ class TogetherTest(unittest.TestCase):
             self.assertEqual([bool(why) for why in self.go()], [False, False, True])
         finally:
             process.communicate()
+
+    def test_each_is_looked_at_right_before_it_moves(self):
+        def again(find):
+            there = [name for name in "abc" if os.path.exists(os.path.join(self.top, name))]
+            return "" if there[0] == os.path.basename(find.path) else "not its turn"
+        self.assertEqual(self.go(again=again), ["", "", ""])
+        self.setUp()
+        self.assertEqual(self.go(again=lambda find: "no" if find.path.endswith("b") else ""), ["", "no", ""])
 
     def test_something_else_in_its_place(self):
         path = os.path.join(self.top, "b")

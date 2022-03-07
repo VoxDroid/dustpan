@@ -40,7 +40,7 @@ class Cleaner:
         return [results[find.path] for find in finds]
 
     def _clean_together(self, finds):
-        together = Together(self.examiner.disk, self._recycle)
+        together = Together(self.examiner.disk, self._recycle, self._again)
         try:
             self.log.add("recycling", finds)
             answers = together.clean(finds)
