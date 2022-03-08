@@ -21,23 +21,13 @@ class Cleaner:
 
     def clean(self, finds, permanent=False, progress=lambda path: None):
         """[Result] for finds of one rule. Never raises for what goes wrong on the disk."""
-        results = {}
         if len(finds) >= MANY and finds[0].rule.each:
-            ready = []
-            for find in finds:
-                progress(find.path)
-                why = self._again(find)
-                if why:
-                    results[find.path] = Result(False, why)
-                else:
-                    ready.append(find)
-            if ready:
-                results.update(self._clean_together(ready))
-        else:
-            for find in finds:
-                progress(find.path)
-                results[find.path] = self._clean_one(find, permanent)
-        return [results[find.path] for find in finds]
+            return self._clean_together(finds)
+        results = []
+        for find in finds:
+            progress(find.path)
+            results.append(self._clean_one(find, permanent))
+        return results
 
     def _clean_together(self, finds):
         together = Together(self.examiner.disk, self._recycle, self._again)
@@ -45,7 +35,7 @@ class Cleaner:
             self.log.add("recycling", finds)
             answers = together.clean(finds)
         except OSError as error:
-            answers = {find.path: str(error) for find in finds}
+            return [Result(False, str(error)) for find in finds]
         self._note("recycled", [find for find in finds if not answers[find.path]])
         for find in finds:
             if answers[find.path]:
@@ -53,7 +43,7 @@ class Cleaner:
         if together.stopped:
             stuck = [why for why in answers.values() if "it is now" in why]
             raise Stopped(f"{len(stuck)} things could not go back: {stuck[0]}" if stuck else "")
-        return {path: Result(not why, why or "recycled") for path, why in answers.items()}
+        return [Result(not answers[find.path], answers[find.path] or "recycled") for find in finds]
 
     def _clean_one(self, find, permanent):
         now = self._again(find)
