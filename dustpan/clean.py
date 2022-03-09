@@ -22,15 +22,15 @@ class Cleaner:
     def clean(self, finds, permanent=False, progress=lambda path: None):
         """[Result] for finds of one rule. Never raises for what goes wrong on the disk."""
         if len(finds) >= MANY and finds[0].rule.each:
-            return self._clean_together(finds)
+            return self._clean_together(finds, progress)
         results = []
         for find in finds:
             progress(find.path)
             results.append(self._clean_one(find, permanent))
         return results
 
-    def _clean_together(self, finds):
-        together = Together(self.examiner.disk, self._recycle, self._again)
+    def _clean_together(self, finds, progress):
+        together = Together(self.examiner.disk, self._recycle, self._again, progress)
         try:
             self.log.add("recycling", finds)
             answers = together.clean(finds)
