@@ -28,7 +28,10 @@ class Together:
         return {find.path: self.answers.get(find.path, "stopped before it") for find in finds}
 
     def _clean(self, finds, held):
-        box = paths.join(paths.parent(finds[0].path), "dustpan " + time.strftime("%Y-%m-%d %H.%M.%S"))
+        box, number = paths.join(paths.parent(finds[0].path), "dustpan" + time.strftime("%H%M%S")), 0
+        while os.path.lexists(wide(f"{box}{number}")):
+            number += 1
+        box = f"{box}{number}"
         os.mkdir(wide(box))
         moved = []
         for find in finds:

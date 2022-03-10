@@ -37,7 +37,7 @@ Dustpan listens while Windows works and stops it when that would happen.
 
 Every entry in the bin takes Windows a good part of a second. So ten or more
 things from the temp folder first move into one new folder there, called
-`dustpan` and the time, and that folder goes to the bin. If Windows says no,
+`dustpan` and a number, and that folder goes to the bin. If Windows says no,
 everything moves back. To restore them, restore that folder.
 
 ## Deleting for good
