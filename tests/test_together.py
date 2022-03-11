@@ -86,6 +86,14 @@ class TogetherTest(unittest.TestCase):
         self.assertEqual(self.go(full), ["too big"] * 3)
         self.assertTrue(self.whole())
 
+    def test_one_that_the_bin_refuses_does_not_keep_the_others(self):
+        def picky(path):
+            if "b" in os.listdir(path):
+                raise OSError("not b")
+            self.recycle(path)
+        self.assertEqual(self.go(picky), ["", "not b", ""])
+        self.assertEqual(os.listdir(self.top), ["b"])
+
     def test_ctrl_c_at_any_moment_and_more_than_once(self):
         rename, mkdir = os.rename, os.mkdir
         for moment in range(1, 8):

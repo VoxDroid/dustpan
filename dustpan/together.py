@@ -3,7 +3,8 @@
 The bin takes a good part of a second for every entry, which is too long for
 thousands of temp files. So they first move into a new folder next to them,
 and only that folder goes to the bin. When the bin refuses, everything moves
-back.
+back and each half is tried on its own, so that one awkward file does not
+keep the others.
 """
 import os
 import time
@@ -54,6 +55,15 @@ class Together:
             self._put_back(box, moved, refused or "stopped")
         elif refused:
             self.answers.update({find.path: refused for find in moved})
+            return
+        if not refused or self.stopped or held.stopped:
+            return
+        left = [find for find in moved if self.answers[find.path] == refused]
+        if len(left) > 1:
+            half = len(left) // 2
+            for part in (left[:half], left[half:]):
+                if not self.stopped and not held.stopped:
+                    self._clean(part, held)
 
     def _move(self, find, box, held):
         """Put one thing in the box. Returns why it stayed, or ''."""
