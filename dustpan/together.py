@@ -14,12 +14,14 @@ from .interrupt import Held
 from .paths import wide
 from .remove import everything, running
 
+REFUSALS = 30       # give up after the bin has said no this often
+
 
 class Together:
     def __init__(self, disk, recycle, again, progress=lambda path: None):
         """`again` says why a find must stay after all, or ''."""
         self.disk, self._recycle, self._again, self._progress = disk, recycle, again, progress
-        self.answers, self.stopped = {}, False
+        self.answers, self.stopped, self.refusals = {}, False, 0
 
     def clean(self, finds):
         """{path: why it stayed, or '' when it went}. All finds are in the same folder."""
@@ -58,8 +60,9 @@ class Together:
             return
         if not refused or self.stopped or held.stopped:
             return
+        self.refusals += 1
         left = [find for find in moved if self.answers[find.path] == refused]
-        if len(left) > 1:
+        if len(left) > 1 and self.refusals < REFUSALS:
             half = len(left) // 2
             for part in (left[:half], left[half:]):
                 if not self.stopped and not held.stopped:
