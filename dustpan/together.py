@@ -15,6 +15,7 @@ from .paths import wide
 from .remove import everything, running
 
 REFUSALS = 30       # give up after the bin has said no this often
+LONGEST = 259       # the shell cannot move longer paths
 
 
 class Together:
@@ -72,7 +73,10 @@ class Together:
         """Put one thing in the box. Returns why it stayed, or ''."""
         target = paths.join(box, paths.name(find.path))
         try:
-            why = running(everything(find.path), held)
+            items = everything(find.path)
+            if max(len(path) for path, _ in items) + len(target) - len(find.path) > LONGEST:
+                return "its paths are too long for the Recycle Bin"
+            why = running(items, held)
             if why or held.stopped:
                 return why or "stopped"
             os.rename(wide(find.path), wide(target))
