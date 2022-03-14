@@ -94,6 +94,11 @@ class TogetherTest(unittest.TestCase):
         self.assertEqual(self.go(picky), ["", "not b", ""])
         self.assertEqual(os.listdir(self.top), ["b"])
 
+    def test_paths_that_are_too_long_for_the_bin(self):
+        os.makedirs("\\\\?\\" + os.path.join(self.top, "a", "x" * 100, "y" * 100))
+        self.assertIn("too long", self.go()[0])
+        self.assertEqual(os.listdir(self.top), ["a"])
+
     def test_ctrl_c_at_any_moment_and_more_than_once(self):
         rename, mkdir = os.rename, os.mkdir
         for moment in range(1, 8):
