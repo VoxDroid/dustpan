@@ -24,16 +24,16 @@ class ReportTest(unittest.TestCase):
     def test_small_things_of_one_kind_are_one_row(self):
         finds = [find("D:\\w\\a\\__pycache__", 10, "python-bytecode"), find("D:\\w\\b\\c\\__pycache__", 30, "python-bytecode"),
                  find("D:\\w\\a\\target"), find("D:\\w\\b\\target")]
-        shown = report.rows(finds, 100)
+        shown = report.rows(finds)
         self.assertEqual([(len(row.finds), row.size) for row in shown], [(1, 2048), (1, 2048), (2, 40)])
         self.assertEqual(shown[2].where("D:\\"), "2 in w")
         self.assertEqual(shown[2].where("D:\\w"), "2 places")
-        self.assertEqual(len(report.rows(finds, 100, each=True)), 4)
+        self.assertEqual(len(report.rows(finds, each=True)), 4)
 
     def test_a_big_one_is_never_hidden_among_small_ones(self):
         temp = "C:\\Users\\sam\\AppData\\Local\\Temp\\"
-        finds = [find(temp + str(n), 10, "old-temp") for n in range(5)] + [find(temp + "my thesis", 5000, "old-temp")]
-        shown = report.rows(finds, 100)
+        finds = [find(temp + str(n), 10, "old-temp") for n in range(5)] + [find(temp + "my thesis", 10 << 20, "old-temp")]
+        shown = report.rows(finds)
         self.assertEqual([row.where() for row in shown], [temp + "my thesis", "5 in " + temp[:-1]])
         text = "\n".join(report.chosen(shown, ""))
         self.assertIn(temp + "2", text)

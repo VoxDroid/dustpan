@@ -7,6 +7,9 @@ from .rules import SAFE
 from .table import columns
 
 
+SMALL = 10 << 20
+
+
 def visible(text):
     """Show characters that hide or turn text around as codes."""
     return "".join(c if c.isprintable() else f"\\u{ord(c):04x}" for c in text)
@@ -44,15 +47,15 @@ def short(path, base):
     return visible(path)
 
 
-def rows(finds, least=0, each=False):
+def rows(finds, each=False):
     """Rows in the order they are shown: safe ones first, then by size.
 
-    Only what is smaller than `least` is taken together. Anything bigger should
-    be seen before somebody chooses it.
+    Only small things are taken together. Anything bigger should be seen before
+    somebody chooses it.
     """
     groups = {}
     for find in finds:
-        alone = each or not find.rule.together or find.measure.size >= least
+        alone = each or not find.rule.together or find.measure.size >= SMALL
         groups.setdefault(find.path if alone else find.rule.key + find.path[0], []).append(find)
     out = [Row(tuple(sorted(group, key=lambda f: (-f.measure.size, f.path.lower())))) for group in groups.values()]
     return sorted(out, key=lambda row: (row.rule.level != SAFE, -row.size, row.finds[0].path.lower()))
