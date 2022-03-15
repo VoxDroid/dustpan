@@ -83,7 +83,7 @@ class CleanTest(unittest.TestCase):
                         cleaner.clean(finds)
                 else:
                     self.assertEqual([result.done for result in cleaner.clean(finds, permanent=True)].index(False), 3)
-        self.assertEqual(self.log, ["recycling", "recycled", "failed"] * 2)
+        self.assertEqual(self.log, ["recycling", "recycled", "stayed"] * 2)
         self.assertEqual(self.gone, [])
 
     def test_many_are_looked_at_again_too(self):

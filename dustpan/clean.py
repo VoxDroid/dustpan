@@ -32,14 +32,14 @@ class Cleaner:
     def _clean_together(self, finds, progress):
         together = Together(self.examiner.disk, self._recycle, self._again, progress)
         try:
-            self.log.add("recycling", finds)
+            self.log.add("recycling", finds, "together, by way of a folder called dustpan and a number")
             answers = together.clean(finds)
         except OSError as error:
             return [Result(False, str(error)) for find in finds]
         self._note("recycled", [find for find in finds if not answers[find.path]])
         for find in finds:
             if answers[find.path]:
-                self._note("failed", [find], answers[find.path])
+                self._note("stayed", [find], answers[find.path])
         if together.stopped:
             stuck = [why for why in answers.values() if "it is now" in why]
             raise Stopped(f"{len(stuck)} things could not go back: {stuck[0]}" if stuck else "")
