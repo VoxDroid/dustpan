@@ -165,7 +165,8 @@ def do_clean(args):
         failed = [(find, result) for find, result in zip(row.finds, results) if not result.done]
         left += len(failed)
         bin_used += any(result.text == "recycled" for result in results)
-        print(f"{'done' if not failed else 'LEFT'}  {row.where(base)}" + (f": {len(failed)} stayed" if len(row.finds) > 1 and failed else ""))
+        word = "done" if not failed else "part" if len(failed) < len(row.finds) else "left"
+        print(f"{word}  {row.where(base)}" + (f", {len(failed):,} of them stayed" if word == "part" else ""))
         for find, result in failed[:5]:
             print(f"      {report.short(find.path, base)}: {result.text}")
     if bin_used:
