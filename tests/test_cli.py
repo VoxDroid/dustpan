@@ -8,6 +8,7 @@ import unittest
 from unittest import mock
 
 from dustpan import cli
+from dustpan.clean import Cleaner
 from dustpan.places import Places
 
 
@@ -129,6 +130,17 @@ class CliTest(unittest.TestCase):
         self.assertEqual(self.clean("2", "recycle 1"), [])
         self.assertEqual(self.clean("2", "recycle 2"), [os.path.dirname(name) for name in names])
         self.assertIn("a\\__pycache__", self.run_cli("scan", "--each", "--min", "0"))
+
+    def test_what_stayed_is_named_with_its_reason(self):
+        self.write("app\\__pycache__\\m.cpython-39.pyc", 20)
+        self.write("app\\b\\__pycache__\\m.cpython-39.pyc", 10)
+        def refuse(path):
+            if path.endswith("b\\__pycache__") or path == self.target:
+                raise OSError("in use")
+        with mock.patch.object(cli, "Cleaner", lambda examiner, log, recycle, remove: Cleaner(examiner, log, refuse, remove)):
+            self.clean("1-2", "recycle 3", args=("clean", "--min", "0"))
+        self.assertIn("left  app\\target\n      app\\target: in use", self.text)
+        self.assertIn("part  2 in app, 1 of them stayed\n      app\\b\\__pycache__: in use", self.text)
 
     def test_folders_that_cannot_be_looked_in(self):
         for path, why in ((self.home + "\\nothing", "no folder"), (self.home + "\\AppData\\Local", "application data")):
