@@ -37,28 +37,30 @@ class Together:
             number += 1
         box = f"{box}{number}"
         os.mkdir(wide(box))
-        moved = []
-        for find in finds:
-            if held.stopped:
-                break
-            self._progress(find.path)
-            why = self._again(find) or self._move(find, box, held)
-            self.answers[find.path] = why
-            if not why:
-                moved.append(find)
-        refused = None
-        if moved and not held.stopped:
-            try:
-                self._recycle(box)
-            except KeyboardInterrupt:
-                self.stopped = True
-            except OSError as error:
-                refused = str(error)
-        if os.path.lexists(wide(box)):
-            self._put_back(box, moved, refused or "stopped")
-        elif refused:
-            self.answers.update({find.path: refused for find in moved})
-            return
+        moved, refused = [], ""
+        try:
+            for find in finds:
+                if held.stopped:
+                    break
+                self._progress(find.path)
+                why = self._again(find) or self._move(find, box, held)
+                self.answers[find.path] = why
+                if not why:
+                    moved.append(find)
+            if moved and not held.stopped:
+                try:
+                    self._recycle(box)
+                except KeyboardInterrupt:
+                    self.stopped = True
+                except OSError as error:
+                    refused = str(error)
+        finally:
+            # Whatever happened: nothing may be left behind in the box.
+            if os.path.lexists(wide(box)):
+                self._put_back(box, moved, refused or "it did not come to its turn")
+            elif refused:
+                self.answers.update({find.path: refused for find in moved})
+                moved = []
         if not refused or self.stopped or held.stopped:
             return
         self.refusals += 1
