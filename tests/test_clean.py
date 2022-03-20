@@ -91,5 +91,5 @@ class CleanTest(unittest.TestCase):
         examiner, cleaner, finds = self.many(FakeDisk(files))
         examiner.disk = FakeDisk(files)         # looks the same, is not
         from unittest import mock
-        with mock.patch("os.mkdir"), mock.patch("os.rmdir"):
+        with mock.patch("os.mkdir"), mock.patch("os.rmdir"), mock.patch("os.path.lexists", lambda path: False):
             self.assertFalse(any(result.done for result in cleaner.clean(finds)))

@@ -138,3 +138,12 @@ class TogetherTest(unittest.TestCase):
             shutil.rmtree(path)
             raise OSError("it is gone")
         self.assertEqual(self.go(lost), ["it is gone"] * 3)
+
+    def test_an_unexpected_error_leaves_nothing_behind(self):
+        def worse(path):
+            if path.endswith("c"):
+                raise RuntimeError
+        self.setUp()
+        with self.assertRaises(RuntimeError):
+            Together(Disk(), self.recycle, lambda find: "", worse).clean(self.finds)
+        self.assertTrue(self.whole())
