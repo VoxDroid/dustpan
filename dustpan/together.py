@@ -26,10 +26,14 @@ class Together:
 
     def clean(self, finds):
         """{path: why it stayed, or '' when it went}. All finds are in the same folder."""
+        why = "stopped before it"
         with Held() as held:
-            self._clean(finds, held)
+            try:
+                self._clean(finds, held)
+            except OSError as error:
+                why = str(error)
             self.stopped = self.stopped or held.stopped
-        return {find.path: self.answers.get(find.path, "stopped before it") for find in finds}
+        return {find.path: self.answers.get(find.path, why) for find in finds}
 
     def _clean(self, finds, held):
         box, number = paths.join(paths.parent(finds[0].path), "dustpan" + time.strftime("%H%M%S")), 0

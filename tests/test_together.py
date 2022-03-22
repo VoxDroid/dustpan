@@ -140,6 +140,12 @@ class TogetherTest(unittest.TestCase):
         self.assertEqual(self.go(lost), ["it is gone"] * 3)
 
     def test_an_unexpected_error_leaves_nothing_behind(self):
+        def broken(path):
+            if path.endswith("c"):
+                raise OSError("broken console")
+        together = Together(Disk(), self.recycle, lambda find: "", broken)
+        self.assertEqual(list(together.clean(self.finds).values())[2], "broken console")
+        self.assertTrue(self.whole())
         def worse(path):
             if path.endswith("c"):
                 raise RuntimeError
@@ -147,3 +153,18 @@ class TogetherTest(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             Together(Disk(), self.recycle, lambda find: "", worse).clean(self.finds)
         self.assertTrue(self.whole())
+
+    def test_a_full_disk_after_the_first_half(self):
+        calls, mkdir = [], os.mkdir
+        def full(path):
+            calls.append(path)
+            if len(calls) == 3:
+                raise OSError("no space left")
+            mkdir(path)
+        def picky(path):
+            if len(os.listdir(path)) > 2:
+                raise OSError("too many")
+            self.recycle(path)
+        with mock.patch("os.mkdir", full):
+            self.assertEqual(self.go(picky), ["", "too many", "too many"])
+        self.assertEqual(sorted(os.listdir(self.top)), ["b", "c"])
