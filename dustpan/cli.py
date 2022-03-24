@@ -167,8 +167,12 @@ def do_clean(args):
         bin_used += any(result.text == "recycled" for result in results)
         word = "done" if not failed else "part" if len(failed) < len(row.finds) else "left"
         print(f"{word}  {row.where(base)}" + (f", {len(failed):,} of them stayed" if word == "part" else ""))
-        for find, result in failed[:5]:
+        moved = [pair for pair in failed if "it is now" in pair[1].text]     # these must not be missed
+        rest = [pair for pair in failed if pair not in moved]
+        for find, result in moved + rest[:5]:
             print(f"      {report.short(find.path, base)}: {result.text}")
+        if len(rest) > 5:
+            print(f"      and {len(rest) - 5:,} more, see {report.visible(cleaner.log.path)}")
     if bin_used:
         print("\nThe space of recycled things comes back when you empty the Recycle Bin.")
     return 1 if left else 0
