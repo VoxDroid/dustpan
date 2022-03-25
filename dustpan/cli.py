@@ -193,7 +193,7 @@ def choose(rows, permanent, base):
     if not chosen:
         return []
     word = f"{'delete' if gone else 'recycle'} {sum(len(row.finds) for row in chosen)}"
-    return chosen if input(f"\n{report.total(chosen)} in all. Type '{word}' to go on: ").strip().lower() == word else []
+    return chosen if input(f"\n{report.total(chosen)} in all. Type '{word}', the number of things, to go on: ").strip().lower() == word else []
 
 
 def do_top(args):

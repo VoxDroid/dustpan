@@ -24,7 +24,8 @@ folder that goes by mistake costs somebody's work.
 ## Before something goes
 
 `scan` cannot clean. `clean` lets you choose numbers, and then you type words
-like `recycle 3`. There is no option that answers for you.
+like `recycle 3`, with the number of things that go. There is no option that
+answers for you.
 
 Every item is looked at again right before it goes, with all of the checks
 above. If a file was added, changed or removed since you saw the list, or if
