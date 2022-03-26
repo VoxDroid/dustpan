@@ -77,7 +77,10 @@ class CleanTest(unittest.TestCase):
             _, cleaner, finds = self.many(FakeDisk(files))
             answers = {find.path: "" for find in finds}
             answers[finds[3].path] = "in use"
-            with mock.patch("dustpan.clean.Together", return_value=mock.Mock(clean=lambda finds: answers, stopped=stopped)):
+            def together(finds, held):
+                held.stopped = stopped
+                return answers
+            with mock.patch("dustpan.clean.Together", return_value=mock.Mock(clean=together)):
                 if stopped:
                     with self.assertRaises(KeyboardInterrupt):
                         cleaner.clean(finds)

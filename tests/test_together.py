@@ -10,6 +10,7 @@ from unittest import mock
 
 from dustpan.disk import Disk
 from dustpan.examine import Find
+from dustpan.interrupt import Held
 from dustpan.measure import Measure
 from dustpan.rules import by_key
 
@@ -38,8 +39,8 @@ class TogetherTest(unittest.TestCase):
         os.rename(path, os.path.join(self.bin, str(len(os.listdir(self.bin)))))
 
     def go(self, recycle=None, again=lambda find: ""):
-        self.together = Together(Disk(), recycle or self.recycle, again)
-        return list(self.together.clean(self.finds).values())
+        with Held() as self.held:
+            return list(Together(Disk(), recycle or self.recycle, again).clean(self.finds, self.held).values())
 
     def whole(self):
         """Is everything where it was, with nothing next to it?"""
@@ -115,7 +116,7 @@ class TogetherTest(unittest.TestCase):
                     raise OSError("no")
                 with mock.patch("os.rename", press(rename)), mock.patch("os.mkdir", press(mkdir)):
                     self.go(press(refuse))
-                self.assertTrue(self.together.stopped or calls[0] < moment, moment)
+                self.assertTrue(self.held.stopped or calls[0] < moment, moment)
                 self.assertTrue(self.whole(), moment)
 
     def test_ctrl_c_when_the_bin_has_them_already(self):
@@ -123,7 +124,7 @@ class TogetherTest(unittest.TestCase):
             self.recycle(path)
             raise KeyboardInterrupt
         self.assertEqual(self.go(late), ["", "", ""])
-        self.assertTrue(self.together.stopped)
+        self.assertTrue(self.held.stopped)
 
     def test_what_cannot_go_back_is_named(self):
         def no(path):
@@ -144,14 +145,14 @@ class TogetherTest(unittest.TestCase):
             if path.endswith("c"):
                 raise OSError("broken console")
         together = Together(Disk(), self.recycle, lambda find: "", broken)
-        self.assertEqual(list(together.clean(self.finds).values())[2], "broken console")
+        self.assertEqual(list(together.clean(self.finds, Held()).values())[2], "broken console")
         self.assertTrue(self.whole())
         def worse(path):
             if path.endswith("c"):
                 raise RuntimeError
         self.setUp()
         with self.assertRaises(RuntimeError):
-            Together(Disk(), self.recycle, lambda find: "", worse).clean(self.finds)
+            Together(Disk(), self.recycle, lambda find: "", worse).clean(self.finds, Held())
         self.assertTrue(self.whole())
 
     def test_a_full_disk_after_the_first_half(self):

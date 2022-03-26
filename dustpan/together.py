@@ -10,7 +10,6 @@ import os
 import time
 
 from . import paths
-from .interrupt import Held
 from .paths import wide
 from .remove import everything, running
 
@@ -24,15 +23,17 @@ class Together:
         self.disk, self._recycle, self._again, self._progress = disk, recycle, again, progress
         self.answers, self.stopped, self.refusals = {}, False, 0
 
-    def clean(self, finds):
-        """{path: why it stayed, or '' when it went}. All finds are in the same folder."""
+    def clean(self, finds, held):
+        """{path: why it stayed, or '' when it went}. All finds are in the same folder.
+
+        Ctrl+C is `held` back by the caller, until it has written down the answers.
+        """
         why = "stopped before it"
-        with Held() as held:
-            try:
-                self._clean(finds, held)
-            except OSError as error:
-                why = str(error)
-            self.stopped = self.stopped or held.stopped
+        try:
+            self._clean(finds, held)
+        except OSError as error:
+            why = str(error)
+        held.stopped = held.stopped or self.stopped
         return {find.path: self.answers.get(find.path, why) for find in finds}
 
     def _clean(self, finds, held):
