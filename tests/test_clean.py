@@ -96,3 +96,16 @@ class CleanTest(unittest.TestCase):
         from unittest import mock
         with mock.patch("os.mkdir"), mock.patch("os.rmdir"), mock.patch("os.path.lexists", lambda path: False):
             self.assertFalse(any(result.done for result in cleaner.clean(finds)))
+
+    def test_ctrl_c_while_the_log_is_written_stops_the_batch(self):
+        import signal
+        class Pressed(FakeLog):
+            def add(self, how, finds, note=""):
+                super().add(how, finds)
+                if how == "recycling":
+                    signal.raise_signal(signal.SIGINT)
+        self.log = Pressed()
+        _, cleaner, finds = self.many(FakeDisk({f"{places().temp}\\old{n}\\x": 5 for n in range(12)}))
+        with self.assertRaises(KeyboardInterrupt):
+            cleaner.clean(finds)
+        self.assertEqual((self.gone, "recycled" in self.log), ([], False))

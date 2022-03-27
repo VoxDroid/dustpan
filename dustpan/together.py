@@ -30,7 +30,8 @@ class Together:
         """
         why = "stopped before it"
         try:
-            self._clean(finds, held)
+            if not held.stopped:
+                self._clean(finds, held)
         except OSError as error:
             why = str(error)
         held.stopped = held.stopped or self.stopped

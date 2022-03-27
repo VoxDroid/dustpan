@@ -73,7 +73,8 @@ class Cleaner:
     def _note(self, how, finds, note=""):
         """Log something that already happened; a full disk must not hide it."""
         try:
-            self.log.add(how, finds, note)
+            if finds:
+                self.log.add(how, finds, note)
         except OSError:
             pass
 
