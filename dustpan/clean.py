@@ -36,8 +36,9 @@ class Cleaner:
             try:
                 self.log.add("recycling", finds, "together, by way of a folder called dustpan and a number")
             except OSError as error:
-                return [Result(False, str(error)) for find in finds]
-            answers = together.clean(finds, held)
+                answers = {find.path: str(error) for find in finds}
+            else:
+                answers = together.clean(finds, held)
             self._note("recycled", [find for find in finds if not answers[find.path]])
             for find in finds:
                 if answers[find.path]:

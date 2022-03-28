@@ -104,8 +104,15 @@ class CleanTest(unittest.TestCase):
                 super().add(how, finds)
                 if how == "recycling":
                     signal.raise_signal(signal.SIGINT)
-        self.log = Pressed()
-        _, cleaner, finds = self.many(FakeDisk({f"{places().temp}\\old{n}\\x": 5 for n in range(12)}))
-        with self.assertRaises(KeyboardInterrupt):
-            cleaner.clean(finds)
-        self.assertEqual((self.gone, "recycled" in self.log), ([], False))
+        for fails in (False, True):
+            self.log = Pressed()
+            _, cleaner, finds = self.many(FakeDisk({f"{places().temp}\\old{n}\\x": 5 for n in range(12)}))
+            if fails:
+                add = self.log.add
+                def full(how, finds, note=""):
+                    add(how, finds)
+                    raise OSError("disk full")
+                self.log.add = full
+            with self.assertRaises(KeyboardInterrupt):
+                cleaner.clean(finds)
+            self.assertEqual((self.gone, "recycled" in self.log), ([], False))
