@@ -261,7 +261,7 @@ RULES = [
     Rule("cargo-elsewhere", "Rust build", (),
          (inside(".rustc_info.json"), signed("cargo"),
           known_folders({"debug", "release", "doc", "tmp", "package"}, r"(x86_64|i[56]86|aarch64|armv?\w*|thumb\w*|wasm32|riscv\w*)-[\w-]+", ".cargo-lock"),
-          known_files(".rustc_info.json", "cachedir.tag", ".cargo-lock")),
+          known_files(".rustc_info.json", "cachedir.tag", ".cargo-lock", ".future-incompat-report.json")),
          "cargo build",
          "https://doc.rust-lang.org/cargo/commands/cargo-clean.html", CHECK),
     Rule("cmake-build", "CMake build", (),
