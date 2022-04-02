@@ -23,7 +23,7 @@ class Cache:
 
 CACHES = [
     Cache("pip", "local", ("pip", "Cache"), "pip cache purge",
-          "https://pip.pypa.io/en/stable/cli/pip_cache/"),
+          "https://pip.pypa.io/en/stable/topics/caching/"),
     Cache("Yarn 1", "local", ("Yarn", "Cache"), "yarn cache clean",
           "https://classic.yarnpkg.com/lang/en/docs/cli/cache/"),
     Cache("NuGet packages", "profile", (".nuget", "packages"), "dotnet nuget locals global-packages --clear",
