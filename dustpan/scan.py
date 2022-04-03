@@ -7,8 +7,11 @@ from .rules import RULES, Look
 SEALED = {".git", "node_modules"}
 
 
-def scan(examiner, root, progress=lambda folder: None):
-    """Everything below `root` that a rule applies to, as Finds and Lefts."""
+def scan(examiner, root, progress=lambda folder: None, found=lambda find: None):
+    """Everything below `root` that a rule applies to, as Finds and Lefts.
+
+    `found` is told about each Find as soon as it is known.
+    """
     disk, guard, out = examiner.disk, examiner.guard, []
     rules = [rule for rule in RULES if not rule.home]
     todo = [(root, None)]
@@ -22,7 +25,7 @@ def scan(examiner, root, progress=lambda folder: None):
         except OSError:
             continue
         look = Look(disk, path, inside, beside)
-        found = None
+        match = None
         for rule in rules:
             if not rule.fits(name_of(path)):
                 continue
@@ -30,11 +33,12 @@ def scan(examiner, root, progress=lambda folder: None):
                 continue        # a rule for any name is silent until the evidence is there
             answer = examiner.examine(rule, path, look)
             if isinstance(answer, Find):
-                found = answer
+                match = answer
                 break
             out.append(answer)
-        if found:
-            out = [left for left in out if left.path != path] + [found]
+        if match:
+            out = [left for left in out if left.path != path] + [match]
+            found(match)
             continue
         if name_of(path).lower() in SEALED or any(e.name.lower() == "pyvenv.cfg" for e in inside):
             continue
@@ -46,7 +50,7 @@ def name_of(path):
     return path.rstrip("\\").rsplit("\\", 1)[-1]
 
 
-def scan_homes(examiner, progress=lambda folder: None):
+def scan_homes(examiner, progress=lambda folder: None, found=lambda find: None):
     """The rules that are about one known place, such as the temp folder."""
     out = []
     for rule in RULES:
@@ -67,4 +71,6 @@ def scan_homes(examiner, progress=lambda folder: None):
                 continue
             progress(entry.path)
             out.append(examiner.examine(rule, entry.path))
+            if isinstance(out[-1], Find):
+                found(out[-1])
     return out
