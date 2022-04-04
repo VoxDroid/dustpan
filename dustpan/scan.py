@@ -7,15 +7,16 @@ from .rules import RULES, Look
 SEALED = {".git", "node_modules"}
 
 
-def scan(examiner, root, progress=lambda folder: None, found=lambda find: None):
+def scan(examiner, root, progress=lambda folder: None, found=lambda find: None, cancelled=lambda: False):
     """Everything below `root` that a rule applies to, as Finds and Lefts.
 
-    `found` is told about each Find as soon as it is known.
+    `found` is told about each Find as soon as it is known. Once `cancelled()`
+    is true no further folder is looked into.
     """
     disk, guard, out = examiner.disk, examiner.guard, []
     rules = [rule for rule in RULES if not rule.home]
     todo = [(root, None)]
-    while todo:
+    while todo and not cancelled():
         path, beside = todo.pop()
         if guard.closed(path):
             continue
@@ -50,7 +51,7 @@ def name_of(path):
     return path.rstrip("\\").rsplit("\\", 1)[-1]
 
 
-def scan_homes(examiner, progress=lambda folder: None, found=lambda find: None):
+def scan_homes(examiner, progress=lambda folder: None, found=lambda find: None, cancelled=lambda: False):
     """The rules that are about one known place, such as the temp folder."""
     out = []
     for rule in RULES:
@@ -69,6 +70,8 @@ def scan_homes(examiner, progress=lambda folder: None, found=lambda find: None):
         for entry in spots:
             if rule.each and (entry.changed > newest or not rule.seen(Look(examiner.disk, entry.path))):
                 continue
+            if cancelled():
+                return out
             progress(entry.path)
             out.append(examiner.examine(rule, entry.path))
             if isinstance(out[-1], Find):
