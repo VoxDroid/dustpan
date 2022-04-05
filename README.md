@@ -22,7 +22,7 @@ Python environments, download caches, old temp files and the like.
 
 ## Install
 
-It needs Windows and Python 3.9 or newer, and nothing else. In this folder:
+It needs Windows and Python 3.9 or newer. In this folder:
 
     pip install .
 
@@ -83,4 +83,5 @@ out again, and only run when `DUSTPAN_TEST_RECYCLE` is set.
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). PyQt5 itself is under the GPL v3 or a commercial
+license; that applies when the window is passed on together with it.
