@@ -1,11 +1,13 @@
-"""The one window: a button and the list."""
+"""The one window: a button, the list, and the line at the bottom."""
 import time
 
 from PyQt5.QtWidgets import (
     QHBoxLayout,
+    QLabel,
     QListWidget,
     QMainWindow,
     QPushButton,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -39,12 +41,19 @@ class Window(QMainWindow):
 
         self.table = QListWidget()
 
+        self.status = QLabel()
+        self.status.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)   # gives way first
+        bottom = QHBoxLayout()
+        bottom.setSpacing(12)
+        bottom.addWidget(self.status, 1)
+
         body = QWidget()
         box = QVBoxLayout(body)
         box.setContentsMargins(12, 12, 12, 10)
         box.setSpacing(10)
         box.addLayout(top)
         box.addWidget(self.table, 1)
+        box.addLayout(bottom)
         self.setCentralWidget(body)
 
     # scanning
@@ -56,6 +65,7 @@ class Window(QMainWindow):
         examiner = Examiner(self.disk, Guard(self.places), time.time())
         self.finds = [one for one in scan(examiner, root) if isinstance(one, Find)]
         self._refresh()
+        self.status.setText(f"{len(self.finds):,} things found" if self.finds else "Nothing found")
 
     # what is shown
 
