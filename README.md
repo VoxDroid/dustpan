@@ -51,6 +51,12 @@ you type the words it asks for. What you chose goes to the Recycle Bin, so the
 space comes back when you empty that. With `--permanent` it is deleted for
 good, but only what is listed as safe; the rest still goes to the Recycle Bin.
 
+## The window
+
+    python -m dustpan.app
+
+Scan looks through your user folder.
+
 ## What it will not do
 
 A name alone is never enough: a `target` folder without a `Cargo.toml` next to
@@ -80,6 +86,11 @@ disk, and what must be offered. `tests/test_cases.py` explains the words.
 
 The few tests that use the real Recycle Bin take their own things
 out again, and only run when `DUSTPAN_TEST_RECYCLE` is set.
+
+The window tests run without a screen and need pytest:
+
+    pip install .[test]
+    python -m pytest
 
 ## License
 
