@@ -1,9 +1,11 @@
-"""The one window: a button, the list, and the line at the bottom."""
+"""The one window: where to look, the list, and the line at the bottom."""
+import os
 import time
 
 from PyQt5.QtWidgets import (
     QHBoxLayout,
     QLabel,
+    QLineEdit,
     QListWidget,
     QMainWindow,
     QPushButton,
@@ -12,7 +14,7 @@ from PyQt5.QtWidgets import (
     QWidget,
 )
 
-from .. import report
+from .. import paths, report
 from ..examine import Examiner, Find
 from ..guard import Guard
 from ..scan import scan
@@ -31,13 +33,16 @@ class Window(QMainWindow):
     # building
 
     def _build(self):
+        self.folder = QLineEdit()
+        self.folder.setPlaceholderText("Your folder")
         self.scan_button = QPushButton("Scan")
         self.scan_button.setMinimumWidth(88)
         self.scan_button.clicked.connect(self.scan)
         top = QHBoxLayout()
         top.setSpacing(8)
+        top.addWidget(QLabel("Look in"))
+        top.addWidget(self.folder, 1)
         top.addWidget(self.scan_button)
-        top.addStretch()
 
         self.table = QListWidget()
 
@@ -55,11 +60,13 @@ class Window(QMainWindow):
         box.addWidget(self.table, 1)
         box.addLayout(bottom)
         self.setCentralWidget(body)
+        self.folder.setFocus()
 
     # scanning
 
     def scan(self):
-        root = self.places.profile
+        text = self.folder.text().strip()
+        root = paths.tidy(os.path.realpath(text)) if text else self.places.profile
         self.finds = []
         self._refresh()
         examiner = Examiner(self.disk, Guard(self.places), time.time())

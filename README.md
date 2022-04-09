@@ -55,7 +55,8 @@ good, but only what is listed as safe; the rest still goes to the Recycle Bin.
 
     python -m dustpan.app
 
-Scan looks through your user folder.
+- **Look in** is empty at first. Scan then looks through your user folder. With
+  a folder in the field it looks in that one only.
 
 ## What it will not do
 
