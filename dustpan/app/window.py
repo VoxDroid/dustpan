@@ -35,6 +35,7 @@ class Window(QMainWindow):
     def _build(self):
         self.folder = QLineEdit()
         self.folder.setPlaceholderText("Your folder")
+        self.folder.returnPressed.connect(self.scan)
         self.scan_button = QPushButton("Scan")
         self.scan_button.setMinimumWidth(88)
         self.scan_button.clicked.connect(self.scan)
