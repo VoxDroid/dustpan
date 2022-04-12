@@ -2,7 +2,9 @@
 import os
 import time
 
+from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import (
+    QApplication,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -70,8 +72,12 @@ class Window(QMainWindow):
         root = paths.tidy(os.path.realpath(text)) if text else self.places.profile
         self.finds = []
         self._refresh()
-        examiner = Examiner(self.disk, Guard(self.places), time.time())
-        self.finds = [one for one in scan(examiner, root) if isinstance(one, Find)]
+        QApplication.setOverrideCursor(Qt.WaitCursor)
+        try:
+            examiner = Examiner(self.disk, Guard(self.places), time.time())
+            self.finds = [one for one in scan(examiner, root) if isinstance(one, Find)]
+        finally:
+            QApplication.restoreOverrideCursor()
         self._refresh()
         self.status.setText(f"{len(self.finds):,} things found" if self.finds else "Nothing found")
 
