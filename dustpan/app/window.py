@@ -27,10 +27,12 @@ class Window(QMainWindow):
         super().__init__(parent)
         self.disk, self.places = disk, places
         self.finds = []
+        self.state = "start"
         self.setWindowTitle("Dustpan")
         self.resize(1180, 760)
         self.setMinimumSize(920, 560)
         self._build()
+        self.show_state("start")
 
     # building
 
@@ -79,7 +81,7 @@ class Window(QMainWindow):
         finally:
             QApplication.restoreOverrideCursor()
         self._refresh()
-        self.status.setText(f"{len(self.finds):,} things found" if self.finds else "Nothing found")
+        self.show_state("results")
 
     # what is shown
 
@@ -87,5 +89,19 @@ class Window(QMainWindow):
         self.table.clear()
         for find in self.finds:
             self.table.addItem(report.visible(find.path))
+        self._footer()
+
+    def show_state(self, state):
+        if state == "results" and not self.finds:
+            state = "empty"
+        self.state = state
+        self._footer()
+
+    def _footer(self):
+        found = len(self.finds)
+        if self.state in ("results", "empty"):
+            self.status.setText(f"{found:,} things found" if found else "Nothing found")
+        else:
+            self.status.clear()
 
     # what the person does
