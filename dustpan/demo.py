@@ -1,7 +1,16 @@
-"""A disk that only exists in memory: it answers like the real one."""
+"""A computer that only exists in memory, for the window tests.
+
+Nothing in here can reach the real disk: it reads from the file that comes with
+the package and then works on its own tables.
+"""
+import json
+import time
+from importlib import resources
+
 from . import paths
 from .ages import DAY
 from .disk import Entry
+from .places import Places
 
 LONG_AGO = 3650         # days; folders count as very old
 
@@ -55,3 +64,26 @@ class MemoryDisk:
 
     def real(self, path):
         return path
+
+
+class DemoComputer:
+    """The made-up computer: its disk and its places."""
+
+    def __init__(self, data=None, now=None):
+        data = data or json.loads(resources.files(__package__).joinpath("demo_data", "demo.json").read_text("utf-8"))
+        self.now = now or time.time()
+        self.home = data["home"]
+        self.drive_root = data["drive"]["root"]
+        self.disk = MemoryDisk(self.now)
+        self.disk.add(self.drive_root, folder=True)
+        for path, size, days, text in data["files"]:
+            self.disk.add(path, size=size, days=days, data=(text or "").encode())
+        self.places = self._places(data["places"])
+
+    def _places(self, known):
+        local = paths.join(self.home, "AppData", "Local")
+        keep = {"profile": self.home, "local": local, **{k: v for k, v in known.items() if k != "onedrive"}}
+        return Places(
+            profile=self.home, local=local, keep=keep,
+            system=("C:\\Windows", "C:\\Program Files", "C:\\Program Files (x86)", "C:\\ProgramData", "C:\\Users\\Public"),
+            data=(paths.join(self.home, "AppData"),), cloud=(known["onedrive"],), downloads=known["downloads"])
