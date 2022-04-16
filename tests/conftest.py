@@ -14,9 +14,15 @@ def computer():
 
 
 @pytest.fixture
-def window(qtbot, computer):
+def backend(computer):
+    from dustpan.app import backend
+    return backend.demo(computer)
+
+
+@pytest.fixture
+def window(qtbot, backend):
     from dustpan.app.window import Window
-    out = Window(computer.disk, computer.places)
+    out = Window(backend)
     qtbot.addWidget(out)
     out.show()
     out.activateWindow()

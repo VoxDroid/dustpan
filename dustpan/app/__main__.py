@@ -7,11 +7,9 @@ def main():
 
     app = QApplication(sys.argv[:1])
 
-    from .. import places, windows
-    from ..disk import Disk
+    from . import backend
     from .window import Window
-    windows.show_cloud_files()
-    window = Window(Disk(), places.from_system())
+    window = Window(backend.real())
     window.show()
     return app.exec_()
 

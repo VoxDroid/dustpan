@@ -1,7 +1,4 @@
 """The one window: where to look, the list, and the line at the bottom."""
-import os
-import time
-
 from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import (
     QApplication,
@@ -16,16 +13,15 @@ from PyQt5.QtWidgets import (
     QWidget,
 )
 
-from .. import paths, report
-from ..examine import Examiner, Find
-from ..guard import Guard
+from .. import report
+from ..examine import Find
 from ..scan import scan
 
 
 class Window(QMainWindow):
-    def __init__(self, disk, places, parent=None):
+    def __init__(self, backend, parent=None):
         super().__init__(parent)
-        self.disk, self.places = disk, places
+        self.backend = backend
         self.finds = []
         self.state = "start"
         self.setWindowTitle("Dustpan")
@@ -71,13 +67,12 @@ class Window(QMainWindow):
 
     def scan(self):
         text = self.folder.text().strip()
-        root = paths.tidy(os.path.realpath(text)) if text else self.places.profile
+        root = self.backend.resolve(text) if text else self.backend.home
         self.finds = []
         self._refresh()
         QApplication.setOverrideCursor(Qt.WaitCursor)
         try:
-            examiner = Examiner(self.disk, Guard(self.places), time.time())
-            self.finds = [one for one in scan(examiner, root) if isinstance(one, Find)]
+            self.finds = [one for one in scan(self.backend.examiner(), root) if isinstance(one, Find)]
         finally:
             QApplication.restoreOverrideCursor()
         self._refresh()
