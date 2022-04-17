@@ -14,8 +14,7 @@ from PyQt5.QtWidgets import (
 )
 
 from .. import report
-from ..examine import Find
-from ..scan import scan
+from . import jobs
 
 
 class Window(QMainWindow):
@@ -72,7 +71,7 @@ class Window(QMainWindow):
         self._refresh()
         QApplication.setOverrideCursor(Qt.WaitCursor)
         try:
-            self.finds = [one for one in scan(self.backend.examiner(), root) if isinstance(one, Find)]
+            self.finds = jobs.scan_job(self.backend, root)
         finally:
             QApplication.restoreOverrideCursor()
         self._refresh()
