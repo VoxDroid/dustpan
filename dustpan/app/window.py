@@ -14,7 +14,7 @@ from PyQt5.QtWidgets import (
 )
 
 from .. import report
-from . import jobs
+from . import jobs, texts
 
 
 class Window(QMainWindow):
@@ -23,7 +23,7 @@ class Window(QMainWindow):
         self.backend = backend
         self.finds = []
         self.state = "start"
-        self.setWindowTitle("Dustpan")
+        self.setWindowTitle(texts.APP)
         self.resize(1180, 760)
         self.setMinimumSize(920, 560)
         self._build()
@@ -33,7 +33,7 @@ class Window(QMainWindow):
 
     def _build(self):
         self.folder = QLineEdit()
-        self.folder.setPlaceholderText("Your folder")
+        self.folder.setPlaceholderText(texts.HOME)
         self.folder.returnPressed.connect(self.scan)
         self.scan_button = QPushButton("Scan")
         self.scan_button.setMinimumWidth(88)
@@ -94,7 +94,7 @@ class Window(QMainWindow):
     def _footer(self):
         found = len(self.finds)
         if self.state in ("results", "empty"):
-            self.status.setText(f"{found:,} things found" if found else "Nothing found")
+            self.status.setText(texts.status_done(found))
         else:
             self.status.clear()
 

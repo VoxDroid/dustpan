@@ -1,4 +1,5 @@
 from dustpan import paths
+from dustpan.app import texts
 
 
 def test_states(window, computer):
@@ -7,3 +8,8 @@ def test_states(window, computer):
         window.folder.setText(folder)
         window.scan()
         assert window.state == state
+
+
+def test_no_words_shout():
+    words = [value for value in vars(texts).values() if isinstance(value, str)]
+    assert not any("!" in word for word in words)
