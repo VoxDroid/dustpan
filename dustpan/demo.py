@@ -3,7 +3,9 @@
 Nothing in here can reach the real disk: it reads from the file that comes with
 the package and then works on its own tables.
 """
+import hashlib
 import json
+import struct
 import time
 from importlib import resources
 
@@ -66,6 +68,16 @@ class MemoryDisk:
         return path
 
 
+def git_index(names):
+    """The bytes of a version 2 git index that holds these names."""
+    entries = []
+    for name in sorted(n.encode() for n in names):
+        fixed = bytes(24) + struct.pack(">I", 0o100644) + bytes(32) + struct.pack(">H", min(len(name), 0xFFF))
+        entries.append((fixed + name).ljust((len(fixed) + len(name) + 8) // 8 * 8, b"\0"))
+    data = b"DIRC" + struct.pack(">II", 2, len(entries)) + b"".join(entries)
+    return data + hashlib.sha1(data).digest()
+
+
 class DemoComputer:
     """The made-up computer: its disk and its places."""
 
@@ -78,6 +90,8 @@ class DemoComputer:
         self.disk.add(self.drive_root, folder=True)
         for path, size, days, text in data["files"]:
             self.disk.add(path, size=size, days=days, data=(text or "").encode())
+        for folder, names in data["git"].items():
+            self.disk.add(paths.join(folder, ".git", "index"), days=1, data=git_index(names))
         self.places = self._places(data["places"])
 
     def _places(self, known):
