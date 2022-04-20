@@ -90,6 +90,10 @@ class DemoComputer:
         self.disk.add(self.drive_root, folder=True)
         for path, size, days, text in data["files"]:
             self.disk.add(path, size=size, days=days, data=(text or "").encode())
+        for path in data["links"]:
+            self.disk.add(path, folder=True, link="link")
+        for path in data["cloud"]:
+            self.disk.add(path, link="special")
         for folder, names in data["git"].items():
             self.disk.add(paths.join(folder, ".git", "index"), days=1, data=git_index(names))
         self.places = self._places(data["places"])
