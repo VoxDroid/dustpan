@@ -103,6 +103,9 @@ class Cases(unittest.TestCase):
     def projects(self, name):
         self.check(name, lambda words: self.found(lambda examiner: scan(examiner, "D:\\p"), words, "D:\\p"))
 
+    def test_node(self):
+        self.projects("node")
+
     def test_others(self):
         self.projects("others")
 
