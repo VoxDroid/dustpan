@@ -55,6 +55,9 @@ good, but only what is listed as safe; the rest still goes to the Recycle Bin.
 
     python -m dustpan.app
 
+`--demo` works on a made-up computer that exists only in memory. Nothing on the
+real disk is read or changed, so it is safe to try everything.
+
 - **Look in** is empty at first. Scan then looks through your user folder. With
   a folder in the field it looks in that one only.
 

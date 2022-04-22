@@ -13,6 +13,7 @@ from ..guard import Guard
 
 @dataclass
 class Backend:
+    demo: bool
     disk: object
     places: places.Places
     clock: Callable
@@ -30,7 +31,7 @@ def real():
     windows.show_cloud_files()
     known = places.from_system()
     return Backend(
-        disk=Disk(), places=known,
+        demo=False, disk=Disk(), places=known,
         clock=time.time,
         resolve=lambda text: paths.tidy(os.path.realpath(text)))
 
@@ -38,6 +39,6 @@ def real():
 def demo(computer=None):
     computer = computer or DemoComputer()
     return Backend(
-        disk=computer.disk, places=computer.places,
+        demo=True, disk=computer.disk, places=computer.places,
         clock=lambda: computer.now,
         resolve=paths.tidy)

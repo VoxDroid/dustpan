@@ -1,4 +1,4 @@
-"""A computer that only exists in memory, for the window tests.
+"""A computer that only exists in memory, for --demo.
 
 Nothing in here can reach the real disk: it reads from the file that comes with
 the package and then works on its own tables.

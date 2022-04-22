@@ -1,15 +1,23 @@
 """`python -m dustpan.app`"""
+import argparse
 import sys
 
 
-def main():
+def parse(argv):
+    parser = argparse.ArgumentParser(prog="python -m dustpan.app", description="Dustpan in a window.")
+    parser.add_argument("--demo", action="store_true", help="work on a made-up computer; the real one is not touched")
+    return parser.parse_args(argv)
+
+
+def main(argv=None):
+    args = parse(argv)
     from PyQt5.QtWidgets import QApplication
 
     app = QApplication(sys.argv[:1])
 
     from . import backend
     from .window import Window
-    window = Window(backend.real())
+    window = Window(backend.demo() if args.demo else backend.real())
     window.show()
     return app.exec_()
 
