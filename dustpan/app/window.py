@@ -23,7 +23,7 @@ class Window(QMainWindow):
         self.backend = backend
         self.finds = []
         self.state = "start"
-        self.setWindowTitle(texts.APP)
+        self.setWindowTitle(texts.DEMO_TITLE if backend.demo else texts.APP)
         self.resize(1180, 760)
         self.setMinimumSize(920, 560)
         self._build()

@@ -1,6 +1,7 @@
 """The words on screen, in one place."""
 
 APP = "Dustpan"
+DEMO_TITLE = "Dustpan (demo: a made-up computer, nothing real is touched)"
 HOME = "Your folder"
 
 

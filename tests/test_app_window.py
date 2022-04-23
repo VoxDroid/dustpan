@@ -2,6 +2,10 @@ from dustpan import paths
 from dustpan.app import texts
 
 
+def test_the_title_says_it_is_a_demo(window):
+    assert "demo" in window.windowTitle()
+
+
 def test_states(window, computer):
     assert window.state == "start"
     for folder, state in ((paths.join(computer.home, "Music"), "empty"), ("", "results")):
