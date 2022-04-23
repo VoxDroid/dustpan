@@ -2,6 +2,7 @@
 from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import (
     QApplication,
+    QFileDialog,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -35,6 +36,11 @@ class Window(QMainWindow):
         self.folder = QLineEdit()
         self.folder.setPlaceholderText(texts.HOME)
         self.folder.returnPressed.connect(self.scan)
+        self.browse = QPushButton("Browse")
+        self.browse.clicked.connect(self._browse)
+        self.browse.setEnabled(not self.backend.demo)
+        if self.backend.demo:
+            self.browse.setToolTip("The made-up computer has no folder window; type a path instead")
         self.scan_button = QPushButton("Scan")
         self.scan_button.setMinimumWidth(88)
         self.scan_button.clicked.connect(self.scan)
@@ -42,6 +48,7 @@ class Window(QMainWindow):
         top.setSpacing(8)
         top.addWidget(QLabel("Look in"))
         top.addWidget(self.folder, 1)
+        top.addWidget(self.browse)
         top.addWidget(self.scan_button)
 
         self.table = QListWidget()
@@ -99,3 +106,9 @@ class Window(QMainWindow):
             self.status.clear()
 
     # what the person does
+
+    def _browse(self):
+        chosen = QFileDialog.getExistingDirectory(self, "Folder to look in", self.folder.text() or self.backend.home)
+        if chosen:
+            self.folder.setText(chosen.replace("/", "\\"))
+            self.scan()
