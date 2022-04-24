@@ -72,7 +72,7 @@ class Window(QMainWindow):
     # scanning
 
     def scan(self):
-        text = self.folder.text().strip()
+        text = self.folder.text().strip().strip('"')
         root = self.backend.resolve(text) if text else self.backend.home
         self.finds = []
         self._refresh()
