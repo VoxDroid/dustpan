@@ -33,7 +33,7 @@ def real():
     return Backend(
         demo=False, disk=Disk(), places=known,
         clock=time.time,
-        resolve=lambda text: paths.tidy(os.path.realpath(text)))
+        resolve=lambda text: paths.tidy(os.path.realpath(os.path.expandvars(os.path.expanduser(text)))))
 
 
 def demo(computer=None):
