@@ -34,7 +34,7 @@ class Window(QMainWindow):
 
     def _build(self):
         self.folder = QLineEdit()
-        self.folder.setPlaceholderText(texts.HOME)
+        self.folder.setPlaceholderText(texts.EVERYTHING)
         self.folder.returnPressed.connect(self.scan)
         self.browse = QPushButton("Browse")
         self.browse.clicked.connect(self._browse)
@@ -74,11 +74,12 @@ class Window(QMainWindow):
     def scan(self):
         text = self.folder.text().strip().strip('"')
         root = self.backend.resolve(text) if text else self.backend.home
+        everything = not text or root.lower() == self.backend.home.lower()
         self.finds = []
         self._refresh()
         QApplication.setOverrideCursor(Qt.WaitCursor)
         try:
-            self.finds = jobs.scan_job(self.backend, root)
+            self.finds = jobs.scan_job(self.backend, root, everything)
         finally:
             QApplication.restoreOverrideCursor()
         self._refresh()

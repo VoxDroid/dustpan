@@ -2,7 +2,7 @@
 
 APP = "Dustpan"
 DEMO_TITLE = "Dustpan (demo: a made-up computer, nothing real is touched)"
-HOME = "Your folder"
+EVERYTHING = "Your folder, with temp files, caches and downloads"
 
 
 def number(count, one, many=""):
