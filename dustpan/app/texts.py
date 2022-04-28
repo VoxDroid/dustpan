@@ -9,5 +9,9 @@ def number(count, one, many=""):
     return f"{count:,} {one if count == 1 else many or one + 's'}"
 
 
+def not_a_folder(path):
+    return f"{path} is not a folder on a drive of this computer. Give a full path, like C:\\Users\\name\\code."
+
+
 def status_done(things):
     return f"{number(things, 'thing')} found" if things else "Nothing found"

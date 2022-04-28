@@ -1,7 +1,16 @@
 """The long pieces of work."""
 
+from .. import paths
 from ..examine import Find
 from ..scan import scan, scan_homes
+from . import texts
+
+
+def folder_problem(backend, root):
+    """Why this folder cannot be looked in, or '' when it can."""
+    if not paths.lettered(root):
+        return texts.not_a_folder(root)
+    return ""
 
 
 def scan_job(backend, root, everything):

@@ -75,8 +75,12 @@ class Window(QMainWindow):
         text = self.folder.text().strip().strip('"')
         root = self.backend.resolve(text) if text else self.backend.home
         everything = not text or root.lower() == self.backend.home.lower()
+        problem = jobs.folder_problem(self.backend, root)
         self.finds = []
         self._refresh()
+        if problem:
+            self.show_state("error", problem)
+            return
         QApplication.setOverrideCursor(Qt.WaitCursor)
         try:
             self.finds = jobs.scan_job(self.backend, root, everything)
@@ -93,11 +97,13 @@ class Window(QMainWindow):
             self.table.addItem(report.visible(find.path))
         self._footer()
 
-    def show_state(self, state):
+    def show_state(self, state, problem=""):
         if state == "results" and not self.finds:
             state = "empty"
         self.state = state
         self._footer()
+        if state == "error":
+            self.status.setText(problem)
 
     def _footer(self):
         found = len(self.finds)
