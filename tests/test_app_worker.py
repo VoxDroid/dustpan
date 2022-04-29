@@ -13,3 +13,8 @@ def test_the_job_returns_what_it_found(backend):
 def test_only_the_given_folder(backend, computer):
     finds = scan(backend, root=paths.join(computer.home, "code"))
     assert finds and all("\\code\\" in f.path for f in finds)
+
+
+def test_folders_that_cannot_be_looked_in(backend, computer):
+    assert "not a folder" in jobs.folder_problem(backend, "relative\\place")
+    assert jobs.folder_problem(backend, paths.join(computer.home, "code")) == ""
