@@ -10,6 +10,9 @@ def folder_problem(backend, root):
     """Why this folder cannot be looked in, or '' when it can."""
     if not paths.lettered(root):
         return texts.not_a_folder(root)
+    why = backend.examiner().guard.closed(root)
+    if why:
+        return texts.refused(root, why)
     return ""
 
 

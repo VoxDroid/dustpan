@@ -13,5 +13,10 @@ def not_a_folder(path):
     return f"{path} is not a folder on a drive of this computer. Give a full path, like C:\\Users\\name\\code."
 
 
+def refused(path, why):
+    return f"Dustpan does not look in {path}: it {why}." if why.startswith(("belongs", "holds")) else \
+        f"Dustpan does not look in {path}: it is {why}."
+
+
 def status_done(things):
     return f"{number(things, 'thing')} found" if things else "Nothing found"
