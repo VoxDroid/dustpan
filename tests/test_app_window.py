@@ -8,7 +8,7 @@ def test_the_title_says_it_is_a_demo(window):
 
 def test_states(window, computer):
     assert window.state == "start"
-    for folder, state in (("nowhere", "error"), (paths.join(computer.home, "Music"), "empty"), ("", "results")):
+    for folder, state in (("C:\\Windows", "error"), (paths.join(computer.home, "Music"), "empty"), ("", "results")):
         window.folder.setText(folder)
         window.scan()
         assert window.state == state
