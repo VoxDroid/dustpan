@@ -18,5 +18,9 @@ def refused(path, why):
         f"Dustpan does not look in {path}: it is {why}."
 
 
+def gone(path):
+    return f"There is no folder {path}. It may have been moved, renamed or removed."
+
+
 def status_done(things):
     return f"{number(things, 'thing')} found" if things else "Nothing found"

@@ -18,5 +18,6 @@ def test_only_the_given_folder(backend, computer):
 def test_folders_that_cannot_be_looked_in(backend, computer):
     assert "belongs to Windows" in jobs.folder_problem(backend, "C:\\Windows")
     assert "application data" in jobs.folder_problem(backend, paths.join(computer.home, "AppData", "Local"))
+    assert "no folder" in jobs.folder_problem(backend, paths.join(computer.home, "nothing"))
     assert "not a folder" in jobs.folder_problem(backend, "relative\\place")
     assert jobs.folder_problem(backend, paths.join(computer.home, "code")) == ""
