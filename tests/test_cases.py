@@ -2,7 +2,7 @@
 import unittest
 from pathlib import Path
 
-from dustpan import ages, paths, sizes
+from dustpan import ages, gitindex, paths, sizes
 from dustpan.examine import Examiner, Find
 from dustpan.guard import Guard
 from dustpan.scan import scan
@@ -90,6 +90,15 @@ class Cases(unittest.TestCase):
 
     def test_guard(self):
         self.check("guard", lambda path: "stays" if Guard(places()).refuse(path) else "goes")
+
+    def test_git(self):
+        self.check("git", self.has_git)
+
+    @staticmethod
+    def has_git(text):
+        names, path = text[3:].split(" ? ")
+        disk = FakeDisk({"D:\\r\\.git\\index": index(names.split(", "), int(text[1]))})
+        return "yes" if gitindex.tracked(disk, "D:\\r\\" + path.replace("/", "\\")) else "no"
 
     def found(self, scanner, words, top):
         disk = MadeUp(words.split(), top).disk()
