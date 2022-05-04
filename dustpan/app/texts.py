@@ -22,5 +22,9 @@ def gone(path):
     return f"There is no folder {path}. It may have been moved, renamed or removed."
 
 
+def unreadable(path, why):
+    return f"{path} cannot be read: {why}."
+
+
 def status_done(things):
     return f"{number(things, 'thing')} found" if things else "Nothing found"

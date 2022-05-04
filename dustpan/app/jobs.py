@@ -13,9 +13,13 @@ def folder_problem(backend, root):
     why = backend.examiner().guard.closed(root)
     if why:
         return texts.refused(root, why)
-    there = backend.disk.look(root)
-    if there is None or not there.folder:
-        return texts.gone(root)
+    try:
+        there = backend.disk.look(root)
+        if there is None or not there.folder:
+            return texts.gone(root)
+        backend.disk.listing(root)
+    except OSError as error:
+        return texts.unreadable(root, error.strerror or str(error))
     return ""
 
 
