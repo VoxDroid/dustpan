@@ -1,5 +1,6 @@
 from dustpan import paths
 from dustpan.app import jobs
+from dustpan.app.worker import Job
 
 
 def scan(backend, root=""):
@@ -13,6 +14,13 @@ def test_the_job_returns_what_it_found(backend):
 def test_only_the_given_folder(backend, computer):
     finds = scan(backend, root=paths.join(computer.home, "code"))
     assert finds and all("\\code\\" in f.path for f in finds)
+
+
+def test_job_runs_in_its_thread(qtbot, backend):
+    job = Job(lambda: jobs.scan_job(backend, backend.home, True))
+    with qtbot.waitSignal(job.ended, timeout=30000):
+        job.start()
+    job.wait()
 
 
 def test_folders_that_cannot_be_looked_in(backend, computer):

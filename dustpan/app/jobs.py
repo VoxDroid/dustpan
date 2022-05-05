@@ -1,4 +1,4 @@
-"""The long pieces of work."""
+"""The long pieces of work. They run in a worker thread."""
 
 from .. import paths
 from ..examine import Find
