@@ -31,7 +31,8 @@ def window(qtbot, backend):
 
 
 @pytest.fixture
-def scanned(window):
+def scanned(qtbot, window):
     """A window that has looked through the whole made-up computer."""
     window.scan()
+    qtbot.waitUntil(lambda: window.job is None, timeout=30000)
     return window

@@ -1,7 +1,5 @@
 """The one window: where to look, the list, and the line at the bottom."""
-from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import (
-    QApplication,
     QFileDialog,
     QHBoxLayout,
     QLabel,
@@ -16,6 +14,7 @@ from PyQt5.QtWidgets import (
 
 from .. import report
 from . import jobs, texts
+from .worker import Job
 
 
 class Window(QMainWindow):
@@ -23,6 +22,7 @@ class Window(QMainWindow):
         super().__init__(parent)
         self.backend = backend
         self.finds = []
+        self.job = None
         self.state = "start"
         self.setWindowTitle(texts.DEMO_TITLE if backend.demo else texts.APP)
         self.resize(1180, 760)
@@ -72,6 +72,8 @@ class Window(QMainWindow):
     # scanning
 
     def scan(self):
+        if self.job:
+            return
         text = self.folder.text().strip().strip('"')
         root = self.backend.resolve(text) if text else self.backend.home
         everything = not text or root.lower() == self.backend.home.lower()
@@ -81,11 +83,14 @@ class Window(QMainWindow):
         if problem:
             self.show_state("error", problem)
             return
-        QApplication.setOverrideCursor(Qt.WaitCursor)
-        try:
-            self.finds = jobs.scan_job(self.backend, root, everything)
-        finally:
-            QApplication.restoreOverrideCursor()
+        self.show_state("scanning")
+        backend = self.backend
+        self.job = Job(lambda: jobs.scan_job(backend, root, everything), self)
+        self.job.ended.connect(self.ended)
+        self.job.start()
+
+    def ended(self, finds):
+        self.job, self.finds = None, finds
         self._refresh()
         self.show_state("results")
 
@@ -107,7 +112,9 @@ class Window(QMainWindow):
 
     def _footer(self):
         found = len(self.finds)
-        if self.state in ("results", "empty"):
+        if self.state == "scanning":
+            self.status.setText("Looking")
+        elif self.state in ("results", "empty"):
             self.status.setText(texts.status_done(found))
         else:
             self.status.clear()
