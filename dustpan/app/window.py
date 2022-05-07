@@ -87,12 +87,17 @@ class Window(QMainWindow):
         backend = self.backend
         self.job = Job(lambda: jobs.scan_job(backend, root, everything), self)
         self.job.ended.connect(self.ended)
+        self.job.failed.connect(self.failed)
         self.job.start()
 
     def ended(self, finds):
         self.job, self.finds = None, finds
         self._refresh()
         self.show_state("results")
+
+    def failed(self, why):
+        self.job = None
+        self.show_state("error", why)
 
     # what is shown
 

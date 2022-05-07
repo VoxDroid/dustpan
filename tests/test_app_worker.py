@@ -23,6 +23,14 @@ def test_job_runs_in_its_thread(qtbot, backend):
     job.wait()
 
 
+def test_a_broken_job_says_so(qtbot):
+    job = Job(lambda: 1 / 0)
+    with qtbot.waitSignal(job.failed) as signal:
+        job.start()
+    assert "division" in signal.args[0]
+    job.wait()
+
+
 def test_folders_that_cannot_be_looked_in(backend, computer):
     assert "belongs to Windows" in jobs.folder_problem(backend, "C:\\Windows")
     assert "application data" in jobs.folder_problem(backend, paths.join(computer.home, "AppData", "Local"))
