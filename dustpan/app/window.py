@@ -85,14 +85,19 @@ class Window(QMainWindow):
             return
         self.show_state("scanning")
         backend = self.backend
-        self.job = Job(lambda: jobs.scan_job(backend, root, everything), self)
+        self.job = Job(lambda emit: jobs.scan_job(backend, root, everything, emit), self)
+        self.job.report.connect(self.found)
         self.job.ended.connect(self.ended)
         self.job.failed.connect(self.failed)
         self.job.start()
 
-    def ended(self, finds):
-        self.job, self.finds = None, finds
-        self._refresh()
+    def found(self, find):
+        self.finds.append(find)
+        self.table.addItem(report.visible(find.path))
+        self._footer()
+
+    def ended(self, _):
+        self.job = None
         self.show_state("results")
 
     def failed(self, why):

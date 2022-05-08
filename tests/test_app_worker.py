@@ -4,10 +4,12 @@ from dustpan.app.worker import Job
 
 
 def scan(backend, root=""):
-    return jobs.scan_job(backend, root or backend.home, not root)
+    reports = []
+    jobs.scan_job(backend, root or backend.home, not root, reports.append)
+    return reports
 
 
-def test_the_job_returns_what_it_found(backend):
+def test_finds_arrive_through_the_callback(backend):
     assert len(scan(backend)) > 1000
 
 
@@ -17,14 +19,14 @@ def test_only_the_given_folder(backend, computer):
 
 
 def test_job_runs_in_its_thread(qtbot, backend):
-    job = Job(lambda: jobs.scan_job(backend, backend.home, True))
+    job = Job(lambda emit: jobs.scan_job(backend, backend.home, True, emit))
     with qtbot.waitSignal(job.ended, timeout=30000):
         job.start()
     job.wait()
 
 
 def test_a_broken_job_says_so(qtbot):
-    job = Job(lambda: 1 / 0)
+    job = Job(lambda emit: 1 / 0)
     with qtbot.waitSignal(job.failed) as signal:
         job.start()
     assert "division" in signal.args[0]

@@ -1,7 +1,6 @@
-"""The long pieces of work. They run in a worker thread."""
+"""The long pieces of work. They run in a worker thread and report through callbacks."""
 
 from .. import paths
-from ..examine import Find
 from ..scan import scan, scan_homes
 from . import texts
 
@@ -23,8 +22,9 @@ def folder_problem(backend, root):
     return ""
 
 
-def scan_job(backend, root, everything):
+def scan_job(backend, root, everything, emit):
     """Look below `root`; with `everything` also in the temp folder, caches and downloads."""
     examiner = backend.examiner()
-    out = scan(examiner, root) + (scan_homes(examiner) if everything else [])
-    return [one for one in out if isinstance(one, Find)]
+    scan(examiner, root, found=emit)
+    if everything:
+        scan_homes(examiner, found=emit)
