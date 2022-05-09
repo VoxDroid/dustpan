@@ -91,13 +91,17 @@ class Window(QMainWindow):
         self.job.failed.connect(self.failed)
         self.job.start()
 
-    def found(self, find):
-        self.finds.append(find)
-        self.table.addItem(report.visible(find.path))
-        self._footer()
+    def found(self, finds):
+        if finds:
+            self.finds += finds
+            self._refresh()
+            self.show_state("scanning")
+        else:
+            self._footer()
 
     def ended(self, _):
         self.job = None
+        self._refresh()
         self.show_state("results")
 
     def failed(self, why):
