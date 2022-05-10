@@ -1,5 +1,6 @@
 """The long pieces of work. They run in a worker thread and report through callbacks."""
 import time
+from dataclasses import dataclass
 
 from .. import paths
 from ..scan import scan, scan_homes
@@ -25,6 +26,11 @@ def folder_problem(backend, root):
     return ""
 
 
+@dataclass(frozen=True)
+class ScanEnd:
+    stopped: bool
+
+
 class _Pace:
     """Collects finds and hands them on a few times a second."""
 
@@ -42,11 +48,12 @@ class _Pace:
             self.emit(finds)
 
 
-def scan_job(backend, root, everything, emit):
+def scan_job(backend, root, everything, emit, cancelled):
     """Look below `root`; with `everything` also in the temp folder, caches and downloads."""
     examiner = backend.examiner()
     pace = _Pace(emit)
-    scan(examiner, root, found=pace.found)
+    scan(examiner, root, found=pace.found, cancelled=cancelled)
     if everything:
-        scan_homes(examiner, found=pace.found)
+        scan_homes(examiner, found=pace.found, cancelled=cancelled)
     pace.tick(now=True)
+    return ScanEnd(cancelled())

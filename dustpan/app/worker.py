@@ -3,7 +3,7 @@ from PyQt5.QtCore import QThread, pyqtSignal
 
 
 class Job(QThread):
-    """`work(emit)` runs in the thread; its result arrives with `ended`."""
+    """`work(emit, cancelled)` runs in the thread; its result arrives with `ended`."""
 
     report = pyqtSignal(object)
     ended = pyqtSignal(object)
@@ -11,11 +11,17 @@ class Job(QThread):
 
     def __init__(self, work, parent=None):
         super().__init__(parent)
-        self._work = work
+        self._work, self._stop = work, False
+
+    def cancel(self):
+        self._stop = True
+
+    def cancelled(self):
+        return self._stop
 
     def run(self):
         try:
-            result = self._work(self.report.emit)
+            result = self._work(self.report.emit, self.cancelled)
         except Exception as error:      # a thread that dies silently would leave the window waiting
             self.failed.emit(str(error) or type(error).__name__)
         else:

@@ -3,30 +3,33 @@ from dustpan.app import jobs
 from dustpan.app.worker import Job
 
 
-def scan(backend, root=""):
+def scan(backend, cancelled=lambda: False, root=""):
     reports = []
-    jobs.scan_job(backend, root or backend.home, not root, reports.append)
-    return [find for finds in reports for find in finds]
+    end = jobs.scan_job(backend, root or backend.home, not root, reports.append, cancelled)
+    return [find for finds in reports for find in finds], end
 
 
 def test_finds_arrive_through_the_callback(backend):
-    assert len(scan(backend)) > 1000
+    finds, end = scan(backend)
+    assert len(finds) > 1000 and not end.stopped
 
 
 def test_only_the_given_folder(backend, computer):
-    finds = scan(backend, root=paths.join(computer.home, "code"))
+    finds, end = scan(backend, root=paths.join(computer.home, "code"))
     assert finds and all("\\code\\" in f.path for f in finds)
 
 
-def test_job_runs_in_its_thread(qtbot, backend):
-    job = Job(lambda emit: jobs.scan_job(backend, backend.home, True, emit))
-    with qtbot.waitSignal(job.ended, timeout=30000):
+def test_job_runs_in_its_thread_and_can_be_cancelled(qtbot, backend):
+    job = Job(lambda emit, cancelled: jobs.scan_job(backend, backend.home, True, emit, cancelled))
+    job.cancel()
+    with qtbot.waitSignal(job.ended, timeout=30000) as signal:
         job.start()
+    assert signal.args[0].stopped
     job.wait()
 
 
 def test_a_broken_job_says_so(qtbot):
-    job = Job(lambda emit: 1 / 0)
+    job = Job(lambda emit, cancelled: 1 / 0)
     with qtbot.waitSignal(job.failed) as signal:
         job.start()
     assert "division" in signal.args[0]

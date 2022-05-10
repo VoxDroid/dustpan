@@ -85,7 +85,7 @@ class Window(QMainWindow):
             return
         self.show_state("scanning")
         backend = self.backend
-        self.job = Job(lambda emit: jobs.scan_job(backend, root, everything, emit), self)
+        self.job = Job(lambda emit, cancelled: jobs.scan_job(backend, root, everything, emit, cancelled), self)
         self.job.report.connect(self.found)
         self.job.ended.connect(self.ended)
         self.job.failed.connect(self.failed)
