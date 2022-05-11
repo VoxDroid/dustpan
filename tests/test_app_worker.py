@@ -36,6 +36,17 @@ def test_a_broken_job_says_so(qtbot):
     job.wait()
 
 
+def test_stop_while_busy(qtbot, window, computer):
+    import time
+    listing = computer.disk.listing
+    computer.disk.listing = lambda folder: time.sleep(0.01) or listing(folder)
+    window.scan()
+    assert window.scan_button.text() == "Stop"
+    window.stop()
+    qtbot.waitUntil(lambda: window.job is None, timeout=300000)
+    assert window.end.stopped and window.scan_button.text() == "Scan"
+
+
 def test_folders_that_cannot_be_looked_in(backend, computer):
     assert "belongs to Windows" in jobs.folder_problem(backend, "C:\\Windows")
     assert "application data" in jobs.folder_problem(backend, paths.join(computer.home, "AppData", "Local"))

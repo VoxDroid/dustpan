@@ -22,7 +22,7 @@ class Window(QMainWindow):
         super().__init__(parent)
         self.backend = backend
         self.finds = []
-        self.job = None
+        self.job, self.end = None, None
         self.state = "start"
         self.setWindowTitle(texts.DEMO_TITLE if backend.demo else texts.APP)
         self.resize(1180, 760)
@@ -43,7 +43,7 @@ class Window(QMainWindow):
             self.browse.setToolTip("The made-up computer has no folder window; type a path instead")
         self.scan_button = QPushButton("Scan")
         self.scan_button.setMinimumWidth(88)
-        self.scan_button.clicked.connect(self.scan)
+        self.scan_button.clicked.connect(self._scan_or_stop)
         top = QHBoxLayout()
         top.setSpacing(8)
         top.addWidget(QLabel("Look in"))
@@ -71,6 +71,12 @@ class Window(QMainWindow):
 
     # scanning
 
+    def _scan_or_stop(self):
+        if self.job:
+            self.stop()
+        else:
+            self.scan()
+
     def scan(self):
         if self.job:
             return
@@ -79,17 +85,29 @@ class Window(QMainWindow):
         everything = not text or root.lower() == self.backend.home.lower()
         problem = jobs.folder_problem(self.backend, root)
         self.finds = []
+        self.end = None
         self._refresh()
         if problem:
             self.show_state("error", problem)
             return
-        self.show_state("scanning")
+        self.begin()
         backend = self.backend
         self.job = Job(lambda emit, cancelled: jobs.scan_job(backend, root, everything, emit, cancelled), self)
         self.job.report.connect(self.found)
         self.job.ended.connect(self.ended)
         self.job.failed.connect(self.failed)
         self.job.start()
+
+    def begin(self):
+        """The window as it is while a scan runs."""
+        self.scan_button.setText("Stop")
+        self.show_state("scanning")
+
+    def stop(self):
+        if self.job:
+            self.job.cancel()
+            self.scan_button.setEnabled(False)
+            self.status.setText("Stopping")
 
     def found(self, finds):
         if finds:
@@ -99,13 +117,17 @@ class Window(QMainWindow):
         else:
             self._footer()
 
-    def ended(self, _):
-        self.job = None
+    def ended(self, end):
+        self.job, self.end = None, end
+        self.scan_button.setText("Scan")
+        self.scan_button.setEnabled(True)
         self._refresh()
         self.show_state("results")
 
     def failed(self, why):
         self.job = None
+        self.scan_button.setText("Scan")
+        self.scan_button.setEnabled(True)
         self.show_state("error", why)
 
     # what is shown
@@ -128,7 +150,7 @@ class Window(QMainWindow):
         found = len(self.finds)
         if self.state == "scanning":
             self.status.setText("Looking")
-        elif self.state in ("results", "empty"):
+        elif self.end and self.state in ("results", "empty"):
             self.status.setText(texts.status_done(found))
         else:
             self.status.clear()
