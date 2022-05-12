@@ -9,6 +9,42 @@ from . import texts
 PACE = 0.2     # seconds between two reports to the window
 
 
+class Cancelled(Exception):
+    """Somebody pressed Stop. Not an OSError: the engine must not take it for a locked folder."""
+
+
+class Stoppable:
+    """A disk that gives up as soon as `cancelled()` is true, even in the middle of measuring."""
+
+    def __init__(self, disk, cancelled):
+        self._disk, self._cancelled = disk, cancelled
+
+    def _check(self):
+        if self._cancelled():
+            raise Cancelled
+
+    def listing(self, folder):
+        self._check()
+        return self._disk.listing(folder)
+
+    def look(self, path):
+        self._check()
+        return self._disk.look(path)
+
+    def read(self, path, limit):
+        self._check()
+        return self._disk.read(path, limit)
+
+    def identity(self, path):
+        return self._disk.identity(path)
+
+    def local(self, path):
+        return self._disk.local(path)
+
+    def real(self, path):
+        return self._disk.real(path)
+
+
 def folder_problem(backend, root):
     """Why this folder cannot be looked in, or '' when it can."""
     if not paths.lettered(root):
@@ -50,10 +86,13 @@ class _Pace:
 
 def scan_job(backend, root, everything, emit, cancelled):
     """Look below `root`; with `everything` also in the temp folder, caches and downloads."""
-    examiner = backend.examiner()
+    examiner = backend.examiner(Stoppable(backend.disk, cancelled))
     pace = _Pace(emit)
-    scan(examiner, root, found=pace.found, cancelled=cancelled)
-    if everything:
-        scan_homes(examiner, found=pace.found, cancelled=cancelled)
+    try:
+        scan(examiner, root, found=pace.found, cancelled=cancelled)
+        if everything:
+            scan_homes(examiner, found=pace.found, cancelled=cancelled)
+    except Cancelled:
+        pass
     pace.tick(now=True)
     return ScanEnd(cancelled())
