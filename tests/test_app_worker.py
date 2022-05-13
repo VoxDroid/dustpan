@@ -19,6 +19,19 @@ def test_only_the_given_folder(backend, computer):
     assert finds and all("\\code\\" in f.path for f in finds)
 
 
+def test_cancel_reaches_into_a_long_measurement(backend, computer):
+    calls = []
+    listing = computer.disk.listing
+
+    def counted(folder):
+        calls.append(folder)
+        return listing(folder)
+
+    computer.disk.listing = counted
+    finds, end = scan(backend, cancelled=lambda: len(calls) >= 20)
+    assert end.stopped and len(calls) == 20
+
+
 def test_job_runs_in_its_thread_and_can_be_cancelled(qtbot, backend):
     job = Job(lambda emit, cancelled: jobs.scan_job(backend, backend.home, True, emit, cancelled))
     job.cancel()
