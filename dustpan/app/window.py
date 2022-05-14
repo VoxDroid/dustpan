@@ -1,4 +1,5 @@
 """The one window: where to look, the list, and the line at the bottom."""
+from PyQt5.QtGui import QKeySequence
 from PyQt5.QtWidgets import (
     QFileDialog,
     QHBoxLayout,
@@ -7,6 +8,7 @@ from PyQt5.QtWidgets import (
     QListWidget,
     QMainWindow,
     QPushButton,
+    QShortcut,
     QSizePolicy,
     QVBoxLayout,
     QWidget,
@@ -28,6 +30,7 @@ class Window(QMainWindow):
         self.resize(1180, 760)
         self.setMinimumSize(920, 560)
         self._build()
+        self._shortcuts()
         self.show_state("start")
 
     # building
@@ -68,6 +71,9 @@ class Window(QMainWindow):
         box.addLayout(bottom)
         self.setCentralWidget(body)
         self.folder.setFocus()
+
+    def _shortcuts(self):
+        QShortcut(QKeySequence("Esc"), self).activated.connect(self.stop)
 
     # scanning
 
