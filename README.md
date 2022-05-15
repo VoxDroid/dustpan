@@ -62,6 +62,12 @@ real disk is read or changed, so it is safe to try everything.
   temp folder, crash dumps, download caches and old installers. With a folder
   in the field it looks in that one only. Rows appear while it looks.
 
+## Keys
+
+| Key | Does |
+| --- | --- |
+| Esc | stop the scan |
+
 ## What it will not do
 
 A name alone is never enough: a `target` folder without a `Cargo.toml` next to
