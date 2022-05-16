@@ -129,3 +129,6 @@ class Cases(unittest.TestCase):
 
     def test_home(self):
         self.check("home", lambda words: self.found(lambda examiner: scan(examiner, "C:\\Users\\sam"), words, "C:\\Users\\sam"))
+
+    def test_repos(self):
+        self.projects("repos")
