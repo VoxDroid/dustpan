@@ -26,5 +26,7 @@ def unreadable(path, why):
     return f"{path} cannot be read: {why}."
 
 
-def status_done(things):
-    return f"{number(things, 'thing')} found" if things else "Nothing found"
+def status_done(folders, things):
+    if not things:
+        return f"Looked in {number(folders, 'folder')}, nothing found"
+    return f"{number(things, 'thing')} from {number(folders, 'folder')}"

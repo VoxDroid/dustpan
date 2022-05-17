@@ -157,7 +157,7 @@ class Window(QMainWindow):
         if self.state == "scanning":
             self.status.setText("Looking")
         elif self.end and self.state in ("results", "empty"):
-            self.status.setText(texts.status_done(found))
+            self.status.setText(texts.status_done(self.end.folders, found))
         else:
             self.status.clear()
 

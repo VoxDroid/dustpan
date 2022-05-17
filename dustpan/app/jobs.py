@@ -65,13 +65,18 @@ def folder_problem(backend, root):
 @dataclass(frozen=True)
 class ScanEnd:
     stopped: bool
+    folders: int
 
 
 class _Pace:
-    """Collects finds and hands them on a few times a second."""
+    """Collects finds and folders, and hands them on a few times a second."""
 
     def __init__(self, emit):
-        self.emit, self.finds, self.last = emit, [], 0.0
+        self.emit, self.finds, self.folders, self.last = emit, [], 0, 0.0
+
+    def folder(self, path):
+        self.folders += 1
+        self.tick()
 
     def found(self, find):
         self.finds.append(find)
@@ -89,10 +94,10 @@ def scan_job(backend, root, everything, emit, cancelled):
     examiner = backend.examiner(Stoppable(backend.disk, cancelled))
     pace = _Pace(emit)
     try:
-        scan(examiner, root, found=pace.found, cancelled=cancelled)
+        scan(examiner, root, pace.folder, pace.found, cancelled)
         if everything:
-            scan_homes(examiner, found=pace.found, cancelled=cancelled)
+            scan_homes(examiner, pace.folder, pace.found, cancelled)
     except Cancelled:
         pass
     pace.tick(now=True)
-    return ScanEnd(cancelled())
+    return ScanEnd(cancelled(), pace.folders)
