@@ -6,7 +6,7 @@ from dustpan.app.worker import Job
 def scan(backend, cancelled=lambda: False, root=""):
     reports = []
     end = jobs.scan_job(backend, root or backend.home, not root, reports.append, cancelled)
-    return [find for finds in reports for find in finds], end
+    return [find for finds, _ in reports for find in finds], end
 
 
 def test_finds_arrive_through_the_callback(backend):

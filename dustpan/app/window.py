@@ -25,7 +25,7 @@ class Window(QMainWindow):
         self.backend = backend
         self.finds = []
         self.job, self.end = None, None
-        self.state = "start"
+        self.state, self._status = "start", jobs.Status()
         self.setWindowTitle(texts.DEMO_TITLE if backend.demo else texts.APP)
         self.resize(1180, 760)
         self.setMinimumSize(920, 560)
@@ -106,6 +106,7 @@ class Window(QMainWindow):
 
     def begin(self):
         """The window as it is while a scan runs."""
+        self._status = jobs.Status()
         self.scan_button.setText("Stop")
         self.show_state("scanning")
 
@@ -115,7 +116,8 @@ class Window(QMainWindow):
             self.scan_button.setEnabled(False)
             self.status.setText("Stopping")
 
-    def found(self, finds):
+    def found(self, report):
+        finds, self._status = report
         if finds:
             self.finds += finds
             self._refresh()
@@ -155,7 +157,7 @@ class Window(QMainWindow):
     def _footer(self):
         found = len(self.finds)
         if self.state == "scanning":
-            self.status.setText("Looking")
+            self.status.setText(texts.status_scanning(self._status.folders, found))
         elif self.end and self.state in ("results", "empty"):
             self.status.setText(texts.status_done(self.end.folders, found))
         else:

@@ -63,6 +63,11 @@ def folder_problem(backend, root):
 
 
 @dataclass(frozen=True)
+class Status:
+    folders: int = 0
+
+
+@dataclass(frozen=True)
 class ScanEnd:
     stopped: bool
     folders: int
@@ -86,7 +91,7 @@ class _Pace:
         if now or time.monotonic() - self.last >= PACE:
             self.last = time.monotonic()
             finds, self.finds = self.finds, []
-            self.emit(finds)
+            self.emit((finds, Status(self.folders)))
 
 
 def scan_job(backend, root, everything, emit, cancelled):
