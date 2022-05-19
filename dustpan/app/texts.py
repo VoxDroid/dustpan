@@ -9,6 +9,13 @@ def number(count, one, many=""):
     return f"{count:,} {one if count == 1 else many or one + 's'}"
 
 
+# Start, scanning and the states without a list.
+START_HEAD = "Nothing has been looked at yet"
+SCANNING_HEAD = "Looking"
+EMPTY_HEAD = "Nothing to clean here"
+ERROR_HEAD = "Cannot look in that folder"
+
+
 def not_a_folder(path):
     return f"{path} is not a folder on a drive of this computer. Give a full path, like C:\\Users\\name\\code."
 

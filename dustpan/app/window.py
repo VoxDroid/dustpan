@@ -1,4 +1,5 @@
 """The one window: where to look, the list, and the line at the bottom."""
+from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QKeySequence
 from PyQt5.QtWidgets import (
     QFileDialog,
@@ -10,6 +11,7 @@ from PyQt5.QtWidgets import (
     QPushButton,
     QShortcut,
     QSizePolicy,
+    QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -56,6 +58,18 @@ class Window(QMainWindow):
 
         self.table = QListWidget()
 
+        list_page = QWidget()
+        row = QHBoxLayout(list_page)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(8)
+        row.addWidget(self.table, 1)
+        self.words = QLabel()
+        self.words.setAlignment(Qt.AlignCenter)
+        self.words.setWordWrap(True)
+        self.pages = QStackedWidget()
+        self.pages.addWidget(self.words)
+        self.pages.addWidget(list_page)
+
         self.status = QLabel()
         self.status.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)   # gives way first
         bottom = QHBoxLayout()
@@ -67,7 +81,7 @@ class Window(QMainWindow):
         box.setContentsMargins(12, 12, 12, 10)
         box.setSpacing(10)
         box.addLayout(top)
-        box.addWidget(self.table, 1)
+        box.addWidget(self.pages, 1)
         box.addLayout(bottom)
         self.setCentralWidget(body)
         self.folder.setFocus()
@@ -147,12 +161,21 @@ class Window(QMainWindow):
         self._footer()
 
     def show_state(self, state, problem=""):
+        """Choose between the list and a page of words."""
         if state == "results" and not self.finds:
             state = "empty"
         self.state = state
+        listed = state in ("results", "scanning") and bool(self.finds)
+        if state == "start":
+            self.words.setText(texts.START_HEAD)
+        elif state == "scanning" and not listed:
+            self.words.setText(texts.SCANNING_HEAD)
+        elif state == "error":
+            self.words.setText(f"{texts.ERROR_HEAD}\n\n{problem}")
+        elif state == "empty":
+            self.words.setText(texts.EMPTY_HEAD)
+        self.pages.setCurrentIndex(1 if listed else 0)
         self._footer()
-        if state == "error":
-            self.status.setText(problem)
 
     def _footer(self):
         found = len(self.finds)
