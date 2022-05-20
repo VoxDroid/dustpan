@@ -169,11 +169,11 @@ class Window(QMainWindow):
         if state == "start":
             self.words.setText(texts.START_HEAD)
         elif state == "scanning" and not listed:
-            self.words.setText(texts.SCANNING_HEAD)
+            self.words.setText(f"{texts.SCANNING_HEAD}\n\n{texts.SCANNING_BODY}")
         elif state == "error":
             self.words.setText(f"{texts.ERROR_HEAD}\n\n{problem}")
         elif state == "empty":
-            self.words.setText(texts.EMPTY_HEAD)
+            self.words.setText(f"{texts.EMPTY_HEAD}\n\n{texts.EMPTY_BODY}")
         self.pages.setCurrentIndex(1 if listed else 0)
         self._footer()
 

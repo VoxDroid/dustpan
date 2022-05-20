@@ -12,7 +12,10 @@ def number(count, one, many=""):
 # Start, scanning and the states without a list.
 START_HEAD = "Nothing has been looked at yet"
 SCANNING_HEAD = "Looking"
+SCANNING_BODY = "Things appear here as soon as they are recognised."
 EMPTY_HEAD = "Nothing to clean here"
+EMPTY_BODY = ("No folder here has the evidence a rule asks for. That is a normal answer: "
+              "a name alone is never enough.")
 ERROR_HEAD = "Cannot look in that folder"
 
 
