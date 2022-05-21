@@ -11,6 +11,10 @@ def number(count, one, many=""):
 
 # Start, scanning and the states without a list.
 START_HEAD = "Nothing has been looked at yet"
+START_BODY = ("Scan reads folder names, sizes and dates, and the few files that show what made a folder. "
+              "It changes nothing. What can go is listed.\n\n"
+              "With the folder field empty it looks through your user folder, the temp folder, crash dumps, "
+              "download caches and old installers in Downloads.")
 SCANNING_HEAD = "Looking"
 SCANNING_BODY = "Things appear here as soon as they are recognised."
 EMPTY_HEAD = "Nothing to clean here"

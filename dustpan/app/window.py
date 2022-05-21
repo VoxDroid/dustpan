@@ -167,7 +167,7 @@ class Window(QMainWindow):
         self.state = state
         listed = state in ("results", "scanning") and bool(self.finds)
         if state == "start":
-            self.words.setText(texts.START_HEAD)
+            self.words.setText(f"{texts.START_HEAD}\n\n{texts.START_BODY}")
         elif state == "scanning" and not listed:
             self.words.setText(f"{texts.SCANNING_HEAD}\n\n{texts.SCANNING_BODY}")
         elif state == "error":
