@@ -1,5 +1,4 @@
 """The one window: where to look, the list, and the line at the bottom."""
-from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QKeySequence
 from PyQt5.QtWidgets import (
     QFileDialog,
@@ -18,6 +17,7 @@ from PyQt5.QtWidgets import (
 
 from .. import report
 from . import jobs, texts
+from .notice import Notice
 from .worker import Job
 
 
@@ -63,11 +63,9 @@ class Window(QMainWindow):
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(8)
         row.addWidget(self.table, 1)
-        self.words = QLabel()
-        self.words.setAlignment(Qt.AlignCenter)
-        self.words.setWordWrap(True)
+        self.notice = Notice()
         self.pages = QStackedWidget()
-        self.pages.addWidget(self.words)
+        self.pages.addWidget(self.notice)
         self.pages.addWidget(list_page)
 
         self.status = QLabel()
@@ -167,13 +165,13 @@ class Window(QMainWindow):
         self.state = state
         listed = state in ("results", "scanning") and bool(self.finds)
         if state == "start":
-            self.words.setText(f"{texts.START_HEAD}\n\n{texts.START_BODY}")
+            self.notice.show_text(texts.START_HEAD, texts.START_BODY)
         elif state == "scanning" and not listed:
-            self.words.setText(f"{texts.SCANNING_HEAD}\n\n{texts.SCANNING_BODY}")
+            self.notice.show_text(texts.SCANNING_HEAD, texts.SCANNING_BODY)
         elif state == "error":
-            self.words.setText(f"{texts.ERROR_HEAD}\n\n{problem}")
+            self.notice.show_text(texts.ERROR_HEAD, problem)
         elif state == "empty":
-            self.words.setText(f"{texts.EMPTY_HEAD}\n\n{texts.EMPTY_BODY}")
+            self.notice.show_text(texts.EMPTY_HEAD, texts.EMPTY_BODY)
         self.pages.setCurrentIndex(1 if listed else 0)
         self._footer()
 
