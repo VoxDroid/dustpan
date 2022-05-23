@@ -69,6 +69,7 @@ class Window(QMainWindow):
         self.pages.addWidget(list_page)
 
         self.status = QLabel()
+        self.status.setObjectName("muted")
         self.status.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)   # gives way first
         bottom = QHBoxLayout()
         bottom.setSpacing(12)

@@ -7,6 +7,8 @@ class Notice(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.head, self.body = QLabel(), QLabel()
+        self.head.setObjectName("heading")
+        self.body.setObjectName("muted")
         column = QVBoxLayout()
         column.setSpacing(10)
         column.addStretch(2)

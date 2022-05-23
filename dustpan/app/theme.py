@@ -1,0 +1,53 @@
+"""Colours and the style sheet. This version of Dustpan is light only."""
+from PyQt5.QtGui import QColor, QFont, QPalette
+
+WINDOW, SHEET, INK, MUTED, FAINT = "#f4f4f1", "#ffffff", "#1c2422", "#5e6a67", "#8a948f"
+LINE, HOVER = "#dcddd7", "#f3f6f5"
+ACCENT = "#1d6b64"
+
+
+def color(value):
+    return QColor(value)
+
+
+def font(size, bold=False):
+    out = QFont("Segoe UI")
+    out.setPixelSize(size)
+    out.setWeight(QFont.DemiBold if bold else QFont.Normal)
+    return out
+
+
+def palette():
+    out = QPalette()
+    for role, value in (
+        (QPalette.Window, WINDOW), (QPalette.WindowText, INK), (QPalette.Base, SHEET),
+        (QPalette.AlternateBase, HOVER), (QPalette.Text, INK), (QPalette.Button, SHEET),
+        (QPalette.ButtonText, INK), (QPalette.Highlight, ACCENT), (QPalette.HighlightedText, SHEET),
+        (QPalette.ToolTipBase, SHEET), (QPalette.ToolTipText, INK), (QPalette.PlaceholderText, FAINT),
+        (QPalette.Link, ACCENT),
+    ):
+        out.setColor(role, color(value))
+    for role in (QPalette.Text, QPalette.ButtonText, QPalette.WindowText):
+        out.setColor(QPalette.Disabled, role, color(FAINT))
+    return out
+
+
+STYLE = f"""
+QWidget {{ font-family: "Segoe UI"; font-size: 13px; }}
+QPushButton {{ background: {SHEET}; border: 1px solid #c3c6be; border-radius: 4px; padding: 5px 14px; min-height: 18px; }}
+QPushButton:hover {{ background: {HOVER}; border-color: #a5aaa1; }}
+QPushButton:pressed {{ background: {LINE}; }}
+QPushButton:disabled {{ color: {FAINT}; background: {WINDOW}; border-color: {LINE}; }}
+QLineEdit {{ background: {SHEET}; border: 1px solid #c3c6be; border-radius: 4px; padding: 5px 8px; min-height: 18px;
+             selection-background-color: {ACCENT}; }}
+QListView {{ background: {SHEET}; border: 1px solid {LINE}; outline: 0; }}
+QLabel#heading {{ font-size: 20px; font-weight: 600; }}
+QLabel#muted {{ color: {MUTED}; }}
+"""
+
+
+def apply(app):
+    app.setStyle("Fusion")
+    app.setPalette(palette())
+    app.setFont(font(13))
+    app.setStyleSheet(STYLE)

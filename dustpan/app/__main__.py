@@ -13,7 +13,10 @@ def main(argv=None):
     args = parse(argv)
     from PyQt5.QtWidgets import QApplication
 
+    from . import theme
+
     app = QApplication(sys.argv[:1])
+    theme.apply(app)
 
     from . import backend
     from .window import Window
