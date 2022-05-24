@@ -18,6 +18,7 @@ from PyQt5.QtWidgets import (
 from .. import report
 from . import jobs, texts
 from .notice import Notice
+from .widgets import primary
 from .worker import Job
 
 
@@ -46,7 +47,7 @@ class Window(QMainWindow):
         self.browse.setEnabled(not self.backend.demo)
         if self.backend.demo:
             self.browse.setToolTip("The made-up computer has no folder window; type a path instead")
-        self.scan_button = QPushButton("Scan")
+        self.scan_button = primary("Scan")
         self.scan_button.setMinimumWidth(88)
         self.scan_button.clicked.connect(self._scan_or_stop)
         top = QHBoxLayout()
