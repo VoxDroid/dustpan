@@ -15,7 +15,7 @@ from PyQt5.QtWidgets import (
     QWidget,
 )
 
-from .. import report
+from .. import report, sizes
 from . import jobs, texts
 from .notice import Notice
 from .widgets import primary
@@ -157,7 +157,7 @@ class Window(QMainWindow):
     def _refresh(self):
         self.table.clear()
         for find in self.finds:
-            self.table.addItem(report.visible(find.path))
+            self.table.addItem(f"{sizes.show(find.measure.size)}  {report.visible(find.path)}")
         self._footer()
 
     def show_state(self, state, problem=""):
