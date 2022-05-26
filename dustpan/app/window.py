@@ -3,14 +3,16 @@ from PyQt5.QtGui import QKeySequence
 from PyQt5.QtWidgets import (
     QFileDialog,
     QHBoxLayout,
+    QHeaderView,
     QLabel,
     QLineEdit,
-    QListWidget,
     QMainWindow,
     QPushButton,
     QShortcut,
     QSizePolicy,
     QStackedWidget,
+    QTreeWidget,
+    QTreeWidgetItem,
     QVBoxLayout,
     QWidget,
 )
@@ -57,7 +59,13 @@ class Window(QMainWindow):
         top.addWidget(self.browse)
         top.addWidget(self.scan_button)
 
-        self.table = QListWidget()
+        self.table = QTreeWidget()
+        self.table.setHeaderLabels(["What", "Size"])
+        self.table.setRootIsDecorated(False)
+        self.table.header().setStretchLastSection(False)
+        self.table.header().setSectionResizeMode(0, QHeaderView.Stretch)
+        for column, width in enumerate((84,), 1):
+            self.table.setColumnWidth(column, width)
 
         list_page = QWidget()
         row = QHBoxLayout(list_page)
@@ -157,7 +165,7 @@ class Window(QMainWindow):
     def _refresh(self):
         self.table.clear()
         for find in self.finds:
-            self.table.addItem(f"{sizes.show(find.measure.size)}  {report.visible(find.path)}")
+            QTreeWidgetItem(self.table, [report.visible(find.path), sizes.show(find.measure.size)])
         self._footer()
 
     def show_state(self, state, problem=""):
