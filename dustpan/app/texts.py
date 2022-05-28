@@ -1,4 +1,5 @@
 """The words on screen, in one place."""
+from .. import sizes
 
 APP = "Dustpan"
 DEMO_TITLE = "Dustpan (demo: a made-up computer, nothing real is touched)"
@@ -40,11 +41,11 @@ def unreadable(path, why):
     return f"{path} cannot be read: {why}."
 
 
-def status_scanning(folders, things):
-    return f"Looked in {number(folders, 'folder')}, found {number(things, 'thing')}"
+def status_scanning(folders, things, size):
+    return f"Looked in {number(folders, 'folder')}, found {number(things, 'thing')}, {sizes.show(size)}"
 
 
-def status_done(folders, things):
+def status_done(folders, things, size):
     if not things:
         return f"Looked in {number(folders, 'folder')}, nothing found"
-    return f"{number(things, 'thing')} from {number(folders, 'folder')}"
+    return f"{number(things, 'thing')}, {sizes.show(size)}, from {number(folders, 'folder')}"

@@ -186,11 +186,11 @@ class Window(QMainWindow):
         self._footer()
 
     def _footer(self):
-        found = len(self.finds)
+        found, total = len(self.finds), sum(find.measure.size for find in self.finds)
         if self.state == "scanning":
-            self.status.setText(texts.status_scanning(self._status.folders, found))
+            self.status.setText(texts.status_scanning(self._status.folders, found, total))
         elif self.end and self.state in ("results", "empty"):
-            self.status.setText(texts.status_done(self.end.folders, found))
+            self.status.setText(texts.status_done(self.end.folders, found, total))
         else:
             self.status.clear()
 
