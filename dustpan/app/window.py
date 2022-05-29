@@ -153,6 +153,8 @@ class Window(QMainWindow):
         self.scan_button.setEnabled(True)
         self._refresh()
         self.show_state("results")
+        if self.finds:
+            self.table.setFocus()
 
     def failed(self, why):
         self.job = None
