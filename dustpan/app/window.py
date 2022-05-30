@@ -166,7 +166,7 @@ class Window(QMainWindow):
 
     def _refresh(self):
         self.table.clear()
-        for find in self.finds:
+        for find in sorted(self.finds, key=lambda find: -find.measure.size):
             QTreeWidgetItem(self.table, [report.visible(find.path), sizes.show(find.measure.size)])
         self._footer()
 
