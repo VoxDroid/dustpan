@@ -20,6 +20,7 @@ from PyQt5.QtWidgets import (
 from .. import report, sizes
 from . import jobs, texts
 from .notice import Notice
+from .session import Session
 from .widgets import primary
 from .worker import Job
 
@@ -28,7 +29,7 @@ class Window(QMainWindow):
     def __init__(self, backend, parent=None):
         super().__init__(parent)
         self.backend = backend
-        self.finds = []
+        self.session = Session()
         self.job, self.end = None, None
         self.state, self._status = "start", jobs.Status()
         self.setWindowTitle(texts.DEMO_TITLE if backend.demo else texts.APP)
@@ -112,7 +113,7 @@ class Window(QMainWindow):
         root = self.backend.resolve(text) if text else self.backend.home
         everything = not text or root.lower() == self.backend.home.lower()
         problem = jobs.folder_problem(self.backend, root)
-        self.finds = []
+        self.session.clear()
         self.end = None
         self._refresh()
         if problem:
@@ -141,7 +142,7 @@ class Window(QMainWindow):
     def found(self, report):
         finds, self._status = report
         if finds:
-            self.finds += finds
+            self.session.add(finds)
             self._refresh()
             self.show_state("scanning")
         else:
@@ -153,7 +154,7 @@ class Window(QMainWindow):
         self.scan_button.setEnabled(True)
         self._refresh()
         self.show_state("results")
-        if self.finds:
+        if self.session.items():
             self.table.setFocus()
 
     def failed(self, why):
@@ -166,16 +167,16 @@ class Window(QMainWindow):
 
     def _refresh(self):
         self.table.clear()
-        for find in sorted(self.finds, key=lambda find: -find.measure.size):
+        for find in self.session.items():
             QTreeWidgetItem(self.table, [report.visible(find.path), sizes.show(find.measure.size)])
         self._footer()
 
     def show_state(self, state, problem=""):
         """Choose between the list and a page of words."""
-        if state == "results" and not self.finds:
+        if state == "results" and not self.session.items():
             state = "empty"
         self.state = state
-        listed = state in ("results", "scanning") and bool(self.finds)
+        listed = state in ("results", "scanning") and bool(self.session.items())
         if state == "start":
             self.notice.show_text(texts.START_HEAD, texts.START_BODY)
         elif state == "scanning" and not listed:
@@ -188,11 +189,11 @@ class Window(QMainWindow):
         self._footer()
 
     def _footer(self):
-        found, total = len(self.finds), sum(find.measure.size for find in self.finds)
+        items = self.session.items()
         if self.state == "scanning":
-            self.status.setText(texts.status_scanning(self._status.folders, found, total))
+            self.status.setText(texts.status_scanning(self._status.folders, len(items), self.session.total()))
         elif self.end and self.state in ("results", "empty"):
-            self.status.setText(texts.status_done(self.end.folders, found, total))
+            self.status.setText(texts.status_done(self.end.folders, len(items), self.session.total()))
         else:
             self.status.clear()
 
