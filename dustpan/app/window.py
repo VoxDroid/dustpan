@@ -17,7 +17,7 @@ from PyQt5.QtWidgets import (
     QWidget,
 )
 
-from .. import report, sizes
+from .. import sizes
 from . import jobs, texts
 from .notice import Notice
 from .session import Session
@@ -167,8 +167,8 @@ class Window(QMainWindow):
 
     def _refresh(self):
         self.table.clear()
-        for find in self.session.items():
-            QTreeWidgetItem(self.table, [report.visible(find.path), sizes.show(find.measure.size)])
+        for item in self.session.visible():
+            QTreeWidgetItem(self.table, [item.title, sizes.show(item.size)])
         self._footer()
 
     def show_state(self, state, problem=""):

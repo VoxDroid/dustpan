@@ -1,5 +1,6 @@
 """What has been found, and what is shown of it. Knows nothing about windows."""
-from .. import paths
+from .. import paths, report
+from . import items
 
 
 class Session:
@@ -7,15 +8,22 @@ class Session:
         self.clear()
 
     def clear(self):
-        self._finds = {}
+        self._finds, self._items = {}, None
 
     def add(self, finds):
         for find in finds:
             self._finds[paths.key(find.path)] = find
+        self._items = None
 
     def items(self):
-        """The finds, the largest first."""
-        return sorted(self._finds.values(), key=lambda find: -find.measure.size)
+        if self._items is None:
+            rows = report.rows(list(self._finds.values()), each=True)
+            self._items = [items.make(row) for row in rows]
+        return self._items
+
+    def visible(self):
+        """The largest first."""
+        return sorted(self.items(), key=lambda item: -item.size)
 
     def total(self):
-        return sum(find.measure.size for find in self.items())
+        return sum(item.size for item in self.items())
