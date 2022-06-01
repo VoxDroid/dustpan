@@ -5,6 +5,9 @@ APP = "Dustpan"
 DEMO_TITLE = "Dustpan (demo: a made-up computer, nothing real is touched)"
 EVERYTHING = "Your folder, with temp files, caches and downloads"
 
+SAFE_HEADING = "Safe to clean"
+CHECK_HEADING = "Look first"
+
 
 def number(count, one, many=""):
     return f"{count:,} {one if count == 1 else many or one + 's'}"

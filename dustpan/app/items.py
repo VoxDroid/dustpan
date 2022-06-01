@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 
 from .. import paths, report
+from ..rules import SAFE
 
 
 @dataclass(frozen=True)
@@ -18,6 +19,10 @@ class Item:
     @property
     def finds(self):
         return self.row.finds
+
+    @property
+    def safe(self):
+        return self.rule.level == SAFE
 
 
 def make(row):

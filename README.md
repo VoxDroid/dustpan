@@ -61,6 +61,8 @@ real disk is read or changed, so it is safe to try everything.
 - **Look in** is empty at first. Scan then looks through your user folder, the
   temp folder, crash dumps, download caches and old installers. With a folder
   in the field it looks in that one only. Rows appear while it looks.
+- The list is in two parts. **Safe to clean** is what the tool that made it
+  makes again. **Look first** is what only you know about.
 
 ## Keys
 

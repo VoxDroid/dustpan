@@ -1,4 +1,5 @@
 """The one window: where to look, the list, and the line at the bottom."""
+from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QKeySequence
 from PyQt5.QtWidgets import (
     QFileDialog,
@@ -167,8 +168,16 @@ class Window(QMainWindow):
 
     def _refresh(self):
         self.table.clear()
-        for item in self.session.visible():
-            QTreeWidgetItem(self.table, [item.title, sizes.show(item.size)])
+        shown = self.session.visible()
+        for safe, title in ((True, texts.SAFE_HEADING), (False, texts.CHECK_HEADING)):
+            part = [item for item in shown if item.safe == safe]
+            if not part:
+                continue
+            heading = QTreeWidgetItem(self.table, [title])
+            heading.setFirstColumnSpanned(True)
+            heading.setFlags(Qt.ItemIsEnabled)
+            for item in part:
+                QTreeWidgetItem(self.table, [item.title, sizes.show(item.size)])
         self._footer()
 
     def show_state(self, state, problem=""):

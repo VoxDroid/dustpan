@@ -22,8 +22,8 @@ class Session:
         return self._items
 
     def visible(self):
-        """The largest first."""
-        return sorted(self.items(), key=lambda item: -item.size)
+        """Safe ones first, the largest first in each part."""
+        return sorted(self.items(), key=lambda item: (not item.safe, -item.size))
 
     def total(self):
         return sum(item.size for item in self.items())
