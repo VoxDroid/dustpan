@@ -62,11 +62,11 @@ class Window(QMainWindow):
         top.addWidget(self.scan_button)
 
         self.table = QTreeWidget()
-        self.table.setHeaderLabels(["What", "Size"])
+        self.table.setHeaderLabels(["What", "Kind", "Size"])
         self.table.setRootIsDecorated(False)
         self.table.header().setStretchLastSection(False)
         self.table.header().setSectionResizeMode(0, QHeaderView.Stretch)
-        for column, width in enumerate((84,), 1):
+        for column, width in enumerate((160, 84), 1):
             self.table.setColumnWidth(column, width)
 
         list_page = QWidget()
@@ -177,7 +177,7 @@ class Window(QMainWindow):
             heading.setFirstColumnSpanned(True)
             heading.setFlags(Qt.ItemIsEnabled)
             for item in part:
-                QTreeWidgetItem(self.table, [item.title, sizes.show(item.size)])
+                QTreeWidgetItem(self.table, [item.title, item.rule.title, sizes.show(item.size)])
         self._footer()
 
     def show_state(self, state, problem=""):
