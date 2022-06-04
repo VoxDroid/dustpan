@@ -21,3 +21,8 @@ def test_things_that_stay_are_not_listed(scanned):
 
 def test_headings_cannot_be_chosen(scanned):
     assert not rows(scanned)[0].flags() & Qt.ItemIsSelectable
+
+
+def test_small_things_of_one_kind_are_one_line(scanned):
+    temp = next(i for i in scanned.session.items() if i.count > 1 and i.rule.key == "old-temp")
+    assert temp.count > 1000 and "temp files" in temp.title

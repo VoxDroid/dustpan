@@ -3,6 +3,7 @@ from dataclasses import dataclass
 
 from .. import paths, report
 from ..rules import SAFE
+from . import texts
 
 # Rules about a thing with a name of its own; all others are named after the project around them.
 OWN_NAME = {"old-temp", "crash-dumps", "old-installer"}
@@ -25,6 +26,10 @@ class Item:
         return self.row.finds
 
     @property
+    def count(self):
+        return len(self.row.finds)
+
+    @property
     def safe(self):
         return self.rule.level == SAFE
 
@@ -32,11 +37,15 @@ class Item:
 def make(row):
     first = row.finds[0]
     rule = first.rule
-    key = paths.key(first.path)
-    if rule.key in NAMED_BY_RULE:
-        title = rule.title
-    elif rule.key in OWN_NAME:
-        title = paths.name(first.path)
+    if len(row.finds) > 1:
+        key = f"{rule.key}|{first.path[0]}"
+        title = texts.group_title(rule.key, len(row.finds))
     else:
-        title = paths.name(paths.parent(first.path))
+        key = paths.key(first.path)
+        if rule.key in NAMED_BY_RULE:
+            title = rule.title
+        elif rule.key in OWN_NAME:
+            title = paths.name(first.path)
+        else:
+            title = paths.name(paths.parent(first.path))
     return Item(key, row, report.visible(title), row.size)

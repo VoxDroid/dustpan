@@ -17,7 +17,7 @@ class Session:
 
     def items(self):
         if self._items is None:
-            rows = report.rows(list(self._finds.values()), each=True)
+            rows = report.rows(list(self._finds.values()))
             self._items = [items.make(row) for row in rows]
         return self._items
 

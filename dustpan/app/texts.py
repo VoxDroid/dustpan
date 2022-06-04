@@ -8,6 +8,15 @@ EVERYTHING = "Your folder, with temp files, caches and downloads"
 SAFE_HEADING = "Safe to clean"
 CHECK_HEADING = "Look first"
 
+GROUPS = {
+    "old-temp": "{n} old temp files and folders", "python-bytecode": "{n} __pycache__ folders",
+    "python-tools": "{n} Python tool caches", "crash-dumps": "{n} crash dumps",
+}
+
+
+def group_title(rule, count):
+    return GROUPS.get(rule, "{n} small ones").format(n=f"{count:,}")
+
 
 def number(count, one, many=""):
     return f"{count:,} {one if count == 1 else many or one + 's'}"
