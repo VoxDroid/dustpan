@@ -169,11 +169,11 @@ class Window(QMainWindow):
     def _refresh(self):
         self.table.clear()
         shown = self.session.visible()
-        for safe, title in ((True, texts.SAFE_HEADING), (False, texts.CHECK_HEADING)):
+        for safe, title, note in ((True, texts.SAFE_HEADING, texts.SAFE_NOTE), (False, texts.CHECK_HEADING, texts.CHECK_NOTE)):
             part = [item for item in shown if item.safe == safe]
             if not part:
                 continue
-            heading = QTreeWidgetItem(self.table, [title])
+            heading = QTreeWidgetItem(self.table, [f"{title}, {note}"])
             heading.setFirstColumnSpanned(True)
             heading.setFlags(Qt.ItemIsEnabled)
             for item in part:

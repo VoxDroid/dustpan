@@ -6,7 +6,9 @@ DEMO_TITLE = "Dustpan (demo: a made-up computer, nothing real is touched)"
 EVERYTHING = "Your folder, with temp files, caches and downloads"
 
 SAFE_HEADING = "Safe to clean"
+SAFE_NOTE = "the tool that made it makes it again"
 CHECK_HEADING = "Look first"
+CHECK_NOTE = "only you know whether you still need it"
 
 GROUPS = {
     "old-temp": "{n} old temp files and folders", "python-bytecode": "{n} __pycache__ folders",
