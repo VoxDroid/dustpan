@@ -173,7 +173,7 @@ class Window(QMainWindow):
             part = [item for item in shown if item.safe == safe]
             if not part:
                 continue
-            heading = QTreeWidgetItem(self.table, [f"{title}, {note}"])
+            heading = QTreeWidgetItem(self.table, [f"{title}, {note}, {sizes.show(sum(item.size for item in part))}"])
             heading.setFirstColumnSpanned(True)
             heading.setFlags(Qt.ItemIsEnabled)
             for item in part:
