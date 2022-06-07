@@ -16,6 +16,7 @@ class Item:
     row: report.Row
     title: str
     size: int
+    changed: float
 
     @property
     def rule(self):
@@ -48,4 +49,4 @@ def make(row):
             title = paths.name(first.path)
         else:
             title = paths.name(paths.parent(first.path))
-    return Item(key, row, report.visible(title), row.size)
+    return Item(key, row, report.visible(title), row.size, row.changed)
