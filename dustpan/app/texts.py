@@ -10,6 +10,27 @@ SAFE_NOTE = "the tool that made it makes it again"
 CHECK_HEADING = "Look first"
 CHECK_NOTE = "only you know whether you still need it"
 
+REASONS = {
+    "rust-target": "Cargo.toml beside it, cargo's note inside",
+    "cargo-elsewhere": "Signed by cargo, only cargo's folders",
+    "node-modules": "Lock file beside it, install note inside",
+    "next-build": "package.json beside it, build manifest inside",
+    "python-venv": "pyvenv.cfg inside, requirements beside it",
+    "python-bytecode": "Nothing in it but .pyc files",
+    "python-tools": "Signed CACHEDIR.TAG inside",
+    "old-temp": "In your temp folder, unused for a week",
+    "unity-library": "A Unity project around it",
+    "unreal-intermediate": "A .uproject file beside it",
+    "cmake-build": "CMake's cache inside, sources elsewhere",
+    "dotnet-obj": "Project file beside it, NuGet's note inside",
+    "maven-target": "pom.xml beside it, Maven's folders inside",
+    "npm-cache": "npm's own cache folder",
+    "cargo-registry-cache": "cargo's registry, index beside it",
+    "cargo-registry-src": "cargo's registry, index beside it",
+    "crash-dumps": "A real minidump, over a week old",
+    "old-installer": "A real installer, unused for 90 days",
+}
+
 GROUPS = {
     "old-temp": "{n} old temp files and folders", "python-bytecode": "{n} __pycache__ folders",
     "python-tools": "{n} Python tool caches", "crash-dumps": "{n} crash dumps",
@@ -27,7 +48,7 @@ def number(count, one, many=""):
 # Start, scanning and the states without a list.
 START_HEAD = "Nothing has been looked at yet"
 START_BODY = ("Scan reads folder names, sizes and dates, and the few files that show what made a folder. "
-              "It changes nothing. What can go is listed.\n\n"
+              "It changes nothing. What can go is listed with the reason for it.\n\n"
               "With the folder field empty it looks through your user folder, the temp folder, crash dumps, "
               "download caches and old installers in Downloads.")
 SCANNING_HEAD = "Looking"
