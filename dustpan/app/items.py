@@ -15,6 +15,7 @@ class Item:
     key: str
     row: report.Row
     title: str
+    where: str
     size: int
     changed: float
 
@@ -35,7 +36,7 @@ class Item:
         return self.rule.level == SAFE
 
 
-def make(row):
+def make(row, base):
     first = row.finds[0]
     rule = first.rule
     if len(row.finds) > 1:
@@ -49,4 +50,4 @@ def make(row):
             title = paths.name(first.path)
         else:
             title = paths.name(paths.parent(first.path))
-    return Item(key, row, report.visible(title), row.size, row.changed)
+    return Item(key, row, report.visible(title), row.where(base), row.size, row.changed)

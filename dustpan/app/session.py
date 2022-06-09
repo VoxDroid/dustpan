@@ -4,7 +4,8 @@ from . import items
 
 
 class Session:
-    def __init__(self):
+    def __init__(self, base=""):
+        self.base = base
         self.clear()
 
     def clear(self):
@@ -18,7 +19,7 @@ class Session:
     def items(self):
         if self._items is None:
             rows = report.rows(list(self._finds.values()))
-            self._items = [items.make(row) for row in rows]
+            self._items = [items.make(row, self.base) for row in rows]
         return self._items
 
     def visible(self):
