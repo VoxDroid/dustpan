@@ -10,6 +10,12 @@ SAFE_NOTE = "the tool that made it makes it again"
 CHECK_HEADING = "Look first"
 CHECK_NOTE = "only you know whether you still need it"
 
+KIND_NAMES = {
+    "rust-target": "Rust build", "cargo-elsewhere": "Rust build", "old-temp": "Temp files",
+    "crash-dumps": "Crash dump", "old-installer": "Old installer", "npm-cache": "Download cache",
+    "cargo-registry-cache": "Download cache", "cargo-registry-src": "Unpacked sources",
+}
+
 REASONS = {
     "rust-target": "Cargo.toml beside it, cargo's note inside",
     "cargo-elsewhere": "Signed by cargo, only cargo's folders",

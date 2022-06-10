@@ -62,11 +62,11 @@ class Window(QMainWindow):
         top.addWidget(self.scan_button)
 
         self.table = QTreeWidget()
-        self.table.setHeaderLabels(["What", "Where", "Why it can go", "Changed", "Size"])
+        self.table.setHeaderLabels(["What", "Where", "Kind", "Why it can go", "Changed", "Size"])
         self.table.setRootIsDecorated(False)
         self.table.header().setStretchLastSection(False)
         self.table.header().setSectionResizeMode(0, QHeaderView.Stretch)
-        for column, width in enumerate((220, 248, 92, 84), 1):
+        for column, width in enumerate((220, 110, 248, 92, 84), 1):
             self.table.setColumnWidth(column, width)
 
         list_page = QWidget()
@@ -178,7 +178,7 @@ class Window(QMainWindow):
             heading.setFirstColumnSpanned(True)
             heading.setFlags(Qt.ItemIsEnabled)
             for item in part:
-                QTreeWidgetItem(self.table, [item.title, item.where, texts.REASONS[item.rule.key],
+                QTreeWidgetItem(self.table, [item.title, item.where, item.kind_name, texts.REASONS[item.rule.key],
                                              ages.ago(self.backend.clock() - item.changed), sizes.show(item.size)])
         self._footer()
 

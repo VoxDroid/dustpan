@@ -35,6 +35,10 @@ class Item:
     def safe(self):
         return self.rule.level == SAFE
 
+    @property
+    def kind_name(self):
+        return texts.KIND_NAMES.get(self.rule.key, self.rule.title)
+
 
 def make(row, base):
     first = row.finds[0]

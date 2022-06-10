@@ -36,3 +36,8 @@ def scanned(qtbot, window):
     window.scan()
     qtbot.waitUntil(lambda: window.job is None, timeout=30000)
     return window
+
+
+def item(window, title, kind=""):
+    """The thing with this title, and this kind when one title has several."""
+    return next(i for i in window.session.items() if i.title == title and kind in i.kind_name)
