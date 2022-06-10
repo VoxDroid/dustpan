@@ -20,6 +20,7 @@ from PyQt5.QtWidgets import (
 
 from .. import ages, sizes
 from . import jobs, texts
+from .model import Heading, lines
 from .notice import Notice
 from .session import Session
 from .widgets import primary
@@ -169,17 +170,14 @@ class Window(QMainWindow):
 
     def _refresh(self):
         self.table.clear()
-        shown = self.session.visible()
-        for safe, title, note in ((True, texts.SAFE_HEADING, texts.SAFE_NOTE), (False, texts.CHECK_HEADING, texts.CHECK_NOTE)):
-            part = [item for item in shown if item.safe == safe]
-            if not part:
-                continue
-            heading = QTreeWidgetItem(self.table, [f"{title}, {note}, {sizes.show(sum(item.size for item in part))}"])
-            heading.setFirstColumnSpanned(True)
-            heading.setFlags(Qt.ItemIsEnabled)
-            for item in part:
-                QTreeWidgetItem(self.table, [item.title, item.where, item.kind_name, texts.REASONS[item.rule.key],
-                                             ages.ago(self.backend.clock() - item.changed), sizes.show(item.size)])
+        for line in lines(self.session.visible()):
+            if isinstance(line, Heading):
+                heading = QTreeWidgetItem(self.table, [f"{line.title}, {line.note}, {sizes.show(line.size)}"])
+                heading.setFirstColumnSpanned(True)
+                heading.setFlags(Qt.ItemIsEnabled)
+            else:
+                QTreeWidgetItem(self.table, [line.title, line.where, line.kind_name, texts.REASONS[line.rule.key],
+                                             ages.ago(self.backend.clock() - line.changed), sizes.show(line.size)])
         self._footer()
 
     def show_state(self, state, problem=""):
