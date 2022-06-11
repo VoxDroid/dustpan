@@ -1,0 +1,32 @@
+"""The table itself: its columns and what the keys do in it."""
+from PyQt5.QtWidgets import QAbstractItemView, QHeaderView, QTableView
+
+from .model import CHANGED, KIND, SIZE, THING, WHERE, WHY, Heading
+
+
+class ListView(QTableView):
+
+    def __init__(self, model, parent=None):
+        super().__init__(parent)
+        self.setModel(model)
+        self.setSelectionBehavior(QAbstractItemView.SelectRows)
+        self.setSelectionMode(QAbstractItemView.SingleSelection)
+        self.setVerticalScrollMode(QAbstractItemView.ScrollPerPixel)
+        self.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        self.setShowGrid(False)
+        self.setTabKeyNavigation(False)
+        self.setCornerButtonEnabled(False)
+        self.verticalHeader().hide()
+        header = self.horizontalHeader()
+        header.setHighlightSections(False)
+        header.setSectionResizeMode(THING, QHeaderView.Stretch)
+        for column, width in ((WHERE, 220), (KIND, 110), (WHY, 248), (CHANGED, 92), (SIZE, 84)):
+            header.setSectionResizeMode(column, QHeaderView.Fixed)
+            self.setColumnWidth(column, width)
+        model.modelReset.connect(self._headings)
+
+    def _headings(self):
+        self.clearSpans()
+        for row, line in enumerate(self.model().lines):
+            if isinstance(line, Heading):
+                self.setSpan(row, 0, 1, self.model().columnCount())

@@ -43,9 +43,12 @@ QPushButton[primary="true"]:hover {{ background: {ACCENT_DOWN}; }}
 QPushButton[primary="true"]:disabled {{ background: #c9cfca; border-color: #c9cfca; color: #ffffff; }}
 QLineEdit {{ background: {SHEET}; border: 1px solid #c3c6be; border-radius: 4px; padding: 5px 8px; min-height: 18px;
              selection-background-color: {ACCENT}; }}
-QTreeView {{ background: {SHEET}; border: 1px solid {LINE}; outline: 0; }}
+QTableView {{ background: {SHEET}; border: 1px solid {LINE}; outline: 0; }}
 QHeaderView::section {{ background: {SHEET}; color: {MUTED}; border: 0; border-bottom: 1px solid {LINE};
                         padding: 6px 8px; font-size: 12px; }}
+QHeaderView::section:last {{ padding-right: 18px; }}
+QHeaderView::down-arrow, QHeaderView::up-arrow {{ width: 8px; height: 8px; right: 4px; }}
+QHeaderView::section:hover {{ color: {INK}; }}
 QLabel#heading {{ font-size: 20px; font-weight: 600; }}
 QLabel#muted {{ color: {MUTED}; }}
 """

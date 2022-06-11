@@ -1,7 +1,14 @@
-"""The lines of the list: headings and the things under them."""
+"""The list as a table model: headings and the things that can go."""
 from dataclasses import dataclass
 
+from PyQt5.QtCore import QAbstractTableModel, QModelIndex, Qt
+
+from .. import ages, sizes
 from . import texts
+
+ITEM = Qt.UserRole
+THING, WHERE, KIND, WHY, CHANGED, SIZE = range(6)
+HEADERS = ("What", "Where", "Kind", "Why it can go", "Changed", "Size")
 
 
 @dataclass(frozen=True)
@@ -20,3 +27,48 @@ def lines(items):
             out.append(Heading(title, title, note, sum(item.size for item in part)))
             out += part
     return out
+
+
+class ListModel(QAbstractTableModel):
+    def __init__(self, clock, parent=None):
+        super().__init__(parent)
+        self.clock, self.lines = clock, []
+
+    def show(self, new):
+        self.beginResetModel()
+        self.lines = new
+        self.endResetModel()
+
+    def rowCount(self, parent=QModelIndex()):
+        return 0 if parent.isValid() else len(self.lines)
+
+    def columnCount(self, parent=QModelIndex()):
+        return 0 if parent.isValid() else len(HEADERS)
+
+    def headerData(self, section, orientation, role=Qt.DisplayRole):
+        if orientation == Qt.Horizontal and role == Qt.DisplayRole:
+            return HEADERS[section]
+        if orientation == Qt.Horizontal and role == Qt.TextAlignmentRole:
+            return int((Qt.AlignRight if section == SIZE else Qt.AlignLeft) | Qt.AlignVCenter)
+        return None
+
+    def flags(self, index):
+        line = self.lines[index.row()]
+        if isinstance(line, Heading):
+            return Qt.NoItemFlags
+        return Qt.ItemIsEnabled | Qt.ItemIsSelectable
+
+    def data(self, index, role=Qt.DisplayRole):
+        if not index.isValid():
+            return None
+        line, column = self.lines[index.row()], index.column()
+        if role == ITEM:
+            return line
+        if isinstance(line, Heading):
+            if role == Qt.DisplayRole:
+                return f"{line.title}, {line.note}, {sizes.show(line.size)}" if column == THING else None
+            return None
+        if role == Qt.DisplayRole:
+            return (line.title, line.where, line.kind_name, texts.REASONS[line.rule.key], ages.ago(self.clock() - line.changed),
+                    sizes.show(line.size))[column]
+        return None

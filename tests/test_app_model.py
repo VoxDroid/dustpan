@@ -1,16 +1,21 @@
 from PyQt5.QtCore import Qt
 
+from dustpan.app.model import THING, Heading
 
-def rows(window):
-    return [window.table.topLevelItem(n) for n in range(window.table.topLevelItemCount())]
+
+def lines(window):
+    return window.model.lines
 
 
 def test_safe_and_look_first_are_apart(scanned):
-    names = [row.text(0) for row in rows(scanned)]
-    look = next(n for n, name in enumerate(names) if name.startswith("Look first"))
-    safe = sum(item.safe for item in scanned.session.items())
-    assert names[0].startswith("Safe to clean") and look == safe + 1
-    assert len(names) == len(scanned.session.items()) + 2
+    headings = [line.title for line in lines(scanned) if isinstance(line, Heading)]
+    assert headings == ["Safe to clean", "Look first"]
+    part = None
+    for line in lines(scanned):
+        if isinstance(line, Heading):
+            part = line.title
+        else:
+            assert line.safe == (part == "Safe to clean")
 
 
 def test_things_that_stay_are_not_listed(scanned):
@@ -20,7 +25,11 @@ def test_things_that_stay_are_not_listed(scanned):
 
 
 def test_headings_cannot_be_chosen(scanned):
-    assert not rows(scanned)[0].flags() & Qt.ItemIsSelectable
+    model = scanned.model
+    for row, line in enumerate(lines(scanned)):
+        flags = model.flags(model.index(row, THING))
+        if isinstance(line, Heading):
+            assert flags == Qt.NoItemFlags
 
 
 def test_small_things_of_one_kind_are_one_line(scanned):

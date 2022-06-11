@@ -1,10 +1,8 @@
 """The one window: where to look, the list, and the line at the bottom."""
-from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QKeySequence
 from PyQt5.QtWidgets import (
     QFileDialog,
     QHBoxLayout,
-    QHeaderView,
     QLabel,
     QLineEdit,
     QMainWindow,
@@ -12,17 +10,15 @@ from PyQt5.QtWidgets import (
     QShortcut,
     QSizePolicy,
     QStackedWidget,
-    QTreeWidget,
-    QTreeWidgetItem,
     QVBoxLayout,
     QWidget,
 )
 
-from .. import ages, sizes
 from . import jobs, texts
-from .model import Heading, lines
+from .model import ListModel, lines
 from .notice import Notice
 from .session import Session
+from .table import ListView
 from .widgets import primary
 from .worker import Job
 
@@ -62,13 +58,8 @@ class Window(QMainWindow):
         top.addWidget(self.browse)
         top.addWidget(self.scan_button)
 
-        self.table = QTreeWidget()
-        self.table.setHeaderLabels(["What", "Where", "Kind", "Why it can go", "Changed", "Size"])
-        self.table.setRootIsDecorated(False)
-        self.table.header().setStretchLastSection(False)
-        self.table.header().setSectionResizeMode(0, QHeaderView.Stretch)
-        for column, width in enumerate((220, 110, 248, 92, 84), 1):
-            self.table.setColumnWidth(column, width)
+        self.model = ListModel(self.backend.clock, self)
+        self.table = ListView(self.model)
 
         list_page = QWidget()
         row = QHBoxLayout(list_page)
@@ -157,7 +148,7 @@ class Window(QMainWindow):
         self.scan_button.setEnabled(True)
         self._refresh()
         self.show_state("results")
-        if self.session.items():
+        if self.model.lines:
             self.table.setFocus()
 
     def failed(self, why):
@@ -169,23 +160,15 @@ class Window(QMainWindow):
     # what is shown
 
     def _refresh(self):
-        self.table.clear()
-        for line in lines(self.session.visible()):
-            if isinstance(line, Heading):
-                heading = QTreeWidgetItem(self.table, [f"{line.title}, {line.note}, {sizes.show(line.size)}"])
-                heading.setFirstColumnSpanned(True)
-                heading.setFlags(Qt.ItemIsEnabled)
-            else:
-                QTreeWidgetItem(self.table, [line.title, line.where, line.kind_name, texts.REASONS[line.rule.key],
-                                             ages.ago(self.backend.clock() - line.changed), sizes.show(line.size)])
+        self.model.show(lines(self.session.visible()))
         self._footer()
 
     def show_state(self, state, problem=""):
         """Choose between the list and a page of words."""
-        if state == "results" and not self.session.items():
+        if state == "results" and not self.model.lines:
             state = "empty"
         self.state = state
-        listed = state in ("results", "scanning") and bool(self.session.items())
+        listed = state in ("results", "scanning") and bool(self.model.lines)
         if state == "start":
             self.notice.show_text(texts.START_HEAD, texts.START_BODY)
         elif state == "scanning" and not listed:
