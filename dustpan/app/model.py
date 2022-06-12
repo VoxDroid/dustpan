@@ -30,9 +30,9 @@ def lines(items):
 
 
 class ListModel(QAbstractTableModel):
-    def __init__(self, clock, parent=None):
+    def __init__(self, session, clock, parent=None):
         super().__init__(parent)
-        self.clock, self.lines = clock, []
+        self.session, self.clock, self.lines = session, clock, []
 
     def show(self, new):
         self.beginResetModel()
@@ -56,7 +56,10 @@ class ListModel(QAbstractTableModel):
         line = self.lines[index.row()]
         if isinstance(line, Heading):
             return Qt.NoItemFlags
-        return Qt.ItemIsEnabled | Qt.ItemIsSelectable
+        out = Qt.ItemIsEnabled | Qt.ItemIsSelectable
+        if index.column() == THING:
+            out |= Qt.ItemIsUserCheckable
+        return out
 
     def data(self, index, role=Qt.DisplayRole):
         if not index.isValid():
@@ -68,7 +71,22 @@ class ListModel(QAbstractTableModel):
             if role == Qt.DisplayRole:
                 return f"{line.title}, {line.note}, {sizes.show(line.size)}" if column == THING else None
             return None
+        if role == Qt.CheckStateRole and column == THING:
+            return Qt.Checked if line.key in self.session.picked else Qt.Unchecked
         if role == Qt.DisplayRole:
             return (line.title, line.where, line.kind_name, texts.REASONS[line.rule.key], ages.ago(self.clock() - line.changed),
                     sizes.show(line.size))[column]
         return None
+
+    def setData(self, index, value, role=Qt.EditRole):
+        line = self.lines[index.row()]
+        if role != Qt.CheckStateRole or isinstance(line, Heading):
+            return False
+        if (value == Qt.Checked) != (line.key in self.session.picked):
+            self.session.toggle(line.key)
+            self.repaint_checks()
+        return True
+
+    def repaint_checks(self):
+        if self.lines:
+            self.dataChanged.emit(self.index(0, 0), self.index(len(self.lines) - 1, SIZE), [Qt.CheckStateRole])

@@ -1,4 +1,4 @@
-"""What has been found, and what is shown of it. Knows nothing about windows."""
+"""What has been found, what is shown of it and what is picked. Knows nothing about windows."""
 from .. import paths, report
 from . import items
 
@@ -9,7 +9,7 @@ class Session:
         self.clear()
 
     def clear(self):
-        self._finds, self._items = {}, None
+        self._finds, self._items, self.picked = {}, None, set()
 
     def add(self, finds):
         for find in finds:
@@ -28,3 +28,6 @@ class Session:
 
     def total(self):
         return sum(item.size for item in self.items())
+
+    def toggle(self, key):
+        self.picked ^= {key}

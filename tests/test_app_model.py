@@ -30,6 +30,7 @@ def test_headings_cannot_be_chosen(scanned):
         flags = model.flags(model.index(row, THING))
         if isinstance(line, Heading):
             assert flags == Qt.NoItemFlags
+        assert bool(flags & Qt.ItemIsUserCheckable) == (not isinstance(line, Heading))
 
 
 def test_small_things_of_one_kind_are_one_line(scanned):

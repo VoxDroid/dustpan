@@ -58,8 +58,9 @@ class Window(QMainWindow):
         top.addWidget(self.browse)
         top.addWidget(self.scan_button)
 
-        self.model = ListModel(self.backend.clock, self)
+        self.model = ListModel(self.session, self.backend.clock, self)
         self.table = ListView(self.model)
+        self.model.dataChanged.connect(lambda *_: self._footer())
 
         list_page = QWidget()
         row = QHBoxLayout(list_page)

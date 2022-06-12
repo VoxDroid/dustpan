@@ -1,0 +1,21 @@
+from PyQt5.QtCore import Qt
+
+from dustpan.app.model import THING
+from tests.conftest import item
+
+
+def test_picking_counts_and_adds_up(scanned):
+    wanted = [item(scanned, "kettle"), item(scanned, "plotter", "venv")]
+    for thing in wanted:
+        scanned.session.toggle(thing.key)
+    scanned.model.repaint_checks()
+    assert scanned.session.picked == {thing.key for thing in wanted}
+
+
+def test_the_check_box_picks(scanned):
+    model = scanned.model
+    row = next(r for r, line in enumerate(model.lines) if getattr(line, "title", "") == "kettle")
+    model.setData(model.index(row, THING), Qt.Checked, Qt.CheckStateRole)
+    assert item(scanned, "kettle").key in scanned.session.picked
+    model.setData(model.index(row, THING), Qt.Unchecked, Qt.CheckStateRole)
+    assert not scanned.session.picked
