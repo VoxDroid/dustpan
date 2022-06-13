@@ -12,6 +12,12 @@ def test_picking_counts_and_adds_up(scanned):
     assert scanned.session.picked == {thing.key for thing in wanted}
 
 
+def test_a_filter_does_not_let_go_of_what_is_picked(scanned):
+    scanned.session.toggle(item(scanned, "kettle").key)
+    scanned.filter.setText("plotter")
+    assert scanned.session.picked == {item(scanned, "kettle").key}
+
+
 def test_the_check_box_picks(scanned):
     model = scanned.model
     row = next(r for r, line in enumerate(model.lines) if getattr(line, "title", "") == "kettle")

@@ -51,12 +51,20 @@ class Window(QMainWindow):
         self.scan_button = primary("Scan")
         self.scan_button.setMinimumWidth(88)
         self.scan_button.clicked.connect(self._scan_or_stop)
+        self.filter = QLineEdit()
+        self.filter.setPlaceholderText("Filter")
+        self.filter.setClearButtonEnabled(True)
+        self.filter.setFixedWidth(228)
+        self.filter.textChanged.connect(self._filtered)
+
         top = QHBoxLayout()
         top.setSpacing(8)
         top.addWidget(QLabel("Look in"))
         top.addWidget(self.folder, 1)
         top.addWidget(self.browse)
         top.addWidget(self.scan_button)
+        top.addSpacing(16)
+        top.addWidget(self.filter)
 
         self.model = ListModel(self.session, self.backend.clock, self)
         self.table = ListView(self.model)
@@ -183,6 +191,7 @@ class Window(QMainWindow):
 
     def _footer(self):
         items = self.session.items()
+        self.filter.setEnabled(bool(items))
         if self.state == "scanning":
             self.status.setText(texts.status_scanning(self._status.folders, len(items), self.session.total()))
         elif self.end and self.state in ("results", "empty"):
@@ -191,6 +200,12 @@ class Window(QMainWindow):
             self.status.clear()
 
     # what the person does
+
+    def _filtered(self, text):
+        self.session.text = text
+        self._refresh()
+        if self.end or self.job:
+            self.show_state("scanning" if self.job else "results")
 
     def _browse(self):
         chosen = QFileDialog.getExistingDirectory(self, "Folder to look in", self.folder.text() or self.backend.home)

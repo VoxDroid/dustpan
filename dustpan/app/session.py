@@ -7,6 +7,7 @@ class Session:
     def __init__(self, base=""):
         self.base = base
         self.clear()
+        self.text = ""
 
     def clear(self):
         self._finds, self._items, self.picked = {}, None, set()
@@ -24,7 +25,10 @@ class Session:
 
     def visible(self):
         """Safe ones first, the largest first in each part."""
-        return sorted(self.items(), key=lambda item: (not item.safe, -item.size))
+        words = self.text.lower().split()
+        out = [item for item in self.items() if all(word in item.title.lower() for word in words)]
+        out.sort(key=lambda item: (not item.safe, -item.size))
+        return out
 
     def total(self):
         return sum(item.size for item in self.items())

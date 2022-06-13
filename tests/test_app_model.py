@@ -33,6 +33,12 @@ def test_headings_cannot_be_chosen(scanned):
         assert bool(flags & Qt.ItemIsUserCheckable) == (not isinstance(line, Heading))
 
 
+def test_filter(scanned):
+    scanned.filter.setText("tide")
+    shown = [line for line in lines(scanned) if not isinstance(line, Heading)]
+    assert shown and all("tide" in line.title for line in shown)
+
+
 def test_small_things_of_one_kind_are_one_line(scanned):
     temp = next(i for i in scanned.session.items() if i.count > 1 and i.rule.key == "old-temp")
     assert temp.count > 1000 and "temp files" in temp.title
