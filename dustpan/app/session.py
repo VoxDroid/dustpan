@@ -26,9 +26,12 @@ class Session:
     def visible(self):
         """Safe ones first, the largest first in each part."""
         words = self.text.lower().split()
-        out = [item for item in self.items() if all(word in item.title.lower() for word in words)]
+        out = [item for item in self.items() if all(word in self._haystack(item) for word in words)]
         out.sort(key=lambda item: (not item.safe, -item.size))
         return out
+
+    def _haystack(self, item):
+        return f"{item.title} {item.kind_name} {report.short(item.finds[0].path, self.base)} {item.where}".lower()
 
     def total(self):
         return sum(item.size for item in self.items())

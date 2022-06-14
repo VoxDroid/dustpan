@@ -34,9 +34,9 @@ def test_headings_cannot_be_chosen(scanned):
 
 
 def test_filter(scanned):
-    scanned.filter.setText("tide")
+    scanned.filter.setText("rust")
     shown = [line for line in lines(scanned) if not isinstance(line, Heading)]
-    assert shown and all("tide" in line.title for line in shown)
+    assert shown and all("Rust" in line.kind_name for line in shown)
 
 
 def test_small_things_of_one_kind_are_one_line(scanned):
