@@ -1,7 +1,7 @@
 """The table itself: its columns and what the keys do in it."""
 from PyQt5.QtWidgets import QAbstractItemView, QHeaderView, QTableView
 
-from .model import CHANGED, KIND, SIZE, THING, WHERE, WHY, Heading
+from .model import CHANGED, ITEM, KIND, SIZE, THING, WHERE, WHY, Heading
 
 
 class ListView(QTableView):
@@ -23,10 +23,23 @@ class ListView(QTableView):
         for column, width in ((WHERE, 220), (KIND, 110), (WHY, 248), (CHANGED, 92), (SIZE, 84)):
             header.setSectionResizeMode(column, QHeaderView.Fixed)
             self.setColumnWidth(column, width)
-        model.modelReset.connect(self._headings)
+        model.layoutChanged.connect(self._headings)
+        self._spanned = []
 
-    def _headings(self):
-        self.clearSpans()
+    def _headings(self, *_):
+        for row in self._spanned:
+            if row < self.model().rowCount():
+                self.setSpan(row, 0, 1, 1)
+        self._spanned = [row for row, line in enumerate(self.model().lines) if isinstance(line, Heading)]
+        for row in self._spanned:
+            self.setSpan(row, 0, 1, self.model().columnCount())
+
+    def current_line(self):
+        index = self.currentIndex()
+        return index.data(ITEM) if index.isValid() else None
+
+    def choose_first(self):
         for row, line in enumerate(self.model().lines):
-            if isinstance(line, Heading):
-                self.setSpan(row, 0, 1, self.model().columnCount())
+            if not isinstance(line, Heading):
+                self.setCurrentIndex(self.model().index(row, THING))
+                return

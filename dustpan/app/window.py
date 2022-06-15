@@ -146,7 +146,10 @@ class Window(QMainWindow):
         finds, self._status = report
         if finds:
             self.session.add(finds)
+            first = self.table.current_line() is None
             self._refresh()
+            if first:
+                self.table.choose_first()
             self.show_state("scanning")
         else:
             self._footer()
@@ -156,6 +159,8 @@ class Window(QMainWindow):
         self.scan_button.setText("Scan")
         self.scan_button.setEnabled(True)
         self._refresh()
+        if self.session.items() and self.table.current_line() is None:
+            self.table.choose_first()
         self.show_state("results")
         if self.model.lines:
             self.table.setFocus()
@@ -206,6 +211,8 @@ class Window(QMainWindow):
         self._refresh()
         if self.end or self.job:
             self.show_state("scanning" if self.job else "results")
+            if self.table.current_line() is None:
+                self.table.choose_first()
 
     def _browse(self):
         chosen = QFileDialog.getExistingDirectory(self, "Folder to look in", self.folder.text() or self.backend.home)

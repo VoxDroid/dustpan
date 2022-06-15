@@ -35,9 +35,15 @@ class ListModel(QAbstractTableModel):
         self.session, self.clock, self.lines = session, clock, []
 
     def show(self, new):
-        self.beginResetModel()
+        """Put new lines in place; the current row and its selection follow their thing."""
+        self.layoutAboutToBeChanged.emit()
+        old = self.persistentIndexList()
+        keys = [self.lines[i.row()].key for i in old]
         self.lines = new
-        self.endResetModel()
+        rows = {line.key: row for row, line in enumerate(new)}
+        self.changePersistentIndexList(
+            old, [self.index(rows[key], i.column()) if key in rows else QModelIndex() for i, key in zip(old, keys)])
+        self.layoutChanged.emit()
 
     def rowCount(self, parent=QModelIndex()):
         return 0 if parent.isValid() else len(self.lines)
