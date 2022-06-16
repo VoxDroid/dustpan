@@ -1,3 +1,5 @@
+from PyQt5.QtCore import Qt
+
 from dustpan import paths
 from dustpan.app import texts
 
@@ -13,6 +15,14 @@ def test_states(qtbot, window, computer):
         window.scan()
         qtbot.waitUntil(lambda: window.job is None, timeout=300000)
         assert window.state == state
+
+
+def test_keys(qtbot, scanned):
+    table = scanned.table
+    table.setFocus()
+    first = table.current_line()
+    qtbot.keyClick(table, Qt.Key_Down)
+    assert table.current_line().key != first.key
 
 
 def test_no_words_shout():

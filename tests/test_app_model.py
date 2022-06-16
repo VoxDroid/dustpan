@@ -1,6 +1,7 @@
 from PyQt5.QtCore import Qt
 
 from dustpan.app.model import THING, Heading
+from tests.conftest import item
 
 
 def lines(window):
@@ -31,6 +32,14 @@ def test_headings_cannot_be_chosen(scanned):
         if isinstance(line, Heading):
             assert flags == Qt.NoItemFlags
         assert bool(flags & Qt.ItemIsUserCheckable) == (not isinstance(line, Heading))
+
+
+def test_the_current_thing_stays_when_the_rows_move(scanned):
+    wanted = item(scanned, "lantern")
+    row = next(r for r, line in enumerate(lines(scanned)) if line.key == wanted.key)
+    scanned.table.setCurrentIndex(scanned.model.index(row, THING))
+    scanned.model.show(lines(scanned)[::-1])
+    assert scanned.table.current_line().key == wanted.key
 
 
 def test_filter(scanned):
