@@ -1,6 +1,6 @@
 from PyQt5.QtCore import Qt
 
-from dustpan.app.model import THING, Heading
+from dustpan.app.model import SIZE, THING, Heading
 from tests.conftest import item
 
 
@@ -34,12 +34,17 @@ def test_headings_cannot_be_chosen(scanned):
         assert bool(flags & Qt.ItemIsUserCheckable) == (not isinstance(line, Heading))
 
 
-def test_the_current_thing_stays_when_the_rows_move(scanned):
+def test_sorting_keeps_the_current_thing(scanned):
     wanted = item(scanned, "lantern")
     row = next(r for r, line in enumerate(lines(scanned)) if line.key == wanted.key)
     scanned.table.setCurrentIndex(scanned.model.index(row, THING))
-    scanned.model.show(lines(scanned)[::-1])
+    scanned.model.sort(THING, Qt.AscendingOrder)
     assert scanned.table.current_line().key == wanted.key
+    titles = [line.title.lower() for line in lines(scanned) if not isinstance(line, Heading) and line.safe]
+    assert titles == sorted(titles)
+    scanned.model.sort(SIZE, Qt.DescendingOrder)
+    sizes = [line.size for line in lines(scanned) if not isinstance(line, Heading) and line.safe]
+    assert sizes == sorted(sizes, reverse=True)
 
 
 def test_filter(scanned):

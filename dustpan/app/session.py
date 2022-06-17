@@ -2,12 +2,18 @@
 from .. import paths, report
 from . import items
 
+ORDERS = {
+    "size": lambda item: -item.size,
+    "age": lambda item: item.changed,
+    "name": lambda item: item.title.lower(),
+}
+
 
 class Session:
     def __init__(self, base=""):
         self.base = base
         self.clear()
-        self.text = ""
+        self.order, self.backwards, self.text = "size", False, ""
 
     def clear(self):
         self._finds, self._items, self.picked = {}, None, set()
@@ -24,10 +30,11 @@ class Session:
         return self._items
 
     def visible(self):
-        """Safe ones first, the largest first in each part."""
+        """Safe ones first, each part in the chosen order."""
         words = self.text.lower().split()
         out = [item for item in self.items() if all(word in self._haystack(item) for word in words)]
-        out.sort(key=lambda item: (not item.safe, -item.size))
+        out.sort(key=ORDERS[self.order], reverse=self.backwards)
+        out.sort(key=lambda item: not item.safe)
         return out
 
     def _haystack(self, item):

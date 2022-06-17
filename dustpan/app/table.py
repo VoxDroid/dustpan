@@ -1,4 +1,5 @@
 """The table itself: its columns and what the keys do in it."""
+from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import QAbstractItemView, QHeaderView, QTableView
 
 from .model import CHANGED, ITEM, KIND, SIZE, THING, WHERE, WHY, Heading
@@ -23,6 +24,10 @@ class ListView(QTableView):
         for column, width in ((WHERE, 220), (KIND, 110), (WHY, 248), (CHANGED, 92), (SIZE, 84)):
             header.setSectionResizeMode(column, QHeaderView.Fixed)
             self.setColumnWidth(column, width)
+        header.setSortIndicator(SIZE, Qt.DescendingOrder)
+        header.setSortIndicatorShown(True)
+        header.setSectionsClickable(True)
+        header.sortIndicatorChanged.connect(model.sort)
         model.layoutChanged.connect(self._headings)
         self._spanned = []
 
