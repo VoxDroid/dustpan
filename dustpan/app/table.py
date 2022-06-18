@@ -2,6 +2,7 @@
 from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import QAbstractItemView, QHeaderView, QTableView
 
+from .delegate import ROW, RowDelegate
 from .model import CHANGED, ITEM, KIND, SIZE, THING, WHERE, WHY, Heading
 
 
@@ -10,6 +11,7 @@ class ListView(QTableView):
     def __init__(self, model, parent=None):
         super().__init__(parent)
         self.setModel(model)
+        self.setItemDelegate(RowDelegate(self))
         self.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.setSelectionMode(QAbstractItemView.SingleSelection)
         self.setVerticalScrollMode(QAbstractItemView.ScrollPerPixel)
@@ -18,10 +20,12 @@ class ListView(QTableView):
         self.setTabKeyNavigation(False)
         self.setCornerButtonEnabled(False)
         self.verticalHeader().hide()
+        self.verticalHeader().setDefaultSectionSize(ROW)
         header = self.horizontalHeader()
         header.setHighlightSections(False)
         header.setSectionResizeMode(THING, QHeaderView.Stretch)
-        for column, width in ((WHERE, 220), (KIND, 110), (WHY, 248), (CHANGED, 92), (SIZE, 84)):
+        self.setColumnHidden(WHERE, True)
+        for column, width in ((KIND, 110), (WHY, 248), (CHANGED, 92), (SIZE, 84)):
             header.setSectionResizeMode(column, QHeaderView.Fixed)
             self.setColumnWidth(column, width)
         header.setSortIndicator(SIZE, Qt.DescendingOrder)
