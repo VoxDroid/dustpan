@@ -25,7 +25,8 @@ class ListView(QTableView):
         header.setHighlightSections(False)
         header.setSectionResizeMode(THING, QHeaderView.Stretch)
         self.setColumnHidden(WHERE, True)
-        for column, width in ((KIND, 110), (WHY, 248), (CHANGED, 92), (SIZE, 84)):
+        self.setColumnHidden(KIND, True)
+        for column, width in ((WHY, 248), (CHANGED, 92), (SIZE, 84)):
             header.setSectionResizeMode(column, QHeaderView.Fixed)
             self.setColumnWidth(column, width)
         header.setSortIndicator(SIZE, Qt.DescendingOrder)
