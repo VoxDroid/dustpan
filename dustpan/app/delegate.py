@@ -1,11 +1,12 @@
 """Paints the two-line rows of the list."""
-from PyQt5.QtCore import QEvent, QRect, Qt
+from PyQt5.QtCore import QEvent, QRect, QSize, Qt
 from PyQt5.QtWidgets import QApplication, QStyle, QStyledItemDelegate, QStyleOptionViewItem
 
+from .. import sizes
 from . import theme
-from .model import ITEM, THING, WHY, Heading
+from .model import ITEM, SIZE, THING, WHY, Heading
 
-ROW = 48
+ROW, HEADING = 48, 34
 BOX = 16
 
 
@@ -25,34 +26,58 @@ def elided(painter, rect, text, mode=Qt.ElideRight, align=Qt.AlignLeft):
 
 
 class RowDelegate(QStyledItemDelegate):
-    """What and why on two lines, the rest as the table draws them."""
+    def sizeHint(self, option, index):
+        return QSize(100, HEADING if isinstance(index.data(ITEM), Heading) else ROW)
 
     def paint(self, painter, option, index):
-        line, cell = index.data(ITEM), option.rect
-        if isinstance(line, Heading) or index.column() not in (THING, WHY):
-            super().paint(painter, option, index)
-            return
         painter.save()
-        fill = theme.CHOSEN if option.state & QStyle.State_Selected else theme.SHEET
+        line, cell, column = index.data(ITEM), option.rect, index.column()
+        if isinstance(line, Heading):
+            self._heading(painter, cell, line)
+        else:
+            self._row(painter, option, index, line, cell, column)
+        painter.restore()
+
+    def _heading(self, painter, cell, line):
+        # The view spans this cell over the whole row.
+        painter.fillRect(cell, theme.color(theme.WINDOW))
+        painter.setFont(theme.font(13, bold=True))
+        painter.setPen(theme.color(theme.INK))
+        elided(painter, cell.adjusted(10, 2, -10, 0), f"{line.title}  ({sizes.show(line.size)})")
+        painter.setPen(theme.color(theme.LINE))
+        painter.drawLine(cell.bottomLeft(), cell.bottomRight())
+
+    def _row(self, painter, option, index, line, cell, column):
+        selected = option.state & QStyle.State_Selected
+        fill = theme.CHOSEN if selected else theme.SHEET
         painter.fillRect(cell, theme.color(fill))
         upper = QRect(cell.left() + 8, cell.top() + 6, cell.width() - 16, 19)
         lower = QRect(upper.left(), upper.bottom() + 1, upper.width(), 17)
-        if index.column() == THING:
+        text = index.data(Qt.DisplayRole)
+        if column == THING:
             draw_box(painter, box_rect(cell), index.data(Qt.CheckStateRole) == Qt.Checked)
             upper.setLeft(cell.left() + 36)
             lower.setLeft(cell.left() + 36)
-            top, bottom = index.data(Qt.DisplayRole), line.where
+            painter.setFont(theme.font(13, bold=True))
+            painter.setPen(theme.color(theme.INK))
+            elided(painter, upper, text)
+            painter.setFont(theme.font(12))
+            painter.setPen(theme.color(theme.MUTED))
+            elided(painter, lower, line.where, Qt.ElideMiddle)
+        elif column == WHY:
+            painter.setFont(theme.font(13))
+            painter.setPen(theme.color(theme.INK))
+            elided(painter, upper, line.kind_name)
+            painter.setFont(theme.font(12))
+            painter.setPen(theme.color(theme.MUTED))
+            elided(painter, lower, text)
         else:
-            top, bottom = line.kind_name, index.data(Qt.DisplayRole)
-        painter.setFont(theme.font(13, bold=index.column() == THING))
-        painter.setPen(theme.color(theme.INK))
-        elided(painter, upper, top)
-        painter.setFont(theme.font(12))
-        painter.setPen(theme.color(theme.MUTED))
-        elided(painter, lower, bottom, Qt.ElideMiddle if index.column() == THING else Qt.ElideRight)
+            painter.setFont(theme.font(14 if column == SIZE else 12, bold=column == SIZE))
+            painter.setPen(theme.color(theme.INK if column == SIZE else theme.MUTED))
+            elided(painter, cell.adjusted(8, 0, -12 if column == SIZE else -4, 0), text,
+                   align=Qt.AlignRight if column == SIZE else Qt.AlignLeft)
         painter.setPen(theme.color(theme.LINE))
         painter.drawLine(cell.bottomLeft(), cell.bottomRight())
-        painter.restore()
 
     def editorEvent(self, event, model, option, index):
         """A click on the box picks; a click elsewhere only chooses the row."""

@@ -2,8 +2,8 @@
 from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import QAbstractItemView, QHeaderView, QTableView
 
-from .delegate import ROW, RowDelegate
-from .model import CHANGED, ITEM, KIND, SIZE, THING, WHERE, WHY, Heading
+from .delegate import HEADING, ROW, RowDelegate
+from .model import CHANGED, ITEM, SIZE, THING, WHY, Heading
 
 
 class ListView(QTableView):
@@ -20,12 +20,11 @@ class ListView(QTableView):
         self.setTabKeyNavigation(False)
         self.setCornerButtonEnabled(False)
         self.verticalHeader().hide()
+        self.verticalHeader().setMinimumSectionSize(HEADING)
         self.verticalHeader().setDefaultSectionSize(ROW)
         header = self.horizontalHeader()
         header.setHighlightSections(False)
         header.setSectionResizeMode(THING, QHeaderView.Stretch)
-        self.setColumnHidden(WHERE, True)
-        self.setColumnHidden(KIND, True)
         for column, width in ((WHY, 248), (CHANGED, 92), (SIZE, 84)):
             header.setSectionResizeMode(column, QHeaderView.Fixed)
             self.setColumnWidth(column, width)
@@ -40,9 +39,11 @@ class ListView(QTableView):
         for row in self._spanned:
             if row < self.model().rowCount():
                 self.setSpan(row, 0, 1, 1)
+                self.setRowHeight(row, ROW)
         self._spanned = [row for row, line in enumerate(self.model().lines) if isinstance(line, Heading)]
         for row in self._spanned:
             self.setSpan(row, 0, 1, self.model().columnCount())
+            self.setRowHeight(row, HEADING)
 
     def current_line(self):
         index = self.currentIndex()

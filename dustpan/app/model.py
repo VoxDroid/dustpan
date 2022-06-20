@@ -7,8 +7,8 @@ from .. import ages, sizes
 from . import texts
 
 ITEM = Qt.UserRole
-THING, WHERE, KIND, WHY, CHANGED, SIZE = range(6)
-HEADERS = ("What", "Where", "Kind", "Why it can go", "Changed", "Size")
+THING, WHY, CHANGED, SIZE = range(4)
+HEADERS = ("What", "Why it can go", "Changed", "Size")
 SORTS = {THING: "name", CHANGED: "age", SIZE: "size"}
 
 
@@ -81,7 +81,7 @@ class ListModel(QAbstractTableModel):
         if role == Qt.CheckStateRole and column == THING:
             return Qt.Checked if line.key in self.session.picked else Qt.Unchecked
         if role == Qt.DisplayRole:
-            return (line.title, line.where, line.kind_name, texts.REASONS[line.rule.key], ages.ago(self.clock() - line.changed),
+            return (line.title, texts.REASONS[line.rule.key], ages.ago(self.clock() - line.changed),
                     sizes.show(line.size))[column]
         return None
 
