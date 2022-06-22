@@ -56,7 +56,8 @@ class RowDelegate(QStyledItemDelegate):
 
     def _row(self, painter, option, index, line, cell, column):
         selected = option.state & QStyle.State_Selected
-        fill = theme.CHOSEN if selected else theme.SHEET
+        picked = index.sibling(index.row(), THING).data(Qt.CheckStateRole) == Qt.Checked
+        fill = theme.CHOSEN if selected else theme.PICKED if picked else theme.SHEET
         painter.fillRect(cell, theme.color(fill))
         upper = QRect(cell.left() + 8, cell.top() + 6, cell.width() - 16, 19)
         lower = QRect(upper.left(), upper.bottom() + 1, upper.width(), 17)

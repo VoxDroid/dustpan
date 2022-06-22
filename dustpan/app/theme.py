@@ -2,7 +2,7 @@
 from PyQt5.QtGui import QColor, QFont, QPalette
 
 WINDOW, SHEET, INK, MUTED, FAINT = "#f4f4f1", "#ffffff", "#1c2422", "#5e6a67", "#8a948f"
-LINE, HOVER, CHOSEN = "#dcddd7", "#f3f6f5", "#dbeae6"
+LINE, HOVER, CHOSEN, PICKED = "#dcddd7", "#f3f6f5", "#dbeae6", "#f0f7f5"
 ACCENT, ACCENT_DOWN = "#1d6b64", "#15514c"
 
 
