@@ -1,6 +1,7 @@
 """Paints the two-line rows of the list."""
 from PyQt5.QtCore import QEvent, QRect, QSize, Qt
-from PyQt5.QtWidgets import QApplication, QStyle, QStyledItemDelegate, QStyleOptionViewItem
+from PyQt5.QtGui import QPainter, QPainterPath, QPen
+from PyQt5.QtWidgets import QStyle, QStyledItemDelegate
 
 from .. import sizes
 from . import theme
@@ -15,10 +16,19 @@ def box_rect(cell):
 
 
 def draw_box(painter, rect, checked):
-    option = QStyleOptionViewItem()
-    option.rect = rect
-    option.state = QStyle.State_Enabled | (QStyle.State_On if checked else QStyle.State_Off)
-    QApplication.style().drawPrimitive(QStyle.PE_IndicatorViewItemCheck, option, painter)
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setPen(QPen(theme.color(theme.ACCENT if checked else "#9aa09a"), 1.4))
+    painter.setBrush(theme.color(theme.ACCENT if checked else theme.SHEET))
+    painter.drawRoundedRect(rect.adjusted(0, 0, -1, -1), 3, 3)
+    if checked:
+        tick = QPainterPath()
+        tick.moveTo(rect.left() + 3.5, rect.top() + 8)
+        tick.lineTo(rect.left() + 6.5, rect.top() + 11)
+        tick.lineTo(rect.left() + 12, rect.top() + 4.5)
+        painter.setPen(QPen(theme.color(theme.SHEET), 2))
+        painter.setBrush(Qt.NoBrush)
+        painter.drawPath(tick)
+    painter.setRenderHint(QPainter.Antialiasing, False)
 
 
 def elided(painter, rect, text, mode=Qt.ElideRight, align=Qt.AlignLeft):
