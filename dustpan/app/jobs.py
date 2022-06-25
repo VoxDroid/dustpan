@@ -2,7 +2,8 @@
 import time
 from dataclasses import dataclass
 
-from .. import paths
+from .. import advice, paths
+from ..measure import measure
 from ..scan import scan, scan_homes
 from . import texts
 
@@ -71,6 +72,7 @@ class Status:
 class ScanEnd:
     stopped: bool
     folders: int
+    caches: tuple = ()      # (Cache, size): shown, never cleaned
 
 
 class _Pace:
@@ -98,11 +100,16 @@ def scan_job(backend, root, everything, emit, cancelled):
     """Look below `root`; with `everything` also in the temp folder, caches and downloads."""
     examiner = backend.examiner(Stoppable(backend.disk, cancelled))
     pace = _Pace(emit)
+    caches = []
     try:
         scan(examiner, root, pace.folder, pace.found, cancelled)
         if everything:
             scan_homes(examiner, pace.folder, pace.found, cancelled)
+            for cache, entry in advice.present(examiner.disk, examiner.guard.places):
+                pace.folder(entry.path)
+                caches.append((cache, measure(examiner.disk, entry).size))
     except Cancelled:
         pass
     pace.tick(now=True)
-    return ScanEnd(cancelled(), pace.folders)
+    return ScanEnd(cancelled(), pace.folders,
+                   tuple(sorted(caches, key=lambda pair: -pair[1])))

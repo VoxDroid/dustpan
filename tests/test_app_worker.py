@@ -12,11 +12,12 @@ def scan(backend, cancelled=lambda: False, root=""):
 def test_finds_arrive_through_the_callback(backend):
     finds, end = scan(backend)
     assert len(finds) > 1000 and not end.stopped and end.folders > 100
+    assert [cache.title for cache, _ in end.caches][0] == "pnpm store"
 
 
 def test_only_the_given_folder(backend, computer):
     finds, end = scan(backend, root=paths.join(computer.home, "code"))
-    assert finds and all("\\code\\" in f.path for f in finds)
+    assert finds and all("\\code\\" in f.path for f in finds) and end.caches == ()
 
 
 def test_cancel_reaches_into_a_long_measurement(backend, computer):
