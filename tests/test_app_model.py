@@ -1,6 +1,6 @@
 from PyQt5.QtCore import Qt
 
-from dustpan.app.model import SIZE, THING, Heading
+from dustpan.app.model import SIZE, THING, CacheLine, Heading
 from tests.conftest import item
 
 
@@ -10,12 +10,12 @@ def lines(window):
 
 def test_safe_and_look_first_are_apart(scanned):
     headings = [line.title for line in lines(scanned) if isinstance(line, Heading)]
-    assert headings == ["Safe to clean", "Look first"]
+    assert headings == ["Safe to clean", "Look first", "Not cleaned by Dustpan"]
     part = None
     for line in lines(scanned):
         if isinstance(line, Heading):
             part = line.title
-        else:
+        elif not isinstance(line, CacheLine):
             assert line.safe == (part == "Safe to clean")
 
 
@@ -25,13 +25,13 @@ def test_things_that_stay_are_not_listed(scanned):
         assert kept not in where
 
 
-def test_headings_cannot_be_chosen(scanned):
+def test_headings_cannot_be_chosen_and_caches_cannot_be_picked(scanned):
     model = scanned.model
     for row, line in enumerate(lines(scanned)):
         flags = model.flags(model.index(row, THING))
         if isinstance(line, Heading):
             assert flags == Qt.NoItemFlags
-        assert bool(flags & Qt.ItemIsUserCheckable) == (not isinstance(line, Heading))
+        assert bool(flags & Qt.ItemIsUserCheckable) == (not isinstance(line, (Heading, CacheLine)))
 
 
 def test_sorting_keeps_the_current_thing(scanned):
@@ -40,16 +40,16 @@ def test_sorting_keeps_the_current_thing(scanned):
     scanned.table.setCurrentIndex(scanned.model.index(row, THING))
     scanned.model.sort(THING, Qt.AscendingOrder)
     assert scanned.table.current_line().key == wanted.key
-    titles = [line.title.lower() for line in lines(scanned) if not isinstance(line, Heading) and line.safe]
+    titles = [line.title.lower() for line in lines(scanned) if not isinstance(line, (Heading, CacheLine)) and line.safe]
     assert titles == sorted(titles)
     scanned.model.sort(SIZE, Qt.DescendingOrder)
-    sizes = [line.size for line in lines(scanned) if not isinstance(line, Heading) and line.safe]
+    sizes = [line.size for line in lines(scanned) if not isinstance(line, (Heading, CacheLine)) and line.safe]
     assert sizes == sorted(sizes, reverse=True)
 
 
 def test_filter(scanned):
     scanned.filter.setText("rust")
-    shown = [line for line in lines(scanned) if not isinstance(line, Heading)]
+    shown = [line for line in lines(scanned) if not isinstance(line, (Heading, CacheLine))]
     assert shown and all("Rust" in line.kind_name for line in shown)
 
 

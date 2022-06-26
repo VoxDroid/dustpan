@@ -15,7 +15,7 @@ from PyQt5.QtWidgets import (
 )
 
 from . import jobs, texts
-from .model import ListModel, lines
+from .model import CacheLine, ListModel, lines
 from .notice import Notice
 from .session import Session
 from .table import ListView
@@ -28,7 +28,7 @@ class Window(QMainWindow):
         super().__init__(parent)
         self.backend = backend
         self.session = Session(backend.home)
-        self.job, self.end = None, None
+        self.job, self.end, self.caches = None, None, ()
         self.state, self._status = "start", jobs.Status()
         self.setWindowTitle(texts.DEMO_TITLE if backend.demo else texts.APP)
         self.resize(1180, 760)
@@ -116,7 +116,7 @@ class Window(QMainWindow):
         everything = not text or root.lower() == self.backend.home.lower()
         problem = jobs.folder_problem(self.backend, root)
         self.session.clear()
-        self.end = None
+        self.caches, self.end = (), None
         self.session.base = root
         self._refresh()
         if problem:
@@ -155,7 +155,7 @@ class Window(QMainWindow):
             self._footer()
 
     def ended(self, end):
-        self.job, self.end = None, end
+        self.job, self.end, self.caches = None, end, end.caches
         self.scan_button.setText("Scan")
         self.scan_button.setEnabled(True)
         self._refresh()
@@ -173,8 +173,13 @@ class Window(QMainWindow):
 
     # what is shown
 
+    def _cache_lines(self):
+        words = self.session.text.lower().split()
+        return [CacheLine(cache, size) for cache, size in self.caches
+                if all(word in f"{cache.title} {cache.command}".lower() for word in words)]
+
     def _refresh(self):
-        self.model.show(lines(self.session.visible()))
+        self.model.show(lines(self.session.visible(), self._cache_lines()))
         self._footer()
 
     def show_state(self, state, problem=""):

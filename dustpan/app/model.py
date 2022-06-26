@@ -1,4 +1,4 @@
-"""The list as a table model: headings and the things that can go."""
+"""The list as a table model: headings, things that can go, and the caches that are only shown."""
 from dataclasses import dataclass
 
 from PyQt5.QtCore import QAbstractTableModel, QModelIndex, Qt
@@ -20,13 +20,27 @@ class Heading:
     size: int
 
 
-def lines(items):
+@dataclass(frozen=True)
+class CacheLine:
+    cache: object
+    size: int
+
+    @property
+    def key(self):
+        return "cache|" + self.cache.title
+
+
+def lines(items, caches=()):
     out = []
     for safe, title, note in ((True, texts.SAFE_HEADING, texts.SAFE_NOTE), (False, texts.CHECK_HEADING, texts.CHECK_NOTE)):
         part = [item for item in items if item.safe == safe]
         if part:
             out.append(Heading(title, title, note, sum(item.size for item in part)))
             out += part
+    if caches:
+        out.append(Heading("caches", "Not cleaned by Dustpan", "these have a command of their own",
+                           sum(line.size for line in caches)))
+        out += caches
     return out
 
 
@@ -64,7 +78,7 @@ class ListModel(QAbstractTableModel):
         if isinstance(line, Heading):
             return Qt.NoItemFlags
         out = Qt.ItemIsEnabled | Qt.ItemIsSelectable
-        if index.column() == THING:
+        if not isinstance(line, CacheLine) and index.column() == THING:
             out |= Qt.ItemIsUserCheckable
         return out
 
@@ -78,6 +92,9 @@ class ListModel(QAbstractTableModel):
             if role == Qt.DisplayRole:
                 return f"{line.title}, {line.note}, {sizes.show(line.size)}" if column == THING else None
             return None
+        if isinstance(line, CacheLine):
+            values = (line.cache.title, line.cache.command, "", sizes.show(line.size))
+            return values[column] if role == Qt.DisplayRole else None
         if role == Qt.CheckStateRole and column == THING:
             return Qt.Checked if line.key in self.session.picked else Qt.Unchecked
         if role == Qt.DisplayRole:
@@ -87,7 +104,7 @@ class ListModel(QAbstractTableModel):
 
     def setData(self, index, value, role=Qt.EditRole):
         line = self.lines[index.row()]
-        if role != Qt.CheckStateRole or isinstance(line, Heading):
+        if role != Qt.CheckStateRole or isinstance(line, (Heading, CacheLine)):
             return False
         if (value == Qt.Checked) != (line.key in self.session.picked):
             self.session.toggle(line.key)
@@ -103,4 +120,4 @@ class ListModel(QAbstractTableModel):
             self.session.order = SORTS[column]
             # Biggest, oldest and A to Z are what a first click should give.
             self.session.backwards = (order == Qt.AscendingOrder) if column == SIZE else (order == Qt.DescendingOrder)
-            self.show(lines(self.session.visible()))
+            self.show(lines(self.session.visible(), [l for l in self.lines if isinstance(l, CacheLine)]))

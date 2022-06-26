@@ -5,7 +5,7 @@ from PyQt5.QtWidgets import QStyle, QStyledItemDelegate
 
 from .. import sizes
 from . import theme
-from .model import ITEM, SIZE, THING, WHY, Heading
+from .model import ITEM, SIZE, THING, WHY, CacheLine, Heading
 
 ROW, HEADING = 48, 34
 BOX = 16
@@ -66,14 +66,16 @@ class RowDelegate(QStyledItemDelegate):
 
     def _row(self, painter, option, index, line, cell, column):
         selected = option.state & QStyle.State_Selected
-        picked = index.sibling(index.row(), THING).data(Qt.CheckStateRole) == Qt.Checked
+        cache = isinstance(line, CacheLine)
+        picked = not cache and index.sibling(index.row(), THING).data(Qt.CheckStateRole) == Qt.Checked
         fill = theme.CHOSEN if selected else theme.PICKED if picked else theme.SHEET
         painter.fillRect(cell, theme.color(fill))
         upper = QRect(cell.left() + 8, cell.top() + 6, cell.width() - 16, 19)
         lower = QRect(upper.left(), upper.bottom() + 1, upper.width(), 17)
         text = index.data(Qt.DisplayRole)
         if column == THING:
-            draw_box(painter, box_rect(cell), index.data(Qt.CheckStateRole) == Qt.Checked)
+            if not cache:
+                draw_box(painter, box_rect(cell), index.data(Qt.CheckStateRole) == Qt.Checked)
             upper.setLeft(cell.left() + 36)
             lower.setLeft(cell.left() + 36)
             painter.setFont(theme.font(13, bold=True))
@@ -81,17 +83,17 @@ class RowDelegate(QStyledItemDelegate):
             elided(painter, upper, text)
             painter.setFont(theme.font(12))
             painter.setPen(theme.color(theme.MUTED))
-            elided(painter, lower, line.where, Qt.ElideMiddle)
+            elided(painter, lower, "Its own tool empties it" if cache else line.where, Qt.ElideMiddle)
         elif column == WHY:
             painter.setFont(theme.font(13))
             painter.setPen(theme.color(theme.INK))
-            elided(painter, upper, line.kind_name)
+            elided(painter, upper, "Command" if cache else line.kind_name)
             painter.setFont(theme.font(12))
             painter.setPen(theme.color(theme.MUTED))
             elided(painter, lower, text)
         else:
-            painter.setFont(theme.font(14 if column == SIZE else 12, bold=column == SIZE))
-            painter.setPen(theme.color(theme.INK if column == SIZE else theme.MUTED))
+            painter.setFont(theme.font(14 if column == SIZE else 12, bold=column == SIZE and not cache))
+            painter.setPen(theme.color(theme.INK if column == SIZE and not cache else theme.MUTED))
             elided(painter, cell.adjusted(8, 0, -12 if column == SIZE else -4, 0), text,
                    align=Qt.AlignRight if column == SIZE else Qt.AlignLeft)
         painter.setPen(theme.color(theme.LINE))
