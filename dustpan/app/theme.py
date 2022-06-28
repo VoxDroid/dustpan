@@ -49,8 +49,12 @@ QHeaderView::section {{ background: {SHEET}; color: {MUTED}; border: 0; border-b
 QHeaderView::section:last {{ padding-right: 18px; }}
 QHeaderView::down-arrow, QHeaderView::up-arrow {{ width: 8px; height: 8px; right: 4px; }}
 QHeaderView::section:hover {{ color: {INK}; }}
+QScrollArea#details {{ background: {SHEET}; border: 1px solid {LINE}; }}
+QWidget#detailsBody {{ background: {SHEET}; }}
 QLabel#heading {{ font-size: 20px; font-weight: 600; }}
+QLabel#title {{ font-size: 17px; font-weight: 600; }}
 QLabel#muted {{ color: {MUTED}; }}
+QLabel#section {{ color: {MUTED}; font-size: 11px; font-weight: 600; padding-top: 10px; }}
 """
 
 

@@ -1,0 +1,73 @@
+"""The pane that says why the current thing is offered."""
+import html
+
+from PyQt5.QtCore import Qt
+from PyQt5.QtWidgets import QFrame, QLabel, QScrollArea, QVBoxLayout, QWidget
+
+from .. import ages, sizes
+from .model import CacheLine
+
+BREAK = "\u200b"        # lets a long path wrap after a backslash
+
+
+def wrappable(path):
+    return path.replace("\\", "\\" + BREAK)
+
+
+class Details(QScrollArea):
+    def __init__(self, backend, parent=None):
+        super().__init__(parent)
+        self.backend = backend
+        self._shown = object()
+        self.setObjectName("details")
+        self.setWidgetResizable(True)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.setFocusPolicy(Qt.StrongFocus)
+        self.setFrameShape(QFrame.StyledPanel)
+        body = QWidget()
+        body.setObjectName("detailsBody")
+        box = QVBoxLayout(body)
+        box.setContentsMargins(16, 14, 16, 14)
+        box.setSpacing(4)
+        self.title, self.meta, self.where = self._label("title"), self._label("muted"), self._label("muted")
+        self.parts = [self._label("section"), self._label(), self._label("section"), self._label()]
+        for label in (self.title, self.meta, self.where, *self.parts):
+            box.addWidget(label)
+        box.addStretch()
+        self.setWidget(body)
+        self.show_line(None)
+
+    def _label(self, name=""):
+        label = QLabel()
+        label.setObjectName(name)
+        label.setWordWrap(True)
+        label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        return label
+
+    def show_line(self, line):
+        shown = line and (line.key, line.size)
+        if shown == self._shown:
+            return
+        self._shown = shown
+        if line is None:
+            self._fill("No row chosen", "Choose a row to see why it is offered.", "", ())
+        elif isinstance(line, CacheLine):
+            self._fill(line.cache.title, f"Cache, {sizes.show(line.size)}",
+                       wrappable(html.escape(line.cache.path(self.backend.places))), ())
+        else:
+            self._item(line)
+        self.verticalScrollBar().setValue(0)
+
+    def _fill(self, title, meta, where, parts):
+        self.title.setText(title)
+        self.meta.setText(meta)
+        self.where.setText(where)
+        self.where.setVisible(bool(where))
+        words = [text for pair in parts for text in pair]
+        for label, text in zip(self.parts, words + [""] * (len(self.parts) - len(words))):
+            label.setText(text)
+            label.setVisible(bool(text))
+
+    def _item(self, item):
+        age = ages.ago(self.backend.clock() - item.changed)
+        self._fill(html.escape(item.title), f"{item.kind_name}, {sizes.show(item.size)}, changed {age}", item.where, ())
