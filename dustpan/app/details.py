@@ -70,4 +70,7 @@ class Details(QScrollArea):
 
     def _item(self, item):
         age = ages.ago(self.backend.clock() - item.changed)
-        self._fill(html.escape(item.title), f"{item.kind_name}, {sizes.show(item.size)}, changed {age}", item.where, ())
+        where = "".join(f"<p style='margin:0'>{wrappable(html.escape(find.path))}</p>" for find in item.finds[:8])
+        self._fill(html.escape(item.title), f"{item.kind_name}, {sizes.show(item.size)}, changed {age}", "", (
+            ("Where it is", where),
+        ))
