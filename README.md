@@ -63,6 +63,7 @@ real disk is read or changed, so it is safe to try everything.
   in the field it looks in that one only. Rows appear while it looks.
 - The list is in two parts. **Safe to clean** is what the tool that made it
   makes again. **Look first** is what only you know about.
+- The pane at the right shows where the thing is.
 - Caches with a command of their own are listed with that command. Dustpan
   does not touch them.
 
