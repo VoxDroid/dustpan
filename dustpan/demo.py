@@ -1,7 +1,8 @@
 """A computer that only exists in memory, for --demo.
 
 Nothing in here can reach the real disk: it reads from the file that comes with
-the package and then works on its own tables.
+the package and then works on its own tables. Cleaning it gets its own
+recycle, remove and together, so no code that moves real files is involved.
 """
 import hashlib
 import json
@@ -15,6 +16,7 @@ from .disk import Entry
 from .places import Places
 
 LONG_AGO = 3650         # days; folders count as very old
+IN_USE = "code\\harbor-site\\node_modules"      # its dev server is still running
 
 
 class MemoryDisk:
@@ -39,6 +41,16 @@ class MemoryDisk:
         if up != path:
             self.add(up, folder=True)
             self.below[paths.key(up)][key] = entry
+
+    def delete(self, path):
+        """Take a file or folder and all below it off the made-up disk."""
+        key = paths.key(path)
+        for name in list(self.below.get(key, ())):
+            self.delete(self.entries[name].path)
+        self.below.pop(key, None)
+        self.contents.pop(key, None)
+        self.entries.pop(key, None)
+        self.below.get(paths.key(paths.parent(path)), {}).pop(key, None)
 
     def listing(self, folder):
         found = self.below.get(paths.key(folder))
@@ -78,14 +90,24 @@ def git_index(names):
     return data + hashlib.sha1(data).digest()
 
 
+class MemoryLog:
+    def __init__(self):
+        self.lines = []
+
+    def add(self, how, finds, note=""):
+        self.lines += [(how, find.path, note) for find in finds]
+
+
 class DemoComputer:
-    """The made-up computer: its disk and its places."""
+    """The made-up computer: its disk, its places and how cleaning changes it."""
 
     def __init__(self, data=None, now=None):
         data = data or json.loads(resources.files(__package__).joinpath("demo_data", "demo.json").read_text("utf-8"))
         self.now = now or time.time()
         self.home = data["home"]
+        self.drive_total, free = data["drive"]["total"], data["drive"]["free"]
         self.drive_root = data["drive"]["root"]
+        self.used = self.drive_total - free
         self.disk = MemoryDisk(self.now)
         self.disk.add(self.drive_root, folder=True)
         for path, size, days, text in data["files"]:
@@ -97,6 +119,9 @@ class DemoComputer:
         for folder, names in data["git"].items():
             self.disk.add(paths.join(folder, ".git", "index"), days=1, data=git_index(names))
         self.places = self._places(data["places"])
+        self.log = MemoryLog()
+        self.bin = []
+        self.in_use = {paths.key(paths.join(self.home, IN_USE))}
 
     def _places(self, known):
         local = paths.join(self.home, "AppData", "Local")
@@ -105,3 +130,29 @@ class DemoComputer:
             profile=self.home, local=local, keep=keep,
             system=("C:\\Windows", "C:\\Program Files", "C:\\Program Files (x86)", "C:\\ProgramData", "C:\\Users\\Public"),
             data=(paths.join(self.home, "AppData"),), cloud=(known["onedrive"],), downloads=known["downloads"])
+
+    def free(self):
+        """Recycled things still take their space; deleted ones do not."""
+        return self.drive_total - self.used
+
+    def recycle(self, path):
+        self._take(path)
+        self.bin.append(path)
+
+    def remove(self, disk, path, identity):
+        if disk.identity(path) != identity:
+            raise OSError("something else has taken its place")
+        size = self._take(path)
+        self.used -= size
+
+    def _take(self, path):
+        if paths.key(path) in self.in_use:
+            raise OSError("in use or not allowed: a program has a file in it open")
+        size, todo = 0, [self.disk.look(path)]
+        while todo:
+            item = todo.pop()
+            size += item.size
+            if item.folder and not item.link:
+                todo += self.disk.listing(item.path)
+        self.disk.delete(path)
+        return size
