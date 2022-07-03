@@ -113,3 +113,9 @@ def scan_job(backend, root, everything, emit, cancelled):
     pace.tick(now=True)
     return ScanEnd(cancelled(), pace.folders,
                    tuple(sorted(caches, key=lambda pair: -pair[1])))
+
+
+def clean_job(backend, items):
+    """Recycle what was picked. Returns (find, Result) for every file and folder."""
+    cleaner = backend.cleaner()
+    return [(find, cleaner.clean([find])[0]) for item in items for find in item.finds]

@@ -1,4 +1,16 @@
-def test_the_demo_never_touches_the_real_disk(monkeypatch, scanned, backend):
+from dustpan import paths
+from dustpan.app import jobs
+from tests.conftest import item
+
+
+def test_something_that_changed_since_stays(scanned, backend, computer):
+    wanted = item(scanned, "kettle")
+    computer.disk.add(paths.join(computer.home, "code", "kettle", "target", "new.bin"), size=1, days=0)
+    (_, result), = jobs.clean_job(backend, [wanted])
+    assert not result.done and result.text == "it changed after you saw it"
+
+
+def test_the_demo_never_touches_the_real_disk(monkeypatch, scanned, backend, computer):
     """Every way the engine has to move or delete a real file is made to fail loudly."""
     import os
     import shutil
@@ -13,10 +25,9 @@ def test_the_demo_never_touches_the_real_disk(monkeypatch, scanned, backend):
                               (recycle, ("recycle", "_recycle")), (remove, ("remove", "_remove", "everything"))):
             for name in names:
                 patch.setattr(module, name, real)
-        cleaner = backend.cleaner()
-        results = [cleaner.clean([find])[0] for i in scanned.session.items() for find in i.finds]
-    went = sum(result.done for result in results)
-    assert went > 1000 and went == len(results) - 1, [r.text for r in results if not r.done]
+        results = jobs.clean_job(backend, scanned.session.items())
+    went = sum(result.done for _, result in results)
+    assert went > 1000 and went == len(results) - 1, [r.text for _, r in results if not r.done]
 
 
 def test_the_demo_backend_holds_nothing_of_the_real_one(backend, computer):
