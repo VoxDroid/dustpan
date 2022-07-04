@@ -9,13 +9,14 @@ def test_picking_counts_and_adds_up(scanned):
     for thing in wanted:
         scanned.session.toggle(thing.key)
     scanned.model.repaint_checks()
-    assert scanned.session.picked == {thing.key for thing in wanted}
+    chosen = scanned.session.chosen()
+    assert [c.safe for c in chosen] == [True, False]
 
 
 def test_a_filter_does_not_let_go_of_what_is_picked(scanned):
     scanned.session.toggle(item(scanned, "kettle").key)
     scanned.filter.setText("plotter")
-    assert scanned.session.picked == {item(scanned, "kettle").key}
+    assert [c.title for c in scanned.session.chosen()] == ["kettle"]
 
 
 def test_the_check_box_picks(scanned):

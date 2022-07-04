@@ -45,3 +45,9 @@ class Session:
 
     def toggle(self, key):
         self.picked ^= {key}
+
+    def chosen(self):
+        """The picked items, also those a filter hides at the moment."""
+        out = [item for item in self.items() if item.key in self.picked]
+        out.sort(key=lambda item: (not item.safe, -item.size))
+        return out
