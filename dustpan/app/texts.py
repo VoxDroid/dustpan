@@ -90,3 +90,20 @@ def status_done(folders, things, size):
     if not things:
         return f"Looked in {number(folders, 'folder')}, nothing found"
     return f"{number(things, 'thing')}, {sizes.show(size)}, from {number(folders, 'folder')}"
+
+
+def result_head(went, stayed):
+    if not stayed:
+        return f"All {went:,} went" if went > 1 else "It went"
+    if not went:
+        return "Nothing went"
+    return f"{went:,} went, {stayed:,} stayed"
+
+
+def result_body(binned, stayed):
+    parts = []
+    if binned:
+        parts.append(f"{sizes.show(binned)} are in the Recycle Bin. Empty it to get the space back.")
+    if stayed:
+        parts.append("What stayed is where it was.")
+    return " ".join(parts)

@@ -23,6 +23,13 @@ class Session:
             self._finds[paths.key(find.path)] = find
         self._items = None
 
+    def forget(self, gone):
+        """Drop what has been cleaned."""
+        for path in gone:
+            self._finds.pop(paths.key(path), None)
+        self._items = None
+        self.picked &= {item.key for item in self.items()}
+
     def items(self):
         if self._items is None:
             rows = report.rows(list(self._finds.values()))

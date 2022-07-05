@@ -1,11 +1,14 @@
 """The one window: where to look, the list with its details, and the line at the bottom."""
+from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QKeySequence
 from PyQt5.QtWidgets import (
+    QApplication,
     QFileDialog,
     QHBoxLayout,
     QLabel,
     QLineEdit,
     QMainWindow,
+    QMessageBox,
     QPushButton,
     QShortcut,
     QSizePolicy,
@@ -14,6 +17,7 @@ from PyQt5.QtWidgets import (
     QWidget,
 )
 
+from .. import sizes
 from . import jobs, texts
 from .details import Details
 from .model import CacheLine, ListModel, lines
@@ -88,9 +92,14 @@ class Window(QMainWindow):
         self.status = QLabel()
         self.status.setObjectName("muted")
         self.status.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)   # gives way first
+        self.review_button = primary("Review")
+        self.review_button.setToolTip("See what goes where before anything happens")
+        self.review_button.clicked.connect(self.review)
+
         bottom = QHBoxLayout()
         bottom.setSpacing(12)
         bottom.addWidget(self.status, 1)
+        bottom.addWidget(self.review_button)
 
         body = QWidget()
         box = QVBoxLayout(body)
@@ -214,6 +223,9 @@ class Window(QMainWindow):
             self.status.setText(texts.status_done(self.end.folders, len(items), self.session.total()))
         else:
             self.status.clear()
+        chosen = self.session.chosen()
+        self.review_button.setVisible(bool(items))
+        self.review_button.setEnabled(bool(chosen) and self.state != "scanning")
 
     def _show_current(self):
         self.details.show_line(self.table.current_line())
@@ -233,3 +245,29 @@ class Window(QMainWindow):
         if chosen:
             self.folder.setText(chosen.replace("/", "\\"))
             self.scan()
+
+    def review(self):
+        chosen = self.session.chosen()
+        if not chosen or self.state == "scanning":
+            return
+        rows = "\n".join(f"{sizes.show(item.size)}  {item.title}  ({item.where})" for item in chosen)
+        question = f"Move these to the Recycle Bin?\n\n{rows}"
+        if QMessageBox.question(self, "Review", question, QMessageBox.Yes | QMessageBox.Cancel,
+                                QMessageBox.Cancel) == QMessageBox.Yes:
+            self.clean(chosen)
+
+    def clean(self, chosen):
+        QApplication.setOverrideCursor(Qt.WaitCursor)
+        try:
+            results = jobs.clean_job(self.backend, chosen)
+        finally:
+            QApplication.restoreOverrideCursor()
+        went = [find for find, result in results if result.done]
+        self.session.forget([find.path for find in went])
+        self._refresh()
+        if self.table.current_line() is None:
+            self.table.choose_first()
+        self.show_state("results")
+        left = len(results) - len(went)
+        binned = sum(find.measure.size for find in went)
+        self.status.setText(f"{texts.result_head(len(went), left)}. {texts.result_body(binned, left)}")

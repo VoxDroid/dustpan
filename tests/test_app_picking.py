@@ -23,6 +23,6 @@ def test_the_check_box_picks(scanned):
     model = scanned.model
     row = next(r for r, line in enumerate(model.lines) if getattr(line, "title", "") == "kettle")
     model.setData(model.index(row, THING), Qt.Checked, Qt.CheckStateRole)
-    assert item(scanned, "kettle").key in scanned.session.picked
+    assert scanned.review_button.isEnabled()
     model.setData(model.index(row, THING), Qt.Unchecked, Qt.CheckStateRole)
-    assert not scanned.session.picked
+    assert not scanned.review_button.isEnabled()

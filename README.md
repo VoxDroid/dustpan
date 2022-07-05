@@ -56,7 +56,7 @@ good, but only what is listed as safe; the rest still goes to the Recycle Bin.
     python -m dustpan.app
 
 `--demo` works on a made-up computer that exists only in memory. Nothing on the
-real disk is read or changed, so it is safe to try everything.
+real disk is read or changed, so it is safe to try everything, also cleaning.
 
 - **Look in** is empty at first. Scan then looks through your user folder, the
   temp folder, crash dumps, download caches and old installers. With a folder
@@ -64,6 +64,8 @@ real disk is read or changed, so it is safe to try everything.
 - The list is in two parts. **Safe to clean** is what the tool that made it
   makes again. **Look first** is what only you know about.
 - The pane at the right shows where the thing is.
+- **Review** lists what goes where. Nothing happens before the button there.
+  Things go to the Recycle Bin.
 - Caches with a command of their own are listed with that command. Dustpan
   does not touch them.
 

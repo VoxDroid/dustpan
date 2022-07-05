@@ -1,6 +1,35 @@
+from PyQt5.QtWidgets import QMessageBox
+
 from dustpan import paths
 from dustpan.app import jobs
 from tests.conftest import item
+
+
+def review(monkeypatch, window, *titles, answer=QMessageBox.Yes):
+    for title in titles:
+        window.session.toggle(item(window, title).key)
+    monkeypatch.setattr(QMessageBox, "question", lambda *args: answer)
+    window.review()
+
+
+def test_recycles_after_a_yes(monkeypatch, scanned, computer):
+    review(monkeypatch, scanned, "kettle", "tidepool")
+    assert sorted(computer.bin) == [paths.join(computer.home, "code", name, "target") for name in ("kettle", "tidepool")]
+    assert scanned.status.text().startswith("All 2 went")
+    assert not any(i.title in ("kettle", "tidepool") for i in scanned.session.items())
+
+
+def test_nothing_happens_without_a_yes(monkeypatch, scanned, computer):
+    review(monkeypatch, scanned, "kettle", answer=QMessageBox.Cancel)
+    assert not computer.bin and "kettle" in [i.title for i in scanned.session.items()]
+
+
+def test_partly_failed(monkeypatch, scanned, computer):
+    harbor = next(i for i in scanned.session.items() if i.title == "harbor-site" and i.rule.key == "node-modules")
+    scanned.session.toggle(harbor.key)
+    review(monkeypatch, scanned, "kettle")
+    assert scanned.status.text().startswith("1 went, 1 stayed")
+    assert harbor.key in scanned.session.picked
 
 
 def test_something_that_changed_since_stays(scanned, backend, computer):
