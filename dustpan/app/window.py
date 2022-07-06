@@ -22,6 +22,7 @@ from . import jobs, texts
 from .details import Details
 from .model import CacheLine, ListModel, lines
 from .notice import Notice
+from .plan import summary
 from .session import Session
 from .table import ListView
 from .widgets import primary
@@ -259,15 +260,13 @@ class Window(QMainWindow):
     def clean(self, chosen):
         QApplication.setOverrideCursor(Qt.WaitCursor)
         try:
-            results = jobs.clean_job(self.backend, chosen)
+            outcomes = jobs.clean_job(self.backend, chosen)
         finally:
             QApplication.restoreOverrideCursor()
-        went = [find for find, result in results if result.done]
-        self.session.forget([find.path for find in went])
+        self.session.forget([o.find.path for o in outcomes if o.done])
         self._refresh()
         if self.table.current_line() is None:
             self.table.choose_first()
         self.show_state("results")
-        left = len(results) - len(went)
-        binned = sum(find.measure.size for find in went)
-        self.status.setText(f"{texts.result_head(len(went), left)}. {texts.result_body(binned, left)}")
+        went, left, binned = summary(outcomes)
+        self.status.setText(f"{texts.result_head(went, left)}. {texts.result_body(binned, left)}")

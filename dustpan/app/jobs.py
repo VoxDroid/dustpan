@@ -6,6 +6,7 @@ from .. import advice, paths
 from ..measure import measure
 from ..scan import scan, scan_homes
 from . import texts
+from .plan import Outcome
 
 PACE = 0.2     # seconds between two reports to the window
 
@@ -116,6 +117,11 @@ def scan_job(backend, root, everything, emit, cancelled):
 
 
 def clean_job(backend, items):
-    """Recycle what was picked. Returns (find, Result) for every file and folder."""
+    """Recycle what was picked. Returns an Outcome for every file and folder of the plan."""
     cleaner = backend.cleaner()
-    return [(find, cleaner.clean([find])[0]) for item in items for find in item.finds]
+    out = []
+    for item in items:
+        for find in item.finds:
+            result, = cleaner.clean([find])
+            out.append(Outcome(item, find, result.done, result.text))
+    return out

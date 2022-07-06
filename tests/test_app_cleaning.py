@@ -2,6 +2,7 @@ from PyQt5.QtWidgets import QMessageBox
 
 from dustpan import paths
 from dustpan.app import jobs
+from dustpan.app.plan import summary
 from tests.conftest import item
 
 
@@ -35,8 +36,8 @@ def test_partly_failed(monkeypatch, scanned, computer):
 def test_something_that_changed_since_stays(scanned, backend, computer):
     wanted = item(scanned, "kettle")
     computer.disk.add(paths.join(computer.home, "code", "kettle", "target", "new.bin"), size=1, days=0)
-    (_, result), = jobs.clean_job(backend, [wanted])
-    assert not result.done and result.text == "it changed after you saw it"
+    outcome, = jobs.clean_job(backend, [wanted])
+    assert not outcome.done and outcome.text == "it changed after you saw it"
 
 
 def test_the_demo_never_touches_the_real_disk(monkeypatch, scanned, backend, computer):
@@ -54,9 +55,9 @@ def test_the_demo_never_touches_the_real_disk(monkeypatch, scanned, backend, com
                               (recycle, ("recycle", "_recycle")), (remove, ("remove", "_remove", "everything"))):
             for name in names:
                 patch.setattr(module, name, real)
-        results = jobs.clean_job(backend, scanned.session.items())
-    went = sum(result.done for _, result in results)
-    assert went > 1000 and went == len(results) - 1, [r.text for _, r in results if not r.done]
+        outcomes = jobs.clean_job(backend, scanned.session.items())
+    went, stayed, _ = summary(outcomes)
+    assert went > 1000 and stayed == 1, [o.text for o in outcomes if not o.done]
 
 
 def test_the_demo_backend_holds_nothing_of_the_real_one(backend, computer):
