@@ -43,7 +43,7 @@ QPushButton[primary="true"]:hover {{ background: {ACCENT_DOWN}; }}
 QPushButton[primary="true"]:disabled {{ background: #c9cfca; border-color: #c9cfca; color: #ffffff; }}
 QLineEdit {{ background: {SHEET}; border: 1px solid #c3c6be; border-radius: 4px; padding: 5px 8px; min-height: 18px;
              selection-background-color: {ACCENT}; }}
-QTableView {{ background: {SHEET}; border: 1px solid {LINE}; outline: 0; }}
+QTableView, QListView {{ background: {SHEET}; border: 1px solid {LINE}; outline: 0; }}
 QHeaderView::section {{ background: {SHEET}; color: {MUTED}; border: 0; border-bottom: 1px solid {LINE};
                         padding: 6px 8px; font-size: 12px; }}
 QHeaderView::section:last {{ padding-right: 18px; }}

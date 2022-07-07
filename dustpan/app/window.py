@@ -1,14 +1,11 @@
 """The one window: where to look, the list with its details, and the line at the bottom."""
-from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QKeySequence
 from PyQt5.QtWidgets import (
-    QApplication,
     QFileDialog,
     QHBoxLayout,
     QLabel,
     QLineEdit,
     QMainWindow,
-    QMessageBox,
     QPushButton,
     QShortcut,
     QSizePolicy,
@@ -17,12 +14,12 @@ from PyQt5.QtWidgets import (
     QWidget,
 )
 
-from .. import sizes
 from . import jobs, texts
 from .details import Details
 from .model import CacheLine, ListModel, lines
 from .notice import Notice
 from .plan import summary
+from .review import ReviewDialog
 from .session import Session
 from .table import ListView
 from .widgets import primary
@@ -34,7 +31,7 @@ class Window(QMainWindow):
         super().__init__(parent)
         self.backend = backend
         self.session = Session(backend.home)
-        self.job, self.end, self.caches = None, None, ()
+        self.job, self.end, self.caches, self.dialog = None, None, (), None
         self.state, self._status = "start", jobs.Status()
         self.setWindowTitle(texts.DEMO_TITLE if backend.demo else texts.APP)
         self.resize(1180, 760)
@@ -247,22 +244,19 @@ class Window(QMainWindow):
             self.folder.setText(chosen.replace("/", "\\"))
             self.scan()
 
-    def review(self):
-        chosen = self.session.chosen()
-        if not chosen or self.state == "scanning":
-            return
-        rows = "\n".join(f"{sizes.show(item.size)}  {item.title}  ({item.where})" for item in chosen)
-        question = f"Move these to the Recycle Bin?\n\n{rows}"
-        if QMessageBox.question(self, "Review", question, QMessageBox.Yes | QMessageBox.Cancel,
-                                QMessageBox.Cancel) == QMessageBox.Yes:
-            self.clean(chosen)
+    def make_review(self):
+        dialog = ReviewDialog(self.backend, self.session.chosen(), self)
+        dialog.cleaned.connect(self.cleaned)
+        return dialog
 
-    def clean(self, chosen):
-        QApplication.setOverrideCursor(Qt.WaitCursor)
-        try:
-            outcomes = jobs.clean_job(self.backend, chosen)
-        finally:
-            QApplication.restoreOverrideCursor()
+    def review(self):
+        if self.session.chosen() and self.state != "scanning":
+            self.dialog = self.make_review()
+            self.dialog.exec_()
+            self.dialog = None
+            self.table.setFocus()
+
+    def cleaned(self, outcomes):
         self.session.forget([o.find.path for o in outcomes if o.done])
         self._refresh()
         if self.table.current_line() is None:

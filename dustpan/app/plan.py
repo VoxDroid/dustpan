@@ -1,5 +1,10 @@
-"""What cleaning did to each file and folder."""
+"""What the review step shows and what cleaning is then told to do."""
 from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Plan:
+    items: tuple                # safe ones first, the largest first within each
 
 
 @dataclass(frozen=True)

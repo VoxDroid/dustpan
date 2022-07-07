@@ -26,3 +26,11 @@ def test_the_check_box_picks(scanned):
     assert scanned.review_button.isEnabled()
     model.setData(model.index(row, THING), Qt.Unchecked, Qt.CheckStateRole)
     assert not scanned.review_button.isEnabled()
+
+
+def test_review_lists_what_goes_where(qtbot, scanned):
+    scanned.session.toggle(item(scanned, "kettle").key)
+    scanned.session.toggle(item(scanned, "plotter", "venv").key)
+    dialog = scanned.make_review()
+    qtbot.addWidget(dialog)
+    assert dialog.list.count() == 2
