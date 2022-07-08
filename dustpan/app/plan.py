@@ -6,6 +6,10 @@ from dataclasses import dataclass
 class Plan:
     items: tuple                # safe ones first, the largest first within each
 
+    @property
+    def size(self):
+        return sum(item.size for item in self.items)
+
 
 @dataclass(frozen=True)
 class Outcome:

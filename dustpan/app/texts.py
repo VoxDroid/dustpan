@@ -92,6 +92,19 @@ def status_done(folders, things, size):
     return f"{number(things, 'thing')}, {sizes.show(size)}, from {number(folders, 'folder')}"
 
 
+# Review, cleaning, results.
+TO_BIN = "To the Recycle Bin"
+TO_BIN_NOTE = "can be restored; the space comes back when you empty the bin"
+
+
+def review_head(plan):
+    return f"{number(len(plan.items), 'thing')}, {sizes.show(plan.size)}"
+
+
+def review_button(plan):
+    return f"Move {sizes.show(plan.size)} to the Recycle Bin"
+
+
 def result_head(went, stayed):
     if not stayed:
         return f"All {went:,} went" if went > 1 else "It went"

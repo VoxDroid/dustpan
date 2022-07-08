@@ -1,5 +1,6 @@
 from PyQt5.QtCore import Qt
 
+from dustpan.app import plan as plans
 from dustpan.app.model import THING
 from tests.conftest import item
 
@@ -11,6 +12,7 @@ def test_picking_counts_and_adds_up(scanned):
     scanned.model.repaint_checks()
     chosen = scanned.session.chosen()
     assert [c.safe for c in chosen] == [True, False]
+    assert plans.Plan(tuple(chosen)).size == sum(w.size for w in wanted)
 
 
 def test_a_filter_does_not_let_go_of_what_is_picked(scanned):
@@ -33,4 +35,6 @@ def test_review_lists_what_goes_where(qtbot, scanned):
     scanned.session.toggle(item(scanned, "plotter", "venv").key)
     dialog = scanned.make_review()
     qtbot.addWidget(dialog)
-    assert dialog.list.count() == 2
+    headings = lambda: [dialog.list.item(n).text().split(":")[0] for n in range(dialog.list.count())
+                        if not dialog.list.item(n).text().startswith(" ")]
+    assert headings() == ["To the Recycle Bin"]

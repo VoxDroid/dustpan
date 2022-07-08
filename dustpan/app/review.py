@@ -3,13 +3,14 @@ from PyQt5.QtCore import Qt, pyqtSignal
 from PyQt5.QtWidgets import QApplication, QDialog, QHBoxLayout, QLabel, QListWidget, QPushButton, QVBoxLayout
 
 from .. import sizes
-from . import jobs
+from . import jobs, texts
 from .plan import Plan
 from .widgets import primary
 
 
 def plan_lines(plan):
-    return [f"{sizes.show(item.size)}  {item.title}  ({item.where})" for item in plan.items]
+    out = [f"{texts.TO_BIN}: {texts.TO_BIN_NOTE}"]
+    return out + [f"    {sizes.show(item.size)}  {item.title}  ({item.where})" for item in plan.items]
 
 
 def _label(name, text=""):
@@ -53,10 +54,10 @@ class ReviewDialog(QDialog):
 
     def _fill(self):
         plan = self.plan
-        self.head.setText("Move these to the Recycle Bin?")
+        self.head.setText(texts.review_head(plan))
         self.list.clear()
         self.list.addItems(plan_lines(plan))
-        self.go.setText("Move to the Recycle Bin")
+        self.go.setText(texts.review_button(plan))
         self.go.setEnabled(bool(self.items))
 
     def start(self):
