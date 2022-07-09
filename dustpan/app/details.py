@@ -52,8 +52,7 @@ class Details(QScrollArea):
         if line is None:
             self._fill("No row chosen", "Choose a row to see why it is offered.", "", ())
         elif isinstance(line, CacheLine):
-            self._fill(line.cache.title, f"Cache, {sizes.show(line.size)}",
-                       wrappable(html.escape(line.cache.path(self.backend.places))), ())
+            self._cache(line)
         else:
             self._item(line)
         self.verticalScrollBar().setValue(0)
@@ -67,6 +66,13 @@ class Details(QScrollArea):
         for label, text in zip(self.parts, words + [""] * (len(self.parts) - len(words))):
             label.setText(text)
             label.setVisible(bool(text))
+
+    def _cache(self, line):
+        self._fill(line.cache.title, f"Cache, {sizes.show(line.size)}",
+                   wrappable(html.escape(line.cache.path(self.backend.places))), (
+                       ("Why Dustpan leaves it", "Its own tool knows what is still needed."),
+                       ("To empty it", f"<b>{html.escape(line.cache.command)}</b>"),
+                   ))
 
     def _item(self, item):
         age = ages.ago(self.backend.clock() - item.changed)
