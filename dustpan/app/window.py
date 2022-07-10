@@ -262,5 +262,5 @@ class Window(QMainWindow):
         if self.table.current_line() is None:
             self.table.choose_first()
         self.show_state("results")
-        went, left, binned = summary(outcomes)
-        self.status.setText(f"{texts.result_head(went, left)}. {texts.result_body(binned, left)}")
+        went, left, binned, freed = summary(outcomes)
+        self.status.setText(f"{texts.result_head(went, left)}. {texts.result_body(binned, freed, left)}")

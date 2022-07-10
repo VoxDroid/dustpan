@@ -121,7 +121,8 @@ def clean_job(backend, plan):
     cleaner = backend.cleaner()
     out = []
     for item in plan.items:
+        forever = plan.permanent and item.safe
         for find in item.finds:
-            result, = cleaner.clean([find])
-            out.append(Outcome(item, find, result.done, result.text))
+            result, = cleaner.clean([find], forever)
+            out.append(Outcome(item, find, result.done, result.text, result.done and result.text == "deleted"))
     return out

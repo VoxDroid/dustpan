@@ -113,10 +113,12 @@ def result_head(went, stayed):
     return f"{went:,} went, {stayed:,} stayed"
 
 
-def result_body(binned, stayed):
+def result_body(binned, freed, stayed):
     parts = []
     if binned:
         parts.append(f"{sizes.show(binned)} are in the Recycle Bin. Empty it to get the space back.")
+    if freed:
+        parts.append(f"{sizes.show(freed)} are free again.")
     if stayed:
         parts.append("What stayed is where it was.")
     return " ".join(parts)

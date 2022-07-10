@@ -1,3 +1,5 @@
+import pytest
+
 from dustpan import paths
 from dustpan.app import jobs
 from dustpan.app.plan import Plan, summary
@@ -38,7 +40,8 @@ def test_something_that_changed_since_stays(scanned, backend, computer):
     assert not outcome.done and outcome.text == "it changed after you saw it"
 
 
-def test_the_demo_never_touches_the_real_disk(monkeypatch, scanned, backend, computer):
+@pytest.mark.parametrize("permanent", [False, True])
+def test_the_demo_never_touches_the_real_disk(monkeypatch, scanned, backend, computer, permanent):
     """Every way the engine has to move or delete a real file is made to fail loudly."""
     import os
     import shutil
@@ -53,9 +56,9 @@ def test_the_demo_never_touches_the_real_disk(monkeypatch, scanned, backend, com
                               (recycle, ("recycle", "_recycle")), (remove, ("remove", "_remove", "everything"))):
             for name in names:
                 patch.setattr(module, name, real)
-        plan = Plan(tuple(scanned.session.items()))
+        plan = Plan(tuple(scanned.session.items()), permanent)
         outcomes = jobs.clean_job(backend, plan)
-    went, stayed, _ = summary(outcomes)
+    went, stayed, _, _ = summary(outcomes)
     assert went > 1000 and stayed == 1, [o.text for o in outcomes if not o.done]
 
 

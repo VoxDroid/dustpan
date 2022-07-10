@@ -30,6 +30,14 @@ def test_the_check_box_picks(scanned):
     assert not scanned.review_button.isEnabled()
 
 
+def test_only_safe_things_are_deleted_for_good(scanned):
+    chosen = (item(scanned, "kettle"), item(scanned, "plotter", "venv"))
+    plan = plans.Plan(chosen, permanent=True)
+    assert [i.title for i in plan.for_good] == ["kettle"]
+    assert [i.title for i in plan.to_bin] == ["plotter"]
+    assert not plans.Plan(chosen).for_good
+
+
 def test_review_lists_what_goes_where(qtbot, scanned):
     scanned.session.toggle(item(scanned, "kettle").key)
     scanned.session.toggle(item(scanned, "plotter", "venv").key)
