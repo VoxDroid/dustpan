@@ -95,6 +95,10 @@ def status_done(folders, things, size):
 # Review, cleaning, results.
 TO_BIN = "To the Recycle Bin"
 TO_BIN_NOTE = "can be restored; the space comes back when you empty the bin"
+FOR_GOOD = "Deleted for good"
+FOR_GOOD_NOTE = "cannot be restored; made again by the tool that made it"
+PERMANENT = "Delete the safe ones for good instead of recycling them"
+CONFIRM_HEAD = "Delete for good?"
 
 
 def review_head(plan):
@@ -102,7 +106,23 @@ def review_head(plan):
 
 
 def review_button(plan):
-    return f"Move {sizes.show(plan.size)} to the Recycle Bin"
+    if not plan.for_good:
+        return f"Move {sizes.show(plan.size)} to the Recycle Bin"
+    if not plan.to_bin:
+        return f"Delete {sizes.show(plan.size)} for good"
+    return "Recycle and delete"
+
+
+def confirm_body(plan):
+    items = plan.for_good
+    size = sum(item.size for item in items)
+    return (f"{number(sum(i.count for i in items), 'thing')}, {sizes.show(size)}, "
+            "will be deleted without going to the Recycle Bin. There is no way to get them back except to "
+            "build or download them again.")
+
+
+def confirm_button(plan):
+    return f"Delete {number(sum(i.count for i in plan.for_good), 'thing')} for good"
 
 
 def result_head(went, stayed):

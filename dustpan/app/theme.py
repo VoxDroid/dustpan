@@ -55,6 +55,7 @@ QLabel#heading {{ font-size: 20px; font-weight: 600; }}
 QLabel#title {{ font-size: 17px; font-weight: 600; }}
 QLabel#muted {{ color: {MUTED}; }}
 QLabel#section {{ color: {MUTED}; font-size: 11px; font-weight: 600; padding-top: 10px; }}
+QCheckBox {{ spacing: 6px; }}
 """
 
 

@@ -33,6 +33,19 @@ def test_partly_failed(qtbot, scanned, computer):
     assert harbor.key in scanned.session.picked
 
 
+def test_deleting_for_good_needs_a_second_yes(qtbot, scanned, computer):
+    dialog = review(qtbot, scanned, "kettle")
+    dialog.permanent.setChecked(True)
+    dialog.confirm = lambda: False
+    dialog.start()
+    assert computer.disk.look(paths.join(computer.home, "code", "kettle", "target"))
+    free = computer.free()
+    dialog.confirm = lambda: True
+    dialog.start()
+    assert not computer.bin and computer.free() > free
+    assert not computer.disk.look(paths.join(computer.home, "code", "kettle", "target"))
+
+
 def test_something_that_changed_since_stays(scanned, backend, computer):
     plan = Plan((item(scanned, "kettle"),))
     computer.disk.add(paths.join(computer.home, "code", "kettle", "target", "new.bin"), size=1, days=0)

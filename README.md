@@ -65,7 +65,8 @@ real disk is read or changed, so it is safe to try everything, also cleaning.
   makes again. **Look first** is what only you know about.
 - The pane at the right shows where the thing is.
 - **Review** lists what goes where. Nothing happens before the button there.
-  Things go to the Recycle Bin.
+  Things go to the Recycle Bin. Deleting for good is only offered for safe
+  things and asks a second time.
 - Caches with a command of their own are listed with that command. Dustpan
   does not touch them.
 

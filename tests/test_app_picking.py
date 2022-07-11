@@ -46,3 +46,6 @@ def test_review_lists_what_goes_where(qtbot, scanned):
     headings = lambda: [dialog.list.item(n).text().split(":")[0] for n in range(dialog.list.count())
                         if not dialog.list.item(n).text().startswith(" ")]
     assert headings() == ["To the Recycle Bin"]
+    dialog.permanent.setChecked(True)
+    assert headings() == ["Deleted for good", "To the Recycle Bin"]
+    assert dialog.go.text() == "Recycle and delete"
