@@ -231,7 +231,7 @@ RULES = [
     Rule("python-tools", "Python tool cache", (".pytest_cache", ".mypy_cache", ".tox"),
          (signed(),),
          "the next run makes it again, slower once",
-         "https://docs.pytest.org/en/stable/cache.html", together=True),
+         "https://docs.pytest.org/en/stable/how-to/cache.html", together=True),
     Rule("dotnet-obj", ".NET obj", ("obj",),
          (beside_like("*.csproj", "*.fsproj", "*.vbproj"), inside("project.assets.json")),
          "dotnet build",
