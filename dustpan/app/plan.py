@@ -19,6 +19,11 @@ class Plan:
     def size(self):
         return sum(item.size for item in self.items)
 
+    @property
+    def things(self):
+        """Files and folders, counting each of those taken together."""
+        return sum(item.count for item in self.items)
+
 
 @dataclass(frozen=True)
 class Outcome:

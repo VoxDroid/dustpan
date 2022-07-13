@@ -93,7 +93,7 @@ class ReviewDialog(QDialog):
             return
         QApplication.setOverrideCursor(Qt.WaitCursor)
         try:
-            self.outcomes = jobs.clean_job(self.backend, plan)
+            self.outcomes = jobs.clean_job(self.backend, plan, lambda report: None)
         finally:
             QApplication.restoreOverrideCursor()
         self.cleaned.emit(self.outcomes)

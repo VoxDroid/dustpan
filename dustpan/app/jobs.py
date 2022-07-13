@@ -116,13 +116,14 @@ def scan_job(backend, root, everything, emit, cancelled):
                    tuple(sorted(caches, key=lambda pair: -pair[1])))
 
 
-def clean_job(backend, plan):
+def clean_job(backend, plan, emit):
     """Clean what was reviewed. Returns an Outcome for every file and folder of the plan."""
     cleaner = backend.cleaner()
-    out = []
+    out, total = [], plan.things
     for item in plan.items:
         forever = plan.permanent and item.safe
         for find in item.finds:
+            emit((len(out), total, find.path, forever))
             result, = cleaner.clean([find], forever)
             out.append(Outcome(item, find, result.done, result.text, result.done and result.text == "deleted"))
     return out
