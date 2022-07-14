@@ -49,7 +49,7 @@ def test_deleting_for_good_needs_a_second_yes(qtbot, scanned, computer):
 def test_something_that_changed_since_stays(scanned, backend, computer):
     plan = Plan((item(scanned, "kettle"),))
     computer.disk.add(paths.join(computer.home, "code", "kettle", "target", "new.bin"), size=1, days=0)
-    outcome, = jobs.clean_job(backend, plan)
+    outcome, = jobs.clean_job(backend, plan, lambda report: None)
     assert not outcome.done and outcome.text == "it changed after you saw it"
 
 
@@ -70,7 +70,7 @@ def test_the_demo_never_touches_the_real_disk(monkeypatch, scanned, backend, com
             for name in names:
                 patch.setattr(module, name, real)
         plan = Plan(tuple(scanned.session.items()), permanent)
-        outcomes = jobs.clean_job(backend, plan)
+        outcomes = jobs.clean_job(backend, plan, lambda report: None)
     went, stayed, _, _ = summary(outcomes)
     assert went > 1000 and stayed == 1, [o.text for o in outcomes if not o.done]
 
