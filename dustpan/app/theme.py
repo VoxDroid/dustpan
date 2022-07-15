@@ -56,6 +56,8 @@ QLabel#title {{ font-size: 17px; font-weight: 600; }}
 QLabel#muted {{ color: {MUTED}; }}
 QLabel#section {{ color: {MUTED}; font-size: 11px; font-weight: 600; padding-top: 10px; }}
 QCheckBox {{ spacing: 6px; }}
+QProgressBar {{ background: {LINE}; border: 0; border-radius: 3px; max-height: 6px; min-height: 6px; }}
+QProgressBar::chunk {{ background: {ACCENT}; border-radius: 3px; }}
 """
 
 

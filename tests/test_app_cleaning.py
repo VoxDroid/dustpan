@@ -18,6 +18,7 @@ def test_recycles_after_the_review_and_says_what_happened(qtbot, scanned, comput
     dialog = review(qtbot, scanned, "kettle", "tidepool")
     assert not computer.bin, "nothing may happen before the button"
     dialog.start()
+    qtbot.waitUntil(lambda: dialog.job is None, timeout=300000)
     assert sorted(computer.bin) == [paths.join(computer.home, "code", name, "target") for name in ("kettle", "tidepool")]
     assert summary(dialog.outcomes)[:2] == (2, 0)
     assert not any(i.title in ("kettle", "tidepool") for i in scanned.session.items())
@@ -28,6 +29,7 @@ def test_partly_failed(qtbot, scanned, computer):
     scanned.session.toggle(harbor.key)
     dialog = review(qtbot, scanned, "kettle")
     dialog.start()
+    qtbot.waitUntil(lambda: dialog.job is None, timeout=300000)
     assert summary(dialog.outcomes)[:2] == (1, 1)
     assert scanned.status.text().startswith("1 went, 1 stayed")
     assert harbor.key in scanned.session.picked
@@ -38,10 +40,11 @@ def test_deleting_for_good_needs_a_second_yes(qtbot, scanned, computer):
     dialog.permanent.setChecked(True)
     dialog.confirm = lambda: False
     dialog.start()
-    assert computer.disk.look(paths.join(computer.home, "code", "kettle", "target"))
+    assert dialog.job is None and computer.disk.look(paths.join(computer.home, "code", "kettle", "target"))
     free = computer.free()
     dialog.confirm = lambda: True
     dialog.start()
+    qtbot.waitUntil(lambda: dialog.job is None, timeout=300000)
     assert not computer.bin and computer.free() > free
     assert not computer.disk.look(paths.join(computer.home, "code", "kettle", "target"))
 

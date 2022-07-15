@@ -1,21 +1,13 @@
 """The step between picking and cleaning, the cleaning itself and what came of it."""
-from PyQt5.QtCore import Qt, pyqtSignal
-from PyQt5.QtWidgets import (
-    QApplication,
-    QCheckBox,
-    QDialog,
-    QHBoxLayout,
-    QLabel,
-    QListWidget,
-    QMessageBox,
-    QPushButton,
-    QVBoxLayout,
-)
+from PyQt5.QtCore import pyqtSignal
+from PyQt5.QtWidgets import (QCheckBox, QDialog, QHBoxLayout, QLabel, QListWidget, QMessageBox, QProgressBar, QPushButton,
+                             QStackedWidget, QVBoxLayout, QWidget)
 
 from .. import sizes
 from . import jobs, texts
 from .plan import Plan
 from .widgets import primary
+from .worker import Job
 
 
 def plan_lines(plan):
@@ -40,13 +32,27 @@ class ReviewDialog(QDialog):
 
     def __init__(self, backend, items, parent=None):
         super().__init__(parent)
-        self.backend, self.items, self.outcomes = backend, tuple(items), []
+        self.backend, self.items, self.job, self.outcomes = backend, tuple(items), None, []
         self.setWindowTitle("Review")
-        self.resize(640, 480)
+        self.resize(640, 560)
         self.setMinimumSize(520, 360)
-        box = QVBoxLayout(self)
+        self.pages = QStackedWidget()
+        for page in (self._review_page(), self._work_page()):
+            self.pages.addWidget(page)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(self.pages)
+        self._fill()
+
+    def _page(self):
+        page = QWidget()
+        box = QVBoxLayout(page)
         box.setContentsMargins(18, 16, 18, 14)
         box.setSpacing(8)
+        return page, box
+
+    def _review_page(self):
+        page, box = self._page()
         self.head = _label("heading")
         self.list = QListWidget()
         self.permanent = QCheckBox(texts.PERMANENT)
@@ -65,7 +71,18 @@ class ReviewDialog(QDialog):
         box.addWidget(self.list, 1)
         box.addWidget(self.permanent)
         box.addLayout(buttons)
-        self._fill()
+        return page
+
+    def _work_page(self):
+        page, box = self._page()
+        self.work_head, self.work_path = _label("heading"), _label("muted")
+        self.bar = QProgressBar()
+        self.bar.setTextVisible(False)
+        box.addStretch()
+        for widget in (self.work_head, self.bar, self.work_path):
+            box.addWidget(widget)
+        box.addStretch()
+        return page
 
     @property
     def plan(self):
@@ -89,12 +106,24 @@ class ReviewDialog(QDialog):
 
     def start(self):
         plan = self.plan
-        if plan.for_good and not self.confirm():
+        if self.job or (plan.for_good and not self.confirm()):
             return
-        QApplication.setOverrideCursor(Qt.WaitCursor)
-        try:
-            self.outcomes = jobs.clean_job(self.backend, plan, lambda report: None)
-        finally:
-            QApplication.restoreOverrideCursor()
-        self.cleaned.emit(self.outcomes)
+        self.pages.setCurrentIndex(1)
+        self.bar.setRange(0, plan.things)
+        self.work_head.setText(texts.working(0, plan.things, False))
+        self.job = Job(lambda emit, cancelled: jobs.clean_job(self.backend, plan, emit), self)
+        self.job.report.connect(self.progress)
+        self.job.ended.connect(self.finish)
+        self.job.start()
+
+    def progress(self, report):
+        done, total, path, forever = report
+        self.bar.setValue(done)
+        self.work_head.setText(texts.working(done, total, forever))
+        self.work_path.setText(path)
+
+    def finish(self, outcomes):
+        self.job = None
+        self.outcomes = outcomes
+        self.cleaned.emit(outcomes)
         self.accept()

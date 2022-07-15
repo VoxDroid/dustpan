@@ -125,6 +125,10 @@ def confirm_button(plan):
     return f"Delete {number(sum(i.count for i in plan.for_good), 'thing')} for good"
 
 
+def working(done, total, forever):
+    return f"{'Deleting' if forever else 'Recycling'} {done + 1:,} of {total:,}"
+
+
 def result_head(went, stayed):
     if not stayed:
         return f"All {went:,} went" if went > 1 else "It went"
