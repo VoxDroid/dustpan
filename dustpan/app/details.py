@@ -2,7 +2,7 @@
 import html
 
 from PyQt5.QtCore import Qt
-from PyQt5.QtWidgets import QFrame, QLabel, QScrollArea, QVBoxLayout, QWidget
+from PyQt5.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget
 
 from .. import ages, sizes
 from .model import CacheLine
@@ -17,7 +17,7 @@ def wrappable(path):
 class Details(QScrollArea):
     def __init__(self, backend, parent=None):
         super().__init__(parent)
-        self.backend = backend
+        self.backend, self.copy_text = backend, ""
         self._shown = object()
         self.setObjectName("details")
         self.setWidgetResizable(True)
@@ -33,6 +33,13 @@ class Details(QScrollArea):
         self.parts = [self._label("section"), self._label(), self._label("section"), self._label()]
         for label in (self.title, self.meta, self.where, *self.parts):
             box.addWidget(label)
+        buttons = QHBoxLayout()
+        buttons.setContentsMargins(0, 14, 0, 0)
+        self.copy = QPushButton("Copy path")
+        self.copy.clicked.connect(lambda: QApplication.clipboard().setText(self.copy_text))
+        buttons.addWidget(self.copy)
+        buttons.addStretch()
+        box.addLayout(buttons)
         box.addStretch()
         self.setWidget(body)
         self.show_line(None)
@@ -49,12 +56,15 @@ class Details(QScrollArea):
         if shown == self._shown:
             return
         self._shown = shown
+        self.copy_text = ""
         if line is None:
             self._fill("No row chosen", "Choose a row to see why it is offered.", "", ())
         elif isinstance(line, CacheLine):
             self._cache(line)
         else:
             self._item(line)
+        self.copy.setVisible(bool(self.copy_text))
+        self.copy.setText("Copy command" if isinstance(line, CacheLine) else "Copy path")
         self.verticalScrollBar().setValue(0)
 
     def _fill(self, title, meta, where, parts):
@@ -68,6 +78,7 @@ class Details(QScrollArea):
             label.setVisible(bool(text))
 
     def _cache(self, line):
+        self.copy_text = line.cache.command
         self._fill(line.cache.title, f"Cache, {sizes.show(line.size)}",
                    wrappable(html.escape(line.cache.path(self.backend.places))), (
                        ("Why Dustpan leaves it", "Its own tool knows what is still needed."),
@@ -75,6 +86,7 @@ class Details(QScrollArea):
                    ))
 
     def _item(self, item):
+        self.copy_text = "\n".join(find.path for find in item.finds)
         age = ages.ago(self.backend.clock() - item.changed)
         where = "".join(f"<p style='margin:0'>{wrappable(html.escape(find.path))}</p>" for find in item.finds[:8])
         self._fill(html.escape(item.title), f"{item.kind_name}, {sizes.show(item.size)}, changed {age}", "", (
