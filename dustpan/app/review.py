@@ -5,7 +5,7 @@ from PyQt5.QtWidgets import (QCheckBox, QDialog, QHBoxLayout, QLabel, QListWidge
 
 from .. import sizes
 from . import jobs, texts
-from .plan import Plan
+from .plan import Plan, summary
 from .widgets import primary
 from .worker import Job
 
@@ -37,7 +37,7 @@ class ReviewDialog(QDialog):
         self.resize(640, 560)
         self.setMinimumSize(520, 360)
         self.pages = QStackedWidget()
-        for page in (self._review_page(), self._work_page()):
+        for page in (self._review_page(), self._work_page(), self._result_page()):
             self.pages.addWidget(page)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -84,6 +84,20 @@ class ReviewDialog(QDialog):
         box.addStretch()
         return page
 
+    def _result_page(self):
+        page, box = self._page()
+        self.result_head, self.result_body = _label("heading"), _label("muted")
+        self.close_button = primary("Close")
+        self.close_button.clicked.connect(self.accept)
+        row = QHBoxLayout()
+        row.addStretch()
+        row.addWidget(self.close_button)
+        for widget in (self.result_head, self.result_body):
+            box.addWidget(widget)
+        box.addStretch()
+        box.addLayout(row)
+        return page
+
     @property
     def plan(self):
         return Plan(self.items, self.permanent.isChecked())
@@ -125,5 +139,10 @@ class ReviewDialog(QDialog):
     def finish(self, outcomes):
         self.job = None
         self.outcomes = outcomes
+        went, left, binned, freed = summary(outcomes)
+        self.result_head.setText(texts.result_head(went, left))
+        self.result_body.setText(texts.result_body(binned, freed, left))
+        self.pages.setCurrentIndex(2)
+        self.close_button.setDefault(True)
+        self.close_button.setFocus()
         self.cleaned.emit(outcomes)
-        self.accept()

@@ -31,7 +31,7 @@ def test_partly_failed(qtbot, scanned, computer):
     dialog.start()
     qtbot.waitUntil(lambda: dialog.job is None, timeout=300000)
     assert summary(dialog.outcomes)[:2] == (1, 1)
-    assert scanned.status.text().startswith("1 went, 1 stayed")
+    assert dialog.result_head.text() == "1 went, 1 stayed"
     assert harbor.key in scanned.session.picked
 
 

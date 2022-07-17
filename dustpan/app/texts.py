@@ -144,5 +144,15 @@ def result_body(binned, freed, stayed):
     if freed:
         parts.append(f"{sizes.show(freed)} are free again.")
     if stayed:
-        parts.append("What stayed is where it was.")
+        parts.append("What stayed is where it was, with the reason beside it.")
     return " ".join(parts)
+
+
+def outcome(text, done):
+    if done:
+        return "In the Recycle Bin" if text == "recycled" else "Deleted"
+    return "Stayed: " + text
+
+
+def stayed(why):
+    return why[:1].upper() + why[1:]

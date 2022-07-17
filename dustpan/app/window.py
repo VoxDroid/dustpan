@@ -18,7 +18,6 @@ from . import jobs, texts
 from .details import Details
 from .model import CacheLine, ListModel, lines
 from .notice import Notice
-from .plan import summary
 from .review import ReviewDialog
 from .session import Session
 from .table import ListView
@@ -262,5 +261,3 @@ class Window(QMainWindow):
         if self.table.current_line() is None:
             self.table.choose_first()
         self.show_state("results")
-        went, left, binned, freed = summary(outcomes)
-        self.status.setText(f"{texts.result_head(went, left)}. {texts.result_body(binned, freed, left)}")
