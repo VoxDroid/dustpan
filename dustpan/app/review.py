@@ -3,7 +3,7 @@ from PyQt5.QtCore import pyqtSignal
 from PyQt5.QtWidgets import (QCheckBox, QDialog, QHBoxLayout, QLabel, QListWidget, QMessageBox, QProgressBar, QPushButton,
                              QStackedWidget, QVBoxLayout, QWidget)
 
-from .. import sizes
+from .. import report, sizes
 from . import jobs, texts
 from .plan import Plan, summary
 from .widgets import primary
@@ -17,6 +17,19 @@ def plan_lines(plan):
         if items:
             out.append(f"{title}: {note}")
             out += [f"    {sizes.show(item.size)}  {item.title}  ({item.where})" for item in items]
+    return out
+
+
+def result_lines(outcomes, base):
+    """What stayed comes first; what went is one line for each thing of the review."""
+    out = [f"Stayed: {report.short(o.find.path, base)}, {o.text}" for o in outcomes if not o.done]
+    went = {}
+    for o in outcomes:
+        if o.done:
+            went.setdefault(o.item.key, []).append(o)
+    for parts in went.values():
+        how = "Deleted" if parts[0].forever else "Recycled"
+        out.append(f"{how}: {parts[0].item.title}, {sizes.show(sum(o.find.measure.size for o in parts))}")
     return out
 
 
@@ -87,6 +100,7 @@ class ReviewDialog(QDialog):
     def _result_page(self):
         page, box = self._page()
         self.result_head, self.result_body = _label("heading"), _label("muted")
+        self.results = QListWidget()
         self.close_button = primary("Close")
         self.close_button.clicked.connect(self.accept)
         row = QHBoxLayout()
@@ -94,7 +108,7 @@ class ReviewDialog(QDialog):
         row.addWidget(self.close_button)
         for widget in (self.result_head, self.result_body):
             box.addWidget(widget)
-        box.addStretch()
+        box.addWidget(self.results, 1)
         box.addLayout(row)
         return page
 
@@ -142,6 +156,7 @@ class ReviewDialog(QDialog):
         went, left, binned, freed = summary(outcomes)
         self.result_head.setText(texts.result_head(went, left))
         self.result_body.setText(texts.result_body(binned, freed, left))
+        self.results.addItems(result_lines(outcomes, self.backend.home))
         self.pages.setCurrentIndex(2)
         self.close_button.setDefault(True)
         self.close_button.setFocus()

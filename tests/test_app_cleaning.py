@@ -6,6 +6,10 @@ from dustpan.app.plan import Plan, summary
 from tests.conftest import item
 
 
+def rows(view):
+    return [view.item(n).text() for n in range(view.count())]
+
+
 def review(qtbot, window, *titles):
     for title in titles:
         window.session.toggle(item(window, title).key)
@@ -32,6 +36,7 @@ def test_partly_failed(qtbot, scanned, computer):
     qtbot.waitUntil(lambda: dialog.job is None, timeout=300000)
     assert summary(dialog.outcomes)[:2] == (1, 1)
     assert dialog.result_head.text() == "1 went, 1 stayed"
+    assert any(row.startswith("Stayed") and "program" in row for row in rows(dialog.results))
     assert harbor.key in scanned.session.picked
 
 
