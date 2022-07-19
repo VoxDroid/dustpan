@@ -1,5 +1,6 @@
 """The pane that says why the current thing is offered."""
 import html
+import os
 
 from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget
@@ -17,7 +18,7 @@ def wrappable(path):
 class Details(QScrollArea):
     def __init__(self, backend, parent=None):
         super().__init__(parent)
-        self.backend, self.copy_text = backend, ""
+        self.backend, self.path, self.copy_text = backend, "", ""
         self._shown = object()
         self.setObjectName("details")
         self.setWidgetResizable(True)
@@ -35,8 +36,11 @@ class Details(QScrollArea):
             box.addWidget(label)
         buttons = QHBoxLayout()
         buttons.setContentsMargins(0, 14, 0, 0)
+        self.open = QPushButton("Open folder")
         self.copy = QPushButton("Copy path")
+        self.open.clicked.connect(self._open)
         self.copy.clicked.connect(lambda: QApplication.clipboard().setText(self.copy_text))
+        buttons.addWidget(self.open)
         buttons.addWidget(self.copy)
         buttons.addStretch()
         box.addLayout(buttons)
@@ -56,16 +60,25 @@ class Details(QScrollArea):
         if shown == self._shown:
             return
         self._shown = shown
-        self.copy_text = ""
+        self.path = self.copy_text = ""
         if line is None:
             self._fill("No row chosen", "Choose a row to see why it is offered.", "", ())
         elif isinstance(line, CacheLine):
             self._cache(line)
         else:
             self._item(line)
+        self.open.setVisible(bool(self.path))
+        self.open.setEnabled(not self.backend.demo)
+        self.open.setToolTip("The made-up computer has no folders to open" if self.backend.demo else self.path)
         self.copy.setVisible(bool(self.copy_text))
         self.copy.setText("Copy command" if isinstance(line, CacheLine) else "Copy path")
         self.verticalScrollBar().setValue(0)
+
+    def _open(self):
+        # A file is shown in its folder, never started.
+        folder = self.path if os.path.isdir(self.path) else os.path.dirname(self.path)
+        if os.path.isdir(folder):
+            os.startfile(folder)
 
     def _fill(self, title, meta, where, parts):
         self.title.setText(title)
@@ -86,6 +99,8 @@ class Details(QScrollArea):
                    ))
 
     def _item(self, item):
+        first = item.finds[0]
+        self.path = first.path if item.count == 1 else os.path.dirname(first.path)
         self.copy_text = "\n".join(find.path for find in item.finds)
         age = ages.ago(self.backend.clock() - item.changed)
         where = "".join(f"<p style='margin:0'>{wrappable(html.escape(find.path))}</p>" for find in item.finds[:8])
