@@ -6,6 +6,7 @@ from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget
 
 from .. import ages, sizes
+from .texts import rebuild
 from .model import CacheLine
 
 BREAK = "\u200b"        # lets a long path wrap after a backslash
@@ -106,4 +107,5 @@ class Details(QScrollArea):
         where = "".join(f"<p style='margin:0'>{wrappable(html.escape(find.path))}</p>" for find in item.finds[:8])
         self._fill(html.escape(item.title), f"{item.kind_name}, {sizes.show(item.size)}, changed {age}", "", (
             ("Where it is", where),
+            ("To get it back", html.escape(rebuild(item.rule))),
         ))

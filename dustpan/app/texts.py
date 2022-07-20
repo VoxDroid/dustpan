@@ -156,3 +156,9 @@ def outcome(text, done):
 
 def stayed(why):
     return why[:1].upper() + why[1:]
+
+
+def rebuild(rule):
+    """How to get it back, as a sentence; commands stay as they are typed."""
+    text = rule.rebuild
+    return text[0].upper() + text[1:] if text.split()[0] in ("from", "download", "open", "the") else text
