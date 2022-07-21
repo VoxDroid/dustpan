@@ -99,6 +99,7 @@ FOR_GOOD = "Deleted for good"
 FOR_GOOD_NOTE = "cannot be restored; made again by the tool that made it"
 PERMANENT = "Delete the safe ones for good instead of recycling them"
 CONFIRM_HEAD = "Delete for good?"
+NOT_TRIED = "not tried, you stopped it"
 
 
 def review_head(plan):

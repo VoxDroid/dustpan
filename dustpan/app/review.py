@@ -91,10 +91,16 @@ class ReviewDialog(QDialog):
         self.work_head, self.work_path = _label("heading"), _label("muted")
         self.bar = QProgressBar()
         self.bar.setTextVisible(False)
+        self.stop = QPushButton("Stop after this one")
+        self.stop.clicked.connect(self._stop)
+        row = QHBoxLayout()
+        row.addStretch()
+        row.addWidget(self.stop)
         box.addStretch()
         for widget in (self.work_head, self.bar, self.work_path):
             box.addWidget(widget)
         box.addStretch()
+        box.addLayout(row)
         return page
 
     def _result_page(self):
@@ -139,7 +145,8 @@ class ReviewDialog(QDialog):
         self.pages.setCurrentIndex(1)
         self.bar.setRange(0, plan.things)
         self.work_head.setText(texts.working(0, plan.things, False))
-        self.job = Job(lambda emit, cancelled: jobs.clean_job(self.backend, plan, emit), self)
+        self.stop.setFocus()
+        self.job = Job(lambda emit, cancelled: jobs.clean_job(self.backend, plan, emit, cancelled), self)
         self.job.report.connect(self.progress)
         self.job.ended.connect(self.finish)
         self.job.start()
@@ -149,6 +156,11 @@ class ReviewDialog(QDialog):
         self.bar.setValue(done)
         self.work_head.setText(texts.working(done, total, forever))
         self.work_path.setText(path)
+
+    def _stop(self):
+        self.job.cancel()
+        self.stop.setEnabled(False)
+        self.stop.setText("Stopping")
 
     def finish(self, outcomes):
         self.job = None
@@ -161,3 +173,10 @@ class ReviewDialog(QDialog):
         self.close_button.setDefault(True)
         self.close_button.setFocus()
         self.cleaned.emit(outcomes)
+
+    def reject(self):
+        """Esc and the close button: while cleaning they only ask to stop."""
+        if self.job:
+            self._stop()
+        else:
+            super().reject()
