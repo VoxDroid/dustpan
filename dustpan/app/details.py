@@ -6,6 +6,7 @@ from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget
 
 from .. import ages, sizes
+from . import evidence, theme
 from .texts import rebuild
 from .model import CacheLine
 
@@ -32,7 +33,8 @@ class Details(QScrollArea):
         box.setContentsMargins(16, 14, 16, 14)
         box.setSpacing(4)
         self.title, self.meta, self.where = self._label("title"), self._label("muted"), self._label("muted")
-        self.parts = [self._label("section"), self._label(), self._label("section"), self._label()]
+        self.parts = [self._label("section"), self._label(), self._label("section"), self._label(),
+                      self._label("section"), self._label()]
         for label in (self.title, self.meta, self.where, *self.parts):
             box.addWidget(label)
         buttons = QHBoxLayout()
@@ -105,7 +107,10 @@ class Details(QScrollArea):
         self.copy_text = "\n".join(find.path for find in item.finds)
         age = ages.ago(self.backend.clock() - item.changed)
         where = "".join(f"<p style='margin:0'>{wrappable(html.escape(find.path))}</p>" for find in item.finds[:8])
+        tick = f"<span style='color:{theme.ACCENT}'>\u2713</span>&nbsp; "
+        checks = "".join(f"<p style='margin:0 0 3px 0'>{tick}{html.escape(text)}</p>" for text in evidence.checks(item))
         self._fill(html.escape(item.title), f"{item.kind_name}, {sizes.show(item.size)}, changed {age}", "", (
             ("Where it is", where),
+            ("Checked", checks),
             ("To get it back", html.escape(rebuild(item.rule))),
         ))
