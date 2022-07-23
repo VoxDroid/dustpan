@@ -91,6 +91,8 @@ def git_index(names):
 
 
 class MemoryLog:
+    path = "history.jsonl (kept in memory only)"
+
     def __init__(self):
         self.lines = []
 

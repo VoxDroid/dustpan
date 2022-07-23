@@ -107,6 +107,7 @@ class ReviewDialog(QDialog):
         page, box = self._page()
         self.result_head, self.result_body = _label("heading"), _label("muted")
         self.results = QListWidget()
+        self.note = _label("muted")
         self.close_button = primary("Close")
         self.close_button.clicked.connect(self.accept)
         row = QHBoxLayout()
@@ -115,6 +116,7 @@ class ReviewDialog(QDialog):
         for widget in (self.result_head, self.result_body):
             box.addWidget(widget)
         box.addWidget(self.results, 1)
+        box.addWidget(self.note)
         box.addLayout(row)
         return page
 
@@ -169,6 +171,7 @@ class ReviewDialog(QDialog):
         self.result_head.setText(texts.result_head(went, left))
         self.result_body.setText(texts.result_body(binned, freed, left))
         self.results.addItems(result_lines(outcomes, self.backend.home))
+        self.note.setText(texts.log_note(self.backend.log.path, self.backend.demo))
         self.pages.setCurrentIndex(2)
         self.close_button.setDefault(True)
         self.close_button.setFocus()

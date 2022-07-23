@@ -159,6 +159,12 @@ def stayed(why):
     return why[:1].upper() + why[1:]
 
 
+def log_note(path, demo):
+    if demo:
+        return "This was the made-up computer. Nothing on a real disk was touched."
+    return f"What was cleaned or tried is listed in {path}"
+
+
 def rebuild(rule):
     """How to get it back, as a sentence; commands stay as they are typed."""
     text = rule.rebuild
