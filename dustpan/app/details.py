@@ -106,11 +106,15 @@ class Details(QScrollArea):
         self.path = first.path if item.count == 1 else os.path.dirname(first.path)
         self.copy_text = "\n".join(find.path for find in item.finds)
         age = ages.ago(self.backend.clock() - item.changed)
-        where = "".join(f"<p style='margin:0'>{wrappable(html.escape(find.path))}</p>" for find in item.finds[:8])
+        rows = []
+        for line in evidence.tree(self.backend.disk, self.backend.home, item):
+            name = wrappable(html.escape(line.name))
+            note = f" &nbsp;<span style='color:{theme.MUTED}'>{html.escape(line.note)}</span>" if line.note else ""
+            rows.append(f"<p style='margin:0 0 0 {line.depth * 16}px; line-height:135%'>{name}{note}</p>")
         tick = f"<span style='color:{theme.ACCENT}'>\u2713</span>&nbsp; "
         checks = "".join(f"<p style='margin:0 0 3px 0'>{tick}{html.escape(text)}</p>" for text in evidence.checks(item))
         self._fill(html.escape(item.title), f"{item.kind_name}, {sizes.show(item.size)}, changed {age}", "", (
-            ("Where it is", where),
+            ("What is there", "".join(rows)),
             ("Checked", checks),
             ("To get it back", html.escape(rebuild(item.rule))),
         ))

@@ -63,7 +63,7 @@ real disk is read or changed, so it is safe to try everything, also cleaning.
   in the field it looks in that one only. Rows appear while it looks.
 - The list is in two parts. **Safe to clean** is what the tool that made it
   makes again. **Look first** is what only you know about.
-- The pane at the right shows where the thing is, what was checked and how to get it back.
+- The pane at the right shows what lies in and around the folder, what was checked and how to get it back.
 - **Review** lists what goes where. Nothing happens before the button there.
   Things go to the Recycle Bin. Deleting for good is only offered for safe
   things and asks a second time.
