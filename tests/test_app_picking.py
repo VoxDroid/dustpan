@@ -43,8 +43,7 @@ def test_review_lists_what_goes_where(qtbot, scanned):
     scanned.session.toggle(item(scanned, "plotter", "venv").key)
     dialog = scanned.make_review()
     qtbot.addWidget(dialog)
-    headings = lambda: [dialog.list.item(n).text().split(":")[0] for n in range(dialog.list.count())
-                        if not dialog.list.item(n).text().startswith(" ")]
+    headings = lambda: [e.title for e in dialog.list.model().entries if e.heading]
     assert headings() == ["To the Recycle Bin"]
     dialog.permanent.setChecked(True)
     assert headings() == ["Deleted for good", "To the Recycle Bin"]

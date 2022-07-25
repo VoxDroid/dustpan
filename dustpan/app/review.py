@@ -6,18 +6,9 @@ from PyQt5.QtWidgets import (QCheckBox, QDialog, QHBoxLayout, QLabel, QListWidge
 from .. import report, sizes
 from . import jobs, texts
 from .plan import Plan, summary
+from .report_list import ReportList, plan_entries
 from .widgets import primary
 from .worker import Job
-
-
-def plan_lines(plan):
-    out = []
-    for items, title, note in ((plan.for_good, texts.FOR_GOOD, texts.FOR_GOOD_NOTE),
-                               (plan.to_bin, texts.TO_BIN, texts.TO_BIN_NOTE)):
-        if items:
-            out.append(f"{title}: {note}")
-            out += [f"    {sizes.show(item.size)}  {item.title}  ({item.where})" for item in items]
-    return out
 
 
 def result_lines(outcomes, base):
@@ -67,7 +58,7 @@ class ReviewDialog(QDialog):
     def _review_page(self):
         page, box = self._page()
         self.head = _label("heading")
-        self.list = QListWidget()
+        self.list = ReportList("What goes where")
         self.permanent = QCheckBox(texts.PERMANENT)
         self.permanent.setEnabled(any(item.safe for item in self.items))
         self.permanent.toggled.connect(self._fill)
@@ -127,8 +118,7 @@ class ReviewDialog(QDialog):
     def _fill(self, *_):
         plan = self.plan
         self.head.setText(texts.review_head(plan))
-        self.list.clear()
-        self.list.addItems(plan_lines(plan))
+        self.list.show_entries(plan_entries(plan, self.backend.home))
         self.go.setText(texts.review_button(plan))
         self.go.setEnabled(bool(self.items))
 
