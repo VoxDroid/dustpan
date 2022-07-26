@@ -31,6 +31,33 @@ def plan_entries(plan, base):
     return out
 
 
+def result_entries(outcomes, base):
+    """What stayed comes first. Small things taken together are one line for those that went."""
+    out = []
+    stayed = [o for o in outcomes if not o.done]
+    if stayed:
+        out.append(Entry("Stayed", "", sizes.show(sum(o.find.measure.size for o in stayed)), heading=True))
+        for o in stayed:
+            out.append(Entry(report.short(o.find.path, base), texts.stayed(o.text),
+                             sizes.show(o.find.measure.size), failed=True))
+    for forever, title in ((True, "Deleted"), (False, "In the Recycle Bin")):
+        went = [o for o in outcomes if o.done and o.forever == forever]
+        if not went:
+            continue
+        out.append(Entry(title, "", sizes.show(sum(o.find.measure.size for o in went)), heading=True))
+        seen = set()
+        for o in went:
+            if o.item.count > 1:
+                if o.item.key not in seen:
+                    seen.add(o.item.key)
+                    mine = [w for w in went if w.item.key == o.item.key]
+                    out.append(Entry(o.item.title, f"{len(mine):,} of {o.item.count:,} went",
+                                     sizes.show(sum(w.find.measure.size for w in mine))))
+                continue
+            out.append(Entry(o.item.title, report.short(o.find.path, base), sizes.show(o.find.measure.size)))
+    return out
+
+
 class _Model(QAbstractListModel):
     def __init__(self, parent=None):
         super().__init__(parent)
