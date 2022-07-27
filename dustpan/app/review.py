@@ -105,6 +105,8 @@ class ReviewDialog(QDialog):
         plan = self.plan
         self.head.setText(texts.review_head(plan))
         self.list.show_entries(plan_entries(plan, self.backend.home))
+        if not self.isVisible():
+            self.resize(640, max(360, min(600, 206 + self.list.content_height())))
         self.go.setText(texts.review_button(plan))
         self.go.setEnabled(bool(self.items))
 
