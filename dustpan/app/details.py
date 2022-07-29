@@ -109,6 +109,8 @@ class Details(QScrollArea):
         rows = []
         for line in evidence.tree(self.backend.disk, self.backend.home, item):
             name = wrappable(html.escape(line.name))
+            if line.marked:
+                name = f"<b style='color:{theme.ACCENT}'>{name}</b>"
             note = f" &nbsp;<span style='color:{theme.MUTED}'>{html.escape(line.note)}</span>" if line.note else ""
             rows.append(f"<p style='margin:0 0 0 {line.depth * 16}px; line-height:135%'>{name}{note}</p>")
         tick = f"<span style='color:{theme.ACCENT}'>\u2713</span>&nbsp; "
