@@ -92,6 +92,10 @@ def status_done(folders, things, size):
     return f"{number(things, 'thing')}, {sizes.show(size)}, from {number(folders, 'folder')}"
 
 
+def picked(count, size):
+    return f"{number(count, 'thing')}, {sizes.show(size)}" if count else "Nothing picked"
+
+
 # Review, cleaning, results.
 TO_BIN = "To the Recycle Bin"
 TO_BIN_NOTE = "can be restored; the space comes back when you empty the bin"

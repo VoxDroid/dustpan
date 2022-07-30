@@ -89,6 +89,7 @@ class Window(QMainWindow):
         self.status = QLabel()
         self.status.setObjectName("muted")
         self.status.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)   # gives way first
+        self.picked = QLabel()
         self.review_button = primary("Review")
         self.review_button.setToolTip("See what goes where before anything happens")
         self.review_button.clicked.connect(self.review)
@@ -96,6 +97,7 @@ class Window(QMainWindow):
         bottom = QHBoxLayout()
         bottom.setSpacing(12)
         bottom.addWidget(self.status, 1)
+        bottom.addWidget(self.picked)
         bottom.addWidget(self.review_button)
 
         body = QWidget()
@@ -221,6 +223,9 @@ class Window(QMainWindow):
         else:
             self.status.clear()
         chosen = self.session.chosen()
+        self.picked.setText(texts.picked(len(chosen), sum(item.size for item in chosen)))
+        self.picked.setMinimumWidth(self.picked.fontMetrics().horizontalAdvance(self.picked.text()) + 8)
+        self.picked.setVisible(bool(items))
         self.review_button.setVisible(bool(items))
         self.review_button.setEnabled(bool(chosen) and self.state != "scanning")
 
