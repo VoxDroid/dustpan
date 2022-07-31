@@ -12,6 +12,7 @@ def test_picking_counts_and_adds_up(scanned):
     scanned.model.repaint_checks()
     chosen = scanned.session.chosen()
     assert [c.safe for c in chosen] == [True, False]
+    assert "2 things" in scanned.picked.text()
     assert plans.Plan(tuple(chosen)).size == sum(w.size for w in wanted)
 
 
