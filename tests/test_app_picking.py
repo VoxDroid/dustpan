@@ -22,6 +22,13 @@ def test_a_filter_does_not_let_go_of_what_is_picked(scanned):
     assert [c.title for c in scanned.session.chosen()] == ["kettle"]
 
 
+def test_pick_all_safe_and_release(scanned):
+    scanned.pick_safe()
+    assert scanned.session.chosen() and all(c.safe for c in scanned.session.chosen())
+    scanned.pick_safe()
+    assert not scanned.session.chosen()
+
+
 def test_the_check_box_picks(scanned):
     model = scanned.model
     row = next(r for r, line in enumerate(model.lines) if getattr(line, "title", "") == "kettle")

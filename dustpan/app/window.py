@@ -89,6 +89,9 @@ class Window(QMainWindow):
         self.status = QLabel()
         self.status.setObjectName("muted")
         self.status.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)   # gives way first
+        self.safe_button = QPushButton("Pick all safe")
+        self.safe_button.setToolTip("Pick or release everything under Safe to clean")
+        self.safe_button.clicked.connect(self.pick_safe)
         self.picked = QLabel()
         self.review_button = primary("Review")
         self.review_button.setToolTip("See what goes where before anything happens")
@@ -97,6 +100,8 @@ class Window(QMainWindow):
         bottom = QHBoxLayout()
         bottom.setSpacing(12)
         bottom.addWidget(self.status, 1)
+        bottom.addWidget(self.safe_button)
+        bottom.addSpacing(8)
         bottom.addWidget(self.picked)
         bottom.addWidget(self.review_button)
 
@@ -226,6 +231,7 @@ class Window(QMainWindow):
         self.picked.setText(texts.picked(len(chosen), sum(item.size for item in chosen)))
         self.picked.setMinimumWidth(self.picked.fontMetrics().horizontalAdvance(self.picked.text()) + 8)
         self.picked.setVisible(bool(items))
+        self.safe_button.setVisible(bool(items))
         self.review_button.setVisible(bool(items))
         self.review_button.setEnabled(bool(chosen) and self.state != "scanning")
 
@@ -241,6 +247,11 @@ class Window(QMainWindow):
             self.show_state("scanning" if self.job else "results")
             if self.table.current_line() is None:
                 self.table.choose_first()
+
+    def pick_safe(self):
+        self.session.pick_safe()
+        self.model.repaint_checks()
+        self._footer()
 
     def _browse(self):
         chosen = QFileDialog.getExistingDirectory(self, "Folder to look in", self.folder.text() or self.backend.home)

@@ -53,6 +53,14 @@ class Session:
     def toggle(self, key):
         self.picked ^= {key}
 
+    def pick_safe(self):
+        """Pick every safe thing that is shown, or let go of them all when they are picked already."""
+        safe = {item.key for item in self.visible() if item.safe}
+        if safe <= self.picked:
+            self.picked -= safe
+        else:
+            self.picked |= safe
+
     def chosen(self):
         """The picked items, also those a filter hides at the moment."""
         out = [item for item in self.items() if item.key in self.picked]
