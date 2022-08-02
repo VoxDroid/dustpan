@@ -1,6 +1,7 @@
 """The one window: where to look, the list with its details, and the line at the bottom."""
 from PyQt5.QtGui import QKeySequence
 from PyQt5.QtWidgets import (
+    QCheckBox,
     QFileDialog,
     QHBoxLayout,
     QLabel,
@@ -19,7 +20,7 @@ from .details import Details
 from .model import CacheLine, ListModel, lines
 from .notice import Notice
 from .review import ReviewDialog
-from .session import Session
+from .session import SMALL, Session
 from .table import ListView
 from .widgets import primary
 from .worker import Job
@@ -89,6 +90,8 @@ class Window(QMainWindow):
         self.status = QLabel()
         self.status.setObjectName("muted")
         self.status.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)   # gives way first
+        self.small = QCheckBox()
+        self.small.toggled.connect(self._show_small)
         self.safe_button = QPushButton("Pick all safe")
         self.safe_button.setToolTip("Pick or release everything under Safe to clean")
         self.safe_button.clicked.connect(self.pick_safe)
@@ -100,6 +103,7 @@ class Window(QMainWindow):
         bottom = QHBoxLayout()
         bottom.setSpacing(12)
         bottom.addWidget(self.status, 1)
+        bottom.addWidget(self.small)
         bottom.addWidget(self.safe_button)
         bottom.addSpacing(8)
         bottom.addWidget(self.picked)
@@ -194,7 +198,7 @@ class Window(QMainWindow):
     def _cache_lines(self):
         words = self.session.text.lower().split()
         return [CacheLine(cache, size) for cache, size in self.caches
-                if all(word in f"{cache.title} {cache.command}".lower() for word in words)]
+                if size >= SMALL and all(word in f"{cache.title} {cache.command}".lower() for word in words)]
 
     def _refresh(self):
         self.model.show(lines(self.session.visible(), self._cache_lines()))
@@ -227,6 +231,11 @@ class Window(QMainWindow):
             self.status.setText(texts.status_done(self.end.folders, len(items), self.session.total()))
         else:
             self.status.clear()
+        count, size = self.session.hidden_small()
+        if self.session.small:
+            count, size = 0, 0
+        self.small.setVisible(bool(count) or self.session.small)
+        self.small.setText("Show small things" if self.session.small else texts.hidden(count, size))
         chosen = self.session.chosen()
         self.picked.setText(texts.picked(len(chosen), sum(item.size for item in chosen)))
         self.picked.setMinimumWidth(self.picked.fontMetrics().horizontalAdvance(self.picked.text()) + 8)
@@ -247,6 +256,11 @@ class Window(QMainWindow):
             self.show_state("scanning" if self.job else "results")
             if self.table.current_line() is None:
                 self.table.choose_first()
+
+    def _show_small(self, on):
+        self.session.small = on
+        self._refresh()
+        self.show_state("scanning" if self.job else "results" if self.end else self.state)
 
     def pick_safe(self):
         self.session.pick_safe()

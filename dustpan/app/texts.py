@@ -92,6 +92,10 @@ def status_done(folders, things, size):
     return f"{number(things, 'thing')}, {sizes.show(size)}, from {number(folders, 'folder')}"
 
 
+def hidden(count, size):
+    return f"Show {number(count, 'small thing')} ({sizes.show(size)})"
+
+
 def picked(count, size):
     return f"{number(count, 'thing')}, {sizes.show(size)}" if count else "Nothing picked"
 

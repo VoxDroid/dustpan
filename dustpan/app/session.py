@@ -1,7 +1,8 @@
 """What has been found, what is shown of it and what is picked. Knows nothing about windows."""
-from .. import paths, report
+from .. import paths, report, sizes
 from . import items
 
+SMALL = sizes.read("10 MB")     # the command line hides what is smaller too
 ORDERS = {
     "size": lambda item: -item.size,
     "age": lambda item: item.changed,
@@ -13,7 +14,7 @@ class Session:
     def __init__(self, base=""):
         self.base = base
         self.clear()
-        self.order, self.backwards, self.text = "size", False, ""
+        self.order, self.backwards, self.text, self.small = "size", False, "", False
 
     def clear(self):
         self._finds, self._items, self.picked = {}, None, set()
@@ -39,13 +40,19 @@ class Session:
     def visible(self):
         """Safe ones first, each part in the chosen order."""
         words = self.text.lower().split()
-        out = [item for item in self.items() if all(word in self._haystack(item) for word in words)]
+        out = [item for item in self.items()
+               if (self.small or item.size >= SMALL) and all(word in self._haystack(item) for word in words)]
         out.sort(key=ORDERS[self.order], reverse=self.backwards)
         out.sort(key=lambda item: not item.safe)
         return out
 
     def _haystack(self, item):
         return f"{item.title} {item.kind_name} {report.short(item.finds[0].path, self.base)} {item.where}".lower()
+
+    def hidden_small(self):
+        """(how many, how much) is not shown for being small."""
+        small = [] if self.small else [item for item in self.items() if item.size < SMALL]
+        return len(small), sum(item.size for item in small)
 
     def total(self):
         return sum(item.size for item in self.items())
