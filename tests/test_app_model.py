@@ -47,10 +47,15 @@ def test_sorting_keeps_the_current_thing(scanned):
     assert sizes == sorted(sizes, reverse=True)
 
 
-def test_filter(scanned):
+def test_filter_and_small_things(scanned):
     scanned.filter.setText("rust")
     shown = [line for line in lines(scanned) if not isinstance(line, (Heading, CacheLine))]
     assert shown and all("Rust" in line.kind_name for line in shown)
+    scanned.filter.setText("")
+    before = len(scanned.session.visible())
+    hidden, _ = scanned.session.hidden_small()
+    scanned.small.setChecked(True)
+    assert hidden and len(scanned.session.visible()) == before + hidden
 
 
 def test_small_things_of_one_kind_are_one_line(scanned):
