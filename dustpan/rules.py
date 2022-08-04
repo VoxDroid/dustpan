@@ -257,7 +257,7 @@ RULES = [
     Rule("unreal-intermediate", "Unreal Intermediate", ("intermediate",),
          (beside_like("*.uproject"),),
          "open or build the project",
-         "https://docs.unrealengine.com/4.26/en-US/Basics/DirectoryStructure/", CHECK),
+         "https://docs.unrealengine.com/5.0/en-US/unreal-engine-directory-structure/", CHECK),
     Rule("cargo-elsewhere", "Rust build", (),
          (inside(".rustc_info.json"), signed("cargo"),
           known_folders({"debug", "release", "doc", "tmp", "package"}, r"(x86_64|i[56]86|aarch64|armv?\w*|thumb\w*|wasm32|riscv\w*)-[\w-]+", ".cargo-lock"),
