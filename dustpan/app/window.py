@@ -15,6 +15,7 @@ from PyQt5.QtWidgets import (
     QWidget,
 )
 
+from .. import sizes
 from . import jobs, texts
 from .details import Details
 from .model import CacheLine, ListModel, lines
@@ -230,7 +231,8 @@ class Window(QMainWindow):
         elif self.end and self.state in ("results", "empty"):
             self.status.setText(texts.status_done(self.end.folders, len(items), self.session.total()))
         else:
-            self.status.clear()
+            total, free = self.backend.drive_use(self.backend.drive_root)
+            self.status.setText(f"{self.backend.drive_root[:2]}  {sizes.show(free)} free of {sizes.show(total)}")
         count, size = self.session.hidden_small()
         if self.session.small:
             count, size = 0, 0

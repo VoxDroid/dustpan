@@ -1,5 +1,6 @@
 """The one place that says which computer the app works on: the real one or the made-up one."""
 import os
+import shutil
 import time
 from dataclasses import dataclass
 from typing import Callable
@@ -20,10 +21,12 @@ class Backend:
     demo: bool
     disk: object
     places: places.Places
+    drive_root: str
     log: object
     recycle: Callable
     remove: Callable
     clock: Callable
+    drive_use: Callable         # root -> (total, free)
     resolve: Callable           # what somebody typed -> the full path
 
     @property
@@ -41,16 +44,16 @@ def real():
     windows.show_cloud_files()
     known = places.from_system()
     return Backend(
-        demo=False, disk=Disk(), places=known,
+        demo=False, disk=Disk(), places=known, drive_root=known.profile[:3],
         log=Log(paths.join(known.local, "dustpan")), recycle=recycle, remove=remove,
-        clock=time.time,
+        clock=time.time, drive_use=lambda root: tuple(shutil.disk_usage(root))[::2],
         resolve=lambda text: paths.tidy(os.path.realpath(os.path.expandvars(os.path.expanduser(text)))))
 
 
 def demo(computer=None):
     computer = computer or DemoComputer()
     return Backend(
-        demo=True, disk=computer.disk, places=computer.places,
+        demo=True, disk=computer.disk, places=computer.places, drive_root=computer.drive_root,
         log=computer.log, recycle=computer.recycle, remove=computer.remove,
-        clock=lambda: computer.now,
+        clock=lambda: computer.now, drive_use=lambda root: (computer.drive_total, computer.free()),
         resolve=paths.tidy)
