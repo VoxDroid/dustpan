@@ -86,11 +86,11 @@ def status_scanning(folders, things, size):
     return f"Looked in {number(folders, 'folder')}, found {number(things, 'thing')}, {sizes.show(size)}"
 
 
-def status_done(folders, things, size, stopped):
+def status_done(folders, things, size, seconds, stopped):
     head = "Stopped. " if stopped else ""
     if not things:
         return f"{head}Looked in {number(folders, 'folder')}, nothing found"
-    return f"{head}{number(things, 'thing')}, {sizes.show(size)}, from {number(folders, 'folder')}"
+    return f"{head}{number(things, 'thing')}, {sizes.show(size)}, from {number(folders, 'folder')} in {seconds:.1f} s"
 
 
 def hidden(count, size):

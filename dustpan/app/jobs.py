@@ -73,6 +73,7 @@ class Status:
 class ScanEnd:
     stopped: bool
     folders: int
+    seconds: float
     caches: tuple = ()      # (Cache, size): shown, never cleaned
 
 
@@ -99,6 +100,7 @@ class _Pace:
 
 def scan_job(backend, root, everything, emit, cancelled):
     """Look below `root`; with `everything` also in the temp folder, caches and downloads."""
+    started = time.monotonic()
     examiner = backend.examiner(Stoppable(backend.disk, cancelled))
     pace = _Pace(emit)
     caches = []
@@ -112,7 +114,7 @@ def scan_job(backend, root, everything, emit, cancelled):
     except Cancelled:
         pass
     pace.tick(now=True)
-    return ScanEnd(cancelled(), pace.folders,
+    return ScanEnd(cancelled(), pace.folders, time.monotonic() - started,
                    tuple(sorted(caches, key=lambda pair: -pair[1])))
 
 

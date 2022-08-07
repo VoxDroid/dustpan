@@ -230,7 +230,7 @@ class Window(QMainWindow):
             self.status.setText(texts.status_scanning(self._status.folders, len(items), self.session.total()))
         elif self.end and self.state in ("results", "empty"):
             self.status.setText(texts.status_done(self.end.folders, len(items), self.session.total(),
-                                                  self.end.stopped))
+                                                  self.end.seconds, self.end.stopped))
         else:
             total, free = self.backend.drive_use(self.backend.drive_root)
             self.status.setText(f"{self.backend.drive_root[:2]}  {sizes.show(free)} free of {sizes.show(total)}")
