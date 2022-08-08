@@ -228,6 +228,7 @@ class Window(QMainWindow):
         self.filter.setEnabled(bool(items))
         if self.state == "scanning":
             self.status.setText(texts.status_scanning(self._status.folders, len(items), self.session.total()))
+            self.status.setToolTip(self._status.where)
         elif self.end and self.state in ("results", "empty"):
             self.status.setText(texts.status_done(self.end.folders, len(items), self.session.total(),
                                                   self.end.seconds, self.end.stopped))

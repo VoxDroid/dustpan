@@ -67,6 +67,7 @@ def folder_problem(backend, root):
 @dataclass(frozen=True)
 class Status:
     folders: int = 0
+    where: str = ""
 
 
 @dataclass(frozen=True)
@@ -81,10 +82,11 @@ class _Pace:
     """Collects finds and folders, and hands them on a few times a second."""
 
     def __init__(self, emit):
-        self.emit, self.finds, self.folders, self.last = emit, [], 0, 0.0
+        self.emit, self.finds, self.folders, self.where, self.last = emit, [], 0, "", 0.0
 
     def folder(self, path):
         self.folders += 1
+        self.where = path
         self.tick()
 
     def found(self, find):
@@ -95,7 +97,7 @@ class _Pace:
         if now or time.monotonic() - self.last >= PACE:
             self.last = time.monotonic()
             finds, self.finds = self.finds, []
-            self.emit((finds, Status(self.folders)))
+            self.emit((finds, Status(self.folders, self.where)))
 
 
 def scan_job(backend, root, everything, emit, cancelled):
