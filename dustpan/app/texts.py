@@ -67,6 +67,10 @@ FILTER_EMPTY_BODY = "Change the filter or clear it."
 ERROR_HEAD = "Cannot look in that folder"
 
 
+def small_only(count, size):
+    return f"Only small things here: {number(count, 'thing')}, {sizes.show(size)} in all."
+
+
 def not_a_folder(path):
     return f"{path} is not a folder on a drive of this computer. Give a full path, like C:\\Users\\name\\code."
 
