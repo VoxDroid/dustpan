@@ -219,7 +219,10 @@ class Window(QMainWindow):
         elif state == "error":
             self.notice.show_text(texts.ERROR_HEAD, problem)
         elif state == "empty":
-            self.notice.show_text(texts.EMPTY_HEAD, texts.EMPTY_BODY)
+            if self.session.text:
+                self.notice.show_text(texts.FILTER_EMPTY_HEAD, texts.FILTER_EMPTY_BODY)
+            else:
+                self.notice.show_text(texts.EMPTY_HEAD, texts.EMPTY_BODY)
         self.pages.setCurrentIndex(1 if listed else 0)
         self._footer()
 

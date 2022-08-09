@@ -62,6 +62,8 @@ SCANNING_BODY = "Things appear here as soon as they are recognised."
 EMPTY_HEAD = "Nothing to clean here"
 EMPTY_BODY = ("No folder here has the evidence a rule asks for. That is a normal answer: "
               "a name alone is never enough.")
+FILTER_EMPTY_HEAD = "Nothing matches the filter"
+FILTER_EMPTY_BODY = "Change the filter or clear it."
 ERROR_HEAD = "Cannot look in that folder"
 
 
