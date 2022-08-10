@@ -84,6 +84,7 @@ class Window(QMainWindow):
         row.addWidget(self.table, 1)
         row.addWidget(self.details)
         self.notice = Notice()
+        self.notice.acted.connect(self.scan)
         self.pages = QStackedWidget()
         self.pages.addWidget(self.notice)
         self.pages.addWidget(list_page)
@@ -213,7 +214,7 @@ class Window(QMainWindow):
         self.state = state
         listed = state in ("results", "scanning") and bool(self.model.lines)
         if state == "start":
-            self.notice.show_text(texts.START_HEAD, texts.START_BODY)
+            self.notice.show_text(texts.START_HEAD, texts.START_BODY, "Scan")
         elif state == "scanning" and not listed:
             self.notice.show_text(texts.SCANNING_HEAD, texts.SCANNING_BODY)
         elif state == "error":
