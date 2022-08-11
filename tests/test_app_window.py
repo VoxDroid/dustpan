@@ -25,6 +25,11 @@ def test_keys(qtbot, scanned):
     assert table.current_line().key != first.key
 
 
+def test_f5_scans(qtbot, window):
+    qtbot.keyClick(window, Qt.Key_F5)
+    qtbot.waitUntil(lambda: window.end is not None, timeout=300000)
+
+
 def test_no_words_shout():
     words = [value for value in vars(texts).values() if isinstance(value, str)]
     assert not any("!" in word for word in words)

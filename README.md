@@ -75,6 +75,7 @@ real disk is read or changed, so it is safe to try everything, also cleaning.
 
 | Key | Does |
 | --- | --- |
+| F5 | scan |
 | Ctrl+C | copy, in the details and in any text |
 | Esc | stop the scan |
 

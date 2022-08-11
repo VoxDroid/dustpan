@@ -54,6 +54,7 @@ class Window(QMainWindow):
             self.browse.setToolTip("The made-up computer has no folder window; type a path instead")
         self.scan_button = primary("Scan")
         self.scan_button.setMinimumWidth(88)
+        self.scan_button.setToolTip("Scan (F5)")
         self.scan_button.clicked.connect(self._scan_or_stop)
         self.filter = QLineEdit()
         self.filter.setPlaceholderText("Filter")
@@ -122,7 +123,8 @@ class Window(QMainWindow):
         self.folder.setFocus()
 
     def _shortcuts(self):
-        QShortcut(QKeySequence("Esc"), self).activated.connect(self.stop)
+        for keys, run in (("F5", self.scan), ("Esc", self.stop)):
+            QShortcut(QKeySequence(keys), self).activated.connect(run)
 
     # scanning
 
