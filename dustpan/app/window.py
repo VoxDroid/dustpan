@@ -227,6 +227,8 @@ class Window(QMainWindow):
                 self.notice.show_text(texts.FILTER_EMPTY_HEAD, texts.FILTER_EMPTY_BODY)
             elif count:
                 self.notice.show_text(texts.EMPTY_HEAD, texts.small_only(count, size))
+            elif self.end and self.end.stopped:
+                self.notice.show_text(texts.STOPPED_EMPTY_HEAD, texts.STOPPED_EMPTY_BODY, "Scan")
             else:
                 self.notice.show_text(texts.EMPTY_HEAD, texts.EMPTY_BODY)
         self.pages.setCurrentIndex(1 if listed else 0)
