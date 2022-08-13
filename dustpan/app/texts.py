@@ -67,6 +67,7 @@ STOPPED_EMPTY_BODY = "Press F5 to look again."
 FILTER_EMPTY_HEAD = "Nothing matches the filter"
 FILTER_EMPTY_BODY = "Change the filter or clear it."
 ERROR_HEAD = "Cannot look in that folder"
+OWN_FOLDER = "Scan my own folder instead"
 
 
 def small_only(count, size):

@@ -85,7 +85,7 @@ class Window(QMainWindow):
         row.addWidget(self.table, 1)
         row.addWidget(self.details)
         self.notice = Notice()
-        self.notice.acted.connect(self.scan)
+        self.notice.acted.connect(self._from_notice)
         self.pages = QStackedWidget()
         self.pages.addWidget(self.notice)
         self.pages.addWidget(list_page)
@@ -197,6 +197,11 @@ class Window(QMainWindow):
         self.scan_button.setEnabled(True)
         self.show_state("error", why)
 
+    def _from_notice(self):
+        if self.state in ("error", "empty") and not (self.end and self.end.stopped):
+            self.folder.clear()
+        self.scan()
+
     # what is shown
 
     def _cache_lines(self):
@@ -220,7 +225,7 @@ class Window(QMainWindow):
         elif state == "scanning" and not listed:
             self.notice.show_text(texts.SCANNING_HEAD, texts.SCANNING_BODY)
         elif state == "error":
-            self.notice.show_text(texts.ERROR_HEAD, problem)
+            self.notice.show_text(texts.ERROR_HEAD, problem, texts.OWN_FOLDER)
         elif state == "empty":
             count, size = self.session.hidden_small()
             if self.session.text:
@@ -230,7 +235,8 @@ class Window(QMainWindow):
             elif self.end and self.end.stopped:
                 self.notice.show_text(texts.STOPPED_EMPTY_HEAD, texts.STOPPED_EMPTY_BODY, "Scan")
             else:
-                self.notice.show_text(texts.EMPTY_HEAD, texts.EMPTY_BODY)
+                own = texts.OWN_FOLDER if self.folder.text() else ""
+                self.notice.show_text(texts.EMPTY_HEAD, texts.EMPTY_BODY, own)
         self.pages.setCurrentIndex(1 if listed else 0)
         self._footer()
 
