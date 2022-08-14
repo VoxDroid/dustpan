@@ -5,6 +5,13 @@ WINDOW, SHEET, INK, MUTED, FAINT = "#f4f4f1", "#ffffff", "#1c2422", "#5e6a67", "
 LINE, HOVER, CHOSEN, PICKED = "#dcddd7", "#f3f6f5", "#dbeae6", "#f0f7f5"
 ACCENT, ACCENT_DOWN, WARN = "#1d6b64", "#15514c", "#9a3b1e"
 
+# Flat colour for each kind of thing, for the column at the left.
+LAYERS = {
+    "rust": "#c4725a", "npm": "#5f8ea6", "venv": "#b5a54a", "cache": "#6ea58a", "temp": "#c4a772",
+    "game": "#9c7399", "cmake": "#7f8d9c", "dotnet": "#777db5", "next": "#8f9893", "pyc": "#93a453",
+    "dump": "#b06672", "setup": "#a58e7d",
+}
+
 
 def color(value):
     return QColor(value)
