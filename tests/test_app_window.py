@@ -1,3 +1,4 @@
+import pytest
 from PyQt5.QtCore import Qt
 
 from dustpan import paths
@@ -28,6 +29,14 @@ def test_keys(qtbot, scanned):
 def test_f5_scans(qtbot, window):
     qtbot.keyClick(window, Qt.Key_F5)
     qtbot.waitUntil(lambda: window.end is not None, timeout=300000)
+
+
+def test_layers_are_true_to_size(scanned):
+    layers = scanned.core.layers()
+    biggest = max(layers, key=lambda l: l[0].size)
+    other = next(l for l in layers if l[0].title == "tidepool")
+    ratio = (biggest[2] - biggest[1]) / (other[2] - other[1])
+    assert ratio == pytest.approx(biggest[0].size / other[0].size)
 
 
 def test_no_words_shout():

@@ -1,4 +1,4 @@
-"""The one window: where to look, the list with its details, and the line at the bottom."""
+"""The one window: where to look, the list with its column and details, and the line at the bottom."""
 from PyQt5.QtGui import QKeySequence
 from PyQt5.QtWidgets import (
     QCheckBox,
@@ -17,6 +17,7 @@ from PyQt5.QtWidgets import (
 
 from .. import sizes
 from . import jobs, texts
+from .core import Core
 from .details import Details
 from .model import CacheLine, ListModel, lines
 from .notice import Notice
@@ -73,6 +74,7 @@ class Window(QMainWindow):
 
         self.model = ListModel(self.session, self.backend.clock, self)
         self.table = ListView(self.model)
+        self.core = Core()
         self.details = Details(self.backend)
         self.details.setFixedWidth(312)
         self.table.selectionModel().currentRowChanged.connect(lambda *_: self._show_current())
@@ -82,6 +84,7 @@ class Window(QMainWindow):
         row = QHBoxLayout(list_page)
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(8)
+        row.addWidget(self.core)
         row.addWidget(self.table, 1)
         row.addWidget(self.details)
         self.notice = Notice()
@@ -211,6 +214,7 @@ class Window(QMainWindow):
 
     def _refresh(self):
         self.model.show(lines(self.session.visible(), self._cache_lines()))
+        self.core.set_lines(self.model.lines)
         self._show_current()
         self._footer()
 
