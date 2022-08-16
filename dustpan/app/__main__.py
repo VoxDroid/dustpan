@@ -14,9 +14,11 @@ def main(argv=None):
     from PyQt5.QtWidgets import QApplication
 
     from . import theme
+    from .icon import app_icon
 
     app = QApplication(sys.argv[:1])
     theme.apply(app)
+    app.setWindowIcon(app_icon())
 
     from . import backend
     from .window import Window
