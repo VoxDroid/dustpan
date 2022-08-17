@@ -65,6 +65,7 @@ QLabel#section {{ color: {MUTED}; font-size: 11px; font-weight: 600; padding-top
 QCheckBox {{ spacing: 6px; }}
 QProgressBar {{ background: {LINE}; border: 0; border-radius: 3px; max-height: 6px; min-height: 6px; }}
 QProgressBar::chunk {{ background: {ACCENT}; border-radius: 3px; }}
+QToolTip {{ background: {SHEET}; color: {INK}; border: 1px solid #c3c6be; padding: 4px; }}
 """
 
 

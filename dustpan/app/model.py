@@ -100,6 +100,8 @@ class ListModel(QAbstractTableModel):
         if role == Qt.DisplayRole:
             return (line.title, texts.REASONS[line.rule.key], ages.ago(self.clock() - line.changed),
                     sizes.show(line.size))[column]
+        if role == Qt.ToolTipRole:
+            return "\n".join([texts.REASONS[line.rule.key], "", *(find.path for find in line.finds[:8])])
         return None
 
     def setData(self, index, value, role=Qt.EditRole):
