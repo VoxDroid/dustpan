@@ -56,6 +56,11 @@ QHeaderView::section {{ background: {SHEET}; color: {MUTED}; border: 0; border-b
 QHeaderView::section:last {{ padding-right: 18px; }}
 QHeaderView::down-arrow, QHeaderView::up-arrow {{ width: 8px; height: 8px; right: 4px; }}
 QHeaderView::section:hover {{ color: {INK}; }}
+QScrollBar:vertical {{ background: transparent; width: 12px; margin: 0; }}
+QScrollBar::handle:vertical {{ background: #c5c9c2; border-radius: 4px; min-height: 36px; margin: 2px; }}
+QScrollBar::handle:vertical:hover {{ background: #a3a9a0; }}
+QScrollBar:horizontal {{ height: 0; }}
+QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::sub-page {{ background: none; border: 0; height: 0; }}
 QScrollArea#details {{ background: {SHEET}; border: 1px solid {LINE}; }}
 QWidget#detailsBody {{ background: {SHEET}; }}
 QLabel#heading {{ font-size: 20px; font-weight: 600; }}
