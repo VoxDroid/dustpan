@@ -98,6 +98,12 @@ class RowDelegate(QStyledItemDelegate):
                    align=Qt.AlignRight if column == SIZE else Qt.AlignLeft)
         painter.setPen(theme.color(theme.LINE))
         painter.drawLine(cell.bottomLeft(), cell.bottomRight())
+        if selected and option.widget is not None and option.widget.hasFocus():
+            painter.setPen(theme.color(theme.ACCENT))
+            painter.drawLine(cell.topLeft(), cell.topRight())
+            painter.drawLine(cell.bottomLeft(), cell.bottomRight())
+            if column == THING:
+                painter.fillRect(cell.left(), cell.top(), 3, cell.height(), theme.color(theme.ACCENT))
 
     def editorEvent(self, event, model, option, index):
         """A click on the box picks; a click elsewhere only chooses the row."""
