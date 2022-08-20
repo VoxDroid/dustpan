@@ -1,12 +1,13 @@
 """The column at the left: every thing in the list as a layer, as thick as it is big."""
-from PyQt5.QtCore import QRectF
+from PyQt5.QtCore import QRectF, Qt
 from PyQt5.QtGui import QPainter
 from PyQt5.QtWidgets import QWidget
 
+from .. import sizes
 from . import theme
 from .model import CacheLine, Heading
 
-TOP, FOOT, GAP = 4, 4, 3
+TOP, FOOT, GAP = 4, 22, 3
 
 
 class Core(QWidget):
@@ -42,3 +43,8 @@ class Core(QWidget):
             painter.fillRect(QRectF(left, top, width, max(bottom - top, 1)), theme.color(theme.LAYERS[item.kind]))
             if bottom - top > 3:
                 painter.fillRect(QRectF(left, bottom - 1, width, 1), theme.color(theme.SHEET))
+        if self.items:
+            painter.setFont(theme.font(11))
+            painter.setPen(theme.color(theme.MUTED))
+            painter.drawText(0, self.height() - FOOT + 6, self.width(), 14, Qt.AlignHCenter,
+                             sizes.show(sum(item.size for item in self.items)))
