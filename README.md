@@ -64,6 +64,7 @@ real disk is read or changed, so it is safe to try everything, also cleaning.
 - The list is in two parts. **Safe to clean** is what the tool that made it
   makes again. **Look first** is what only you know about.
 - The column at the left shows every thing as a layer, as thick as it is big.
+  Click a layer to scroll there.
 - The pane at the right shows what lies in and around the folder, which names
   told Dustpan what it is, what was checked and how to get it back.
 - **Review** lists what goes where. Nothing happens before the button there.

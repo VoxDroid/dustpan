@@ -1,5 +1,5 @@
 import pytest
-from PyQt5.QtCore import Qt
+from PyQt5.QtCore import QPoint, Qt
 
 from dustpan import paths
 from dustpan.app import texts
@@ -29,6 +29,13 @@ def test_keys(qtbot, scanned):
 def test_f5_scans(qtbot, window):
     qtbot.keyClick(window, Qt.Key_F5)
     qtbot.waitUntil(lambda: window.end is not None, timeout=300000)
+
+
+def test_clicking_the_column_scrolls_there(qtbot, scanned):
+    layers = scanned.core.layers()
+    last, top, bottom = layers[-1]
+    qtbot.mouseClick(scanned.core, Qt.LeftButton, pos=QPoint(20, int((top + bottom) / 2)))
+    assert scanned.table.current_line().safe is False
 
 
 def test_layers_are_true_to_size(scanned):

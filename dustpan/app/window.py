@@ -19,7 +19,7 @@ from .. import sizes
 from . import jobs, texts
 from .core import Core
 from .details import Details
-from .model import CacheLine, ListModel, lines
+from .model import THING, CacheLine, ListModel, lines
 from .notice import Notice
 from .review import ReviewDialog
 from .session import SMALL, Session
@@ -79,6 +79,7 @@ class Window(QMainWindow):
         self.details.setFixedWidth(312)
         self.table.selectionModel().currentRowChanged.connect(lambda *_: self._show_current())
         self.model.dataChanged.connect(lambda *_: self._footer())
+        self.core.wanted.connect(self._jump)
 
         list_page = QWidget()
         row = QHBoxLayout(list_page)
@@ -291,6 +292,14 @@ class Window(QMainWindow):
         self.session.pick_safe()
         self.model.repaint_checks()
         self._footer()
+
+    def _jump(self, key):
+        for row, line in enumerate(self.model.lines):
+            if line.key == key:
+                index = self.model.index(row, THING)
+                self.table.setCurrentIndex(index)
+                self.table.scrollTo(index, self.table.PositionAtCenter)
+                self.table.setFocus()
 
     def _browse(self):
         chosen = QFileDialog.getExistingDirectory(self, "Folder to look in", self.folder.text() or self.backend.home)

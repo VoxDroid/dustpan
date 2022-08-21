@@ -1,5 +1,5 @@
 """The column at the left: every thing in the list as a layer, as thick as it is big."""
-from PyQt5.QtCore import QRectF, Qt
+from PyQt5.QtCore import QRectF, Qt, pyqtSignal
 from PyQt5.QtGui import QPainter
 from PyQt5.QtWidgets import QWidget
 
@@ -11,6 +11,8 @@ TOP, FOOT, GAP = 4, 22, 3
 
 
 class Core(QWidget):
+    wanted = pyqtSignal(str)        # the key of the layer that was clicked
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setFixedWidth(52)
@@ -35,6 +37,15 @@ class Core(QWidget):
             at += thick
         return out
 
+    def at(self, y):
+        """The item at this height; a layer too thin to hit is found by its neighbourhood."""
+        found = None
+        for item, top, _ in self.layers():
+            if found is not None and top > y:
+                break
+            found = item
+        return found
+
     def paintEvent(self, event):
         painter = QPainter(self)
         left, width = 10, self.width() - 20
@@ -48,3 +59,8 @@ class Core(QWidget):
             painter.setPen(theme.color(theme.MUTED))
             painter.drawText(0, self.height() - FOOT + 6, self.width(), 14, Qt.AlignHCenter,
                              sizes.show(sum(item.size for item in self.items)))
+
+    def mousePressEvent(self, event):
+        item = self.at(event.pos().y())
+        if item and event.button() == Qt.LeftButton:
+            self.wanted.emit(item.key)
