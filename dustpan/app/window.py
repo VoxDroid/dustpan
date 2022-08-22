@@ -1,4 +1,5 @@
 """The one window: where to look, the list with its column and details, and the line at the bottom."""
+from PyQt5.QtCore import QTimer
 from PyQt5.QtGui import QKeySequence
 from PyQt5.QtWidgets import (
     QCheckBox,
@@ -78,6 +79,7 @@ class Window(QMainWindow):
         self.details = Details(self.backend)
         self.details.setFixedWidth(312)
         self.table.selectionModel().currentRowChanged.connect(lambda *_: self._show_current())
+        self.table.verticalScrollBar().valueChanged.connect(self._mark_shown)
         self.model.dataChanged.connect(lambda *_: self._footer())
         self.core.wanted.connect(self._jump)
 
@@ -218,6 +220,7 @@ class Window(QMainWindow):
         self.core.set_lines(self.model.lines)
         self._show_current()
         self._footer()
+        QTimer.singleShot(0, self._mark_shown)
 
     def show_state(self, state, problem=""):
         """Choose between the list and a page of words."""
@@ -272,6 +275,20 @@ class Window(QMainWindow):
 
     def _show_current(self):
         self.details.show_line(self.table.current_line())
+
+    def _mark_shown(self):
+        height = self.table.viewport().height()
+        first = self.table.rowAt(0)
+        last = self.table.rowAt(height - 1)
+        if first < 0:
+            self.core.set_shown(set())
+            return
+        last = last if last >= 0 else len(self.model.lines) - 1
+        self.core.set_shown({line.key for line in self.model.lines[first:last + 1]})
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        QTimer.singleShot(0, self._mark_shown)
 
     # what the person does
 

@@ -1,6 +1,6 @@
 """The column at the left: every thing in the list as a layer, as thick as it is big."""
 from PyQt5.QtCore import QRectF, Qt, pyqtSignal
-from PyQt5.QtGui import QPainter
+from PyQt5.QtGui import QPainter, QPen
 from PyQt5.QtWidgets import QWidget
 
 from .. import sizes
@@ -16,11 +16,17 @@ class Core(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setFixedWidth(52)
-        self.items = []
+        self.items, self.shown = [], set()
 
     def set_lines(self, lines):
         self.items = [line for line in lines if not isinstance(line, (Heading, CacheLine))]
         self.update()
+
+    def set_shown(self, keys):
+        """Which things the list shows right now."""
+        if keys != self.shown:
+            self.shown = keys
+            self.update()
 
     def layers(self):
         """[(item, top, bottom)], true to size, safe ones apart from those to look at first."""
@@ -59,6 +65,12 @@ class Core(QWidget):
             painter.setPen(theme.color(theme.MUTED))
             painter.drawText(0, self.height() - FOOT + 6, self.width(), 14, Qt.AlignHCenter,
                              sizes.show(sum(item.size for item in self.items)))
+        shown = [(top, bottom) for item, top, bottom in layers if item.key in self.shown]
+        if shown:
+            top, bottom = shown[0][0], shown[-1][1]
+            painter.setRenderHint(QPainter.Antialiasing)
+            painter.setPen(QPen(theme.color(theme.INK), 2))
+            painter.drawRoundedRect(QRectF(6, top - 2, self.width() - 12, max(bottom - top, 6) + 4), 3, 3)
 
     def mousePressEvent(self, event):
         item = self.at(event.pos().y())
