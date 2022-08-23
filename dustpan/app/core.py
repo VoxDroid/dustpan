@@ -1,4 +1,6 @@
 """The column at the left: every thing in the list as a layer, as thick as it is big."""
+from bisect import bisect_right
+
 from PyQt5.QtCore import QRectF, Qt, pyqtSignal
 from PyQt5.QtGui import QPainter, QPen
 from PyQt5.QtWidgets import QWidget
@@ -17,10 +19,11 @@ class Core(QWidget):
         super().__init__(parent)
         self.setFixedWidth(52)
         self.items, self.shown = [], set()
+        self._layers = None
 
     def set_lines(self, lines):
         self.items = [line for line in lines if not isinstance(line, (Heading, CacheLine))]
-        self.update()
+        self._forget()
 
     def set_shown(self, keys):
         """Which things the list shows right now."""
@@ -28,29 +31,38 @@ class Core(QWidget):
             self.shown = keys
             self.update()
 
+    def _forget(self):
+        self._layers = None
+        self.update()
+
+    def resizeEvent(self, event):
+        self._forget()
+
     def layers(self):
         """[(item, top, bottom)], true to size, safe ones apart from those to look at first."""
-        total = sum(item.size for item in self.items)
-        split = len({item.safe for item in self.items}) - 1
-        height = self.height() - TOP - FOOT - GAP * max(split, 0)
-        out, at, safe = [], float(TOP), None
-        for item in self.items:
-            if safe is not None and item.safe != safe:
-                at += GAP
-            safe = item.safe
-            thick = height * item.size / total if total else 0
-            out.append((item, at, at + thick))
-            at += thick
-        return out
+        if self._layers is None:
+            total = sum(item.size for item in self.items)
+            split = len({item.safe for item in self.items}) - 1
+            height = self.height() - TOP - FOOT - GAP * max(split, 0)
+            out, at, safe = [], float(TOP), None
+            for item in self.items:
+                if safe is not None and item.safe != safe:
+                    at += GAP
+                safe = item.safe
+                thick = height * item.size / total if total else 0
+                out.append((item, at, at + thick))
+                at += thick
+            self._layers = out
+            self._tops = [top for _, top, _ in out]
+            self._index = {item.key: number for number, (item, _, _) in enumerate(out)}
+        return self._layers
 
     def at(self, y):
         """The item at this height; a layer too thin to hit is found by its neighbourhood."""
-        found = None
-        for item, top, _ in self.layers():
-            if found is not None and top > y:
-                break
-            found = item
-        return found
+        layers = self.layers()
+        if not layers:
+            return None
+        return layers[max(bisect_right(self._tops, y) - 1, 0)][0]
 
     def paintEvent(self, event):
         painter = QPainter(self)
@@ -65,9 +77,9 @@ class Core(QWidget):
             painter.setPen(theme.color(theme.MUTED))
             painter.drawText(0, self.height() - FOOT + 6, self.width(), 14, Qt.AlignHCenter,
                              sizes.show(sum(item.size for item in self.items)))
-        shown = [(top, bottom) for item, top, bottom in layers if item.key in self.shown]
+        shown = [self._index[key] for key in self.shown if key in self._index]
         if shown:
-            top, bottom = shown[0][0], shown[-1][1]
+            top, bottom = layers[min(shown)][1], layers[max(shown)][2]
             painter.setRenderHint(QPainter.Antialiasing)
             painter.setPen(QPen(theme.color(theme.INK), 2))
             painter.drawRoundedRect(QRectF(6, top - 2, self.width() - 12, max(bottom - top, 6) + 4), 3, 3)
