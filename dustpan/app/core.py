@@ -2,7 +2,7 @@
 from bisect import bisect_right
 
 from PyQt5.QtCore import QRectF, Qt, pyqtSignal
-from PyQt5.QtGui import QPainter, QPen
+from PyQt5.QtGui import QPainter, QPen, QPixmap
 from PyQt5.QtWidgets import QWidget
 
 from .. import sizes
@@ -19,7 +19,8 @@ class Core(QWidget):
         super().__init__(parent)
         self.setFixedWidth(52)
         self.items, self.shown = [], set()
-        self._layers = None
+        # Thousands of layers are worked out and drawn once; scrolling only moves the frame.
+        self._layers = self._picture = None
 
     def set_lines(self, lines):
         self.items = [line for line in lines if not isinstance(line, (Heading, CacheLine))]
@@ -32,7 +33,7 @@ class Core(QWidget):
             self.update()
 
     def _forget(self):
-        self._layers = None
+        self._layers = self._picture = None
         self.update()
 
     def resizeEvent(self, event):
@@ -64,19 +65,35 @@ class Core(QWidget):
             return None
         return layers[max(bisect_right(self._tops, y) - 1, 0)][0]
 
+    def _column(self):
+        if self._picture is None:
+            scale = self.devicePixelRatioF()
+            self._picture = QPixmap(round(self.width() * scale), round(self.height() * scale))
+            self._picture.setDevicePixelRatio(scale)
+            self._picture.fill(Qt.transparent)
+            painter = QPainter(self._picture)
+            left, width = 10, self.width() - 20
+            drawn = 0.0
+            for item, top, bottom in self.layers():
+                # Of layers thinner than a pixel one stands for those that share it.
+                if bottom - top < 1 and bottom < drawn + 1:
+                    continue
+                drawn = bottom
+                painter.fillRect(QRectF(left, top, width, max(bottom - top, 1)), theme.color(theme.LAYERS[item.kind]))
+                if bottom - top > 3:
+                    painter.fillRect(QRectF(left, bottom - 1, width, 1), theme.color(theme.SHEET))
+            if self.items:
+                painter.setFont(theme.font(11))
+                painter.setPen(theme.color(theme.MUTED))
+                painter.drawText(0, self.height() - FOOT + 6, self.width(), 14, Qt.AlignHCenter,
+                                 sizes.show(sum(item.size for item in self.items)))
+            painter.end()
+        return self._picture
+
     def paintEvent(self, event):
         painter = QPainter(self)
-        left, width = 10, self.width() - 20
+        painter.drawPixmap(0, 0, self._column())
         layers = self.layers()
-        for item, top, bottom in layers:
-            painter.fillRect(QRectF(left, top, width, max(bottom - top, 1)), theme.color(theme.LAYERS[item.kind]))
-            if bottom - top > 3:
-                painter.fillRect(QRectF(left, bottom - 1, width, 1), theme.color(theme.SHEET))
-        if self.items:
-            painter.setFont(theme.font(11))
-            painter.setPen(theme.color(theme.MUTED))
-            painter.drawText(0, self.height() - FOOT + 6, self.width(), 14, Qt.AlignHCenter,
-                             sizes.show(sum(item.size for item in self.items)))
         shown = [self._index[key] for key in self.shown if key in self._index]
         if shown:
             top, bottom = layers[min(shown)][1], layers[max(shown)][2]
