@@ -18,13 +18,19 @@ class Core(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setFixedWidth(52)
-        self.items, self.shown = [], set()
+        self.items, self.shown, self.picked = [], set(), set()
         # Thousands of layers are worked out and drawn once; scrolling only moves the frame.
         self._layers = self._picture = None
 
     def set_lines(self, lines):
         self.items = [line for line in lines if not isinstance(line, (Heading, CacheLine))]
         self._forget()
+
+    def set_picked(self, keys):
+        if keys != self.picked:
+            self.picked = set(keys)
+            self._picture = None
+            self.update()
 
     def set_shown(self, keys):
         """Which things the list shows right now."""
@@ -82,6 +88,9 @@ class Core(QWidget):
                 painter.fillRect(QRectF(left, top, width, max(bottom - top, 1)), theme.color(theme.LAYERS[item.kind]))
                 if bottom - top > 3:
                     painter.fillRect(QRectF(left, bottom - 1, width, 1), theme.color(theme.SHEET))
+                if item.key in self.picked:
+                    painter.fillRect(QRectF(left + width + 5, top, 4, max(bottom - top - 1, 2)),
+                                     theme.color(theme.ACCENT))
             if self.items:
                 painter.setFont(theme.font(11))
                 painter.setPen(theme.color(theme.MUTED))

@@ -266,6 +266,7 @@ class Window(QMainWindow):
         self.small.setVisible(bool(count) or self.session.small)
         self.small.setText("Show small things" if self.session.small else texts.hidden(count, size))
         chosen = self.session.chosen()
+        self.core.set_picked(self.session.picked)
         self.picked.setText(texts.picked(len(chosen), sum(item.size for item in chosen)))
         self.picked.setMinimumWidth(self.picked.fontMetrics().horizontalAdvance(self.picked.text()) + 8)
         self.picked.setVisible(bool(items))
