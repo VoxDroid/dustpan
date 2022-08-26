@@ -3,7 +3,7 @@ from bisect import bisect_right
 
 from PyQt5.QtCore import QRectF, Qt, pyqtSignal
 from PyQt5.QtGui import QPainter, QPen, QPixmap
-from PyQt5.QtWidgets import QWidget
+from PyQt5.QtWidgets import QToolTip, QWidget
 
 from .. import sizes
 from . import theme
@@ -18,6 +18,7 @@ class Core(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setFixedWidth(52)
+        self.setMouseTracking(True)
         self.items, self.shown, self.picked = [], set(), set()
         # Thousands of layers are worked out and drawn once; scrolling only moves the frame.
         self._layers = self._picture = None
@@ -114,3 +115,8 @@ class Core(QWidget):
         item = self.at(event.pos().y())
         if item and event.button() == Qt.LeftButton:
             self.wanted.emit(item.key)
+
+    def mouseMoveEvent(self, event):
+        item = self.at(event.pos().y())
+        if item:
+            QToolTip.showText(event.globalPos(), f"{item.title}\n{item.kind_name}, {sizes.show(item.size)}", self)
