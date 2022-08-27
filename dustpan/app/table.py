@@ -3,7 +3,7 @@ from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import QAbstractItemView, QHeaderView, QTableView
 
 from .delegate import HEADING, ROW, RowDelegate
-from .model import CHANGED, ITEM, SIZE, THING, WHY, Heading
+from .model import CHANGED, ITEM, SIZE, THING, WHY, CacheLine, Heading
 
 
 class ListView(QTableView):
@@ -54,3 +54,17 @@ class ListView(QTableView):
             if not isinstance(line, Heading):
                 self.setCurrentIndex(self.model().index(row, THING))
                 return
+
+    def toggle_current(self):
+        line = self.current_line()
+        if line is None or isinstance(line, (Heading, CacheLine)):
+            return
+        index = self.model().index(self.currentIndex().row(), THING)
+        checked = index.data(Qt.CheckStateRole) == Qt.Checked
+        self.model().setData(index, Qt.Unchecked if checked else Qt.Checked, Qt.CheckStateRole)
+
+    def keyPressEvent(self, event):
+        if event.key() == Qt.Key_Space:
+            self.toggle_current()
+        else:
+            super().keyPressEvent(event)
