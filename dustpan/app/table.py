@@ -1,5 +1,5 @@
 """The table itself: its columns and what the keys do in it."""
-from PyQt5.QtCore import Qt
+from PyQt5.QtCore import Qt, pyqtSignal
 from PyQt5.QtWidgets import QAbstractItemView, QHeaderView, QTableView
 
 from .delegate import HEADING, ROW, RowDelegate
@@ -7,6 +7,7 @@ from .model import CHANGED, ITEM, SIZE, THING, WHY, CacheLine, Heading
 
 
 class ListView(QTableView):
+    pick_safe = pyqtSignal()
 
     def __init__(self, model, parent=None):
         super().__init__(parent)
@@ -64,7 +65,10 @@ class ListView(QTableView):
         self.model().setData(index, Qt.Unchecked if checked else Qt.Checked, Qt.CheckStateRole)
 
     def keyPressEvent(self, event):
-        if event.key() == Qt.Key_Space:
+        key, ctrl = event.key(), event.modifiers() & Qt.ControlModifier
+        if key == Qt.Key_Space:
             self.toggle_current()
+        elif key == Qt.Key_A and ctrl:
+            self.pick_safe.emit()
         else:
             super().keyPressEvent(event)
