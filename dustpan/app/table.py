@@ -7,6 +7,7 @@ from .model import CHANGED, ITEM, SIZE, THING, WHY, CacheLine, Heading
 
 
 class ListView(QTableView):
+    opened = pyqtSignal()           # Enter or double click: show the details
     pick_safe = pyqtSignal()
 
     def __init__(self, model, parent=None):
@@ -33,6 +34,7 @@ class ListView(QTableView):
         header.setSortIndicatorShown(True)
         header.setSectionsClickable(True)
         header.sortIndicatorChanged.connect(model.sort)
+        self.doubleClicked.connect(lambda index: self.opened.emit())
         model.layoutChanged.connect(self._headings)
         self._spanned = []
 
@@ -68,6 +70,8 @@ class ListView(QTableView):
         key, ctrl = event.key(), event.modifiers() & Qt.ControlModifier
         if key == Qt.Key_Space:
             self.toggle_current()
+        elif key in (Qt.Key_Return, Qt.Key_Enter) and not ctrl:
+            self.opened.emit()
         elif key == Qt.Key_A and ctrl:
             self.pick_safe.emit()
         else:

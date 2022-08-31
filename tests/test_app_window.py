@@ -26,6 +26,9 @@ def test_keys(qtbot, scanned):
     assert first.key in scanned.session.picked
     qtbot.keyClick(table, Qt.Key_Down)
     assert table.current_line().key != first.key
+    qtbot.keyClick(table, Qt.Key_Return)
+    assert scanned.details.hasFocus()
+    table.setFocus()
 
 
 def test_f5_scans(qtbot, window):

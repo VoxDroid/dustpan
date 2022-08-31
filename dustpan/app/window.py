@@ -78,6 +78,7 @@ class Window(QMainWindow):
         self.core = Core()
         self.details = Details(self.backend)
         self.details.setFixedWidth(312)
+        self.table.opened.connect(self.details.setFocus)
         self.table.pick_safe.connect(self.pick_safe)
         self.table.selectionModel().currentRowChanged.connect(lambda *_: self._show_current())
         self.table.verticalScrollBar().valueChanged.connect(self._mark_shown)
