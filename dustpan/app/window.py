@@ -59,7 +59,7 @@ class Window(QMainWindow):
         self.scan_button.setToolTip("Scan (F5)")
         self.scan_button.clicked.connect(self._scan_or_stop)
         self.filter = QLineEdit()
-        self.filter.setPlaceholderText("Filter")
+        self.filter.setPlaceholderText("Filter (Ctrl+F)")
         self.filter.setClearButtonEnabled(True)
         self.filter.setFixedWidth(228)
         self.filter.textChanged.connect(self._filtered)
@@ -131,7 +131,7 @@ class Window(QMainWindow):
         self.folder.setFocus()
 
     def _shortcuts(self):
-        for keys, run in (("F5", self.scan), ("Esc", self.stop)):
+        for keys, run in (("F5", self.scan), ("Ctrl+F", self._to_filter), ("Esc", self.stop)):
             QShortcut(QKeySequence(keys), self).activated.connect(run)
 
     # scanning
@@ -326,6 +326,10 @@ class Window(QMainWindow):
         if chosen:
             self.folder.setText(chosen.replace("/", "\\"))
             self.scan()
+
+    def _to_filter(self):
+        self.filter.setFocus()
+        self.filter.selectAll()
 
     def make_review(self):
         dialog = ReviewDialog(self.backend, self.session.chosen(), self)

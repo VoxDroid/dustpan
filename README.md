@@ -81,6 +81,7 @@ real disk is read or changed, so it is safe to try everything, also cleaning.
 | Space | pick or release the row |
 | Ctrl+A | pick or release everything safe |
 | Enter | to the details |
+| Ctrl+F | filter |
 | Ctrl+C | copy, in the details and in any text |
 | Esc | stop the scan |
 

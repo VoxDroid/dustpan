@@ -29,6 +29,10 @@ def test_keys(qtbot, scanned):
     qtbot.keyClick(table, Qt.Key_Return)
     assert scanned.details.hasFocus()
     table.setFocus()
+    qtbot.keyClick(table, Qt.Key_F, Qt.ControlModifier)
+    assert scanned.filter.hasFocus()
+    qtbot.keyClicks(scanned.filter, "kettle")
+    assert scanned.filter.text() == "kettle"
 
 
 def test_f5_scans(qtbot, window):
