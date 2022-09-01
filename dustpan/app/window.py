@@ -108,7 +108,7 @@ class Window(QMainWindow):
         self.safe_button.clicked.connect(self.pick_safe)
         self.picked = QLabel()
         self.review_button = primary("Review")
-        self.review_button.setToolTip("See what goes where before anything happens")
+        self.review_button.setToolTip("See what goes where before anything happens (Ctrl+Enter)")
         self.review_button.clicked.connect(self.review)
 
         bottom = QHBoxLayout()
@@ -131,7 +131,8 @@ class Window(QMainWindow):
         self.folder.setFocus()
 
     def _shortcuts(self):
-        for keys, run in (("F5", self.scan), ("Ctrl+F", self._to_filter), ("Esc", self.stop)):
+        for keys, run in (("F5", self.scan), ("Ctrl+F", self._to_filter), ("Esc", self.stop),
+                          ("Ctrl+Return", self.review), ("Ctrl+Enter", self.review)):
             QShortcut(QKeySequence(keys), self).activated.connect(run)
 
     # scanning

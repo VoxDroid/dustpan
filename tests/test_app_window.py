@@ -3,6 +3,7 @@ from PyQt5.QtCore import QPoint, Qt
 
 from dustpan import paths
 from dustpan.app import texts
+from tests.conftest import item
 
 
 def test_the_title_says_it_is_a_demo(window):
@@ -35,9 +36,14 @@ def test_keys(qtbot, scanned):
     assert scanned.filter.text() == "kettle"
 
 
-def test_f5_scans(qtbot, window):
+def test_f5_scans_and_control_enter_reviews(qtbot, window, monkeypatch):
     qtbot.keyClick(window, Qt.Key_F5)
     qtbot.waitUntil(lambda: window.end is not None, timeout=300000)
+    opened = []
+    monkeypatch.setattr("dustpan.app.review.ReviewDialog.exec_", lambda dialog: opened.append(dialog))
+    window.session.toggle(item(window, "kettle").key)
+    qtbot.keyClick(window.table, Qt.Key_Return, Qt.ControlModifier)
+    assert len(opened) == 1
 
 
 def test_clicking_the_column_scrolls_there(qtbot, scanned):
