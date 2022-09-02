@@ -65,7 +65,7 @@ EMPTY_BODY = ("No folder here has the evidence a rule asks for. That is a normal
 STOPPED_EMPTY_HEAD = "Stopped before anything was found"
 STOPPED_EMPTY_BODY = "Press F5 to look again."
 FILTER_EMPTY_HEAD = "Nothing matches the filter"
-FILTER_EMPTY_BODY = "Change the filter or clear it."
+FILTER_EMPTY_BODY = "Press Esc to clear it."
 ERROR_HEAD = "Cannot look in that folder"
 OWN_FOLDER = "Scan my own folder instead"
 

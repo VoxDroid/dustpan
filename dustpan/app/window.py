@@ -131,7 +131,7 @@ class Window(QMainWindow):
         self.folder.setFocus()
 
     def _shortcuts(self):
-        for keys, run in (("F5", self.scan), ("Ctrl+F", self._to_filter), ("Esc", self.stop),
+        for keys, run in (("F5", self.scan), ("Ctrl+F", self._to_filter), ("Esc", self._back),
                           ("Ctrl+Return", self.review), ("Ctrl+Enter", self.review)):
             QShortcut(QKeySequence(keys), self).activated.connect(run)
 
@@ -331,6 +331,18 @@ class Window(QMainWindow):
     def _to_filter(self):
         self.filter.setFocus()
         self.filter.selectAll()
+
+    def _back(self):
+        """Esc: out of the details, else clear the filter, else stop the scan."""
+        if self.details.isAncestorOf(self.focusWidget() or self) or self.focusWidget() is self.details:
+            self.table.setFocus()
+        elif self.filter.text():
+            self.filter.clear()
+            self.table.setFocus()
+        elif self.job:
+            self.stop()
+        else:
+            self.table.setFocus()
 
     def make_review(self):
         dialog = ReviewDialog(self.backend, self.session.chosen(), self)
