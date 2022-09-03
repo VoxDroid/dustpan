@@ -29,11 +29,13 @@ def test_keys(qtbot, scanned):
     assert table.current_line().key != first.key
     qtbot.keyClick(table, Qt.Key_Return)
     assert scanned.details.hasFocus()
-    table.setFocus()
+    qtbot.keyClick(scanned.details, Qt.Key_Escape)
+    assert table.hasFocus()
     qtbot.keyClick(table, Qt.Key_F, Qt.ControlModifier)
     assert scanned.filter.hasFocus()
     qtbot.keyClicks(scanned.filter, "kettle")
-    assert scanned.filter.text() == "kettle"
+    qtbot.keyClick(scanned.filter, Qt.Key_Escape)
+    assert scanned.filter.text() == "" and table.hasFocus()
 
 
 def test_f5_scans_and_control_enter_reviews(qtbot, window, monkeypatch):
