@@ -84,7 +84,7 @@ real disk is read or changed, so it is safe to try everything, also cleaning.
 | Ctrl+Enter | review |
 | Ctrl+F | filter |
 | Ctrl+C | copy, in the details and in any text |
-| Esc | stop the scan |
+| Esc | back: out of the details, clear the filter, stop the scan |
 
 ## What it will not do
 
