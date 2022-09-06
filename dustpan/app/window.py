@@ -128,6 +128,9 @@ class Window(QMainWindow):
         box.addWidget(self.pages, 1)
         box.addLayout(bottom)
         self.setCentralWidget(body)
+        for first, second in zip(chain := (self.folder, self.browse, self.scan_button, self.filter, self.table,
+                                           self.details, self.small, self.safe_button, self.review_button), chain[1:]):
+            QWidget.setTabOrder(first, second)
         self.folder.setFocus()
 
     def _shortcuts(self):

@@ -1,5 +1,6 @@
 import pytest
 from PyQt5.QtCore import QPoint, Qt
+from PyQt5.QtWidgets import QApplication
 
 from dustpan import paths
 from dustpan.app import texts
@@ -46,6 +47,16 @@ def test_f5_scans_and_control_enter_reviews(qtbot, window, monkeypatch):
     window.session.toggle(item(window, "kettle").key)
     qtbot.keyClick(window.table, Qt.Key_Return, Qt.ControlModifier)
     assert len(opened) == 1
+
+
+def test_tab_walks_the_window_in_order(qtbot, scanned):
+    scanned.folder.setFocus()
+    seen = []
+    for _ in range(5):
+        qtbot.keyClick(QApplication.focusWidget(), Qt.Key_Tab)
+        seen.append(QApplication.focusWidget())
+    # Browse is off on the made-up computer.
+    assert seen[:4] == [scanned.scan_button, scanned.filter, scanned.table, scanned.details]
 
 
 def test_clicking_the_column_scrolls_there(qtbot, scanned):
