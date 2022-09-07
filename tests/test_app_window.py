@@ -59,6 +59,11 @@ def test_tab_walks_the_window_in_order(qtbot, scanned):
     assert seen[:4] == [scanned.scan_button, scanned.filter, scanned.table, scanned.details]
 
 
+def test_controls_have_names(window):
+    for widget in (window.folder, window.filter, window.table, window.details, window.core):
+        assert widget.accessibleName()
+
+
 def test_clicking_the_column_scrolls_there(qtbot, scanned):
     layers = scanned.core.layers()
     last, top, bottom = layers[-1]

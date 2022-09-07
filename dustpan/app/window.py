@@ -48,6 +48,7 @@ class Window(QMainWindow):
     def _build(self):
         self.folder = QLineEdit()
         self.folder.setPlaceholderText(texts.EVERYTHING)
+        self.folder.setAccessibleName("Folder to look in")
         self.folder.returnPressed.connect(self.scan)
         self.browse = QPushButton("Browse")
         self.browse.clicked.connect(self._browse)
@@ -60,6 +61,7 @@ class Window(QMainWindow):
         self.scan_button.clicked.connect(self._scan_or_stop)
         self.filter = QLineEdit()
         self.filter.setPlaceholderText("Filter (Ctrl+F)")
+        self.filter.setAccessibleName("Filter the list by name, kind or path")
         self.filter.setClearButtonEnabled(True)
         self.filter.setFixedWidth(228)
         self.filter.textChanged.connect(self._filtered)

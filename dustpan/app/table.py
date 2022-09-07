@@ -14,6 +14,7 @@ class ListView(QTableView):
         super().__init__(parent)
         self.setModel(model)
         self.setItemDelegate(RowDelegate(self))
+        self.setAccessibleName("Things that can be cleaned")
         self.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.setSelectionMode(QAbstractItemView.SingleSelection)
         self.setVerticalScrollMode(QAbstractItemView.ScrollPerPixel)

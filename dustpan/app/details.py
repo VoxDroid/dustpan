@@ -23,6 +23,7 @@ class Details(QScrollArea):
         self.backend, self.path, self.copy_text = backend, "", ""
         self._shown = object()
         self.setObjectName("details")
+        self.setAccessibleName("Details")
         self.setWidgetResizable(True)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.setFocusPolicy(Qt.StrongFocus)

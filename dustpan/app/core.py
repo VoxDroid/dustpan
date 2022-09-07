@@ -18,6 +18,8 @@ class Core(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setFixedWidth(52)
+        self.setAccessibleName("Overview of the list by size")
+        self.setAccessibleDescription("Each layer is one thing, as thick as it is big. Click to scroll there.")
         self.setMouseTracking(True)
         self.items, self.shown, self.picked = [], set(), set()
         # Thousands of layers are worked out and drawn once; scrolling only moves the frame.
