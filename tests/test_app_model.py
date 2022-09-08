@@ -1,6 +1,6 @@
 from PyQt5.QtCore import Qt
 
-from dustpan.app.model import SIZE, THING, CacheLine, Heading
+from dustpan.app.model import ITEM, SIZE, THING, CacheLine, Heading
 from tests.conftest import item
 
 
@@ -60,3 +60,10 @@ def test_filter_and_small_things(scanned):
 def test_small_things_of_one_kind_are_one_line(scanned):
     temp = next(i for i in scanned.session.items() if i.count > 1 and i.rule.key == "old-temp")
     assert temp.count > 1000 and "temp files" in temp.title
+
+
+def test_every_row_says_why_to_screen_readers(scanned):
+    model = scanned.model
+    for row, line in enumerate(lines(scanned)):
+        assert model.data(model.index(row, THING), Qt.AccessibleTextRole)
+        assert model.data(model.index(row, THING), ITEM) is line

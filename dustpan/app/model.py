@@ -89,12 +89,16 @@ class ListModel(QAbstractTableModel):
         if role == ITEM:
             return line
         if isinstance(line, Heading):
-            if role == Qt.DisplayRole:
+            if role in (Qt.DisplayRole, Qt.AccessibleTextRole):
                 return f"{line.title}, {line.note}, {sizes.show(line.size)}" if column == THING else None
             return None
         if isinstance(line, CacheLine):
             values = (line.cache.title, line.cache.command, "", sizes.show(line.size))
-            return values[column] if role == Qt.DisplayRole else None
+            if role == Qt.DisplayRole:
+                return values[column]
+            if role == Qt.AccessibleTextRole:
+                return f"{line.cache.title}, {sizes.show(line.size)}, not cleaned by Dustpan, command {line.cache.command}"
+            return None
         if role == Qt.CheckStateRole and column == THING:
             return Qt.Checked if line.key in self.session.picked else Qt.Unchecked
         if role == Qt.DisplayRole:
@@ -102,6 +106,10 @@ class ListModel(QAbstractTableModel):
                     sizes.show(line.size))[column]
         if role == Qt.ToolTipRole:
             return "\n".join([texts.REASONS[line.rule.key], "", *(find.path for find in line.finds[:8])])
+        if role == Qt.AccessibleTextRole:
+            state = "picked" if line.key in self.session.picked else "not picked"
+            return (f"{line.title}, {line.kind_name}, {sizes.show(line.size)}, "
+                    f"changed {ages.ago(self.clock() - line.changed)}, {texts.REASONS[line.rule.key]}, {state}")
         return None
 
     def setData(self, index, value, role=Qt.EditRole):
