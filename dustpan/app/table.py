@@ -49,6 +49,11 @@ class ListView(QTableView):
             self.setSpan(row, 0, 1, self.model().columnCount())
             self.setRowHeight(row, HEADING)
 
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        # On a narrow window the reason gives way before the name does.
+        self.setColumnWidth(WHY, max(180, min(264, self.viewport().width() - 176 - 260)))
+
     def current_line(self):
         index = self.currentIndex()
         return index.data(ITEM) if index.isValid() else None

@@ -79,7 +79,6 @@ class Window(QMainWindow):
         self.table = ListView(self.model)
         self.core = Core()
         self.details = Details(self.backend)
-        self.details.setFixedWidth(312)
         self.table.opened.connect(self.details.setFocus)
         self.table.pick_safe.connect(self.pick_safe)
         self.table.selectionModel().currentRowChanged.connect(lambda *_: self._show_current())
@@ -297,6 +296,7 @@ class Window(QMainWindow):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
+        self.details.setFixedWidth(312 if self.width() >= 1080 else 280)
         QTimer.singleShot(0, self._mark_shown)
 
     # what the person does
