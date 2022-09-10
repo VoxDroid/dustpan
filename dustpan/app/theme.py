@@ -77,6 +77,9 @@ QCheckBox:focus {{ color: {ACCENT}; text-decoration: underline; }}
 QProgressBar {{ background: {LINE}; border: 0; border-radius: 3px; max-height: 6px; min-height: 6px; }}
 QProgressBar::chunk {{ background: {ACCENT}; border-radius: 3px; }}
 QToolTip {{ background: {SHEET}; color: {INK}; border: 1px solid #c3c6be; padding: 4px; }}
+QMenu {{ background: {SHEET}; border: 1px solid #c3c6be; padding: 4px; }}
+QMenu::item {{ padding: 5px 24px 5px 12px; }}
+QMenu::item:selected {{ background: {CHOSEN}; }}
 """
 
 

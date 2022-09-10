@@ -1,26 +1,14 @@
 """The one window: where to look, the list with its column and details, and the line at the bottom."""
-from PyQt5.QtCore import QTimer
+from PyQt5.QtCore import Qt, QTimer
 from PyQt5.QtGui import QKeySequence
-from PyQt5.QtWidgets import (
-    QCheckBox,
-    QFileDialog,
-    QHBoxLayout,
-    QLabel,
-    QLineEdit,
-    QMainWindow,
-    QPushButton,
-    QShortcut,
-    QSizePolicy,
-    QStackedWidget,
-    QVBoxLayout,
-    QWidget,
-)
+from PyQt5.QtWidgets import (QApplication, QCheckBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMenu, QPushButton,
+                             QShortcut, QSizePolicy, QStackedWidget, QVBoxLayout, QWidget)
 
 from .. import sizes
 from . import jobs, texts
 from .core import Core
 from .details import Details
-from .model import THING, CacheLine, ListModel, lines
+from .model import ITEM, THING, CacheLine, Heading, ListModel, lines
 from .notice import Notice
 from .review import ReviewDialog
 from .session import SMALL, Session
@@ -83,6 +71,8 @@ class Window(QMainWindow):
         self.table.pick_safe.connect(self.pick_safe)
         self.table.selectionModel().currentRowChanged.connect(lambda *_: self._show_current())
         self.table.verticalScrollBar().valueChanged.connect(self._mark_shown)
+        self.table.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.table.customContextMenuRequested.connect(self._menu)
         self.model.dataChanged.connect(lambda *_: self._footer())
         self.core.wanted.connect(self._jump)
 
@@ -326,6 +316,20 @@ class Window(QMainWindow):
                 self.table.setCurrentIndex(index)
                 self.table.scrollTo(index, self.table.PositionAtCenter)
                 self.table.setFocus()
+
+    def _menu(self, point):
+        index = self.table.indexAt(point)
+        line = index.data(ITEM) if index.isValid() else None
+        if line is None or isinstance(line, Heading):
+            return
+        self.table.setCurrentIndex(index)
+        menu = QMenu(self)
+        if not isinstance(line, CacheLine):
+            menu.addAction("Release" if line.key in self.session.picked else "Pick", self.table.toggle_current)
+        menu.addAction(self.details.copy.text(), lambda: QApplication.clipboard().setText(self.details.copy_text))
+        if self.details.path and not self.backend.demo:
+            menu.addAction("Open folder", self.details.open.click)
+        menu.exec_(self.table.viewport().mapToGlobal(point))
 
     def _browse(self):
         chosen = QFileDialog.getExistingDirectory(self, "Folder to look in", self.folder.text() or self.backend.home)
