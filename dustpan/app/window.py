@@ -371,3 +371,9 @@ class Window(QMainWindow):
         if self.table.current_line() is None:
             self.table.choose_first()
         self.show_state("results")
+
+    def closeEvent(self, event):
+        if self.job:
+            self.job.cancel()
+            self.job.wait()         # a scan gives up at its next look at the disk
+        super().closeEvent(event)
