@@ -50,7 +50,7 @@ def test_a_broken_job_says_so(qtbot):
     job.wait()
 
 
-def test_stop_while_busy(qtbot, window, computer):
+def test_stop_and_close_while_busy(qtbot, window, computer):
     import time
     listing = computer.disk.listing
     computer.disk.listing = lambda folder: time.sleep(0.01) or listing(folder)
@@ -59,6 +59,10 @@ def test_stop_while_busy(qtbot, window, computer):
     window.stop()
     qtbot.waitUntil(lambda: window.job is None, timeout=300000)
     assert window.end.stopped and window.scan_button.text() == "Scan"
+    window.scan()
+    job = window.job
+    window.close()
+    assert job.isFinished()
 
 
 def test_folders_that_cannot_be_looked_in(backend, computer):
