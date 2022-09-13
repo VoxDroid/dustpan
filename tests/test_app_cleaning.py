@@ -93,3 +93,23 @@ def test_the_demo_backend_holds_nothing_of_the_real_one(backend, computer):
     from dustpan.remove import remove
     assert backend.disk is computer.disk and not isinstance(backend.log, Log)
     assert backend.recycle != recycle and backend.remove != remove
+
+
+def test_closing_while_cleaning_waits_for_the_thing_it_is_on(qtbot, scanned, computer):
+    import threading
+    inside, closed = threading.Event(), threading.Event()
+
+    def held(path):                 # the work waits until the window has been asked to close
+        inside.set()
+        closed.wait(10)
+        computer.recycle(path)
+    scanned.backend.recycle = held
+    dialog = review(qtbot, scanned, "kettle")
+    scanned.dialog = dialog
+    dialog.show()
+    dialog.start()
+    qtbot.waitUntil(inside.is_set)
+    scanned.close()
+    closed.set()
+    assert scanned.isVisible()
+    qtbot.waitUntil(lambda: not scanned.isVisible(), timeout=30000)

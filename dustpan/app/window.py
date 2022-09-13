@@ -373,6 +373,11 @@ class Window(QMainWindow):
         self.show_state("results")
 
     def closeEvent(self, event):
+        if self.dialog and self.dialog.job:      # let the thing it is on finish
+            self.dialog.reject()
+            self.dialog.job.finished.connect(self.close)
+            event.ignore()
+            return
         if self.job:
             self.job.cancel()
             self.job.wait()         # a scan gives up at its next look at the disk
