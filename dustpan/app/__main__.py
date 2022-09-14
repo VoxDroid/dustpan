@@ -11,7 +11,7 @@ def parse(argv):
 
 def main(argv=None):
     args = parse(argv)
-    from PyQt5.QtWidgets import QApplication
+    from PyQt5.QtWidgets import QApplication, QMessageBox
 
     from . import theme
     from .icon import app_icon
@@ -22,7 +22,12 @@ def main(argv=None):
 
     from . import backend
     from .window import Window
-    window = Window(backend.demo() if args.demo else backend.real())
+    try:
+        chosen = backend.demo() if args.demo else backend.real()
+    except Exception as error:      # no window yet, so say it in a box
+        QMessageBox.critical(None, "Dustpan", f"Dustpan cannot start: {error}")
+        return 1
+    window = Window(chosen)
     window.show()
     return app.exec_()
 
