@@ -11,11 +11,15 @@ def parse(argv):
 
 def main(argv=None):
     args = parse(argv)
+    from PyQt5.QtCore import Qt
     from PyQt5.QtWidgets import QApplication, QMessageBox
 
     from . import theme
     from .icon import app_icon
 
+    QApplication.setAttribute(Qt.AA_EnableHighDpiScaling)
+    QApplication.setHighDpiScaleFactorRoundingPolicy(Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
+    QApplication.setAttribute(Qt.AA_UseHighDpiPixmaps)
     app = QApplication(sys.argv[:1])
     theme.apply(app)
     app.setWindowIcon(app_icon())
