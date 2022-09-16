@@ -6,6 +6,7 @@ import sys
 def parse(argv):
     parser = argparse.ArgumentParser(prog="python -m dustpan.app", description="Dustpan in a window.")
     parser.add_argument("--demo", action="store_true", help="work on a made-up computer; the real one is not touched")
+    parser.add_argument("--shot", metavar="FILE", help="render the demo window after a scan to a PNG and leave")
     return parser.parse_args(argv)
 
 
@@ -23,6 +24,11 @@ def main(argv=None):
     app = QApplication(sys.argv[:1])
     theme.apply(app)
     app.setWindowIcon(app_icon())
+
+    if args.shot:
+        from .shots import take
+        take(args.shot)
+        return 0
 
     from . import backend
     from .window import Window
