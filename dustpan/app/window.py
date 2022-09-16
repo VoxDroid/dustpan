@@ -1,5 +1,5 @@
 """The one window: where to look, the list with its column and details, and the line at the bottom."""
-from PyQt5.QtCore import Qt, QTimer
+from PyQt5.QtCore import QSettings, Qt, QTimer
 from PyQt5.QtGui import QKeySequence
 from PyQt5.QtWidgets import (QApplication, QCheckBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMenu, QPushButton,
                              QShortcut, QSizePolicy, QStackedWidget, QVBoxLayout, QWidget)
@@ -29,6 +29,7 @@ class Window(QMainWindow):
         self.setMinimumSize(920, 560)
         self._build()
         self._shortcuts()
+        self._restore()
         self.show_state("start")
 
     # building
@@ -128,6 +129,14 @@ class Window(QMainWindow):
         for keys, run in (("F5", self.scan), ("Ctrl+F", self._to_filter), ("Esc", self._back),
                           ("Ctrl+Return", self.review), ("Ctrl+Enter", self.review), ("Ctrl+L", self.folder.setFocus)):
             QShortcut(QKeySequence(keys), self).activated.connect(run)
+
+    def _restore(self):
+        if self.backend.demo:
+            return
+        settings = QSettings("Dustpan", "Dustpan 1")
+        if settings.value("geometry"):
+            self.restoreGeometry(settings.value("geometry"))
+        self.folder.setText(settings.value("folder", ""))
 
     # scanning
 
@@ -381,4 +390,8 @@ class Window(QMainWindow):
         if self.job:
             self.job.cancel()
             self.job.wait()         # a scan gives up at its next look at the disk
+        if not self.backend.demo:
+            settings = QSettings("Dustpan", "Dustpan 1")
+            settings.setValue("geometry", self.saveGeometry())
+            settings.setValue("folder", self.folder.text())
         super().closeEvent(event)
