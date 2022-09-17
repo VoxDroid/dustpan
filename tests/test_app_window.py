@@ -3,7 +3,7 @@ from PyQt5.QtCore import QPoint, Qt
 from PyQt5.QtWidgets import QApplication
 
 from dustpan import paths
-from dustpan.app import texts
+from dustpan.app import shots, texts
 from tests.conftest import item
 
 
@@ -82,3 +82,9 @@ def test_layers_are_true_to_size(scanned):
 def test_no_words_shout():
     words = [value for value in vars(texts).values() if isinstance(value, str)]
     assert not any("!" in word for word in words)
+
+
+def test_the_window_renders(qtbot, tmp_path):
+    target = tmp_path / "window.png"
+    shots.take(str(target))
+    assert target.stat().st_size > 5000
