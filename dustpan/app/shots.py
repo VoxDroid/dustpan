@@ -4,8 +4,11 @@ import time
 from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import QApplication
 
-from . import backend
+from .. import paths
+from . import backend, jobs
 from .window import Window
+
+STATES = ("start", "scanning", "results")
 
 
 def settle():
@@ -34,10 +37,22 @@ def scan(window, folder=""):
     wait(window)
 
 
-def take(target):
-    """Render the window after a scan to the PNG `target`."""
+def half_scanned(window):
+    reports = []
+    jobs.scan_job(window.backend, window.backend.home, True, reports.append, lambda: False)
+    finds = [find for part, _ in reports for find in part]
+    window.begin()
+    where = paths.join(window.backend.home, "code", "tiny-atlas", "src")
+    window.found((finds[:len(finds) // 2], jobs.Status(1873, where)))
+
+
+def take(state, target):
+    """Render `state` to the PNG `target`."""
     window = offscreen(Window(backend.demo()))
-    scan(window)
+    if state == "scanning":
+        half_scanned(window)
+    elif state == "results":
+        scan(window)
     settle()
     if not window.grab().save(target):
         raise SystemExit(f"Could not write {target}")

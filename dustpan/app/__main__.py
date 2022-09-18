@@ -6,7 +6,8 @@ import sys
 def parse(argv):
     parser = argparse.ArgumentParser(prog="python -m dustpan.app", description="Dustpan in a window.")
     parser.add_argument("--demo", action="store_true", help="work on a made-up computer; the real one is not touched")
-    parser.add_argument("--shot", metavar="FILE", help="render the demo window after a scan to a PNG and leave")
+    parser.add_argument("--shot", metavar="FILE", help="render one state of the demo window to a PNG and leave")
+    parser.add_argument("--state", default="results", help="which state --shot renders")
     return parser.parse_args(argv)
 
 
@@ -26,8 +27,10 @@ def main(argv=None):
     app.setWindowIcon(app_icon())
 
     if args.shot:
-        from .shots import take
-        take(args.shot)
+        from .shots import STATES, take
+        if args.state not in STATES:
+            raise SystemExit("--state is one of: " + ", ".join(STATES))
+        take(args.state, args.shot)
         return 0
 
     from . import backend
