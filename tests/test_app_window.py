@@ -79,12 +79,13 @@ def test_layers_are_true_to_size(scanned):
     assert ratio == pytest.approx(biggest[0].size / other[0].size)
 
 
+@pytest.mark.parametrize("state", shots.STATES)
+def test_every_state_renders(qtbot, tmp_path, state):
+    target = tmp_path / f"{state}.png"
+    shots.take(state, str(target))
+    assert target.stat().st_size > 5000
+
+
 def test_no_words_shout():
     words = [value for value in vars(texts).values() if isinstance(value, str)]
     assert not any("!" in word for word in words)
-
-
-def test_the_window_renders(qtbot, tmp_path):
-    target = tmp_path / "window.png"
-    shots.take(str(target))
-    assert target.stat().st_size > 5000
