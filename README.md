@@ -87,6 +87,12 @@ real disk is read or changed, so it is safe to try everything, also cleaning.
 | Ctrl+C | copy, in the details and in any text |
 | Esc | back: out of the details, clear the filter, stop the scan |
 
+### Pictures
+
+    python -m dustpan.app --shot results.png --state results
+
+States: start, scanning, results.
+
 ## What it will not do
 
 A name alone is never enough: a `target` folder without a `Cargo.toml` next to
