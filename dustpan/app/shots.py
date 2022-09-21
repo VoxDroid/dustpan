@@ -8,7 +8,8 @@ from .. import paths
 from . import backend, jobs
 from .window import Window
 
-STATES = ("start", "scanning", "results")
+STATES = ("start", "scanning", "results", "details", "picked", "empty", "error")
+PICKS = ("kettle", "tidepool", "plotter", "Hollow", "render-7f21")
 
 
 def settle():
@@ -37,6 +38,20 @@ def scan(window, folder=""):
     wait(window)
 
 
+def pick(window, names):
+    window.session.picked = {item.key for item in window.session.items()
+                             if any(item.title.startswith(name) for name in names)}
+    window.model.repaint_checks()
+    window._footer()
+
+
+def select(window, title):
+    for item in window.session.items():
+        if item.title == title:
+            window._jump(item.key)
+    settle()
+
+
 def half_scanned(window):
     reports = []
     jobs.scan_job(window.backend, window.backend.home, True, reports.append, lambda: False)
@@ -49,10 +64,20 @@ def half_scanned(window):
 def take(state, target):
     """Render `state` to the PNG `target`."""
     window = offscreen(Window(backend.demo()))
+    home = window.backend.home
     if state == "scanning":
         half_scanned(window)
-    elif state == "results":
+    elif state == "empty":
+        scan(window, paths.join(home, "Music"))
+    elif state == "error":
+        scan(window, "C:\\Windows")
+    elif state != "start":
         scan(window)
+    if state == "details":
+        select(window, "harbor-site")
+        window.details.setFocus()
+    if state == "picked":
+        pick(window, PICKS)
     settle()
     if not window.grab().save(target):
         raise SystemExit(f"Could not write {target}")
