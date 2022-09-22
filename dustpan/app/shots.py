@@ -1,14 +1,16 @@
 """Pictures of the app's own window on the made-up computer, one per state."""
 import time
 
-from PyQt5.QtCore import Qt
+from PyQt5.QtCore import QPoint, QRect, Qt
+from PyQt5.QtGui import QColor, QPainter
 from PyQt5.QtWidgets import QApplication
 
 from .. import paths
 from . import backend, jobs
+from .plan import Plan
 from .window import Window
 
-STATES = ("start", "scanning", "results", "details", "picked", "empty", "error")
+STATES = ("start", "scanning", "results", "details", "picked", "review", "done", "empty", "error")
 PICKS = ("kettle", "tidepool", "plotter", "Hollow", "render-7f21")
 
 
@@ -61,10 +63,26 @@ def half_scanned(window):
     window.found((finds[:len(finds) // 2], jobs.Status(1873, where)))
 
 
+def over(window, dialog):
+    """The dialog where it would be, over the dimmed window."""
+    picture = window.grab()
+    front = dialog.grab()
+    ratio = picture.devicePixelRatio()
+    painter = QPainter(picture)
+    painter.fillRect(QRect(QPoint(0, 0), window.size()), QColor(20, 30, 28, 90))
+    size = front.size() / ratio
+    at = QPoint((window.width() - size.width()) // 2, (window.height() - size.height()) // 2)
+    painter.fillRect(QRect(at, size).adjusted(-1, -1, 1, 1), QColor("#8f958e"))
+    painter.drawPixmap(at, front)
+    painter.end()
+    return picture
+
+
 def take(state, target):
     """Render `state` to the PNG `target`."""
     window = offscreen(Window(backend.demo()))
     home = window.backend.home
+    dialog = None
     if state == "scanning":
         half_scanned(window)
     elif state == "empty":
@@ -76,8 +94,14 @@ def take(state, target):
     if state == "details":
         select(window, "harbor-site")
         window.details.setFocus()
-    if state == "picked":
-        pick(window, PICKS)
+    if state in ("picked", "review", "done"):
+        pick(window, PICKS + ("harbor-site",) if state == "done" else PICKS)
+    if state in ("review", "done"):
+        dialog = offscreen(window.make_review())
+        if state == "done":
+            plan = Plan(tuple(window.session.chosen()))
+            dialog.finish(jobs.clean_job(window.backend, plan, lambda report: None, lambda: False))
     settle()
-    if not window.grab().save(target):
+    picture = over(window, dialog) if dialog else window.grab()
+    if not picture.save(target):
         raise SystemExit(f"Could not write {target}")
