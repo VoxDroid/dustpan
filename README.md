@@ -89,7 +89,7 @@ real disk is read or changed, so it is safe to try everything, also cleaning.
 
 ### Pictures
 
-    python -m dustpan.app --shot results.png --state results
+    python -m dustpan.app --shot results.png --state results --scale 1.5
 
 States: start, scanning, results, details, picked, review, done, empty, error.
 
