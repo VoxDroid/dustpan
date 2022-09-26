@@ -1,4 +1,5 @@
 import pytest
+from PyQt5.QtCore import Qt
 
 from dustpan import paths
 from dustpan.app import jobs, texts
@@ -93,6 +94,12 @@ def test_the_demo_backend_holds_nothing_of_the_real_one(backend, computer):
     from dustpan.remove import remove
     assert backend.disk is computer.disk and not isinstance(backend.log, Log)
     assert backend.recycle != recycle and backend.remove != remove
+
+
+def test_enter_presses_a_button_of_the_window(qtbot, window):
+    window.scan_button.setFocus()
+    qtbot.keyClick(window.scan_button, Qt.Key_Return)
+    qtbot.waitUntil(lambda: window.end is not None, timeout=30000)
 
 
 def test_closing_while_cleaning_waits_for_the_thing_it_is_on(qtbot, scanned, computer):

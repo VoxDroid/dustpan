@@ -3,11 +3,12 @@ import html
 import os
 
 from PyQt5.QtCore import Qt
-from PyQt5.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget
+from PyQt5.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QScrollArea, QVBoxLayout, QWidget
 
 from .. import ages, sizes
 from . import evidence, theme
 from .texts import rebuild
+from .widgets import Button
 from .model import CacheLine
 
 BREAK = "\u200b"        # lets a long path wrap after a backslash
@@ -40,8 +41,8 @@ class Details(QScrollArea):
             box.addWidget(label)
         buttons = QHBoxLayout()
         buttons.setContentsMargins(0, 14, 0, 0)
-        self.open = QPushButton("Open folder")
-        self.copy = QPushButton("Copy path")
+        self.open = Button("Open folder")
+        self.copy = Button("Copy path")
         self.open.clicked.connect(self._open)
         self.copy.clicked.connect(lambda: QApplication.clipboard().setText(self.copy_text))
         buttons.addWidget(self.open)
@@ -121,3 +122,4 @@ class Details(QScrollArea):
             ("Checked", checks),
             ("To get it back", html.escape(rebuild(item.rule))),
         ))
+

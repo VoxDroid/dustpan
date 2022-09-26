@@ -1,12 +1,12 @@
 """The step between picking and cleaning, the cleaning itself and what came of it."""
 from PyQt5.QtCore import pyqtSignal
-from PyQt5.QtWidgets import (QCheckBox, QDialog, QHBoxLayout, QLabel, QMessageBox, QProgressBar, QPushButton,
+from PyQt5.QtWidgets import (QCheckBox, QDialog, QHBoxLayout, QLabel, QMessageBox, QProgressBar,
                              QStackedWidget, QVBoxLayout, QWidget)
 
 from . import jobs, texts
 from .plan import Plan, summary
 from .report_list import ReportList, plan_entries, result_entries
-from .widgets import primary
+from .widgets import Button, primary
 from .worker import Job
 
 
@@ -48,7 +48,7 @@ class ReviewDialog(QDialog):
         self.permanent = QCheckBox(texts.PERMANENT)
         self.permanent.setEnabled(any(item.safe for item in self.items))
         self.permanent.toggled.connect(self._fill)
-        self.back = QPushButton("Back to the list")
+        self.back = Button("Back to the list")
         self.go = primary("")
         self.back.clicked.connect(self.reject)
         self.go.clicked.connect(self.start)
@@ -68,7 +68,7 @@ class ReviewDialog(QDialog):
         self.work_head, self.work_path = _label("heading"), _label("muted")
         self.bar = QProgressBar()
         self.bar.setTextVisible(False)
-        self.stop = QPushButton("Stop after this one")
+        self.stop = Button("Stop after this one")
         self.stop.clicked.connect(self._stop)
         row = QHBoxLayout()
         row.addStretch()

@@ -1,7 +1,7 @@
 """The one window: where to look, the list with its column and details, and the line at the bottom."""
 from PyQt5.QtCore import QSettings, Qt, QTimer
 from PyQt5.QtGui import QKeySequence
-from PyQt5.QtWidgets import (QApplication, QCheckBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMenu, QPushButton,
+from PyQt5.QtWidgets import (QApplication, QCheckBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMenu,
                              QShortcut, QSizePolicy, QStackedWidget, QVBoxLayout, QWidget)
 
 from .. import sizes
@@ -13,7 +13,7 @@ from .notice import Notice
 from .review import ReviewDialog
 from .session import SMALL, Session
 from .table import ListView
-from .widgets import primary
+from .widgets import Button, primary
 from .worker import Job
 
 
@@ -39,7 +39,7 @@ class Window(QMainWindow):
         self.folder.setPlaceholderText(texts.EVERYTHING)
         self.folder.setAccessibleName("Folder to look in")
         self.folder.returnPressed.connect(self.scan)
-        self.browse = QPushButton("Browse")
+        self.browse = Button("Browse")
         self.browse.clicked.connect(self._browse)
         self.browse.setEnabled(not self.backend.demo)
         if self.backend.demo:
@@ -95,7 +95,7 @@ class Window(QMainWindow):
         self.status.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)   # gives way first
         self.small = QCheckBox()
         self.small.toggled.connect(self._show_small)
-        self.safe_button = QPushButton("Pick all safe")
+        self.safe_button = Button("Pick all safe")
         self.safe_button.setToolTip("Pick or release everything under Safe to clean (Ctrl+A)")
         self.safe_button.clicked.connect(self.pick_safe)
         self.picked = QLabel()
