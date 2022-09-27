@@ -27,6 +27,7 @@ class Backend:
     remove: Callable
     clock: Callable
     drive_use: Callable         # root -> (total, free)
+    is_admin: Callable
     resolve: Callable           # what somebody typed -> the full path
 
     @property
@@ -46,7 +47,7 @@ def real():
     return Backend(
         demo=False, disk=Disk(), places=known, drive_root=known.profile[:3],
         log=Log(paths.join(known.local, "dustpan")), recycle=recycle, remove=remove,
-        clock=time.time, drive_use=lambda root: tuple(shutil.disk_usage(root))[::2],
+        clock=time.time, drive_use=lambda root: tuple(shutil.disk_usage(root))[::2], is_admin=windows.is_admin,
         resolve=lambda text: paths.tidy(os.path.realpath(os.path.expandvars(os.path.expanduser(text)))))
 
 
@@ -56,4 +57,4 @@ def demo(computer=None):
         demo=True, disk=computer.disk, places=computer.places, drive_root=computer.drive_root,
         log=computer.log, recycle=computer.recycle, remove=computer.remove,
         clock=lambda: computer.now, drive_use=lambda root: (computer.drive_total, computer.free()),
-        resolve=paths.tidy)
+        is_admin=lambda: False, resolve=paths.tidy)

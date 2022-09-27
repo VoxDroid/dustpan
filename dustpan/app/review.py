@@ -48,6 +48,7 @@ class ReviewDialog(QDialog):
         self.permanent = QCheckBox(texts.PERMANENT)
         self.permanent.setEnabled(any(item.safe for item in self.items))
         self.permanent.toggled.connect(self._fill)
+        self.warning = _label("warning")
         self.back = Button("Back to the list")
         self.go = primary("")
         self.back.clicked.connect(self.reject)
@@ -60,6 +61,7 @@ class ReviewDialog(QDialog):
         box.addWidget(_label("muted", "Nothing has happened yet. This is what will go where."))
         box.addWidget(self.list, 1)
         box.addWidget(self.permanent)
+        box.addWidget(self.warning)
         box.addLayout(buttons)
         return page
 
@@ -107,8 +109,11 @@ class ReviewDialog(QDialog):
         self.list.show_entries(plan_entries(plan, self.backend.home))
         if not self.isVisible():
             self.resize(640, max(360, min(600, 206 + self.list.content_height())))
+        admin = self.backend.is_admin()
+        self.warning.setText(texts.ADMIN if admin else "")
+        self.warning.setVisible(admin)
         self.go.setText(texts.review_button(plan))
-        self.go.setEnabled(bool(self.items))
+        self.go.setEnabled(not admin and bool(self.items))
 
     def confirm(self):
         """The second question, only for what is deleted for good."""
@@ -120,7 +125,7 @@ class ReviewDialog(QDialog):
 
     def start(self):
         plan = self.plan
-        if self.job or (plan.for_good and not self.confirm()):
+        if self.job or self.backend.is_admin() or (plan.for_good and not self.confirm()):
             return
         self.pages.setCurrentIndex(1)
         self.bar.setRange(0, plan.things)

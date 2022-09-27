@@ -111,6 +111,8 @@ def picked(count, size):
 
 
 # Review, cleaning, results.
+ADMIN = ("Dustpan is running with administrator rights and will not clean like that. Nothing it cleans needs them. "
+         "Close it and start it normally.")
 TO_BIN = "To the Recycle Bin"
 TO_BIN_NOTE = "can be restored; the space comes back when you empty the bin"
 FOR_GOOD = "Deleted for good"

@@ -51,6 +51,14 @@ def test_deleting_for_good_needs_a_second_yes(qtbot, scanned, computer):
     assert not computer.disk.look(paths.join(computer.home, "code", "kettle", "target"))
 
 
+def test_no_cleaning_with_administrator_rights(qtbot, scanned, computer):
+    scanned.backend.is_admin = lambda: True
+    dialog = review(qtbot, scanned, "kettle")
+    assert not dialog.go.isEnabled() and dialog.warning.text() == texts.ADMIN
+    dialog.start()
+    assert dialog.job is None and not computer.bin
+
+
 def test_something_that_changed_since_stays(scanned, backend, computer):
     plan = Plan((item(scanned, "kettle"),))
     computer.disk.add(paths.join(computer.home, "code", "kettle", "target", "new.bin"), size=1, days=0)
