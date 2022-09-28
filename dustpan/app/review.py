@@ -114,6 +114,12 @@ class ReviewDialog(QDialog):
         self.warning.setVisible(admin)
         self.go.setText(texts.review_button(plan))
         self.go.setEnabled(not admin and bool(self.items))
+        # Enter goes back unless the other button was walked to on purpose.
+        self.back.setDefault(True)
+        self.go.setAutoDefault(True)
+        if self.isVisible():
+            return
+        self.back.setFocus()
 
     def confirm(self):
         """The second question, only for what is deleted for good."""

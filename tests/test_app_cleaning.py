@@ -104,6 +104,14 @@ def test_the_demo_backend_holds_nothing_of_the_real_one(backend, computer):
     assert backend.recycle != recycle and backend.remove != remove
 
 
+def test_enter_goes_back_unless_the_other_button_has_the_focus(qtbot, scanned, computer):
+    dialog = review(qtbot, scanned, "kettle")
+    dialog.show()
+    assert dialog.back.hasFocus() or dialog.back.isDefault()
+    qtbot.keyClick(dialog.back, Qt.Key_Return)
+    assert not dialog.isVisible() and dialog.job is None and not computer.bin
+
+
 def test_enter_presses_a_button_of_the_window(qtbot, window):
     window.scan_button.setFocus()
     qtbot.keyClick(window.scan_button, Qt.Key_Return)
