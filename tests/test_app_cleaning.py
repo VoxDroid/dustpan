@@ -51,6 +51,16 @@ def test_deleting_for_good_needs_a_second_yes(qtbot, scanned, computer):
     assert not computer.disk.look(paths.join(computer.home, "code", "kettle", "target"))
 
 
+def test_the_second_question_defaults_to_going_back(qtbot, scanned, monkeypatch):
+    from PyQt5.QtWidgets import QMessageBox
+    dialog = review(qtbot, scanned, "kettle")
+    dialog.permanent.setChecked(True)
+    seen = []
+    monkeypatch.setattr(QMessageBox, "exec_", lambda box: seen.append(box.defaultButton().text()))
+    assert dialog.confirm() is False
+    assert seen == ["Go back"]
+
+
 def test_no_cleaning_with_administrator_rights(qtbot, scanned, computer):
     scanned.backend.is_admin = lambda: True
     dialog = review(qtbot, scanned, "kettle")
