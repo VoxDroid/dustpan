@@ -110,9 +110,12 @@ def scan_job(backend, root, everything, emit, cancelled):
         scan(examiner, root, pace.folder, pace.found, cancelled)
         if everything:
             scan_homes(examiner, pace.folder, pace.found, cancelled)
-            for cache, entry in advice.present(examiner.disk, examiner.guard.places):
-                pace.folder(entry.path)
-                caches.append((cache, measure(examiner.disk, entry).size))
+            try:        # a cache that cannot be looked at must not fail the whole scan
+                for cache, entry in advice.present(examiner.disk, examiner.guard.places):
+                    pace.folder(entry.path)
+                    caches.append((cache, measure(examiner.disk, entry).size))
+            except OSError:
+                pass
     except Cancelled:
         pass
     pace.tick(now=True)
