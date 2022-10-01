@@ -4,11 +4,12 @@ from PyQt5.QtWidgets import QPushButton
 
 
 class Button(QPushButton):
-    """A button that Enter presses too, also outside a dialog."""
+    """A button that Enter presses too, also outside a dialog. A held key does not press it again."""
 
     def keyPressEvent(self, event):
         if event.key() in (Qt.Key_Return, Qt.Key_Enter) and not event.modifiers() & ~Qt.KeypadModifier:
-            self.click()
+            if not event.isAutoRepeat():
+                self.click()
         else:
             super().keyPressEvent(event)
 
