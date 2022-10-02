@@ -142,6 +142,7 @@ class ReviewDialog(QDialog):
         self.job = Job(lambda emit, cancelled: jobs.clean_job(self.backend, plan, emit, cancelled), self)
         self.job.report.connect(self.progress)
         self.job.ended.connect(self.finish)
+        self.job.failed.connect(self._failed)
         self.job.start()
 
     def progress(self, report):
@@ -167,6 +168,15 @@ class ReviewDialog(QDialog):
         self.close_button.setDefault(True)
         self.close_button.setFocus()
         self.cleaned.emit(outcomes)
+
+    def _failed(self, why):
+        """The job catches what goes wrong per thing; this is for what goes wrong before that."""
+        self.job = None
+        self.result_head.setText("Cleaning did not start")
+        self.result_body.setText(why)
+        self.results.show_entries([])
+        self.note.setVisible(False)
+        self.pages.setCurrentIndex(2)
 
     def reject(self):
         """Esc and the close button: while cleaning they only ask to stop."""
