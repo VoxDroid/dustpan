@@ -158,3 +158,28 @@ class DemoComputer:
                 todo += self.disk.listing(item.path)
         self.disk.delete(path)
         return size
+
+    def together(self, disk, recycle, again, progress=lambda path: None):
+        return _Together(recycle, again, progress)
+
+
+class _Together:
+    """What `together.Together` does, without folders to move things through."""
+
+    def __init__(self, recycle, again, progress):
+        self.recycle, self.again, self.progress = recycle, again, progress
+        self.answers = {}
+
+    def clean(self, finds, held):
+        for find in finds:
+            if held.stopped:
+                break
+            self.progress(find.path)
+            why = self.again(find)
+            if not why:
+                try:
+                    self.recycle(find.path)
+                except OSError as error:
+                    why = str(error)
+            self.answers[find.path] = why
+        return {find.path: self.answers.get(find.path, "stopped before it") for find in finds}

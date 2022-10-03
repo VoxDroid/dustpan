@@ -17,8 +17,9 @@ class Result:
 
 
 class Cleaner:
-    def __init__(self, examiner, log, recycle, remove):
+    def __init__(self, examiner, log, recycle, remove, together=None):
         self.examiner, self.log, self._recycle, self._remove = examiner, log, recycle, remove
+        self._together = together       # it moves folders itself, so a made-up disk brings its own
 
     def clean(self, finds, permanent=False, progress=lambda path: None):
         """[Result] for finds of one rule. Never raises for what goes wrong on the disk."""
@@ -31,7 +32,7 @@ class Cleaner:
         return results
 
     def _clean_together(self, finds, progress):
-        together = Together(self.examiner.disk, self._recycle, self._again, progress)
+        together = (self._together or Together)(self.examiner.disk, self._recycle, self._again, progress)
         with Held() as held:        # until the log says what happened
             try:
                 self.log.add("recycling", finds, "together, by way of a folder called dustpan and a number")
