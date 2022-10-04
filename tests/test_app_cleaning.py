@@ -111,7 +111,7 @@ def test_the_demo_backend_holds_nothing_of_the_real_one(backend, computer):
     from dustpan.recycle import recycle
     from dustpan.remove import remove
     assert backend.disk is computer.disk and not isinstance(backend.log, Log)
-    assert backend.recycle != recycle and backend.remove != remove
+    assert backend.recycle != recycle and backend.remove != remove and backend.together.__self__ is computer
 
 
 def test_enter_goes_back_unless_the_other_button_has_the_focus(qtbot, scanned, computer):
