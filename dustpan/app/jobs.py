@@ -3,6 +3,7 @@ import time
 from dataclasses import dataclass
 
 from .. import advice, paths
+from ..clean import MANY
 from ..measure import measure
 from ..scan import scan, scan_homes
 from . import texts
@@ -129,11 +130,15 @@ def clean_job(backend, plan, emit, cancelled):
     out, total = [], plan.things
     for item in plan.items:
         forever = plan.permanent and item.safe
-        for find in item.finds:             # one by one, so that Stop works in between
+        # Many small ones from one folder go to the bin as one; all others one by one, so Stop works.
+        together = item.count >= MANY and item.rule.each
+        parts = [list(item.finds)] if together else [[find] for find in item.finds]
+        for finds in parts:
             if cancelled():
-                out.append(Outcome(item, find, False, texts.NOT_TRIED))
+                out += [Outcome(item, find, False, texts.NOT_TRIED) for find in finds]
                 continue
-            emit((len(out), total, find.path, forever))
-            result, = cleaner.clean([find], forever)
-            out.append(Outcome(item, find, result.done, result.text, result.done and result.text == "deleted"))
+            emit((len(out), total, finds[0].path, forever))
+            results = cleaner.clean(finds, forever)
+            out += [Outcome(item, find, result.done, result.text, result.done and result.text == "deleted")
+                    for find, result in zip(finds, results)]
     return out

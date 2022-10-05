@@ -89,7 +89,7 @@ def test_the_demo_never_touches_the_real_disk(monkeypatch, scanned, backend, com
     """Every way the engine has to move or delete a real file is made to fail loudly."""
     import os
     import shutil
-    from dustpan import recycle, remove, windows
+    from dustpan import recycle, remove, together, windows
 
     def real(*args, **kwargs):
         raise AssertionError(f"the demo reached for the real disk: {args}")
@@ -97,10 +97,12 @@ def test_the_demo_never_touches_the_real_disk(monkeypatch, scanned, backend, com
     with monkeypatch.context() as patch:
         for module, names in ((os, ("rename", "replace", "remove", "unlink", "rmdir", "mkdir", "makedirs")),
                               (shutil, ("rmtree", "move")), (windows, ("delete",)),
-                              (recycle, ("recycle", "_recycle")), (remove, ("remove", "_remove", "everything"))):
+                              (recycle, ("recycle", "_recycle")), (remove, ("remove", "_remove", "everything")),
+                              (together, ("Together",))):
             for name in names:
                 patch.setattr(module, name, real)
         plan = Plan(tuple(scanned.session.items()), permanent)
+        assert any(i.count >= 10 for i in plan.items), "the many-at-once path is part of this"
         outcomes = jobs.clean_job(backend, plan, lambda report: None, lambda: False)
     went, stayed, _, _ = summary(outcomes)
     assert went > 1000 and stayed == 1, [o.text for o in outcomes if not o.done]
