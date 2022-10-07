@@ -15,6 +15,7 @@ from .remove import everything, running
 
 REFUSALS = 30       # give up after the bin has said no this often
 LONGEST = 259       # the shell cannot move longer paths
+NO_TURN = "it did not come to its turn"
 
 
 class Together:
@@ -63,7 +64,7 @@ class Together:
         finally:
             # Whatever happened: nothing may be left behind in the box.
             if os.path.lexists(wide(box)):
-                self._put_back(box, moved, refused or "it did not come to its turn")
+                self._put_back(box, moved, refused or NO_TURN)
             elif refused:
                 self.answers.update({find.path: refused for find in moved})
                 moved = []

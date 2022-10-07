@@ -14,6 +14,7 @@ from . import paths
 from .ages import DAY
 from .disk import Entry
 from .places import Places
+from .together import NO_TURN
 
 LONG_AGO = 3650         # days; folders count as very old
 IN_USE = "code\\harbor-site\\node_modules"      # its dev server is still running
@@ -171,15 +172,21 @@ class _Together:
         self.answers = {}
 
     def clean(self, finds, held):
+        """As there, all are looked at first and go afterwards, so that Stop leaves them all."""
+        going = []
         for find in finds:
             if held.stopped:
                 break
             self.progress(find.path)
-            why = self.again(find)
+            self.answers[find.path] = why = self.again(find)
             if not why:
-                try:
-                    self.recycle(find.path)
-                except OSError as error:
-                    why = str(error)
-            self.answers[find.path] = why
+                going.append(find)
+        for find in going:
+            if held.stopped:
+                self.answers[find.path] = NO_TURN
+                continue
+            try:
+                self.recycle(find.path)
+            except OSError as error:
+                self.answers[find.path] = str(error)
         return {find.path: self.answers.get(find.path, "stopped before it") for find in finds}
