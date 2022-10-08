@@ -5,9 +5,10 @@ from .examine import Left
 from .interrupt import Held
 from .rules import SAFE
 from .remove import Stopped
-from .together import Together
+from .together import NO_TURN, Together
 
 MANY = 10       # from here on, things from one folder go to the bin as one
+STOPPED_BEFORE = "stopped before it"
 
 
 @dataclass(frozen=True)
@@ -16,35 +17,57 @@ class Result:
     text: str
 
 
+class _Held(Held):
+    """Holds Ctrl+C back, and the window's Stop counts as `stopped` too."""
+
+    def __init__(self, cancelled):
+        self._cancelled = cancelled
+        super().__init__()
+
+    @property
+    def stopped(self):
+        return self._pressed or self._cancelled()
+
+    @stopped.setter
+    def stopped(self, value):
+        self._pressed = value
+
+
 class Cleaner:
     def __init__(self, examiner, log, recycle, remove, together=None):
         self.examiner, self.log, self._recycle, self._remove = examiner, log, recycle, remove
         self._together = together       # it moves folders itself, so a made-up disk brings its own
 
-    def clean(self, finds, permanent=False, progress=lambda path: None):
-        """[Result] for finds of one rule. Never raises for what goes wrong on the disk."""
+    def clean(self, finds, permanent=False, progress=lambda path: None, cancelled=lambda: False):
+        """[Result] for finds of one rule. Never raises for what goes wrong on the disk.
+
+        `cancelled` stops things that go together; for others, the caller asks between two.
+        """
         if len(finds) >= MANY and finds[0].rule.each:
-            return self._clean_together(finds, progress)
+            return self._clean_together(finds, progress, cancelled)
         results = []
         for find in finds:
             progress(find.path)
             results.append(self._clean_one(find, permanent))
         return results
 
-    def _clean_together(self, finds, progress):
+    def _clean_together(self, finds, progress, cancelled):
         together = (self._together or Together)(self.examiner.disk, self._recycle, self._again, progress)
-        with Held() as held:        # until the log says what happened
+        with _Held(cancelled) as held:      # until the log says what happened
             try:
                 self.log.add("recycling", finds, "together, by way of a folder called dustpan and a number")
             except OSError as error:
                 answers = {find.path: str(error) for find in finds}
             else:
                 answers = together.clean(finds, held)
+            if cancelled():                 # they were put back because of the Stop
+                answers = {path: STOPPED_BEFORE if why in (NO_TURN, "stopped") else why
+                           for path, why in answers.items()}
             self._note("recycled", [find for find in finds if not answers[find.path]])
             for find in finds:
                 if answers[find.path]:
                     self._note("stayed", [find], answers[find.path])
-        if held.stopped:
+        if held.stopped and not cancelled():
             stuck = [why for why in answers.values() if "it is now" in why]
             raise Stopped(f"{len(stuck)} things could not go back: {stuck[0]}" if stuck else "")
         return [Result(not answers[find.path], answers[find.path] or "recycled") for find in finds]

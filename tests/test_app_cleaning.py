@@ -130,6 +130,16 @@ def test_enter_presses_a_button_of_the_window(qtbot, window):
     qtbot.waitUntil(lambda: window.end is not None, timeout=30000)
 
 
+def test_stop_works_inside_a_group_and_the_progress_moves(scanned, backend, computer):
+    group = next(i for i in scanned.session.items() if i.count >= 10 and i.rule.key == "old-temp")
+    reports = []
+    outcomes = jobs.clean_job(backend, Plan((group, item(scanned, "kettle"))), reports.append,
+                              lambda: len(reports) >= 3)
+    assert [r[0] for r in reports] == [0, 1, 2] and not computer.bin
+    assert {(o.done, o.text) for o in outcomes[:-1]} == {(False, "stopped before it")}
+    assert outcomes[-1].text == texts.NOT_TRIED
+
+
 def test_closing_while_cleaning_waits_for_the_thing_it_is_on(qtbot, scanned, computer):
     import threading
     inside, closed = threading.Event(), threading.Event()

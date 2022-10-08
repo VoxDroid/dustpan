@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from types import SimpleNamespace
 from unittest import mock
 
 from dustpan.disk import Disk
@@ -15,6 +16,7 @@ from dustpan.measure import Measure
 from dustpan.rules import by_key
 
 if sys.platform == "win32":
+    from dustpan.clean import Cleaner
     from dustpan.together import Together
 
 
@@ -169,3 +171,40 @@ class TogetherTest(unittest.TestCase):
         with mock.patch("os.mkdir", full):
             self.assertEqual(self.go(picky), ["", "too many", "too many"])
         self.assertEqual(sorted(os.listdir(self.top)), ["b", "c"])
+
+
+@unittest.skipUnless(sys.platform == "win32", "needs Windows")
+class CleanerTogetherTest(unittest.TestCase):
+    """The window's Stop, and errors nobody expects, in the middle of a group."""
+
+    def setUp(self):
+        folder, elsewhere = tempfile.TemporaryDirectory(), tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.addCleanup(elsewhere.cleanup)
+        self.top, self.bin = os.path.realpath(folder.name), os.path.realpath(elsewhere.name)
+        self.names = [f"t{n:02}" for n in range(12)]
+        for name in self.names:
+            os.mkdir(os.path.join(self.top, name))
+        self.finds = [Find(by_key("old-temp"), os.path.join(self.top, name), Measure(),
+                           Disk().identity(os.path.join(self.top, name))) for name in self.names]
+        self.log = []
+
+    def add(self, how, finds, note=""):
+        self.log += [(how, os.path.basename(find.path), note) for find in finds]
+
+    def recycle(self, path):
+        os.rename(path, os.path.join(self.bin, str(len(os.listdir(self.bin)))))
+
+    def cleaner(self, recycle=None):
+        cleaner = Cleaner(SimpleNamespace(disk=Disk()), self, recycle or self.recycle, None)
+        cleaner._again = lambda find: ""
+        return cleaner
+
+    def test_stop_puts_everything_back(self):
+        for after in (1, 5, 12):
+            seen = []
+            results = self.cleaner().clean(self.finds, progress=seen.append, cancelled=lambda: len(seen) >= after)
+            self.assertEqual(len(seen), after)
+            self.assertEqual({(r.done, r.text) for r in results}, {(False, "stopped before it")})
+            self.assertEqual((sorted(os.listdir(self.top)), os.listdir(self.bin)), (self.names, []))
+        self.assertNotIn("recycled", [how for how, _, _ in self.log])

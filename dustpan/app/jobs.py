@@ -141,7 +141,7 @@ def clean_job(backend, plan, emit, cancelled):
 
             def step(path):
                 emit((numbers[path], total, path, forever))
-            results = cleaner.clean(finds, forever, step)
+            results = cleaner.clean(finds, forever, step, cancelled)
             out += [Outcome(item, find, result.done, result.text, result.done and result.text == "deleted")
                     for find, result in zip(finds, results)]
     return out
