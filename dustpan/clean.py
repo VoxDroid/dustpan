@@ -17,6 +17,11 @@ class Result:
     text: str
 
 
+def reason(error):
+    """What to say about an error; some come without words."""
+    return str(error) or type(error).__name__
+
+
 class _Held(Held):
     """Holds Ctrl+C back, and the window's Stop counts as `stopped` too."""
 

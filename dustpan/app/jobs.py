@@ -3,7 +3,7 @@ import time
 from dataclasses import dataclass
 
 from .. import advice, paths
-from ..clean import MANY
+from ..clean import MANY, reason
 from ..measure import measure
 from ..scan import scan, scan_homes
 from . import texts
@@ -141,7 +141,11 @@ def clean_job(backend, plan, emit, cancelled):
 
             def step(path):
                 emit((numbers[path], total, path, forever))
-            results = cleaner.clean(finds, forever, step, cancelled)
+            try:
+                results = cleaner.clean(finds, forever, step, cancelled)
+            except Exception as error:      # one that goes wrong must not hide what happened to the rest
+                out += [Outcome(item, find, False, reason(error)) for find in finds]
+                continue
             out += [Outcome(item, find, result.done, result.text, result.done and result.text == "deleted")
                     for find, result in zip(finds, results)]
     return out

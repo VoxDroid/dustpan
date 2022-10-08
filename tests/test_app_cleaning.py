@@ -130,6 +130,16 @@ def test_enter_presses_a_button_of_the_window(qtbot, window):
     qtbot.waitUntil(lambda: window.end is not None, timeout=30000)
 
 
+def test_an_error_without_words_is_named(monkeypatch, scanned, backend):
+    from dustpan.clean import Cleaner
+
+    def broken(*args, **kwargs):
+        raise RuntimeError
+    monkeypatch.setattr(Cleaner, "clean", broken)
+    outcome, = jobs.clean_job(backend, Plan((item(scanned, "kettle"),)), lambda report: None, lambda: False)
+    assert outcome.text == "RuntimeError"
+
+
 def test_stop_works_inside_a_group_and_the_progress_moves(scanned, backend, computer):
     group = next(i for i in scanned.session.items() if i.count >= 10 and i.rule.key == "old-temp")
     reports = []
