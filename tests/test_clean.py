@@ -116,3 +116,22 @@ class CleanTest(unittest.TestCase):
             with self.assertRaises(KeyboardInterrupt):
                 cleaner.clean(finds)
             self.assertEqual((self.gone, "recycled" in self.log), ([], False))
+
+class AfterTest(unittest.TestCase):
+    """What is said, and written down, when cleaning does not go to plan."""
+
+    def setUp(self):
+        self.log, self.notes = FakeLog(), []
+        self.disk = FakeDisk(RUST)
+        self.examiner = Examiner(self.disk, Guard(places()), NOW)
+        self.find = self.examiner.examine(by_key("rust-target"), "D:\\w\\a\\target")
+
+    def cleaner(self, recycle=lambda path: None, remove=lambda *args: None):
+        return Cleaner(self.examiner, self.log, recycle, remove)
+
+    def test_an_error_that_is_no_oserror_is_an_answer_too(self):
+        def broken(path):
+            raise RuntimeError
+        result, = self.cleaner(broken).clean([self.find])
+        self.assertEqual((result.done, result.text), (False, "RuntimeError"))
+        self.assertEqual(self.log, ["recycling", "failed"])

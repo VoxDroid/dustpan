@@ -94,9 +94,9 @@ class Cleaner:
             finished = getattr(error, "done", False) or not permanent and self.examiner.disk.look(find.path) is None
             self._note(done if finished else "stopped", [find], str(error))
             raise
-        except OSError as error:
-            self._note("failed", [find], str(error))
-            return Result(False, str(error))
+        except Exception as error:
+            self._note("failed", [find], reason(error))
+            return Result(False, reason(error))
         self._note(done, [find])
         return Result(True, done)
 
@@ -105,7 +105,7 @@ class Cleaner:
         try:
             if finds:
                 self.log.add(how, finds, note)
-        except OSError:
+        except Exception:
             pass
 
     def _again(self, find):
