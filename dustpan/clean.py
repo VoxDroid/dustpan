@@ -61,10 +61,9 @@ class Cleaner:
         with _Held(cancelled) as held:      # until the log says what happened
             try:
                 self.log.add("recycling", finds, "together, by way of a folder called dustpan and a number")
-            except OSError as error:
-                answers = {find.path: str(error) for find in finds}
-            else:
                 answers = together.clean(finds, held)
+            except Exception as error:
+                answers = {find.path: reason(error) for find in finds}
             if cancelled():                 # they were put back because of the Stop
                 answers = {path: STOPPED_BEFORE if why in (NO_TURN, "stopped") else why
                            for path, why in answers.items()}

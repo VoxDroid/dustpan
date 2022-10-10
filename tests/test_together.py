@@ -208,3 +208,10 @@ class CleanerTogetherTest(unittest.TestCase):
             self.assertEqual({(r.done, r.text) for r in results}, {(False, "stopped before it")})
             self.assertEqual((sorted(os.listdir(self.top)), os.listdir(self.bin)), (self.names, []))
         self.assertNotIn("recycled", [how for how, _, _ in self.log])
+
+    def test_an_unexpected_error_after_the_box_is_gone_is_not_called_done(self):
+        def lost(path):
+            shutil.rmtree(path)
+            raise RuntimeError
+        results = self.cleaner(lost).clean(self.finds)
+        self.assertEqual({(r.done, r.text) for r in results}, {(False, "RuntimeError")})
