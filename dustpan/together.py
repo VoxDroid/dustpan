@@ -61,6 +61,9 @@ class Together:
                     self.stopped = True
                 except OSError as error:
                     refused = str(error)
+        except Exception as error:
+            refused = str(error) or type(error).__name__    # what is put back says why
+            raise
         finally:
             # Whatever happened: nothing may be left behind in the box.
             if os.path.lexists(wide(box)):

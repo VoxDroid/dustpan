@@ -58,12 +58,15 @@ class Cleaner:
 
     def _clean_together(self, finds, progress, cancelled):
         together = (self._together or Together)(self.examiner.disk, self._recycle, self._again, progress)
+        logged = False
         with _Held(cancelled) as held:      # until the log says what happened
             try:
                 self.log.add("recycling", finds, "together, by way of a folder called dustpan and a number")
+                logged = True
                 answers = together.clean(finds, held)
-            except Exception as error:
-                answers = {find.path: reason(error) for find in finds}
+            except Exception as error:      # what already has an answer keeps it
+                known = together.answers if logged else {}
+                answers = {find.path: known.get(find.path, reason(error)) for find in finds}
             if cancelled():                 # they were put back because of the Stop
                 answers = {path: STOPPED_BEFORE if why in (NO_TURN, "stopped") else why
                            for path, why in answers.items()}

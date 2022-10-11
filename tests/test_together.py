@@ -209,6 +209,21 @@ class CleanerTogetherTest(unittest.TestCase):
             self.assertEqual((sorted(os.listdir(self.top)), os.listdir(self.bin)), (self.names, []))
         self.assertNotIn("recycled", [how for how, _, _ in self.log])
 
+    def test_what_went_before_an_unexpected_error_is_still_said_to_have_gone(self):
+        calls = []
+        def recycle(path):
+            calls.append(path)
+            if len(calls) == 1:
+                raise OSError("too much at once")
+            if len(calls) == 3:
+                raise RuntimeError("odd")
+            self.recycle(path)
+        results = self.cleaner(recycle).clean(self.finds)
+        self.assertEqual([r.done for r in results], [True] * 6 + [False] * 6)
+        self.assertEqual({r.text for r in results[6:]}, {"odd"})
+        self.assertEqual(sorted(os.listdir(self.top)), self.names[6:])
+        self.assertEqual([how for how, _, _ in self.log].count("recycled"), 6)
+
     def test_an_unexpected_error_after_the_box_is_gone_is_not_called_done(self):
         def lost(path):
             shutil.rmtree(path)
