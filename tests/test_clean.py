@@ -135,3 +135,15 @@ class AfterTest(unittest.TestCase):
         result, = self.cleaner(broken).clean([self.find])
         self.assertEqual((result.done, result.text), (False, "RuntimeError"))
         self.assertEqual(self.log, ["recycling", "failed"])
+
+    def test_what_is_known_is_kept_when_a_later_one_goes_wrong(self):
+        cleaner = self.cleaner()
+        answers = iter(["", RuntimeError("odd")])
+        def again(find):
+            answer = next(answers)
+            if answer:
+                raise answer
+            return answer
+        cleaner._again = again
+        results = cleaner.clean([self.find, self.find])
+        self.assertEqual([(r.done, r.text) for r in results], [(True, "recycled"), (False, "odd")])

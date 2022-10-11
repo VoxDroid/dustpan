@@ -52,8 +52,11 @@ class Cleaner:
             return self._clean_together(finds, progress, cancelled)
         results = []
         for find in finds:
-            progress(find.path)
-            results.append(self._clean_one(find, permanent))
+            try:
+                progress(find.path)
+                results.append(self._clean_one(find, permanent))
+            except Exception as error:      # the answers so far must not be lost
+                results.append(Result(False, reason(error)))
         return results
 
     def _clean_together(self, finds, progress, cancelled):
