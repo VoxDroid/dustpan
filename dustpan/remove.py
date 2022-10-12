@@ -62,6 +62,9 @@ def _remove(disk, path, identity, held):
     except OSError as error:
         _back(aside, path, held)
         raise NotRemoved(f"cannot be read: {error.strerror}") from None
+    except BaseException:       # whatever it is, nothing is deleted yet
+        _back(aside, path, held)
+        raise
     if held.stopped:
         _back(aside, path, held)
         raise Stopped()

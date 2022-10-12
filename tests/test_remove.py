@@ -175,3 +175,16 @@ class RemoveTest(unittest.TestCase):
             self.remove()
         left, = os.listdir(self.top)
         self.assertIn(left, str(caught.exception))
+
+    def test_an_error_nobody_expects_gives_the_old_name_back(self):
+        from unittest import mock
+        identity = Disk().identity(self.goes)
+        disk = mock.Mock(identity=mock.Mock(side_effect=RuntimeError("odd")))
+        for broken in (mock.patch("dustpan.remove.running", side_effect=ValueError("odd")), None):
+            with self.assertRaises((ValueError, RuntimeError)):
+                if broken:
+                    with broken:
+                        remove(Disk(), self.goes, identity)
+                else:
+                    remove(disk, self.goes, identity)
+            self.assertEqual((os.listdir(self.top), os.listdir(self.goes)), (["goes"], ["sub"]))
