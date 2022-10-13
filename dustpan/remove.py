@@ -77,7 +77,7 @@ def _remove(disk, path, identity, held):
             raise Stopped(f"What is left of {path} is in {aside}")
         try:
             _delete(item, folder)
-        except OSError:
+        except Exception:       # whatever it is, the message below says where the rest is
             failed += 1
     if failed:
         raise PartlyRemoved(f"{failed} items could not be deleted, what is left is in {aside}")

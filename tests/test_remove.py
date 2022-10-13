@@ -188,3 +188,10 @@ class RemoveTest(unittest.TestCase):
                 else:
                     remove(disk, self.goes, identity)
             self.assertEqual((os.listdir(self.top), os.listdir(self.goes)), (["goes"], ["sub"]))
+
+    def test_an_error_nobody_expects_half_way_still_says_what_is_left(self):
+        from unittest import mock
+        with mock.patch("dustpan.windows.delete", side_effect=RuntimeError), self.assertRaises(PartlyRemoved) as caught:
+            self.remove()
+        left, = os.listdir(self.top)
+        self.assertIn(left, str(caught.exception))
