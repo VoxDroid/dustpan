@@ -41,7 +41,7 @@ def remove(disk, path, identity):
     with Held() as held:
         try:
             _remove(disk, path, identity, held)
-        except OSError as error:
+        except Exception as error:
             if held.stopped:
                 raise Stopped(str(error)) from None
             raise

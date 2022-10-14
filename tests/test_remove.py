@@ -189,6 +189,17 @@ class RemoveTest(unittest.TestCase):
                     remove(disk, self.goes, identity)
             self.assertEqual((os.listdir(self.top), os.listdir(self.goes)), (["goes"], ["sub"]))
 
+    def test_ctrl_c_is_not_lost_behind_an_error_nobody_expects(self):
+        from unittest import mock
+        import signal
+        from dustpan.remove import Stopped
+        def press(*_):
+            signal.raise_signal(signal.SIGINT)
+            raise ValueError("odd")
+        with mock.patch("dustpan.remove.running", press), self.assertRaises(Stopped):
+            self.remove()
+        self.assertEqual(os.listdir(self.goes), ["sub"])
+
     def test_an_error_nobody_expects_half_way_still_says_what_is_left(self):
         from unittest import mock
         with mock.patch("dustpan.windows.delete", side_effect=RuntimeError), self.assertRaises(PartlyRemoved) as caught:
