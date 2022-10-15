@@ -130,6 +130,20 @@ def test_enter_presses_a_button_of_the_window(qtbot, window):
     qtbot.waitUntil(lambda: window.end is not None, timeout=30000)
 
 
+LEFT_OVER = "3 items could not be deleted, what is left is in C:\\Users\\sam\\code\\kettle\\.dustpan-0123456789abcdef"
+
+
+def gone_or_refused(computer, seen=lambda: None):
+    """A recycle that loses kettle without the bin having it, and refuses the rest."""
+    def recycle(path):
+        seen()
+        if "kettle" in path:
+            computer.disk.delete(path)
+            raise OSError(LEFT_OVER)
+        raise OSError("it may be in use")
+    return recycle
+
+
 def test_an_error_without_words_is_named(monkeypatch, scanned, backend):
     from dustpan.clean import Cleaner
 
@@ -148,6 +162,19 @@ def test_stop_works_inside_a_group_and_the_progress_moves(scanned, backend, comp
     assert [r[0] for r in reports] == [0, 1, 2] and not computer.bin
     assert {(o.done, o.text) for o in outcomes[:-1]} == {(False, "stopped before it")}
     assert outcomes[-1].text == texts.NOT_TRIED
+
+
+def test_the_whole_reason_of_a_failed_line_can_be_read(qtbot, scanned, computer):
+    scanned.backend.recycle = gone_or_refused(computer)
+    dialog = review(qtbot, scanned, "kettle", "tidepool")
+    dialog.show()
+    dialog.start()
+    qtbot.waitUntil(lambda: dialog.job is None, timeout=300000)
+    view = dialog.results
+    index = view.model().index(1)
+    entry = view.model().entries[1]
+    tip = view.model().data(index, Qt.ToolTipRole)
+    assert entry.title in tip and entry.sub in tip
 
 
 def test_closing_while_cleaning_waits_for_the_thing_it_is_on(qtbot, scanned, computer):

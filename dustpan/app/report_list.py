@@ -78,7 +78,7 @@ class _Model(QAbstractListModel):
         if role in (Qt.DisplayRole, Qt.AccessibleTextRole):
             return ", ".join(part for part in (entry.title, entry.sub, entry.right) if part)
         if role == Qt.ToolTipRole:
-            return entry.sub or entry.title
+            return f"{entry.title}\n{entry.sub}" if entry.failed else entry.sub or entry.title
         return None
 
 
