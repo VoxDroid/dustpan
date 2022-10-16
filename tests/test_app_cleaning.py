@@ -171,10 +171,11 @@ def test_the_whole_reason_of_a_failed_line_can_be_read(qtbot, scanned, computer)
     dialog.start()
     qtbot.waitUntil(lambda: dialog.job is None, timeout=300000)
     view = dialog.results
-    index = view.model().index(1)
+    index, short = view.model().index(1), view.model().index(3)
     entry = view.model().entries[1]
     tip = view.model().data(index, Qt.ToolTipRole)
     assert entry.title in tip and entry.sub in tip
+    assert view.sizeHintForIndex(index).height() > view.sizeHintForIndex(short).height()
 
 
 def test_closing_while_cleaning_waits_for_the_thing_it_is_on(qtbot, scanned, computer):

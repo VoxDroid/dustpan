@@ -2,11 +2,14 @@
 from dataclasses import dataclass
 
 from PyQt5.QtCore import QAbstractListModel, QModelIndex, QRect, QSize, Qt
+from PyQt5.QtGui import QFontMetrics, QTextLayout, QTextOption
 from PyQt5.QtWidgets import QAbstractItemView, QListView, QStyledItemDelegate
 
 from .. import report, sizes
 from . import texts, theme
 from .delegate import elided
+
+MOST, STEP = 3, 17      # lines of a reason, and their height
 
 
 @dataclass(frozen=True)
@@ -82,9 +85,46 @@ class _Model(QAbstractListModel):
         return None
 
 
+def wrapped(text, font, width):
+    """`text` in at most three lines that fit `width`; the painter cuts what is left over."""
+    text = text.replace("\\", "\\\u200b")          # a long path may break after a backslash
+    layout = QTextLayout(text, font)
+    option = QTextOption()
+    option.setWrapMode(QTextOption.WrapAtWordBoundaryOrAnywhere)
+    layout.setTextOption(option)
+    layout.beginLayout()
+    starts = []
+    while len(starts) < MOST:
+        line = layout.createLine()
+        if not line.isValid():
+            break
+        line.setLineWidth(width)
+        starts.append(line.textStart())
+    layout.endLayout()
+    units = text.encode("utf-16-le")            # Qt counts in these
+    return [units[2 * a:2 * b if b else None].decode("utf-16-le", "replace")
+            for a, b in zip(starts, starts[1:] + [None])]
+
+
+def text_width(entry, row_width):
+    """What is left for the words beside the size."""
+    return row_width - 36 - QFontMetrics(theme.font(13, bold=True)).horizontalAdvance(entry.right)
+
+
+def reason_lines(view, entry):
+    """A failed line's reason, broken as if the scroll bar were there.
+
+    Rows get their height before it appears; the breaks must be the same after.
+    """
+    row_width = view.width() - 2 * view.frameWidth() - view.verticalScrollBar().sizeHint().width()
+    return wrapped(entry.sub, theme.font(12), text_width(entry, row_width))
+
+
 class _Delegate(QStyledItemDelegate):
     def sizeHint(self, option, index):
         entry = index.data(Qt.UserRole)
+        if entry.failed:
+            return QSize(100, 46 + (len(reason_lines(self.parent(), entry)) - 1) * STEP)
         return QSize(100, 36 if entry.heading else 46 if entry.sub else 32)
 
     def paint(self, painter, option, index):
@@ -97,7 +137,7 @@ class _Delegate(QStyledItemDelegate):
         painter.setFont(theme.font(13, bold=True))
         painter.setPen(theme.color(theme.INK))
         elided(painter, cell.adjusted(12, 0, -12, 0), entry.right, align=Qt.AlignRight)
-        width = cell.width() - 36 - painter.fontMetrics().horizontalAdvance(entry.right)
+        width = text_width(entry, cell.width())
         if entry.heading:
             elided(painter, QRect(cell.left() + 12, cell.top(), width, cell.height()), entry.title)
             used = painter.fontMetrics().horizontalAdvance(entry.title) + 12
@@ -111,8 +151,10 @@ class _Delegate(QStyledItemDelegate):
             if entry.sub:
                 painter.setFont(theme.font(12))
                 painter.setPen(theme.color(theme.WARN if entry.failed else theme.MUTED))
-                elided(painter, QRect(cell.left() + 12, top + 19, width, 17), entry.sub,
-                       Qt.ElideRight if entry.failed else Qt.ElideMiddle)
+                parts = reason_lines(self.parent(), entry) if entry.failed else [entry.sub]
+                for number, part in enumerate(parts):
+                    elided(painter, QRect(cell.left() + 12, top + 19 + number * STEP, width, STEP), part,
+                           Qt.ElideRight if entry.failed else Qt.ElideMiddle)
         painter.setPen(theme.color(theme.LINE))
         painter.drawLine(cell.bottomLeft(), cell.bottomRight())
         painter.restore()
@@ -123,6 +165,7 @@ class ReportList(QListView):
         super().__init__(parent)
         self.setModel(_Model(self))
         self.setItemDelegate(_Delegate(self))
+        self.setResizeMode(QListView.Adjust)        # a failed line's height depends on the width
         self.setAccessibleName(name)
         self.setSelectionMode(QAbstractItemView.NoSelection)
         self.setVerticalScrollMode(QAbstractItemView.ScrollPerPixel)
