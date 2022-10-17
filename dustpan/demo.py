@@ -142,7 +142,7 @@ class DemoComputer:
         self._take(path)
         self.bin.append(path)
 
-    def remove(self, disk, path, identity):
+    def remove(self, disk, path, identity, aside=""):
         if disk.identity(path) != identity:
             raise OSError("something else has taken its place")
         size = self._take(path)

@@ -1,5 +1,6 @@
 import unittest
 
+from dustpan import paths
 from dustpan.clean import Cleaner
 from dustpan.examine import Examiner
 from dustpan.guard import Guard
@@ -13,6 +14,7 @@ VENV = {"D:\\w\\a\\setup.py": 1, "D:\\w\\a\\venv\\pyvenv.cfg": 10}
 class FakeLog(list):
     def add(self, how, finds, note=""):
         self.append(how)
+        self.lines = getattr(self, "lines", []) + [(how, note)]
 
 
 class CleanTest(unittest.TestCase):
@@ -22,7 +24,7 @@ class CleanTest(unittest.TestCase):
     def cleaner(self, disk):
         examiner = Examiner(disk, Guard(places()), NOW)
         return examiner, Cleaner(examiner, self.log, lambda path: self.gone.append(("bin", path)),
-                                 lambda disk, path, identity: self.gone.append(("ever", path)))
+                                 lambda disk, path, identity, aside: self.gone.append(("ever", path)))
 
     def test_recycles_what_was_found(self):
         examiner, cleaner = self.cleaner(FakeDisk(RUST))
@@ -147,3 +149,12 @@ class AfterTest(unittest.TestCase):
         cleaner._again = again
         results = cleaner.clean([self.find, self.find])
         self.assertEqual([(r.done, r.text) for r in results], [(True, "recycled"), (False, "odd")])
+
+    def test_the_history_knows_the_other_name_before_it_is_given(self):
+        def remove(disk, path, identity, aside):
+            self.notes.append((aside, list(self.log.lines)))
+        self.cleaner(remove=remove).clean([self.find], permanent=True)
+        (aside, before), = self.notes
+        self.assertEqual(paths.parent(aside), paths.parent(self.find.path))
+        self.assertTrue(paths.name(aside).startswith(".dustpan-"))
+        self.assertEqual(before, [("deleting", "by way of " + aside)])

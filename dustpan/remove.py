@@ -31,16 +31,21 @@ class Stopped(KeyboardInterrupt):
         self.done = done
 
 
-def remove(disk, path, identity):
+def aside_name(path):
+    """A name next to `path` that nobody uses."""
+    return paths.join(paths.parent(path), f".dustpan-{secrets.token_hex(8)}")
+
+
+def remove(disk, path, identity, aside=""):
     """Delete `path` if it still is the thing that was looked at.
 
-    It gets another name first. Windows refuses that while a program has a
+    It gets another name first, `aside` when the caller has written one down. Windows refuses that while a program has a
     file in it open. Running programs do not stop it, so they are looked for.
     When something is in use, the old name comes back and nothing is lost.
     """
     with Held() as held:
         try:
-            _remove(disk, path, identity, held)
+            _remove(disk, path, aside or aside_name(path), identity, held)
         except Exception as error:
             if held.stopped:
                 raise Stopped(str(error)) from None
@@ -49,8 +54,7 @@ def remove(disk, path, identity):
         raise Stopped(done=True)
 
 
-def _remove(disk, path, identity, held):
-    aside = paths.join(paths.parent(path), f".dustpan-{secrets.token_hex(8)}")
+def _remove(disk, path, aside, identity, held):
     try:
         os.rename(wide(path), wide(aside))
     except OSError as error:

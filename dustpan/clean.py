@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from .examine import Left
 from .interrupt import Held
 from .rules import SAFE
-from .remove import Stopped
+from .remove import Stopped, aside_name
 from .together import NO_TURN, Together
 
 MANY = 10       # from here on, things from one folder go to the bin as one
@@ -90,10 +90,13 @@ class Cleaner:
         permanent = permanent and find.rule.level == SAFE
         doing, done = ("deleting", "deleted") if permanent else ("recycling", "recycled")
         try:
-            self.log.add(doing, [find])
             if permanent:
-                self._remove(self.examiner.disk, find.path, find.identity)
+                # Written down first: after a power cut the history knows where the rest is.
+                aside = aside_name(find.path)
+                self.log.add(doing, [find], "by way of " + aside)
+                self._remove(self.examiner.disk, find.path, find.identity, aside)
             else:
+                self.log.add(doing, [find])
                 self._recycle(find.path)
         except KeyboardInterrupt as error:
             finished = getattr(error, "done", False) or not permanent and self.examiner.disk.look(find.path) is None
