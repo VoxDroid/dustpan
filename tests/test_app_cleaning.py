@@ -161,7 +161,7 @@ def test_stop_works_inside_a_group_and_the_progress_moves(scanned, backend, comp
                               lambda: len(reports) >= 3)
     assert [r[0] for r in reports] == [0, 1, 2] and not computer.bin
     assert {(o.done, o.text) for o in outcomes[:-1]} == {(False, "stopped before it")}
-    assert outcomes[-1].text == texts.NOT_TRIED
+    assert outcomes[-1].text == texts.NOT_TRIED and not outcomes[-1].tried
 
 
 def test_the_whole_reason_of_a_failed_line_can_be_read(qtbot, scanned, computer):

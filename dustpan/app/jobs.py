@@ -135,7 +135,7 @@ def clean_job(backend, plan, emit, cancelled):
         parts = [list(item.finds)] if together else [[find] for find in item.finds]
         for finds in parts:
             if cancelled():
-                out += [Outcome(item, find, False, texts.NOT_TRIED) for find in finds]
+                out += [Outcome(item, find, False, texts.NOT_TRIED, tried=False) for find in finds]
                 continue
             numbers = {find.path: len(out) + n for n, find in enumerate(finds)}
 
@@ -146,6 +146,7 @@ def clean_job(backend, plan, emit, cancelled):
             except Exception as error:      # one that goes wrong must not hide what happened to the rest
                 out += [Outcome(item, find, False, reason(error)) for find in finds]
                 continue
-            out += [Outcome(item, find, result.done, result.text, result.done and result.text == "deleted")
+            out += [Outcome(item, find, result.done, result.text, result.done and result.text == "deleted",
+                            result.tried)
                     for find, result in zip(finds, results)]
     return out

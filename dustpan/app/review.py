@@ -160,10 +160,12 @@ class ReviewDialog(QDialog):
         self.job = None
         self.outcomes = outcomes
         went, left, binned, freed = summary(outcomes)
+        tried = any(o.tried for o in outcomes)
         self.result_head.setText(texts.result_head(went, left))
         self.result_body.setText(texts.result_body(binned, freed, left))
         self.results.show_entries(result_entries(outcomes, self.backend.home))
-        self.note.setText(texts.log_note(self.backend.log.path, self.backend.demo))
+        self.note.setText(texts.log_note(self.backend.log.path, self.backend.demo) if tried else "")
+        self.note.setVisible(tried)
         self.pages.setCurrentIndex(2)
         self.close_button.setDefault(True)
         self.close_button.setFocus()

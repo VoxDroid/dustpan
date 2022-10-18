@@ -33,6 +33,7 @@ class Outcome:
     done: bool
     text: str
     forever: bool = False
+    tried: bool = True      # the history has a line about it
 
 
 def summary(outcomes):

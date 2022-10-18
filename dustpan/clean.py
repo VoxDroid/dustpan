@@ -15,6 +15,7 @@ STOPPED_BEFORE = "stopped before it"
 class Result:
     done: bool
     text: str
+    tried: bool = True      # the history has a line about it
 
 
 def reason(error):
@@ -80,12 +81,16 @@ class Cleaner:
         if held.stopped and not cancelled():
             stuck = [why for why in answers.values() if "it is now" in why]
             raise Stopped(f"{len(stuck)} things could not go back: {stuck[0]}" if stuck else "")
-        return [Result(not answers[find.path], answers[find.path] or "recycled") for find in finds]
+        results = []
+        for find in finds:
+            why = answers[find.path]
+            results.append(Result(not why, why or "recycled", logged))
+        return results
 
     def _clean_one(self, find, permanent):
         now = self._again(find)
         if now:
-            return Result(False, now)
+            return Result(False, now, tried=False)
         # What is not made again by itself only ever goes to the bin.
         permanent = permanent and find.rule.level == SAFE
         doing, done = ("deleting", "deleted") if permanent else ("recycling", "recycled")
