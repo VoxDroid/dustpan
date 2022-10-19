@@ -205,7 +205,7 @@ class CleanerTogetherTest(unittest.TestCase):
             seen = []
             results = self.cleaner().clean(self.finds, progress=seen.append, cancelled=lambda: len(seen) >= after)
             self.assertEqual(len(seen), after)
-            self.assertEqual({(r.done, r.text) for r in results}, {(False, "stopped before it")})
+            self.assertEqual({(r.done, r.text, r.moved) for r in results}, {(False, "stopped before it", False)})
             self.assertEqual((sorted(os.listdir(self.top)), os.listdir(self.bin)), (self.names, []))
         self.assertNotIn("recycled", [how for how, _, _ in self.log])
 
@@ -229,4 +229,4 @@ class CleanerTogetherTest(unittest.TestCase):
             shutil.rmtree(path)
             raise RuntimeError
         results = self.cleaner(lost).clean(self.finds)
-        self.assertEqual({(r.done, r.text) for r in results}, {(False, "RuntimeError")})
+        self.assertEqual({(r.done, r.text, r.moved) for r in results}, {(False, "RuntimeError", True)})

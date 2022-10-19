@@ -1,3 +1,4 @@
+import dataclasses
 import unittest
 
 from dustpan import paths
@@ -130,6 +131,23 @@ class AfterTest(unittest.TestCase):
 
     def cleaner(self, recycle=lambda path: None, remove=lambda *args: None):
         return Cleaner(self.examiner, self.log, recycle, remove)
+
+    def lose(self):
+        del self.disk.entries[paths.key(self.find.path)]
+
+    def test_what_is_no_longer_at_its_path_says_so(self):
+        for gone in (False, True):
+            def recycle(path):
+                if gone:
+                    self.lose()
+                raise OSError("no")
+            result, = self.cleaner(recycle).clean([self.find])
+            self.assertEqual((result.done, result.moved, result.tried), (False, gone, True))
+
+    def test_something_else_at_the_path_is_not_where_it_was(self):
+        other = dataclasses.replace(self.find, identity=(0, 0))
+        result, = self.cleaner().clean([other])
+        self.assertEqual((result.done, result.moved, result.tried), (False, True, False))
 
     def test_an_error_that_is_no_oserror_is_an_answer_too(self):
         def broken(path):

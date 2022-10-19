@@ -15,6 +15,7 @@ STOPPED_BEFORE = "stopped before it"
 class Result:
     done: bool
     text: str
+    moved: bool = False     # not done, and it is not at its path any more
     tried: bool = True      # the history has a line about it
 
 
@@ -57,7 +58,7 @@ class Cleaner:
                 progress(find.path)
                 results.append(self._clean_one(find, permanent))
             except Exception as error:      # the answers so far must not be lost
-                results.append(Result(False, reason(error)))
+                results.append(Result(False, reason(error), self.moved(find)))
         return results
 
     def _clean_together(self, finds, progress, cancelled):
@@ -84,13 +85,13 @@ class Cleaner:
         results = []
         for find in finds:
             why = answers[find.path]
-            results.append(Result(not why, why or "recycled", logged))
+            results.append(Result(not why, why or "recycled", bool(why) and self.moved(find), logged))
         return results
 
     def _clean_one(self, find, permanent):
         now = self._again(find)
         if now:
-            return Result(False, now, tried=False)
+            return Result(False, now, self.moved(find), tried=False)
         # What is not made again by itself only ever goes to the bin.
         permanent = permanent and find.rule.level == SAFE
         doing, done = ("deleting", "deleted") if permanent else ("recycling", "recycled")
@@ -109,7 +110,7 @@ class Cleaner:
             raise
         except Exception as error:
             self._note("failed", [find], reason(error))
-            return Result(False, reason(error))
+            return Result(False, reason(error), self.moved(find))
         self._note(done, [find])
         return Result(True, done)
 
@@ -120,6 +121,14 @@ class Cleaner:
                 self.log.add(how, finds, note)
         except Exception:
             pass
+
+    def moved(self, find):
+        """Whether it is no longer at its path. When that cannot be seen, it counts as there."""
+        disk = self.examiner.disk
+        try:
+            return disk.look(find.path) is None or disk.identity(find.path) != find.identity
+        except OSError:
+            return False
 
     def _again(self, find):
         """The reason this find is no longer what was shown, or ''."""
