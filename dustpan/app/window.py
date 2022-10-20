@@ -375,7 +375,7 @@ class Window(QMainWindow):
             self.table.setFocus()
 
     def cleaned(self, outcomes):
-        self.session.forget([o.find.path for o in outcomes if o.done])
+        self.session.forget([o.find.path for o in outcomes if o.done or o.moved])
         self._refresh()
         if self.table.current_line() is None:
             self.table.choose_first()

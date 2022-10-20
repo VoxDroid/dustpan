@@ -144,9 +144,9 @@ def clean_job(backend, plan, emit, cancelled):
             try:
                 results = cleaner.clean(finds, forever, step, cancelled)
             except Exception as error:      # one that goes wrong must not hide what happened to the rest
-                out += [Outcome(item, find, False, reason(error)) for find in finds]
+                out += [Outcome(item, find, False, reason(error), moved=cleaner.moved(find)) for find in finds]
                 continue
             out += [Outcome(item, find, result.done, result.text, result.done and result.text == "deleted",
-                            result.tried)
+                            result.moved, result.tried)
                     for find, result in zip(finds, results)]
     return out

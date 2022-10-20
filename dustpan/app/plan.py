@@ -33,6 +33,7 @@ class Outcome:
     done: bool
     text: str
     forever: bool = False
+    moved: bool = False     # not done, and it is not at its path any more
     tried: bool = True      # the history has a line about it
 
 
