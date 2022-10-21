@@ -144,6 +144,13 @@ def gone_or_refused(computer, seen=lambda: None):
     return recycle
 
 
+def test_the_job_says_what_is_no_longer_there(scanned, backend, computer):
+    backend.recycle = gone_or_refused(computer)
+    plan = Plan((item(scanned, "kettle"), item(scanned, "tidepool")))
+    outcomes = jobs.clean_job(backend, plan, lambda report: None, lambda: False)
+    assert [(o.done, o.moved, o.tried) for o in outcomes] == [(False, True, True), (False, False, True)]
+
+
 def test_an_error_without_words_is_named(monkeypatch, scanned, backend):
     from dustpan.clean import Cleaner
 
@@ -151,7 +158,7 @@ def test_an_error_without_words_is_named(monkeypatch, scanned, backend):
         raise RuntimeError
     monkeypatch.setattr(Cleaner, "clean", broken)
     outcome, = jobs.clean_job(backend, Plan((item(scanned, "kettle"),)), lambda report: None, lambda: False)
-    assert outcome.text == "RuntimeError"
+    assert outcome.text == "RuntimeError" and not outcome.moved
 
 
 def test_stop_works_inside_a_group_and_the_progress_moves(scanned, backend, computer):
@@ -160,8 +167,25 @@ def test_stop_works_inside_a_group_and_the_progress_moves(scanned, backend, comp
     outcomes = jobs.clean_job(backend, Plan((group, item(scanned, "kettle"))), reports.append,
                               lambda: len(reports) >= 3)
     assert [r[0] for r in reports] == [0, 1, 2] and not computer.bin
-    assert {(o.done, o.text) for o in outcomes[:-1]} == {(False, "stopped before it")}
+    assert {(o.done, o.moved, o.text) for o in outcomes[:-1]} == {(False, False, "stopped before it")}
     assert outcomes[-1].text == texts.NOT_TRIED and not outcomes[-1].tried
+
+
+def cleaned(qtbot, window, *titles):
+    dialog = review(qtbot, window, *titles)
+    dialog.cleaned.connect(window.cleaned)
+    dialog.start()
+    qtbot.waitUntil(lambda: dialog.job is None, timeout=300000)
+    return dialog
+
+
+def test_what_is_not_where_it_was_leaves_the_list(qtbot, scanned, computer):
+    scanned.backend.recycle = gone_or_refused(computer)
+    dialog = cleaned(qtbot, scanned, "kettle", "tidepool")
+    assert dialog.result_head.text() == "Nothing went"
+    assert dialog.note.isVisibleTo(dialog), "nothing went, but the history has both"
+    titles = [i.title for i in scanned.session.items()]
+    assert "kettle" not in titles and "tidepool" in titles
 
 
 def test_the_whole_reason_of_a_failed_line_can_be_read(qtbot, scanned, computer):
