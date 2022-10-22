@@ -179,10 +179,14 @@ def cleaned(qtbot, window, *titles):
     return dialog
 
 
-def test_what_is_not_where_it_was_leaves_the_list(qtbot, scanned, computer):
+def test_what_is_not_where_it_was_is_shown_first_and_leaves_the_list(qtbot, scanned, computer):
     scanned.backend.recycle = gone_or_refused(computer)
     dialog = cleaned(qtbot, scanned, "kettle", "tidepool")
-    assert dialog.result_head.text() == "Nothing went"
+    entries = dialog.results.model().entries
+    assert [e.title for e in entries if e.heading] == [texts.MOVED_HEADING, "Stayed"]
+    assert "kettle" in entries[1].title
+    assert dialog.result_head.text() == "1 stayed, 1 to look at"
+    assert "not where it was" in dialog.result_body.text() and "What stayed" not in dialog.result_body.text()
     assert dialog.note.isVisibleTo(dialog), "nothing went, but the history has both"
     titles = [i.title for i in scanned.session.items()]
     assert "kettle" not in titles and "tidepool" in titles

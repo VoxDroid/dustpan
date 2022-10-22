@@ -160,9 +160,10 @@ class ReviewDialog(QDialog):
         self.job = None
         self.outcomes = outcomes
         went, left, binned, freed = summary(outcomes)
+        moved = sum(o.moved for o in outcomes)
         tried = any(o.tried for o in outcomes)
-        self.result_head.setText(texts.result_head(went, left))
-        self.result_body.setText(texts.result_body(binned, freed, left))
+        self.result_head.setText(texts.result_head(went, left - moved, moved))
+        self.result_body.setText(texts.result_body(binned, freed, left - moved, moved))
         self.results.show_entries(result_entries(outcomes, self.backend.home))
         self.note.setText(texts.log_note(self.backend.log.path, self.backend.demo) if tried else "")
         self.note.setVisible(tried)

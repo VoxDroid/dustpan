@@ -37,9 +37,11 @@ def plan_entries(plan, base):
 def result_entries(outcomes, base):
     """What stayed comes first. Small things taken together are one line for those that went."""
     out = []
-    stayed = [o for o in outcomes if not o.done]
-    if stayed:
-        out.append(Entry("Stayed", "", sizes.show(sum(o.find.measure.size for o in stayed)), heading=True))
+    for moved, title in ((True, texts.MOVED_HEADING), (False, "Stayed")):
+        stayed = [o for o in outcomes if not o.done and o.moved == moved]
+        if not stayed:
+            continue
+        out.append(Entry(title, "", sizes.show(sum(o.find.measure.size for o in stayed)), heading=True))
         for o in stayed:
             out.append(Entry(report.short(o.find.path, base), texts.stayed(o.text),
                              sizes.show(o.find.measure.size), failed=True))

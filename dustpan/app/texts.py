@@ -120,6 +120,7 @@ FOR_GOOD_NOTE = "cannot be restored; made again by the tool that made it"
 PERMANENT = "Delete the safe ones for good instead of recycling them"
 CONFIRM_HEAD = "Delete for good?"
 NOT_TRIED = "not tried, you stopped it"
+MOVED_HEADING = "Not where it was: have a look"
 
 
 def review_head(plan):
@@ -150,7 +151,11 @@ def working(done, total, forever):
     return f"{'Deleting' if forever else 'Recycling'} {done + 1:,} of {total:,}"
 
 
-def result_head(went, stayed):
+def result_head(went, stayed, moved=0):
+    """`stayed` are those still where they were, `moved` are not done and not there either."""
+    if moved:
+        parts = [f"{count:,} {what}" for count, what in ((went, "went"), (stayed, "stayed"), (moved, "to look at")) if count]
+        return ", ".join(parts)
     if not stayed:
         return f"All {went:,} went" if went > 1 else "It went"
     if not went:
@@ -158,13 +163,16 @@ def result_head(went, stayed):
     return f"{went:,} went, {stayed:,} stayed"
 
 
-def result_body(binned, freed, stayed):
+def result_body(binned, freed, stayed, moved=0):
     parts = []
+    if moved:      # first: it is what must not be missed
+        where = "thing is not where it was" if moved == 1 else "things are not where they were"
+        parts.append(f"{moved:,} {where}: see the top of the list.")
     if binned:
         parts.append(f"{sizes.show(binned)} are in the Recycle Bin. Empty it to get the space back.")
     if freed:
         parts.append(f"{sizes.show(freed)} are free again.")
-    if stayed:
+    if stayed and not moved:
         parts.append("What stayed is where it was, with the reason beside it.")
     return " ".join(parts)
 
