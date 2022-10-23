@@ -206,15 +206,16 @@ def test_the_whole_reason_of_a_failed_line_can_be_read(qtbot, scanned, computer)
     assert view.sizeHintForIndex(index).height() > view.sizeHintForIndex(short).height()
 
 
-def test_closing_while_cleaning_waits_for_the_thing_it_is_on(qtbot, scanned, computer):
+@pytest.mark.parametrize("lost", [False, True])
+def test_closing_while_cleaning_stays_open_when_something_is_not_where_it_was(qtbot, scanned, computer, lost):
     import threading
     inside, closed = threading.Event(), threading.Event()
 
-    def held(path):                 # the work waits until the window has been asked to close
+    def held():                     # the work waits until the window has been asked to close
         inside.set()
         closed.wait(10)
-        computer.recycle(path)
-    scanned.backend.recycle = held
+    recycle = gone_or_refused(computer, held) if lost else lambda path: held() or computer.recycle(path)
+    scanned.backend.recycle = recycle
     dialog = review(qtbot, scanned, "kettle")
     scanned.dialog = dialog
     dialog.show()
@@ -223,4 +224,9 @@ def test_closing_while_cleaning_waits_for_the_thing_it_is_on(qtbot, scanned, com
     scanned.close()
     closed.set()
     assert scanned.isVisible()
-    qtbot.waitUntil(lambda: not scanned.isVisible(), timeout=30000)
+    qtbot.waitUntil(lambda: dialog.job is None, timeout=30000)
+    qtbot.wait(200)
+    assert scanned.isVisible() == lost
+    if lost:
+        scanned.close()
+        assert not scanned.isVisible()

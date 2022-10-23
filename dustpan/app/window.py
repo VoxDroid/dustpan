@@ -384,7 +384,12 @@ class Window(QMainWindow):
     def closeEvent(self, event):
         if self.dialog and self.dialog.job:      # let the thing it is on finish
             self.dialog.reject()
-            self.dialog.job.finished.connect(self.close)
+            dialog = self.dialog
+
+            def close_after():      # stay open when something is not where it was: that must be seen
+                if not any(o.moved for o in dialog.outcomes):
+                    self.close()
+            dialog.job.finished.connect(close_after)
             event.ignore()
             return
         if self.job:
