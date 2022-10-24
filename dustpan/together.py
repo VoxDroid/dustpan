@@ -94,11 +94,15 @@ class Together:
             os.rename(wide(find.path), wide(target))
         except OSError as error:
             return f"in use or not allowed: {error.strerror}"
+        why = "something else has taken its place"
         try:
             if self.disk.identity(target) == find.identity:
                 return ""
+        except OSError:
+            why = "it cannot be read"
+        try:
             os.rename(wide(target), wide(find.path))
-            return "something else has taken its place"
+            return why
         except OSError:
             return f"it was not cleaned, but it is now {target}"
 
