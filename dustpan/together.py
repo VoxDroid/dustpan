@@ -23,6 +23,7 @@ class Together:
         """`again` says why a find must stay after all, or ''."""
         self.disk, self._recycle, self._again, self._progress = disk, recycle, again, progress
         self.answers, self.stopped, self.refusals = {}, False, 0
+        self.stranger = False       # something nobody agreed to is stuck in the box
 
     def clean(self, finds, held):
         """{path: why it stayed, or '' when it went}. All finds are in the same folder.
@@ -44,9 +45,9 @@ class Together:
             number += 1
         box = f"{box}{number}"
         os.mkdir(wide(box))
-        moved, refused = [], ""
+        moved, refused, waiting, self.stranger = [], "", [], False
         try:
-            for find in finds:
+            for at, find in enumerate(finds):
                 if held.stopped:
                     break
                 self._progress(find.path)
@@ -54,7 +55,10 @@ class Together:
                 self.answers[find.path] = why
                 if not why:
                     moved.append(find)
-            if moved and not held.stopped:
+                if self.stranger:
+                    waiting = finds[at + 1:]
+                    break
+            if moved and not self.stranger and not held.stopped:
                 try:
                     self._recycle(box)
                 except KeyboardInterrupt:
@@ -71,6 +75,12 @@ class Together:
             elif refused:
                 self.answers.update({find.path: refused for find in moved})
                 moved = []
+        if self.stranger and not held.stopped:
+            # That box stays where it is. The others get a new one.
+            others = [find for find in moved if self.answers[find.path] == NO_TURN] + waiting
+            if others:
+                self._clean(others, held)
+            return
         if not refused or self.stopped or held.stopped:
             return
         self.refusals += 1
@@ -104,6 +114,7 @@ class Together:
             os.rename(wide(target), wide(find.path))
             return why
         except OSError:
+            self.stranger = True
             return f"it was not cleaned, but it is now {target}"
 
     def _put_back(self, box, moved, why):

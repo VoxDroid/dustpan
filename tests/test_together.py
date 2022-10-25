@@ -1,4 +1,5 @@
 """Many things as one entry in the bin. Everything here is in temporary folders."""
+import dataclasses
 import os
 import shutil
 import signal
@@ -82,6 +83,21 @@ class TogetherTest(unittest.TestCase):
         os.mkdir(path)
         self.assertIn("taken its place", self.go()[1])
         self.assertEqual(os.listdir(self.top), ["b"])
+
+    def test_a_stranger_that_cannot_leave_the_box_does_not_go_to_the_bin(self):
+        self.finds[1] = dataclasses.replace(self.finds[1], identity=self.finds[0].identity)
+        rename = os.rename
+
+        def no_way_back(old, new):
+            if new.endswith(os.path.join(self.top, "b")):
+                raise PermissionError(13, "no")
+            rename(old, new)
+        with mock.patch("dustpan.together.os.rename", no_way_back):
+            answers = self.go()
+        self.assertEqual((answers[0], answers[2]), ("", ""))
+        self.assertIn("it is now", answers[1])
+        self.assertTrue(os.path.exists(answers[1].split("it is now ")[1]))
+        self.assertEqual(len(os.listdir(self.bin)), 1)
 
     def test_everything_goes_back_when_the_bin_says_no(self):
         def full(path):
