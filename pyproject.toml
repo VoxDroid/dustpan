@@ -17,6 +17,9 @@ test = ["pytest", "pytest-qt"]
 [project.scripts]
 dustpan = "dustpan.cli:main"
 
+[project.gui-scripts]
+dustpan-window = "dustpan.app.__main__:main"
+
 [tool.setuptools]
 packages = ["dustpan", "dustpan.app", "dustpan.demo_data"]
 
