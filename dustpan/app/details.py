@@ -122,4 +122,3 @@ class Details(QScrollArea):
             ("Checked", checks),
             ("To get it back", html.escape(rebuild(item.rule))),
         ))
-

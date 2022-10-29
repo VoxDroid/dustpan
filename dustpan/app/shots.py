@@ -11,7 +11,7 @@ from .plan import Plan
 from .window import Window
 
 STATES = ("start", "scanning", "results", "details", "picked", "review", "done", "empty", "error")
-PICKS = ("kettle", "tidepool", "plotter", "Hollow", "render-7f21")
+PICKS = ("kettle", "tidepool", "plotter", "hollow-lanes", "render-7f21")
 
 
 def settle():
