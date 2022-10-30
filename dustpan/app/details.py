@@ -61,7 +61,7 @@ class Details(QScrollArea):
         return label
 
     def show_line(self, line):
-        shown = line and (line.key, line.size)
+        shown = line and (line.key, line.size, getattr(line, "title", ""))
         if shown == self._shown:
             return
         self._shown = shown
