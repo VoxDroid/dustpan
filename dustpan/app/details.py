@@ -79,6 +79,10 @@ class Details(QScrollArea):
         self.copy.setText("Copy command" if isinstance(line, CacheLine) else "Copy path")
         self.verticalScrollBar().setValue(0)
 
+    def has_focus(self):
+        focused = QApplication.focusWidget()
+        return focused is self or focused is not None and self.isAncestorOf(focused)
+
     def _open(self):
         # A file is shown in its folder, never started.
         folder = self.path if os.path.isdir(self.path) else os.path.dirname(self.path)

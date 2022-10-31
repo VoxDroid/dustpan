@@ -352,7 +352,7 @@ class Window(QMainWindow):
 
     def _back(self):
         """Esc: out of the details, else clear the filter, else stop the scan."""
-        if self.details.isAncestorOf(self.focusWidget() or self) or self.focusWidget() is self.details:
+        if self.details.has_focus():
             self.table.setFocus()
         elif self.filter.text():
             self.filter.clear()
