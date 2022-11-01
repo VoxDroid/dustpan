@@ -38,8 +38,7 @@ def lines(items, caches=()):
             out.append(Heading(title, title, note, sum(item.size for item in part)))
             out += part
     if caches:
-        out.append(Heading("caches", "Not cleaned by Dustpan", "these have a command of their own",
-                           sum(line.size for line in caches)))
+        out.append(Heading("caches", texts.CACHES_HEADING, texts.CACHES_NOTE, sum(line.size for line in caches)))
         out += caches
     return out
 

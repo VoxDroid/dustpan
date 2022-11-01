@@ -9,6 +9,8 @@ SAFE_HEADING = "Safe to clean"
 SAFE_NOTE = "the tool that made it makes it again"
 CHECK_HEADING = "Look first"
 CHECK_NOTE = "only you know whether you still need it"
+CACHES_HEADING = "Not cleaned by Dustpan"
+CACHES_NOTE = "these have a command of their own"
 
 KIND_NAMES = {
     "rust-target": "Rust build", "cargo-elsewhere": "Rust build", "old-temp": "Temp files",
