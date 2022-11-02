@@ -31,8 +31,11 @@ class Notice(QWidget):
         row.addLayout(column)
         row.addStretch()
 
-    def show_text(self, head, body, button=""):
+    def show_text(self, head, body, button="", main=True):
         self.head.setText(head)
         self.body.setText(body)
         self.button.setText(button)
         self.button.setVisible(bool(button))
+        self.button.setProperty("primary", main)
+        self.button.style().unpolish(self.button)
+        self.button.style().polish(self.button)

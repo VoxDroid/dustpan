@@ -239,7 +239,7 @@ class Window(QMainWindow):
         elif state == "scanning" and not listed:
             self.notice.show_text(texts.SCANNING_HEAD, texts.SCANNING_BODY)
         elif state == "error":
-            self.notice.show_text(texts.ERROR_HEAD, problem, texts.OWN_FOLDER)
+            self.notice.show_text(texts.ERROR_HEAD, problem, texts.OWN_FOLDER, main=False)
         elif state == "empty":
             count, size = self.session.hidden_small()
             if self.session.text:
@@ -250,7 +250,7 @@ class Window(QMainWindow):
                 self.notice.show_text(texts.STOPPED_EMPTY_HEAD, texts.STOPPED_EMPTY_BODY, "Scan")
             else:
                 own = texts.OWN_FOLDER if self.folder.text() else ""
-                self.notice.show_text(texts.EMPTY_HEAD, texts.EMPTY_BODY, own)
+                self.notice.show_text(texts.EMPTY_HEAD, texts.EMPTY_BODY, own, main=False)
         self.pages.setCurrentIndex(1 if listed else 0)
         self._footer()
 
