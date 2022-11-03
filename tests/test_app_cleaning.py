@@ -1,5 +1,6 @@
 import pytest
 from PyQt5.QtCore import Qt
+from PyQt5.QtWidgets import QApplication
 
 from dustpan import paths
 from dustpan.app import jobs, texts
@@ -204,6 +205,10 @@ def test_the_whole_reason_of_a_failed_line_can_be_read(qtbot, scanned, computer)
     tip = view.model().data(index, Qt.ToolTipRole)
     assert entry.title in tip and entry.sub in tip
     assert view.sizeHintForIndex(index).height() > view.sizeHintForIndex(short).height()
+    view.setCurrentIndex(index)
+    QApplication.clipboard().clear()
+    qtbot.keyClick(view, Qt.Key_C, Qt.ControlModifier)
+    assert QApplication.clipboard().text() == f"{entry.path}\n{entry.sub}"
 
 
 @pytest.mark.parametrize("lost", [False, True])

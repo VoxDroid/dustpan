@@ -2,8 +2,8 @@
 from dataclasses import dataclass
 
 from PyQt5.QtCore import QAbstractListModel, QModelIndex, QRect, QSize, Qt
-from PyQt5.QtGui import QFontMetrics, QTextLayout, QTextOption
-from PyQt5.QtWidgets import QAbstractItemView, QListView, QStyledItemDelegate
+from PyQt5.QtGui import QFontMetrics, QKeySequence, QTextLayout, QTextOption
+from PyQt5.QtWidgets import QAbstractItemView, QApplication, QListView, QMenu, QStyledItemDelegate
 
 from .. import report, sizes
 from . import texts, theme
@@ -19,6 +19,7 @@ class Entry:
     right: str = ""
     heading: bool = False
     failed: bool = False
+    path: str = ""          # in full, for the clipboard
 
 
 def plan_entries(plan, base):
@@ -44,7 +45,7 @@ def result_entries(outcomes, base):
         out.append(Entry(title, "", sizes.show(sum(o.find.measure.size for o in stayed)), heading=True))
         for o in stayed:
             out.append(Entry(report.short(o.find.path, base), texts.stayed(o.text),
-                             sizes.show(o.find.measure.size), failed=True))
+                             sizes.show(o.find.measure.size), failed=True, path=o.find.path))
     for forever, title in ((True, "Deleted"), (False, "In the Recycle Bin")):
         went = [o for o in outcomes if o.done and o.forever == forever]
         if not went:
@@ -172,6 +173,31 @@ class ReportList(QListView):
         self.setSelectionMode(QAbstractItemView.NoSelection)
         self.setVerticalScrollMode(QAbstractItemView.ScrollPerPixel)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.customContextMenuRequested.connect(self._menu)
+
+    def _failed_entry(self):
+        entry = self.currentIndex().data(Qt.UserRole) if self.currentIndex().isValid() else None
+        return entry if entry and entry.failed else None
+
+    def copy_failed(self):
+        """The path and the whole reason of a line that did not go."""
+        entry = self._failed_entry()
+        if entry:
+            QApplication.clipboard().setText(f"{entry.path}\n{entry.sub}")
+
+    def _menu(self, point):
+        self.setCurrentIndex(self.indexAt(point))
+        if self._failed_entry():
+            menu = QMenu(self)
+            menu.addAction("Copy path", self.copy_failed)
+            menu.exec_(self.viewport().mapToGlobal(point))
+
+    def keyPressEvent(self, event):
+        if event.matches(QKeySequence.Copy):
+            self.copy_failed()
+        else:
+            super().keyPressEvent(event)
 
     def content_height(self):
         return sum(self.sizeHintForRow(row) for row in range(self.model().rowCount())) + 2
