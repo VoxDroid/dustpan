@@ -2,7 +2,7 @@
 from PyQt5.QtCore import QSettings, Qt, QTimer
 from PyQt5.QtGui import QKeySequence
 from PyQt5.QtWidgets import (QApplication, QCheckBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMenu,
-                             QShortcut, QSizePolicy, QStackedWidget, QVBoxLayout, QWidget)
+                             QShortcut, QStackedWidget, QVBoxLayout, QWidget)
 
 from .. import sizes
 from . import jobs, texts
@@ -13,7 +13,7 @@ from .notice import Notice
 from .review import ReviewDialog
 from .session import SMALL, Session
 from .table import ListView
-from .widgets import Button, primary
+from .widgets import Button, Elided, primary
 from .worker import Job
 
 
@@ -90,9 +90,7 @@ class Window(QMainWindow):
         self.pages.addWidget(self.notice)
         self.pages.addWidget(list_page)
 
-        self.status = QLabel()
-        self.status.setObjectName("muted")
-        self.status.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)   # gives way first
+        self.status = Elided("muted")
         self.small = QCheckBox()
         self.small.toggled.connect(self._show_small)
         self.safe_button = Button("Pick all safe")

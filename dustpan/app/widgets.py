@@ -1,6 +1,6 @@
 """Small pieces that several views use."""
 from PyQt5.QtCore import Qt
-from PyQt5.QtWidgets import QPushButton
+from PyQt5.QtWidgets import QLabel, QPushButton
 
 
 class Button(QPushButton):
@@ -18,3 +18,32 @@ def primary(text):
     button = Button(text)
     button.setProperty("primary", True)
     return button
+
+
+class Elided(QLabel):
+    """One line that gives way: it is cut in the middle instead of pushing its neighbours out."""
+
+    def __init__(self, name="", mode=Qt.ElideMiddle, parent=None):
+        super().__init__(parent)
+        self.full, self.mode = "", mode
+        self.setObjectName(name)
+        self.setTextFormat(Qt.PlainText)
+        self.setMinimumWidth(40)
+
+    def setText(self, text):
+        self.full = text
+        self._cut()
+
+    def text(self):
+        return self.full
+
+    def _cut(self):
+        super().setText(self.fontMetrics().elidedText(self.full, self.mode, max(self.width() - 2, 10)))
+
+    def resizeEvent(self, event):
+        self._cut()
+
+    def sizeHint(self):
+        hint = super().sizeHint()
+        hint.setWidth(10)
+        return hint
