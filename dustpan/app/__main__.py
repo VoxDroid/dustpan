@@ -17,6 +17,7 @@ def main(argv=None):
     args = parse(argv)
     if args.shot:
         # Set before Qt starts: the picture must not depend on this computer's display.
+        os.environ["QT_ENABLE_HIGHDPI_SCALING"] = "0"
         os.environ["QT_SCALE_FACTOR"] = str(args.scale)
         os.environ["QT_FONT_DPI"] = "96"
 
