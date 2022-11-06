@@ -90,7 +90,7 @@ class Details(QScrollArea):
             os.startfile(folder)
 
     def _fill(self, title, meta, where, parts):
-        self.title.setText(title)
+        self.title.setText(wrappable(title))
         self.meta.setText(meta)
         self.where.setText(where)
         self.where.setVisible(bool(where))
