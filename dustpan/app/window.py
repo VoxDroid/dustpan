@@ -379,15 +379,15 @@ class Window(QMainWindow):
             self.table.choose_first()
         self.show_state("results")
 
+    def _close_after_cleaning(self):
+        """Stay open when something is not where it was: that must be seen."""
+        if self.dialog and not any(o.moved for o in self.dialog.outcomes):
+            self.close()
+
     def closeEvent(self, event):
         if self.dialog and self.dialog.job:      # let the thing it is on finish
             self.dialog.reject()
-            dialog = self.dialog
-
-            def close_after():      # stay open when something is not where it was: that must be seen
-                if not any(o.moved for o in dialog.outcomes):
-                    self.close()
-            dialog.job.finished.connect(close_after)
+            self.dialog.job.finished.connect(self._close_after_cleaning)
             event.ignore()
             return
         if self.job:
