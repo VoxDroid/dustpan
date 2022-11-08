@@ -32,9 +32,9 @@ def test_pick_all_safe_and_release(scanned):
 def test_the_check_box_picks(scanned):
     model = scanned.model
     row = next(r for r, line in enumerate(model.lines) if getattr(line, "title", "") == "kettle")
-    model.setData(model.index(row, THING), Qt.Checked, Qt.CheckStateRole)
+    model.setData(model.index(row, THING), Qt.CheckState.Checked, Qt.ItemDataRole.CheckStateRole)
     assert scanned.review_button.isEnabled()
-    model.setData(model.index(row, THING), Qt.Unchecked, Qt.CheckStateRole)
+    model.setData(model.index(row, THING), Qt.CheckState.Unchecked, Qt.ItemDataRole.CheckStateRole)
     assert not scanned.review_button.isEnabled()
 
 
