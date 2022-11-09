@@ -6,7 +6,7 @@ from PyQt5.QtCore import QAbstractTableModel, QModelIndex, Qt
 from .. import ages, sizes
 from . import texts
 
-ITEM = Qt.UserRole
+ITEM = Qt.ItemDataRole.UserRole
 THING, WHY, CHANGED, SIZE = range(4)
 HEADERS = ("What", "Why it can go", "Changed", "Size")
 SORTS = {THING: "name", CHANGED: "age", SIZE: "size"}
@@ -65,68 +65,68 @@ class ListModel(QAbstractTableModel):
     def columnCount(self, parent=QModelIndex()):
         return 0 if parent.isValid() else len(HEADERS)
 
-    def headerData(self, section, orientation, role=Qt.DisplayRole):
-        if orientation == Qt.Horizontal and role == Qt.DisplayRole:
+    def headerData(self, section, orientation, role=Qt.ItemDataRole.DisplayRole):
+        if orientation == Qt.Orientation.Horizontal and role == Qt.ItemDataRole.DisplayRole:
             return HEADERS[section]
-        if orientation == Qt.Horizontal and role == Qt.TextAlignmentRole:
-            return int((Qt.AlignRight if section == SIZE else Qt.AlignLeft) | Qt.AlignVCenter)
+        if orientation == Qt.Orientation.Horizontal and role == Qt.ItemDataRole.TextAlignmentRole:
+            return int((Qt.AlignmentFlag.AlignRight if section == SIZE else Qt.AlignmentFlag.AlignLeft) | Qt.AlignmentFlag.AlignVCenter)
         return None
 
     def flags(self, index):
         line = self.lines[index.row()]
         if isinstance(line, Heading):
-            return Qt.NoItemFlags
-        out = Qt.ItemIsEnabled | Qt.ItemIsSelectable
+            return Qt.ItemFlag.NoItemFlags
+        out = Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
         if not isinstance(line, CacheLine) and index.column() == THING:
-            out |= Qt.ItemIsUserCheckable
+            out |= Qt.ItemFlag.ItemIsUserCheckable
         return out
 
-    def data(self, index, role=Qt.DisplayRole):
+    def data(self, index, role=Qt.ItemDataRole.DisplayRole):
         if not index.isValid():
             return None
         line, column = self.lines[index.row()], index.column()
         if role == ITEM:
             return line
         if isinstance(line, Heading):
-            if role in (Qt.DisplayRole, Qt.AccessibleTextRole):
+            if role in (Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.AccessibleTextRole):
                 return f"{line.title}, {line.note}, {sizes.show(line.size)}" if column == THING else None
             return None
         if isinstance(line, CacheLine):
             values = (line.cache.title, line.cache.command, "", sizes.show(line.size))
-            if role == Qt.DisplayRole:
+            if role == Qt.ItemDataRole.DisplayRole:
                 return values[column]
-            if role == Qt.AccessibleTextRole:
+            if role == Qt.ItemDataRole.AccessibleTextRole:
                 return f"{line.cache.title}, {sizes.show(line.size)}, not cleaned by Dustpan, command {line.cache.command}"
             return None
-        if role == Qt.CheckStateRole and column == THING:
-            return Qt.Checked if line.key in self.session.picked else Qt.Unchecked
-        if role == Qt.DisplayRole:
+        if role == Qt.ItemDataRole.CheckStateRole and column == THING:
+            return Qt.CheckState.Checked if line.key in self.session.picked else Qt.CheckState.Unchecked
+        if role == Qt.ItemDataRole.DisplayRole:
             return (line.title, texts.REASONS[line.rule.key], ages.ago(self.clock() - line.changed),
                     sizes.show(line.size))[column]
-        if role == Qt.ToolTipRole:
+        if role == Qt.ItemDataRole.ToolTipRole:
             return "\n".join([texts.REASONS[line.rule.key], "", *(find.path for find in line.finds[:8])])
-        if role == Qt.AccessibleTextRole:
+        if role == Qt.ItemDataRole.AccessibleTextRole:
             state = "picked" if line.key in self.session.picked else "not picked"
             return (f"{line.title}, {line.kind_name}, {sizes.show(line.size)}, "
                     f"changed {ages.ago(self.clock() - line.changed)}, {texts.REASONS[line.rule.key]}, {state}")
         return None
 
-    def setData(self, index, value, role=Qt.EditRole):
+    def setData(self, index, value, role=Qt.ItemDataRole.EditRole):
         line = self.lines[index.row()]
-        if role != Qt.CheckStateRole or isinstance(line, (Heading, CacheLine)):
+        if role != Qt.ItemDataRole.CheckStateRole or isinstance(line, (Heading, CacheLine)):
             return False
-        if (value == Qt.Checked) != (line.key in self.session.picked):
+        if (value == Qt.CheckState.Checked) != (line.key in self.session.picked):
             self.session.toggle(line.key)
             self.repaint_checks()
         return True
 
     def repaint_checks(self):
         if self.lines:
-            self.dataChanged.emit(self.index(0, 0), self.index(len(self.lines) - 1, SIZE), [Qt.CheckStateRole])
+            self.dataChanged.emit(self.index(0, 0), self.index(len(self.lines) - 1, SIZE), [Qt.ItemDataRole.CheckStateRole])
 
-    def sort(self, column, order=Qt.AscendingOrder):
+    def sort(self, column, order=Qt.SortOrder.AscendingOrder):
         if column in SORTS:
             self.session.order = SORTS[column]
             # Biggest, oldest and A to Z are what a first click should give.
-            self.session.backwards = (order == Qt.AscendingOrder) if column == SIZE else (order == Qt.DescendingOrder)
+            self.session.backwards = (order == Qt.SortOrder.AscendingOrder) if column == SIZE else (order == Qt.SortOrder.DescendingOrder)
             self.show(lines(self.session.visible(), [l for l in self.lines if isinstance(l, CacheLine)]))

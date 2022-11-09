@@ -15,10 +15,10 @@ class ListView(QTableView):
         self.setModel(model)
         self.setItemDelegate(RowDelegate(self))
         self.setAccessibleName("Things that can be cleaned")
-        self.setSelectionBehavior(QAbstractItemView.SelectRows)
-        self.setSelectionMode(QAbstractItemView.SingleSelection)
-        self.setVerticalScrollMode(QAbstractItemView.ScrollPerPixel)
-        self.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        self.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
+        self.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.setShowGrid(False)
         self.setTabKeyNavigation(False)
         self.setCornerButtonEnabled(False)
@@ -27,11 +27,11 @@ class ListView(QTableView):
         self.verticalHeader().setDefaultSectionSize(ROW)
         header = self.horizontalHeader()
         header.setHighlightSections(False)
-        header.setSectionResizeMode(THING, QHeaderView.Stretch)
+        header.setSectionResizeMode(THING, QHeaderView.ResizeMode.Stretch)
         for column, width in ((WHY, 248), (CHANGED, 92), (SIZE, 84)):
-            header.setSectionResizeMode(column, QHeaderView.Fixed)
+            header.setSectionResizeMode(column, QHeaderView.ResizeMode.Fixed)
             self.setColumnWidth(column, width)
-        header.setSortIndicator(SIZE, Qt.DescendingOrder)
+        header.setSortIndicator(SIZE, Qt.SortOrder.DescendingOrder)
         header.setSortIndicatorShown(True)
         header.setSectionsClickable(True)
         header.sortIndicatorChanged.connect(model.sort)
@@ -69,16 +69,16 @@ class ListView(QTableView):
         if line is None or isinstance(line, (Heading, CacheLine)):
             return
         index = self.model().index(self.currentIndex().row(), THING)
-        checked = index.data(Qt.CheckStateRole) == Qt.Checked
-        self.model().setData(index, Qt.Unchecked if checked else Qt.Checked, Qt.CheckStateRole)
+        checked = index.data(Qt.ItemDataRole.CheckStateRole) == Qt.CheckState.Checked
+        self.model().setData(index, Qt.CheckState.Unchecked if checked else Qt.CheckState.Checked, Qt.ItemDataRole.CheckStateRole)
 
     def keyPressEvent(self, event):
-        key, ctrl = event.key(), event.modifiers() & Qt.ControlModifier
-        if key == Qt.Key_Space:
+        key, ctrl = event.key(), event.modifiers() & Qt.KeyboardModifier.ControlModifier
+        if key == Qt.Key.Key_Space:
             self.toggle_current()
-        elif key in (Qt.Key_Return, Qt.Key_Enter) and not ctrl:
+        elif key in (Qt.Key.Key_Return, Qt.Key.Key_Enter) and not ctrl:
             self.opened.emit()
-        elif key == Qt.Key_A and ctrl:
+        elif key == Qt.Key.Key_A and ctrl:
             self.pick_safe.emit()
         else:
             super().keyPressEvent(event)
