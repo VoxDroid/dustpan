@@ -79,7 +79,7 @@ class Core(QWidget):
             scale = self.devicePixelRatioF()
             self._picture = QPixmap(round(self.width() * scale), round(self.height() * scale))
             self._picture.setDevicePixelRatio(scale)
-            self._picture.fill(Qt.transparent)
+            self._picture.fill(Qt.GlobalColor.transparent)
             painter = QPainter(self._picture)
             left, width = 10, self.width() - 20
             drawn = 0.0
@@ -97,7 +97,7 @@ class Core(QWidget):
             if self.items:
                 painter.setFont(theme.font(11))
                 painter.setPen(theme.color(theme.MUTED))
-                painter.drawText(0, self.height() - FOOT + 6, self.width(), 14, Qt.AlignHCenter,
+                painter.drawText(0, self.height() - FOOT + 6, self.width(), 14, Qt.AlignmentFlag.AlignHCenter,
                                  sizes.show(sum(item.size for item in self.items)))
             painter.end()
         return self._picture
@@ -109,13 +109,13 @@ class Core(QWidget):
         shown = [self._index[key] for key in self.shown if key in self._index]
         if shown:
             top, bottom = layers[min(shown)][1], layers[max(shown)][2]
-            painter.setRenderHint(QPainter.Antialiasing)
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
             painter.setPen(QPen(theme.color(theme.INK), 2))
             painter.drawRoundedRect(QRectF(6, top - 2, self.width() - 12, max(bottom - top, 6) + 4), 3, 3)
 
     def mousePressEvent(self, event):
         item = self.at(event.pos().y())
-        if item and event.button() == Qt.LeftButton:
+        if item and event.button() == Qt.MouseButton.LeftButton:
             self.wanted.emit(item.key)
 
     def mouseMoveEvent(self, event):

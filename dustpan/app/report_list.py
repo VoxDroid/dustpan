@@ -77,13 +77,13 @@ class _Model(QAbstractListModel):
     def rowCount(self, parent=QModelIndex()):
         return 0 if parent.isValid() else len(self.entries)
 
-    def data(self, index, role=Qt.DisplayRole):
+    def data(self, index, role=Qt.ItemDataRole.DisplayRole):
         entry = self.entries[index.row()]
-        if role == Qt.UserRole:
+        if role == Qt.ItemDataRole.UserRole:
             return entry
-        if role in (Qt.DisplayRole, Qt.AccessibleTextRole):
+        if role in (Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.AccessibleTextRole):
             return ", ".join(part for part in (entry.title, entry.sub, entry.right) if part)
-        if role == Qt.ToolTipRole:
+        if role == Qt.ItemDataRole.ToolTipRole:
             return f"{entry.title}\n{entry.sub}" if entry.failed else entry.sub or entry.title
         return None
 
@@ -93,7 +93,7 @@ def wrapped(text, font, width):
     text = text.replace("\\", "\\\u200b")          # a long path may break after a backslash
     layout = QTextLayout(text, font)
     option = QTextOption()
-    option.setWrapMode(QTextOption.WrapAtWordBoundaryOrAnywhere)
+    option.setWrapMode(QTextOption.WrapMode.WrapAtWordBoundaryOrAnywhere)
     layout.setTextOption(option)
     layout.beginLayout()
     starts = []
@@ -125,13 +125,13 @@ def reason_lines(view, entry):
 
 class _Delegate(QStyledItemDelegate):
     def sizeHint(self, option, index):
-        entry = index.data(Qt.UserRole)
+        entry = index.data(Qt.ItemDataRole.UserRole)
         if entry.failed:
             return QSize(100, 46 + (len(reason_lines(self.parent(), entry)) - 1) * STEP)
         return QSize(100, 36 if entry.heading else 46 if entry.sub else 32)
 
     def paint(self, painter, option, index):
-        entry, cell = index.data(Qt.UserRole), option.rect
+        entry, cell = index.data(Qt.ItemDataRole.UserRole), option.rect
         painter.save()
         fill = theme.WINDOW if entry.heading else theme.SHEET
         if option.widget.hasFocus() and option.widget.currentIndex() == index:
@@ -139,7 +139,7 @@ class _Delegate(QStyledItemDelegate):
         painter.fillRect(cell, theme.color(fill))
         painter.setFont(theme.font(13, bold=True))
         painter.setPen(theme.color(theme.INK))
-        elided(painter, cell.adjusted(12, 0, -12, 0), entry.right, align=Qt.AlignRight)
+        elided(painter, cell.adjusted(12, 0, -12, 0), entry.right, align=Qt.AlignmentFlag.AlignRight)
         width = text_width(entry, cell.width())
         if entry.heading:
             elided(painter, QRect(cell.left() + 12, cell.top(), width, cell.height()), entry.title)
@@ -150,14 +150,14 @@ class _Delegate(QStyledItemDelegate):
         else:
             painter.setFont(theme.font(13))
             top = cell.top() + (5 if entry.sub else 0)
-            elided(painter, QRect(cell.left() + 12, top, width, 19 if entry.sub else cell.height()), entry.title, Qt.ElideMiddle)
+            elided(painter, QRect(cell.left() + 12, top, width, 19 if entry.sub else cell.height()), entry.title, Qt.TextElideMode.ElideMiddle)
             if entry.sub:
                 painter.setFont(theme.font(12))
                 painter.setPen(theme.color(theme.WARN if entry.failed else theme.MUTED))
                 parts = reason_lines(self.parent(), entry) if entry.failed else [entry.sub]
                 for number, part in enumerate(parts):
                     elided(painter, QRect(cell.left() + 12, top + 19 + number * STEP, width, STEP), part,
-                           Qt.ElideRight if entry.failed else Qt.ElideMiddle)
+                           Qt.TextElideMode.ElideRight if entry.failed else Qt.TextElideMode.ElideMiddle)
         painter.setPen(theme.color(theme.LINE))
         painter.drawLine(cell.bottomLeft(), cell.bottomRight())
         painter.restore()
@@ -168,16 +168,16 @@ class ReportList(QListView):
         super().__init__(parent)
         self.setModel(_Model(self))
         self.setItemDelegate(_Delegate(self))
-        self.setResizeMode(QListView.Adjust)        # a failed line's height depends on the width
+        self.setResizeMode(QListView.ResizeMode.Adjust)        # a failed line's height depends on the width
         self.setAccessibleName(name)
-        self.setSelectionMode(QAbstractItemView.NoSelection)
-        self.setVerticalScrollMode(QAbstractItemView.ScrollPerPixel)
-        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
+        self.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.customContextMenuRequested.connect(self._menu)
 
     def _failed_entry(self):
-        entry = self.currentIndex().data(Qt.UserRole) if self.currentIndex().isValid() else None
+        entry = self.currentIndex().data(Qt.ItemDataRole.UserRole) if self.currentIndex().isValid() else None
         return entry if entry and entry.failed else None
 
     def copy_failed(self):
@@ -194,7 +194,7 @@ class ReportList(QListView):
             menu.exec_(self.viewport().mapToGlobal(point))
 
     def keyPressEvent(self, event):
-        if event.matches(QKeySequence.Copy):
+        if event.matches(QKeySequence.StandardKey.Copy):
             self.copy_failed()
         else:
             super().keyPressEvent(event)

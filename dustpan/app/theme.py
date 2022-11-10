@@ -20,22 +20,22 @@ def color(value):
 def font(size, bold=False):
     out = QFont("Segoe UI")
     out.setPixelSize(size)
-    out.setWeight(QFont.DemiBold if bold else QFont.Normal)
+    out.setWeight(QFont.Weight.DemiBold if bold else QFont.Weight.Normal)
     return out
 
 
 def palette():
     out = QPalette()
     for role, value in (
-        (QPalette.Window, WINDOW), (QPalette.WindowText, INK), (QPalette.Base, SHEET),
-        (QPalette.AlternateBase, HOVER), (QPalette.Text, INK), (QPalette.Button, SHEET),
-        (QPalette.ButtonText, INK), (QPalette.Highlight, ACCENT), (QPalette.HighlightedText, SHEET),
-        (QPalette.ToolTipBase, SHEET), (QPalette.ToolTipText, INK), (QPalette.PlaceholderText, FAINT),
-        (QPalette.Link, ACCENT),
+        (QPalette.ColorRole.Window, WINDOW), (QPalette.ColorRole.WindowText, INK), (QPalette.ColorRole.Base, SHEET),
+        (QPalette.ColorRole.AlternateBase, HOVER), (QPalette.ColorRole.Text, INK), (QPalette.ColorRole.Button, SHEET),
+        (QPalette.ColorRole.ButtonText, INK), (QPalette.ColorRole.Highlight, ACCENT), (QPalette.ColorRole.HighlightedText, SHEET),
+        (QPalette.ColorRole.ToolTipBase, SHEET), (QPalette.ColorRole.ToolTipText, INK), (QPalette.ColorRole.PlaceholderText, FAINT),
+        (QPalette.ColorRole.Link, ACCENT),
     ):
         out.setColor(role, color(value))
-    for role in (QPalette.Text, QPalette.ButtonText, QPalette.WindowText):
-        out.setColor(QPalette.Disabled, role, color(FAINT))
+    for role in (QPalette.ColorRole.Text, QPalette.ColorRole.ButtonText, QPalette.ColorRole.WindowText):
+        out.setColor(QPalette.ColorGroup.Disabled, role, color(FAINT))
     return out
 
 

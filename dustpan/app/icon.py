@@ -9,7 +9,7 @@ def app_icon():
     icon = QIcon()
     for size in (16, 24, 32, 48, 256):
         pixmap = QPixmap(size, size)
-        pixmap.fill(Qt.transparent)
+        pixmap.fill(Qt.GlobalColor.transparent)
         painter = QPainter(pixmap)
         unit, at = size / 16, 1.0
         for height, name in ((6, "rust"), (3, "venv"), (3, "npm"), (2, "cache")):

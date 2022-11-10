@@ -16,7 +16,7 @@ def box_rect(cell):
 
 
 def draw_box(painter, rect, checked):
-    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     painter.setPen(QPen(theme.color(theme.ACCENT if checked else "#9aa09a"), 1.4))
     painter.setBrush(theme.color(theme.ACCENT if checked else theme.SHEET))
     painter.drawRoundedRect(rect.adjusted(0, 0, -1, -1), 3, 3)
@@ -26,13 +26,13 @@ def draw_box(painter, rect, checked):
         tick.lineTo(rect.left() + 6.5, rect.top() + 11)
         tick.lineTo(rect.left() + 12, rect.top() + 4.5)
         painter.setPen(QPen(theme.color(theme.SHEET), 2))
-        painter.setBrush(Qt.NoBrush)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.drawPath(tick)
-    painter.setRenderHint(QPainter.Antialiasing, False)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
 
 
-def elided(painter, rect, text, mode=Qt.ElideRight, align=Qt.AlignLeft):
-    painter.drawText(rect, int(align | Qt.AlignVCenter), painter.fontMetrics().elidedText(text, mode, rect.width()))
+def elided(painter, rect, text, mode=Qt.TextElideMode.ElideRight, align=Qt.AlignmentFlag.AlignLeft):
+    painter.drawText(rect, int(align | Qt.AlignmentFlag.AlignVCenter), painter.fontMetrics().elidedText(text, mode, rect.width()))
 
 
 class RowDelegate(QStyledItemDelegate):
@@ -59,23 +59,23 @@ class RowDelegate(QStyledItemDelegate):
         painter.setFont(theme.font(12))
         painter.setPen(theme.color(theme.MUTED))
         size = sizes.show(line.size)
-        elided(painter, left, size, align=Qt.AlignRight)
+        elided(painter, left, size, align=Qt.AlignmentFlag.AlignRight)
         elided(painter, left.adjusted(width + 12, 0, -painter.fontMetrics().horizontalAdvance(size) - 12, 0), line.note)
         painter.setPen(theme.color(theme.LINE))
         painter.drawLine(cell.bottomLeft(), cell.bottomRight())
 
     def _row(self, painter, option, index, line, cell, column):
-        selected = option.state & QStyle.State_Selected
+        selected = option.state & QStyle.StateFlag.State_Selected
         cache = isinstance(line, CacheLine)
-        picked = not cache and index.sibling(index.row(), THING).data(Qt.CheckStateRole) == Qt.Checked
+        picked = not cache and index.sibling(index.row(), THING).data(Qt.ItemDataRole.CheckStateRole) == Qt.CheckState.Checked
         fill = theme.CHOSEN if selected else theme.PICKED if picked else theme.SHEET
         painter.fillRect(cell, theme.color(fill))
         upper = QRect(cell.left() + 8, cell.top() + 6, cell.width() - 16, 19)
         lower = QRect(upper.left(), upper.bottom() + 1, upper.width(), 17)
-        text = index.data(Qt.DisplayRole)
+        text = index.data(Qt.ItemDataRole.DisplayRole)
         if column == THING:
             if not cache:
-                draw_box(painter, box_rect(cell), index.data(Qt.CheckStateRole) == Qt.Checked)
+                draw_box(painter, box_rect(cell), index.data(Qt.ItemDataRole.CheckStateRole) == Qt.CheckState.Checked)
             upper.setLeft(cell.left() + 36)
             lower.setLeft(cell.left() + 36)
             painter.setFont(theme.font(13, bold=True))
@@ -83,7 +83,7 @@ class RowDelegate(QStyledItemDelegate):
             elided(painter, upper, text)
             painter.setFont(theme.font(12))
             painter.setPen(theme.color(theme.MUTED))
-            elided(painter, lower, "Its own tool empties it" if cache else line.where, Qt.ElideMiddle)
+            elided(painter, lower, "Its own tool empties it" if cache else line.where, Qt.TextElideMode.ElideMiddle)
         elif column == WHY:
             painter.setFont(theme.font(13))
             painter.setPen(theme.color(theme.INK))
@@ -95,7 +95,7 @@ class RowDelegate(QStyledItemDelegate):
             painter.setFont(theme.font(14 if column == SIZE else 12, bold=column == SIZE and not cache))
             painter.setPen(theme.color(theme.INK if column == SIZE and not cache else theme.MUTED))
             elided(painter, cell.adjusted(8, 0, -12 if column == SIZE else -4, 0), text,
-                   align=Qt.AlignRight if column == SIZE else Qt.AlignLeft)
+                   align=Qt.AlignmentFlag.AlignRight if column == SIZE else Qt.AlignmentFlag.AlignLeft)
         painter.setPen(theme.color(theme.LINE))
         painter.drawLine(cell.bottomLeft(), cell.bottomRight())
         if selected and option.widget is not None and option.widget.hasFocus():
@@ -107,8 +107,8 @@ class RowDelegate(QStyledItemDelegate):
 
     def editorEvent(self, event, model, option, index):
         """A click on the box picks; a click elsewhere only chooses the row."""
-        if (index.column() == THING and event.type() == QEvent.MouseButtonRelease and event.button() == Qt.LeftButton
+        if (index.column() == THING and event.type() == QEvent.Type.MouseButtonRelease and event.button() == Qt.MouseButton.LeftButton
                 and box_rect(option.rect).adjusted(-8, -10, 8, 10).contains(event.pos())):
-            checked = index.data(Qt.CheckStateRole) == Qt.Checked
-            return model.setData(index, Qt.Unchecked if checked else Qt.Checked, Qt.CheckStateRole)
+            checked = index.data(Qt.ItemDataRole.CheckStateRole) == Qt.CheckState.Checked
+            return model.setData(index, Qt.CheckState.Unchecked if checked else Qt.CheckState.Checked, Qt.ItemDataRole.CheckStateRole)
         return False
