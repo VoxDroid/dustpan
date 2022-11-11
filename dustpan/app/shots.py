@@ -28,7 +28,7 @@ def wait(window):
 
 def offscreen(widget):
     """Lay a widget out as if shown, without putting it on the screen."""
-    widget.setAttribute(Qt.WA_DontShowOnScreen)
+    widget.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
     widget.show()
     settle()
     return widget

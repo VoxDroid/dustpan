@@ -26,9 +26,9 @@ class Details(QScrollArea):
         self.setObjectName("details")
         self.setAccessibleName("Details")
         self.setWidgetResizable(True)
-        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self.setFocusPolicy(Qt.StrongFocus)
-        self.setFrameShape(QFrame.StyledPanel)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setFrameShape(QFrame.Shape.StyledPanel)
         body = QWidget()
         body.setObjectName("detailsBody")
         box = QVBoxLayout(body)
@@ -57,7 +57,7 @@ class Details(QScrollArea):
         label = QLabel()
         label.setObjectName(name)
         label.setWordWrap(True)
-        label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         return label
 
     def show_line(self, line):

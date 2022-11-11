@@ -72,7 +72,7 @@ class Window(QMainWindow):
         self.table.pick_safe.connect(self.pick_safe)
         self.table.selectionModel().currentRowChanged.connect(lambda *_: self._show_current())
         self.table.verticalScrollBar().valueChanged.connect(self._mark_shown)
-        self.table.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.table.customContextMenuRequested.connect(self._menu)
         self.model.dataChanged.connect(lambda *_: self._footer())
         self.core.wanted.connect(self._jump)
@@ -321,7 +321,7 @@ class Window(QMainWindow):
             if line.key == key:
                 index = self.model.index(row, THING)
                 self.table.setCurrentIndex(index)
-                self.table.scrollTo(index, self.table.PositionAtCenter)
+                self.table.scrollTo(index, self.table.ScrollHint.PositionAtCenter)
                 self.table.setFocus()
 
     def _menu(self, point):

@@ -123,9 +123,9 @@ class ReviewDialog(QDialog):
 
     def confirm(self):
         """The second question, only for what is deleted for good."""
-        box = QMessageBox(QMessageBox.Warning, texts.CONFIRM_HEAD, texts.confirm_body(self.plan), QMessageBox.NoButton, self)
-        no = box.addButton("Go back", QMessageBox.RejectRole)
-        yes = box.addButton(texts.confirm_button(self.plan), QMessageBox.DestructiveRole)
+        box = QMessageBox(QMessageBox.Icon.Warning, texts.CONFIRM_HEAD, texts.confirm_body(self.plan), QMessageBox.StandardButton.NoButton, self)
+        no = box.addButton("Go back", QMessageBox.ButtonRole.RejectRole)
+        yes = box.addButton(texts.confirm_button(self.plan), QMessageBox.ButtonRole.DestructiveRole)
         box.setDefaultButton(no)
         box.setEscapeButton(no)
         box.exec_()

@@ -21,10 +21,10 @@ class Notice(QWidget):
         for label in (self.head, self.body):
             label.setWordWrap(True)
             label.setFixedWidth(440)
-            label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+            label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
             column.addWidget(label)
         column.addSpacing(6)
-        column.addWidget(self.button, 0, Qt.AlignLeft)
+        column.addWidget(self.button, 0, Qt.AlignmentFlag.AlignLeft)
         column.addStretch(3)
         row = QHBoxLayout(self)
         row.addStretch()

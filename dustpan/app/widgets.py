@@ -7,7 +7,7 @@ class Button(QPushButton):
     """A button that Enter presses too, also outside a dialog. A held key does not press it again."""
 
     def keyPressEvent(self, event):
-        if event.key() in (Qt.Key_Return, Qt.Key_Enter) and not event.modifiers() & ~Qt.KeypadModifier:
+        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter) and not event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier:
             if not event.isAutoRepeat():
                 self.click()
         else:
@@ -23,11 +23,11 @@ def primary(text):
 class Elided(QLabel):
     """One line that gives way: it is cut in the middle instead of pushing its neighbours out."""
 
-    def __init__(self, name="", mode=Qt.ElideMiddle, parent=None):
+    def __init__(self, name="", mode=Qt.TextElideMode.ElideMiddle, parent=None):
         super().__init__(parent)
         self.full, self.mode = "", mode
         self.setObjectName(name)
-        self.setTextFormat(Qt.PlainText)
+        self.setTextFormat(Qt.TextFormat.PlainText)
         self.setMinimumWidth(40)
 
     def setText(self, text):
