@@ -121,13 +121,13 @@ def test_enter_goes_back_unless_the_other_button_has_the_focus(qtbot, scanned, c
     dialog = review(qtbot, scanned, "kettle")
     dialog.show()
     assert dialog.back.hasFocus() or dialog.back.isDefault()
-    qtbot.keyClick(dialog.back, Qt.Key_Return)
+    qtbot.keyClick(dialog.back, Qt.Key.Key_Return)
     assert not dialog.isVisible() and dialog.job is None and not computer.bin
 
 
 def test_enter_presses_a_button_of_the_window(qtbot, window):
     window.scan_button.setFocus()
-    qtbot.keyClick(window.scan_button, Qt.Key_Return)
+    qtbot.keyClick(window.scan_button, Qt.Key.Key_Return)
     qtbot.waitUntil(lambda: window.end is not None, timeout=30000)
 
 
@@ -202,12 +202,12 @@ def test_the_whole_reason_of_a_failed_line_can_be_read(qtbot, scanned, computer)
     view = dialog.results
     index, short = view.model().index(1), view.model().index(3)
     entry = view.model().entries[1]
-    tip = view.model().data(index, Qt.ToolTipRole)
+    tip = view.model().data(index, Qt.ItemDataRole.ToolTipRole)
     assert entry.title in tip and entry.sub in tip
     assert view.sizeHintForIndex(index).height() > view.sizeHintForIndex(short).height()
     view.setCurrentIndex(index)
     QApplication.clipboard().clear()
-    qtbot.keyClick(view, Qt.Key_C, Qt.ControlModifier)
+    qtbot.keyClick(view, Qt.Key.Key_C, Qt.KeyboardModifier.ControlModifier)
     assert QApplication.clipboard().text() == f"{entry.path}\n{entry.sub}"
 
 

@@ -30,18 +30,18 @@ def test_headings_cannot_be_chosen_and_caches_cannot_be_picked(scanned):
     for row, line in enumerate(lines(scanned)):
         flags = model.flags(model.index(row, THING))
         if isinstance(line, Heading):
-            assert flags == Qt.NoItemFlags
-        assert bool(flags & Qt.ItemIsUserCheckable) == (not isinstance(line, (Heading, CacheLine)))
+            assert flags == Qt.ItemFlag.NoItemFlags
+        assert bool(flags & Qt.ItemFlag.ItemIsUserCheckable) == (not isinstance(line, (Heading, CacheLine)))
 
 
 def test_sorting_keeps_the_current_thing(scanned):
     wanted = item(scanned, "lantern")
     scanned._jump(wanted.key)
-    scanned.model.sort(THING, Qt.AscendingOrder)
+    scanned.model.sort(THING, Qt.SortOrder.AscendingOrder)
     assert scanned.table.current_line().key == wanted.key
     titles = [line.title.lower() for line in lines(scanned) if not isinstance(line, (Heading, CacheLine)) and line.safe]
     assert titles == sorted(titles)
-    scanned.model.sort(SIZE, Qt.DescendingOrder)
+    scanned.model.sort(SIZE, Qt.SortOrder.DescendingOrder)
     sizes = [line.size for line in lines(scanned) if not isinstance(line, (Heading, CacheLine)) and line.safe]
     assert sizes == sorted(sizes, reverse=True)
 
@@ -65,5 +65,5 @@ def test_small_things_of_one_kind_are_one_line(scanned):
 def test_every_row_says_why_to_screen_readers(scanned):
     model = scanned.model
     for row, line in enumerate(lines(scanned)):
-        assert model.data(model.index(row, THING), Qt.AccessibleTextRole)
+        assert model.data(model.index(row, THING), Qt.ItemDataRole.AccessibleTextRole)
         assert model.data(model.index(row, THING), ITEM) is line

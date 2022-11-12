@@ -24,28 +24,28 @@ def test_keys(qtbot, scanned):
     table = scanned.table
     table.setFocus()
     first = table.current_line()
-    qtbot.keyClick(table, Qt.Key_Space)
+    qtbot.keyClick(table, Qt.Key.Key_Space)
     assert first.key in scanned.session.picked
-    qtbot.keyClick(table, Qt.Key_Down)
+    qtbot.keyClick(table, Qt.Key.Key_Down)
     assert table.current_line().key != first.key
-    qtbot.keyClick(table, Qt.Key_Return)
+    qtbot.keyClick(table, Qt.Key.Key_Return)
     assert scanned.details.hasFocus()
-    qtbot.keyClick(scanned.details, Qt.Key_Escape)
+    qtbot.keyClick(scanned.details, Qt.Key.Key_Escape)
     assert table.hasFocus()
-    qtbot.keyClick(table, Qt.Key_F, Qt.ControlModifier)
+    qtbot.keyClick(table, Qt.Key.Key_F, Qt.KeyboardModifier.ControlModifier)
     assert scanned.filter.hasFocus()
     qtbot.keyClicks(scanned.filter, "kettle")
-    qtbot.keyClick(scanned.filter, Qt.Key_Escape)
+    qtbot.keyClick(scanned.filter, Qt.Key.Key_Escape)
     assert scanned.filter.text() == "" and table.hasFocus()
 
 
 def test_f5_scans_and_control_enter_reviews(qtbot, window, monkeypatch):
-    qtbot.keyClick(window, Qt.Key_F5)
+    qtbot.keyClick(window, Qt.Key.Key_F5)
     qtbot.waitUntil(lambda: window.end is not None, timeout=300000)
     opened = []
     monkeypatch.setattr("dustpan.app.review.ReviewDialog.exec_", lambda dialog: opened.append(dialog))
     window.session.toggle(item(window, "kettle").key)
-    qtbot.keyClick(window.table, Qt.Key_Return, Qt.ControlModifier)
+    qtbot.keyClick(window.table, Qt.Key.Key_Return, Qt.KeyboardModifier.ControlModifier)
     assert len(opened) == 1
 
 
@@ -53,7 +53,7 @@ def test_tab_walks_the_window_in_order(qtbot, scanned):
     scanned.folder.setFocus()
     seen = []
     for _ in range(5):
-        qtbot.keyClick(QApplication.focusWidget(), Qt.Key_Tab)
+        qtbot.keyClick(QApplication.focusWidget(), Qt.Key.Key_Tab)
         seen.append(QApplication.focusWidget())
     # Browse is off on the made-up computer.
     assert seen[:4] == [scanned.scan_button, scanned.filter, scanned.table, scanned.details]
@@ -67,7 +67,7 @@ def test_controls_have_names(window):
 def test_clicking_the_column_scrolls_there(qtbot, scanned):
     layers = scanned.core.layers()
     last, top, bottom = layers[-1]
-    qtbot.mouseClick(scanned.core, Qt.LeftButton, pos=QPoint(20, int((top + bottom) / 2)))
+    qtbot.mouseClick(scanned.core, Qt.MouseButton.LeftButton, pos=QPoint(20, int((top + bottom) / 2)))
     assert scanned.table.current_line().safe is False
 
 
