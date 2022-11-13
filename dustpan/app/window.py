@@ -45,7 +45,7 @@ class Window(QMainWindow):
         if self.backend.demo:
             self.browse.setToolTip("The made-up computer has no folder window; type a path instead")
         self.scan_button = primary("Scan")
-        self.scan_button.setMinimumWidth(88)
+        self.scan_button.setMinimumWidth(84)
         self.scan_button.setToolTip("Scan (F5)")
         self.scan_button.clicked.connect(self._scan_or_stop)
         self.filter = QLineEdit()
@@ -56,6 +56,7 @@ class Window(QMainWindow):
         self.filter.textChanged.connect(self._filtered)
 
         top = QHBoxLayout()
+        top.setContentsMargins(12, 12, 12, 0)
         top.setSpacing(8)
         top.addWidget(QLabel("Look in"))
         top.addWidget(self.folder, 1)
@@ -79,7 +80,7 @@ class Window(QMainWindow):
 
         list_page = QWidget()
         row = QHBoxLayout(list_page)
-        row.setContentsMargins(0, 0, 0, 0)
+        row.setContentsMargins(12, 10, 12, 0)
         row.setSpacing(8)
         row.addWidget(self.core)
         row.addWidget(self.table, 1)
@@ -102,6 +103,7 @@ class Window(QMainWindow):
         self.review_button.clicked.connect(self.review)
 
         bottom = QHBoxLayout()
+        bottom.setContentsMargins(20, 10, 20, 10)
         bottom.setSpacing(12)
         bottom.addWidget(self.status, 1)
         bottom.addWidget(self.small)
@@ -112,15 +114,12 @@ class Window(QMainWindow):
 
         body = QWidget()
         box = QVBoxLayout(body)
-        box.setContentsMargins(12, 12, 12, 10)
-        box.setSpacing(10)
+        box.setContentsMargins(0, 0, 0, 0)
+        box.setSpacing(0)
         box.addLayout(top)
         box.addWidget(self.pages, 1)
         box.addLayout(bottom)
         self.setCentralWidget(body)
-        for first, second in zip(chain := (self.folder, self.browse, self.scan_button, self.filter, self.table,
-                                           self.details, self.small, self.safe_button, self.review_button), chain[1:]):
-            QWidget.setTabOrder(first, second)
         self.folder.setFocus()
 
     def _shortcuts(self):
