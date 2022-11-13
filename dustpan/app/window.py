@@ -336,7 +336,7 @@ class Window(QMainWindow):
         menu.addAction(self.details.copy.text(), lambda: QApplication.clipboard().setText(self.details.copy_text))
         if self.details.path and not self.backend.demo:
             menu.addAction("Open folder", self.details.open.click)
-        menu.exec_(self.table.viewport().mapToGlobal(point))
+        menu.exec(self.table.viewport().mapToGlobal(point))
 
     def _browse(self):
         chosen = QFileDialog.getExistingDirectory(self, "Folder to look in", self.folder.text() or self.backend.home)
@@ -368,7 +368,7 @@ class Window(QMainWindow):
     def review(self):
         if self.session.chosen() and self.state != "scanning":
             self.dialog = self.make_review()
-            self.dialog.exec_()
+            self.dialog.exec()
             self.dialog = None
             self.table.setFocus()
 

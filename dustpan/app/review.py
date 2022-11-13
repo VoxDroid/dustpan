@@ -128,7 +128,7 @@ class ReviewDialog(QDialog):
         yes = box.addButton(texts.confirm_button(self.plan), QMessageBox.ButtonRole.DestructiveRole)
         box.setDefaultButton(no)
         box.setEscapeButton(no)
-        box.exec_()
+        box.exec()
         return box.clickedButton() is yes
 
     def start(self):

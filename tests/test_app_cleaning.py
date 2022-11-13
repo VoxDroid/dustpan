@@ -57,7 +57,7 @@ def test_the_second_question_defaults_to_going_back(qtbot, scanned, monkeypatch)
     dialog = review(qtbot, scanned, "kettle")
     dialog.permanent.setChecked(True)
     seen = []
-    monkeypatch.setattr(QMessageBox, "exec_", lambda box: seen.append(box.defaultButton().text()))
+    monkeypatch.setattr(QMessageBox, "exec", lambda box: seen.append(box.defaultButton().text()))
     assert dialog.confirm() is False
     assert seen == ["Go back"]
 

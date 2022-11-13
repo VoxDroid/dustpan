@@ -191,7 +191,7 @@ class ReportList(QListView):
         if self._failed_entry():
             menu = QMenu(self)
             menu.addAction("Copy path", self.copy_failed)
-            menu.exec_(self.viewport().mapToGlobal(point))
+            menu.exec(self.viewport().mapToGlobal(point))
 
     def keyPressEvent(self, event):
         if event.matches(QKeySequence.StandardKey.Copy):

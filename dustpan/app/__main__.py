@@ -51,7 +51,7 @@ def main(argv=None):
         return 1
     window = Window(chosen)
     window.show()
-    return app.exec_()
+    return app.exec()
 
 
 if __name__ == "__main__":
