@@ -1,7 +1,7 @@
 """The list as a table model: headings, things that can go, and the caches that are only shown."""
 from dataclasses import dataclass
 
-from PyQt5.QtCore import QAbstractTableModel, QModelIndex, Qt
+from PyQt6.QtCore import QAbstractTableModel, QModelIndex, Qt
 
 from .. import ages, sizes
 from . import texts

@@ -22,7 +22,7 @@ keep their data next to themselves.
 
 **Unity's `Library`** can be made again, but importing a big project takes
 hours. **Unreal's `Intermediate`** is offered, never `Saved`, which has
-autosaves in it. 
+autosaves in it.
 
 **Rust and CMake builds with any name** are recognised by what the tools leave
 in them. A CMake folder is only offered when its sources are somewhere else,

@@ -1,6 +1,6 @@
 """The table itself: its columns and what the keys do in it."""
-from PyQt5.QtCore import Qt, pyqtSignal
-from PyQt5.QtWidgets import QAbstractItemView, QHeaderView, QTableView
+from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtWidgets import QAbstractItemView, QHeaderView, QTableView
 
 from .delegate import HEADING, ROW, RowDelegate
 from .model import CHANGED, ITEM, SIZE, THING, WHY, CacheLine, Heading

@@ -72,5 +72,5 @@ Recycle Bin only run when `DUSTPAN_TEST_RECYCLE` is set.
 
 ## License
 
-MIT, see [LICENSE](LICENSE). PyQt5 itself is under the GPL v3 or a commercial
+MIT, see [LICENSE](LICENSE). PyQt6 itself is under the GPL v3 or a commercial
 license; that applies when the window is passed on together with it.

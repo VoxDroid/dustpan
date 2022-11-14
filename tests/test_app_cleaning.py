@@ -1,6 +1,6 @@
 import pytest
-from PyQt5.QtCore import Qt
-from PyQt5.QtWidgets import QApplication
+from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import QApplication
 
 from dustpan import paths
 from dustpan.app import jobs, texts
@@ -53,7 +53,7 @@ def test_deleting_for_good_needs_a_second_yes(qtbot, scanned, computer):
 
 
 def test_the_second_question_defaults_to_going_back(qtbot, scanned, monkeypatch):
-    from PyQt5.QtWidgets import QMessageBox
+    from PyQt6.QtWidgets import QMessageBox
     dialog = review(qtbot, scanned, "kettle")
     dialog.permanent.setChecked(True)
     seen = []

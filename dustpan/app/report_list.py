@@ -1,9 +1,9 @@
 """The list in the review step and in the result: what goes where, and what became of it."""
 from dataclasses import dataclass
 
-from PyQt5.QtCore import QAbstractListModel, QModelIndex, QRect, QSize, Qt
-from PyQt5.QtGui import QFontMetrics, QKeySequence, QTextLayout, QTextOption
-from PyQt5.QtWidgets import QAbstractItemView, QApplication, QListView, QMenu, QStyledItemDelegate
+from PyQt6.QtCore import QAbstractListModel, QModelIndex, QRect, QSize, Qt
+from PyQt6.QtGui import QFontMetrics, QKeySequence, QTextLayout, QTextOption
+from PyQt6.QtWidgets import QAbstractItemView, QApplication, QListView, QMenu, QStyledItemDelegate
 
 from .. import report, sizes
 from . import texts, theme

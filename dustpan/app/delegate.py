@@ -1,7 +1,7 @@
 """Paints the two-line rows of the list."""
-from PyQt5.QtCore import QEvent, QRect, QSize, Qt
-from PyQt5.QtGui import QPainter, QPainterPath, QPen
-from PyQt5.QtWidgets import QStyle, QStyledItemDelegate
+from PyQt6.QtCore import QEvent, QRect, QSize, Qt
+from PyQt6.QtGui import QPainter, QPainterPath, QPen
+from PyQt6.QtWidgets import QStyle, QStyledItemDelegate
 
 from .. import sizes
 from . import theme
@@ -108,7 +108,7 @@ class RowDelegate(QStyledItemDelegate):
     def editorEvent(self, event, model, option, index):
         """A click on the box picks; a click elsewhere only chooses the row."""
         if (index.column() == THING and event.type() == QEvent.Type.MouseButtonRelease and event.button() == Qt.MouseButton.LeftButton
-                and box_rect(option.rect).adjusted(-8, -10, 8, 10).contains(event.pos())):
+                and box_rect(option.rect).adjusted(-8, -10, 8, 10).contains(event.position().toPoint())):
             checked = index.data(Qt.ItemDataRole.CheckStateRole) == Qt.CheckState.Checked
             return model.setData(index, Qt.CheckState.Unchecked if checked else Qt.CheckState.Checked, Qt.ItemDataRole.CheckStateRole)
         return False

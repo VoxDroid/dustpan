@@ -1,9 +1,9 @@
 """The column at the left: every thing in the list as a layer, as thick as it is big."""
 from bisect import bisect_right
 
-from PyQt5.QtCore import QRectF, Qt, pyqtSignal
-from PyQt5.QtGui import QPainter, QPen, QPixmap
-from PyQt5.QtWidgets import QToolTip, QWidget
+from PyQt6.QtCore import QRectF, Qt, pyqtSignal
+from PyQt6.QtGui import QPainter, QPen, QPixmap
+from PyQt6.QtWidgets import QToolTip, QWidget
 
 from .. import sizes
 from . import theme
@@ -114,11 +114,11 @@ class Core(QWidget):
             painter.drawRoundedRect(QRectF(6, top - 2, self.width() - 12, max(bottom - top, 6) + 4), 3, 3)
 
     def mousePressEvent(self, event):
-        item = self.at(event.pos().y())
+        item = self.at(event.position().y())
         if item and event.button() == Qt.MouseButton.LeftButton:
             self.wanted.emit(item.key)
 
     def mouseMoveEvent(self, event):
-        item = self.at(event.pos().y())
+        item = self.at(event.position().y())
         if item:
-            QToolTip.showText(event.globalPos(), f"{item.title}\n{item.kind_name}, {sizes.show(item.size)}", self)
+            QToolTip.showText(event.globalPosition().toPoint(), f"{item.title}\n{item.kind_name}, {sizes.show(item.size)}", self)

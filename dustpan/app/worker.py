@@ -1,5 +1,5 @@
 """Runs one job in its own thread and brings its reports back to the window."""
-from PyQt5.QtCore import QThread, pyqtSignal
+from PyQt6.QtCore import QThread, pyqtSignal
 
 
 class Job(QThread):

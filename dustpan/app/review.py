@@ -1,6 +1,6 @@
 """The step between picking and cleaning, the cleaning itself and what came of it."""
-from PyQt5.QtCore import pyqtSignal
-from PyQt5.QtWidgets import (QCheckBox, QDialog, QHBoxLayout, QLabel, QMessageBox, QProgressBar,
+from PyQt6.QtCore import pyqtSignal
+from PyQt6.QtWidgets import (QCheckBox, QDialog, QHBoxLayout, QLabel, QMessageBox, QProgressBar,
                              QStackedWidget, QVBoxLayout, QWidget)
 
 from . import jobs, texts

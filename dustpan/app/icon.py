@@ -1,6 +1,6 @@
 """The program's icon, painted: four layers of a core."""
-from PyQt5.QtCore import QRectF, Qt
-from PyQt5.QtGui import QIcon, QPainter, QPixmap
+from PyQt6.QtCore import QRectF, Qt
+from PyQt6.QtGui import QIcon, QPainter, QPixmap
 
 from . import theme
 

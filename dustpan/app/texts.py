@@ -9,8 +9,6 @@ SAFE_HEADING = "Safe to clean"
 SAFE_NOTE = "the tool that made it makes it again"
 CHECK_HEADING = "Look first"
 CHECK_NOTE = "only you know whether you still need it"
-CACHES_HEADING = "Not cleaned by Dustpan"
-CACHES_NOTE = "these have a command of their own"
 
 KIND_NAMES = {
     "rust-target": "Rust build", "cargo-elsewhere": "Rust build", "old-temp": "Temp files",
@@ -199,3 +197,6 @@ def rebuild(rule):
     """How to get it back, as a sentence; commands stay as they are typed."""
     text = rule.rebuild
     return text[0].upper() + text[1:] if text.split()[0] in ("from", "download", "open", "the") else text
+
+CACHES_HEADING = "Not cleaned by Dustpan"
+CACHES_NOTE = "these have a command of their own"

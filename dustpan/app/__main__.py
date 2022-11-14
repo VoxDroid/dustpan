@@ -21,16 +21,11 @@ def main(argv=None):
         os.environ["QT_SCALE_FACTOR"] = str(args.scale)
         os.environ["QT_FONT_DPI"] = "96"
 
-    from PyQt5.QtCore import Qt
-    from PyQt5.QtWidgets import QApplication, QMessageBox
+    from PyQt6.QtWidgets import QApplication, QMessageBox
 
-    from . import theme
     from .icon import app_icon
+    from . import theme
 
-    if not args.shot:
-        QApplication.setAttribute(Qt.AA_EnableHighDpiScaling)
-        QApplication.setHighDpiScaleFactorRoundingPolicy(Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
-    QApplication.setAttribute(Qt.AA_UseHighDpiPixmaps)
     app = QApplication(sys.argv[:1])
     theme.apply(app)
     app.setWindowIcon(app_icon())

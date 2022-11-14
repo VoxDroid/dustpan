@@ -1,9 +1,9 @@
 """Pictures of the app's own window on the made-up computer, one per state."""
 import time
 
-from PyQt5.QtCore import QPoint, QRect, Qt
-from PyQt5.QtGui import QColor, QPainter
-from PyQt5.QtWidgets import QApplication
+from PyQt6.QtCore import QPoint, QRect, Qt
+from PyQt6.QtGui import QColor, QPainter
+from PyQt6.QtWidgets import QApplication
 
 from .. import paths
 from . import backend, jobs

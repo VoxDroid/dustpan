@@ -1,8 +1,8 @@
 """The one window: where to look, the list with its column and details, and the line at the bottom."""
-from PyQt5.QtCore import QSettings, Qt, QTimer
-from PyQt5.QtGui import QKeySequence
-from PyQt5.QtWidgets import (QApplication, QCheckBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMenu,
-                             QShortcut, QStackedWidget, QVBoxLayout, QWidget)
+from PyQt6.QtCore import QSettings, Qt, QTimer
+from PyQt6.QtGui import QKeySequence, QShortcut
+from PyQt6.QtWidgets import (QApplication, QCheckBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMenu,
+                             QStackedWidget, QVBoxLayout, QWidget)
 
 from .. import sizes
 from . import jobs, texts
@@ -113,6 +113,7 @@ class Window(QMainWindow):
         bottom.addWidget(self.review_button)
 
         body = QWidget()
+        body.setObjectName("paper")
         box = QVBoxLayout(body)
         box.setContentsMargins(0, 0, 0, 0)
         box.setSpacing(0)

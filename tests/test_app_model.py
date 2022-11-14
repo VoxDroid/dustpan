@@ -1,4 +1,4 @@
-from PyQt5.QtCore import Qt
+from PyQt6.QtCore import Qt
 
 from dustpan.app.model import ITEM, SIZE, THING, CacheLine, Heading
 from tests.conftest import item
