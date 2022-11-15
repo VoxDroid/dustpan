@@ -6,7 +6,7 @@ engine decides what may go and removes it.
 
 ## Start
 
-It needs Windows and Python 3.9 or newer. In this folder:
+It needs Windows 10 or 11 and Python 3.9 or newer. In this folder:
 
     python -m venv .venv
     .venv\Scripts\python -m pip install .
@@ -17,34 +17,32 @@ real disk is read or changed, so it is safe to try everything, also cleaning.
 
 ## The window
 
-- **Look in** is empty at first. Scan then looks through your user folder, the
-  temp folder, crash dumps, download caches and old installers. With a folder
-  in the field it looks in that one only. Rows appear while it looks.
+- **What can go**: Scan looks through your user folder, the temp folder, crash
+  dumps, download caches and old installers, or through the one folder you give
+  it. Lines appear while it looks.
 - The list is in two parts. **Safe to clean** is what the tool that made it
   makes again. **Look first** is what only you know about.
-- The column at the left shows every thing as a layer, as thick as it is big.
-  The frame shows which part the list is showing; click to scroll there.
-- The pane at the right shows what lies in and around the folder, which names
-  told Dustpan what it is, what was checked and how to get it back.
-- **Review** lists what goes where. Nothing happens before the button there.
-  Things go to the Recycle Bin. Deleting for good is only offered for safe
-  things and asks a second time.
-- Caches with a command of their own are listed with that command. Dustpan
-  does not touch them.
+- The column at the left is a core sample: every thing is a layer as thick as
+  it is big. The frame shows which part
+  the list is showing.
+- The panel at the right shows what lies in and around the current thing, which
+  names told Dustpan what it is, what was checked and how to get it back.
+- Space puts a thing in the pan at the bottom. **Review before it goes** shows
+  what goes where. They go to the Recycle
+  Bin. Deleting for good is only offered for safe things and asks a second time.
 
 ## Keys
 
 | Key | Does |
 | --- | --- |
 | F5 | scan |
-| Space | pick or release the row |
-| Ctrl+A | pick or release everything safe |
+| Space | put the line in the pan or take it out |
+| Ctrl+A | the same for everything safe |
 | Enter | to the details |
 | Ctrl+Enter | review |
 | Ctrl+F | filter |
 | Ctrl+L | to the folder field |
-| Ctrl+C | copy, in the details and in any text |
-| Esc | back: out of the details, clear the filter, stop the scan |
+| Esc | one step back |
 
 ## What it will not do
 
