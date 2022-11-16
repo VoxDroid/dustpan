@@ -14,6 +14,14 @@ class Button(QPushButton):
             super().keyPressEvent(event)
 
 
+def label(name="", text="", wrap=True):
+    out = QLabel(text)
+    out.setObjectName(name)
+    out.setWordWrap(wrap)
+    out.setTextFormat(Qt.TextFormat.PlainText)
+    return out
+
+
 def primary(text):
     button = Button(text)
     button.setProperty("primary", True)

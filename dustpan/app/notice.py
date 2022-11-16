@@ -1,8 +1,8 @@
 """The page shown when there is no list: a heading, some plain words and at most one button."""
 from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
-from .widgets import primary
+from .widgets import label, primary
 
 
 class Notice(QWidget):
@@ -10,19 +10,15 @@ class Notice(QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.head, self.body = QLabel(), QLabel()
-        self.head.setObjectName("heading")
-        self.body.setObjectName("muted")
+        self.head, self.body = label("headline"), label("muted")
         self.button = primary("")
         self.button.clicked.connect(self.acted)
         column = QVBoxLayout()
         column.setSpacing(10)
         column.addStretch(2)
-        for label in (self.head, self.body):
-            label.setWordWrap(True)
-            label.setFixedWidth(440)
-            label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-            column.addWidget(label)
+        for widget in (self.head, self.body):
+            widget.setFixedWidth(440)
+            column.addWidget(widget)
         column.addSpacing(6)
         column.addWidget(self.button, 0, Qt.AlignmentFlag.AlignLeft)
         column.addStretch(3)

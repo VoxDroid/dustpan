@@ -1,20 +1,13 @@
 """The step between picking and cleaning, the cleaning itself and what came of it."""
 from PyQt6.QtCore import pyqtSignal
-from PyQt6.QtWidgets import (QCheckBox, QDialog, QHBoxLayout, QLabel, QMessageBox, QProgressBar,
+from PyQt6.QtWidgets import (QCheckBox, QDialog, QHBoxLayout, QMessageBox, QProgressBar,
                              QStackedWidget, QVBoxLayout, QWidget)
 
 from . import jobs, texts
 from .plan import Plan, summary
 from .report_list import ReportList, plan_entries, result_entries
-from .widgets import Button, primary
+from .widgets import Button, label, primary
 from .worker import Job
-
-
-def _label(name, text=""):
-    label = QLabel(text)
-    label.setObjectName(name)
-    label.setWordWrap(True)
-    return label
 
 
 class ReviewDialog(QDialog):
@@ -43,12 +36,12 @@ class ReviewDialog(QDialog):
 
     def _review_page(self):
         page, box = self._page()
-        self.head = _label("heading")
+        self.head = label("title")
         self.list = ReportList("What goes where")
         self.permanent = QCheckBox(texts.PERMANENT)
         self.permanent.setEnabled(any(item.safe for item in self.items))
         self.permanent.toggled.connect(self._fill)
-        self.warning = _label("warning")
+        self.warning = label("warning")
         self.back = Button("Back to the list")
         self.go = primary("")
         self.back.clicked.connect(self.reject)
@@ -58,7 +51,7 @@ class ReviewDialog(QDialog):
         buttons.addWidget(self.back)
         buttons.addWidget(self.go)
         box.addWidget(self.head)
-        box.addWidget(_label("muted", "Nothing has happened yet. This is what will go where."))
+        box.addWidget(label("muted", "Nothing has happened yet. This is what will go where."))
         box.addWidget(self.list, 1)
         box.addWidget(self.permanent)
         box.addWidget(self.warning)
@@ -67,7 +60,7 @@ class ReviewDialog(QDialog):
 
     def _work_page(self):
         page, box = self._page()
-        self.work_head, self.work_path = _label("heading"), _label("muted")
+        self.work_head, self.work_path = label("title"), label("muted")
         self.bar = QProgressBar()
         self.bar.setTextVisible(False)
         self.stop = Button("Stop after this one")
@@ -84,9 +77,9 @@ class ReviewDialog(QDialog):
 
     def _result_page(self):
         page, box = self._page()
-        self.result_head, self.result_body = _label("heading"), _label("muted")
+        self.result_head, self.result_body = label("title"), label("muted")
         self.results = ReportList("What happened to each")
-        self.note = _label("muted")
+        self.note = label("muted")
         self.close_button = primary("Close")
         self.close_button.clicked.connect(self.accept)
         row = QHBoxLayout()

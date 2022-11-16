@@ -68,7 +68,7 @@ QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::su
 QScrollArea#details {{ background: {SHEET}; border: 1px solid {LINE}; }}
 QScrollArea#details:focus {{ border: 1px solid {ACCENT}; }}
 QWidget#detailsBody {{ background: {SHEET}; }}
-QLabel#heading {{ font-size: 20px; font-weight: 600; }}
+QLabel#headline {{ font-size: 20px; font-weight: 600; }}
 QLabel#title {{ font-size: 17px; font-weight: 600; }}
 QLabel#muted {{ color: {MUTED}; }}
 QLabel#section {{ color: {MUTED}; font-size: 11px; font-weight: 600; padding-top: 10px; }}
