@@ -14,18 +14,19 @@ class Notice(QWidget):
         self.button = primary("")
         self.button.clicked.connect(self.acted)
         column = QVBoxLayout()
-        column.setSpacing(10)
+        column.setSpacing(14)
         column.addStretch(2)
         for widget in (self.head, self.body):
             widget.setFixedWidth(440)
             column.addWidget(widget)
-        column.addSpacing(6)
+        column.addSpacing(8)
         column.addWidget(self.button, 0, Qt.AlignmentFlag.AlignLeft)
         column.addStretch(3)
         row = QHBoxLayout(self)
-        row.addStretch()
+        row.setContentsMargins(20, 0, 20, 0)
+        row.addStretch(2)
         row.addLayout(column)
-        row.addStretch()
+        row.addStretch(3)
 
     def show_text(self, head, body, button="", main=True):
         self.head.setText(head)
