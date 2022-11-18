@@ -46,10 +46,10 @@ QPushButton:hover {{ background: {HOVER}; border-color: #a5aaa1; }}
 QPushButton:pressed {{ background: {LINE}; }}
 QPushButton:focus {{ border: 2px solid {ACCENT}; padding: 4px 13px; }}
 QPushButton:disabled {{ color: {FAINT}; background: {WINDOW}; border-color: {LINE}; }}
-QPushButton[primary="true"] {{ background: {ACCENT}; color: white; border: 1px solid {ACCENT}; font-weight: 600; }}
-QPushButton[primary="true"]:hover {{ background: {ACCENT_DOWN}; }}
-QPushButton[primary="true"]:focus {{ border: 2px solid {INK}; padding: 4px 13px; }}
-QPushButton[primary="true"]:disabled {{ background: #c9cfca; border-color: #c9cfca; color: #ffffff; }}
+QPushButton[main="true"] {{ background: {ACCENT}; color: white; border: 1px solid {ACCENT}; font-weight: 600; }}
+QPushButton[main="true"]:hover {{ background: {ACCENT_DOWN}; }}
+QPushButton[main="true"]:focus {{ border: 2px solid {INK}; padding: 4px 13px; }}
+QPushButton[main="true"]:disabled {{ background: #c9cfca; border-color: #c9cfca; color: #ffffff; }}
 QLineEdit {{ background: {SHEET}; border: 1px solid #c3c6be; border-radius: 4px; padding: 5px 8px; min-height: 18px;
              selection-background-color: {ACCENT}; }}
 QLineEdit:focus {{ border: 2px solid {ACCENT}; padding: 4px 7px; }}

@@ -22,10 +22,20 @@ def label(name="", text="", wrap=True):
     return out
 
 
-def primary(text):
-    button = Button(text)
-    button.setProperty("primary", True)
-    return button
+def button(text, **marks):
+    """A button; `main`, `quiet` and `tab` choose its look in the style sheet."""
+    out = Button(text)
+    for name, value in marks.items():
+        out.setProperty(name, value)
+    out.setCursor(Qt.CursorShape.PointingHandCursor)
+    return out
+
+
+def restyle(widget, **marks):
+    for name, value in marks.items():
+        widget.setProperty(name, value)
+    widget.style().unpolish(widget)
+    widget.style().polish(widget)
 
 
 class Elided(QLabel):
@@ -41,9 +51,6 @@ class Elided(QLabel):
     def setText(self, text):
         self.full = text
         self._cut()
-
-    def text(self):
-        return self.full
 
     def _cut(self):
         super().setText(self.fontMetrics().elidedText(self.full, self.mode, max(self.width() - 2, 10)))

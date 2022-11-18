@@ -1,8 +1,8 @@
-"""The page shown when there is no list: a heading, some plain words and at most one button."""
+"""What stands where the list would be when there is none: a headline, plain words, at most one button."""
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
-from .widgets import label, primary
+from .widgets import button, label, restyle
 
 
 class Notice(QWidget):
@@ -11,7 +11,7 @@ class Notice(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.head, self.body = label("headline"), label("muted")
-        self.button = primary("")
+        self.button = button("", main=True)
         self.button.clicked.connect(self.acted)
         column = QVBoxLayout()
         column.setSpacing(14)
@@ -28,11 +28,9 @@ class Notice(QWidget):
         row.addLayout(column)
         row.addStretch(3)
 
-    def show_text(self, head, body, button="", main=True):
+    def show_text(self, head, body, action="", main=True):
         self.head.setText(head)
         self.body.setText(body)
-        self.button.setText(button)
-        self.button.setVisible(bool(button))
-        self.button.setProperty("primary", main)
-        self.button.style().unpolish(self.button)
-        self.button.style().polish(self.button)
+        self.button.setText(action)
+        self.button.setVisible(bool(action))
+        restyle(self.button, main=main)

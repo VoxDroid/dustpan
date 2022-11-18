@@ -1,12 +1,20 @@
 """The step between picking and cleaning, the cleaning itself and what came of it."""
 from PyQt6.QtCore import pyqtSignal
-from PyQt6.QtWidgets import (QCheckBox, QDialog, QHBoxLayout, QMessageBox, QProgressBar,
-                             QStackedWidget, QVBoxLayout, QWidget)
+from PyQt6.QtWidgets import (
+    QCheckBox,
+    QDialog,
+    QHBoxLayout,
+    QMessageBox,
+    QProgressBar,
+    QStackedWidget,
+    QVBoxLayout,
+    QWidget,
+)
 
 from . import jobs, texts
 from .plan import Plan, summary
 from .report_list import ReportList, plan_entries, result_entries
-from .widgets import Button, label, primary
+from .widgets import button, label
 from .worker import Job
 
 
@@ -42,8 +50,8 @@ class ReviewDialog(QDialog):
         self.permanent.setEnabled(any(item.safe for item in self.items))
         self.permanent.toggled.connect(self._fill)
         self.warning = label("warning")
-        self.back = Button("Back to the list")
-        self.go = primary("")
+        self.back = button("Back to the list")
+        self.go = button("", main=True)
         self.back.clicked.connect(self.reject)
         self.go.clicked.connect(self.start)
         buttons = QHBoxLayout()
@@ -63,7 +71,7 @@ class ReviewDialog(QDialog):
         self.work_head, self.work_path = label("title"), label("muted")
         self.bar = QProgressBar()
         self.bar.setTextVisible(False)
-        self.stop = Button("Stop after this one")
+        self.stop = button("Stop after this one")
         self.stop.clicked.connect(self._stop)
         row = QHBoxLayout()
         row.addStretch()
@@ -80,7 +88,7 @@ class ReviewDialog(QDialog):
         self.result_head, self.result_body = label("title"), label("muted")
         self.results = ReportList("What happened to each")
         self.note = label("muted")
-        self.close_button = primary("Close")
+        self.close_button = button("Close", main=True)
         self.close_button.clicked.connect(self.accept)
         row = QHBoxLayout()
         row.addStretch()

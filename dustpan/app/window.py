@@ -13,7 +13,7 @@ from .notice import Notice
 from .review import ReviewDialog
 from .session import SMALL, Session
 from .table import ListView
-from .widgets import Button, Elided, primary
+from .widgets import Elided, button
 from .worker import Job
 
 
@@ -39,12 +39,12 @@ class Window(QMainWindow):
         self.folder.setPlaceholderText(texts.EVERYTHING)
         self.folder.setAccessibleName("Folder to look in")
         self.folder.returnPressed.connect(self.scan)
-        self.browse = Button("Browse")
+        self.browse = button("Browse")
         self.browse.clicked.connect(self._browse)
         self.browse.setEnabled(not self.backend.demo)
         if self.backend.demo:
             self.browse.setToolTip("The made-up computer has no folder window; type a path instead")
-        self.scan_button = primary("Scan")
+        self.scan_button = button("Scan", main=True)
         self.scan_button.setMinimumWidth(84)
         self.scan_button.setToolTip("Scan (F5)")
         self.scan_button.clicked.connect(self._scan_or_stop)
@@ -94,11 +94,11 @@ class Window(QMainWindow):
         self.status = Elided("muted")
         self.small = QCheckBox()
         self.small.toggled.connect(self._show_small)
-        self.safe_button = Button("Pick all safe")
+        self.safe_button = button("Pick all safe")
         self.safe_button.setToolTip("Pick or release everything under Safe to clean (Ctrl+A)")
         self.safe_button.clicked.connect(self.pick_safe)
         self.picked = QLabel()
-        self.review_button = primary("Review")
+        self.review_button = button("Review", main=True)
         self.review_button.setToolTip("See what goes where before anything happens (Ctrl+Enter)")
         self.review_button.clicked.connect(self.review)
 
