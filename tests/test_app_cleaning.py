@@ -126,8 +126,8 @@ def test_enter_goes_back_unless_the_other_button_has_the_focus(qtbot, scanned, c
 
 
 def test_enter_presses_a_button_of_the_window(qtbot, window):
-    window.scan_button.setFocus()
-    qtbot.keyClick(window.scan_button, Qt.Key.Key_Return)
+    window.bars.scan.setFocus()
+    qtbot.keyClick(window.bars.scan, Qt.Key.Key_Return)
     qtbot.waitUntil(lambda: window.end is not None, timeout=30000)
 
 

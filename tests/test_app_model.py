@@ -47,10 +47,10 @@ def test_sorting_keeps_the_current_thing(scanned):
 
 
 def test_filter_and_small_things(scanned):
-    scanned.filter.setText("rust")
+    scanned.bars.filter.setText("rust")
     shown = [line for line in lines(scanned) if not isinstance(line, (Heading, CacheLine))]
     assert shown and all("Rust" in line.kind_name for line in shown)
-    scanned.filter.setText("")
+    scanned.bars.filter.setText("")
     before = len(scanned.session.visible())
     hidden, _ = scanned.session.hidden_small()
     scanned.small.setChecked(True)

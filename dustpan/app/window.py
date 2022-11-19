@@ -1,11 +1,12 @@
 """The one window: where to look, the list with its column and details, and the line at the bottom."""
 from PyQt6.QtCore import QSettings, Qt, QTimer
 from PyQt6.QtGui import QKeySequence, QShortcut
-from PyQt6.QtWidgets import (QApplication, QCheckBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMenu,
+from PyQt6.QtWidgets import (QApplication, QCheckBox, QFileDialog, QHBoxLayout, QLabel, QMainWindow, QMenu,
                              QStackedWidget, QVBoxLayout, QWidget)
 
 from .. import sizes
 from . import jobs, texts
+from .bars import Bars
 from .core import Core
 from .details import Details
 from .model import ITEM, THING, CacheLine, Heading, ListModel, lines
@@ -35,35 +36,14 @@ class Window(QMainWindow):
     # building
 
     def _build(self):
-        self.folder = QLineEdit()
-        self.folder.setPlaceholderText(texts.EVERYTHING)
-        self.folder.setAccessibleName("Folder to look in")
-        self.folder.returnPressed.connect(self.scan)
-        self.browse = button("Browse")
-        self.browse.clicked.connect(self._browse)
-        self.browse.setEnabled(not self.backend.demo)
+        self.bars = Bars()
+        self.bars.folder.returnPressed.connect(self.scan)
+        self.bars.browse.clicked.connect(self._browse)
+        self.bars.browse.setEnabled(not self.backend.demo)
         if self.backend.demo:
-            self.browse.setToolTip("The made-up computer has no folder window; type a path instead")
-        self.scan_button = button("Scan", main=True)
-        self.scan_button.setMinimumWidth(84)
-        self.scan_button.setToolTip("Scan (F5)")
-        self.scan_button.clicked.connect(self._scan_or_stop)
-        self.filter = QLineEdit()
-        self.filter.setPlaceholderText("Filter (Ctrl+F)")
-        self.filter.setAccessibleName("Filter the list by name, kind or path")
-        self.filter.setClearButtonEnabled(True)
-        self.filter.setFixedWidth(228)
-        self.filter.textChanged.connect(self._filtered)
-
-        top = QHBoxLayout()
-        top.setContentsMargins(12, 12, 12, 0)
-        top.setSpacing(8)
-        top.addWidget(QLabel("Look in"))
-        top.addWidget(self.folder, 1)
-        top.addWidget(self.browse)
-        top.addWidget(self.scan_button)
-        top.addSpacing(16)
-        top.addWidget(self.filter)
+            self.bars.browse.setToolTip("The made-up computer has no folder window; type a path instead")
+        self.bars.scan.clicked.connect(self._scan_or_stop)
+        self.bars.filter.textChanged.connect(self._filtered)
 
         self.model = ListModel(self.session, self.backend.clock, self)
         self.table = ListView(self.model)
@@ -117,15 +97,15 @@ class Window(QMainWindow):
         box = QVBoxLayout(body)
         box.setContentsMargins(0, 0, 0, 0)
         box.setSpacing(0)
-        box.addLayout(top)
+        box.addWidget(self.bars)
         box.addWidget(self.pages, 1)
         box.addLayout(bottom)
         self.setCentralWidget(body)
-        self.folder.setFocus()
+        self.bars.folder.setFocus()
 
     def _shortcuts(self):
         for keys, run in (("F5", self.scan), ("Ctrl+F", self._to_filter), ("Esc", self._back),
-                          ("Ctrl+Return", self.review), ("Ctrl+Enter", self.review), ("Ctrl+L", self.folder.setFocus)):
+                          ("Ctrl+Return", self.review), ("Ctrl+Enter", self.review), ("Ctrl+L", self.bars.folder.setFocus)):
             QShortcut(QKeySequence(keys), self).activated.connect(run)
 
     def _restore(self):
@@ -134,7 +114,7 @@ class Window(QMainWindow):
         settings = QSettings("Dustpan", "Dustpan 1")
         if settings.value("geometry"):
             self.restoreGeometry(settings.value("geometry"))
-        self.folder.setText(settings.value("folder", ""))
+        self.bars.folder.setText(settings.value("folder", ""))
 
     # scanning
 
@@ -147,7 +127,7 @@ class Window(QMainWindow):
     def scan(self):
         if self.job:
             return
-        text = self.folder.text().strip().strip('"')
+        text = self.bars.folder.text().strip().strip('"')
         root = self.backend.resolve(text) if text else self.backend.home
         everything = not text or root.lower() == self.backend.home.lower()
         problem = jobs.folder_problem(self.backend, root)
@@ -169,13 +149,13 @@ class Window(QMainWindow):
     def begin(self):
         """The window as it is while a scan runs."""
         self._status = jobs.Status()
-        self.scan_button.setText("Stop")
+        self.bars.scan.setText("Stop")
         self.show_state("scanning")
 
     def stop(self):
         if self.job:
             self.job.cancel()
-            self.scan_button.setEnabled(False)
+            self.bars.scan.setEnabled(False)
             self.status.setText("Stopping")
 
     def found(self, report):
@@ -192,8 +172,8 @@ class Window(QMainWindow):
 
     def ended(self, end):
         self.job, self.end, self.caches = None, end, end.caches
-        self.scan_button.setText("Scan")
-        self.scan_button.setEnabled(True)
+        self.bars.scan.setText("Scan")
+        self.bars.scan.setEnabled(True)
         self._refresh()
         if self.session.items() and self.table.current_line() is None:
             self.table.choose_first()
@@ -203,13 +183,13 @@ class Window(QMainWindow):
 
     def failed(self, why):
         self.job = None
-        self.scan_button.setText("Scan")
-        self.scan_button.setEnabled(True)
+        self.bars.scan.setText("Scan")
+        self.bars.scan.setEnabled(True)
         self.show_state("error", why)
 
     def _from_notice(self):
         if self.state in ("error", "empty") and not (self.end and self.end.stopped):
-            self.folder.clear()
+            self.bars.folder.clear()
         self.scan()
 
     # what is shown
@@ -247,14 +227,14 @@ class Window(QMainWindow):
             elif self.end and self.end.stopped:
                 self.notice.show_text(texts.STOPPED_EMPTY_HEAD, texts.STOPPED_EMPTY_BODY, "Scan")
             else:
-                own = texts.OWN_FOLDER if self.folder.text() else ""
+                own = texts.OWN_FOLDER if self.bars.folder.text() else ""
                 self.notice.show_text(texts.EMPTY_HEAD, texts.EMPTY_BODY, own, main=False)
         self.pages.setCurrentIndex(1 if listed else 0)
         self._footer()
 
     def _footer(self):
         items = self.session.items()
-        self.filter.setEnabled(bool(items))
+        self.bars.filter.setEnabled(bool(items))
         if self.state == "scanning":
             self.status.setText(texts.status_scanning(self._status.folders, len(items), self.session.total()))
             self.status.setToolTip(self._status.where)
@@ -339,21 +319,21 @@ class Window(QMainWindow):
         menu.exec(self.table.viewport().mapToGlobal(point))
 
     def _browse(self):
-        chosen = QFileDialog.getExistingDirectory(self, "Folder to look in", self.folder.text() or self.backend.home)
+        chosen = QFileDialog.getExistingDirectory(self, "Folder to look in", self.bars.folder.text() or self.backend.home)
         if chosen:
-            self.folder.setText(chosen.replace("/", "\\"))
+            self.bars.folder.setText(chosen.replace("/", "\\"))
             self.scan()
 
     def _to_filter(self):
-        self.filter.setFocus()
-        self.filter.selectAll()
+        self.bars.filter.setFocus()
+        self.bars.filter.selectAll()
 
     def _back(self):
         """Esc: out of the details, else clear the filter, else stop the scan."""
         if self.details.has_focus():
             self.table.setFocus()
-        elif self.filter.text():
-            self.filter.clear()
+        elif self.bars.filter.text():
+            self.bars.filter.clear()
             self.table.setFocus()
         elif self.job:
             self.stop()
@@ -396,5 +376,5 @@ class Window(QMainWindow):
         if not self.backend.demo:
             settings = QSettings("Dustpan", "Dustpan 1")
             settings.setValue("geometry", self.saveGeometry())
-            settings.setValue("folder", self.folder.text())
+            settings.setValue("folder", self.bars.folder.text())
         super().closeEvent(event)

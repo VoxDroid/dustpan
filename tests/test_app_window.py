@@ -14,7 +14,7 @@ def test_the_title_says_it_is_a_demo(window):
 def test_states(qtbot, window, computer):
     assert window.state == "start"
     for folder, state in (("C:\\Windows", "error"), (paths.join(computer.home, "Music"), "empty"), ("", "results")):
-        window.folder.setText(folder)
+        window.bars.folder.setText(folder)
         window.scan()
         qtbot.waitUntil(lambda: window.job is None, timeout=300000)
         assert window.state == state
@@ -33,10 +33,10 @@ def test_keys(qtbot, scanned):
     qtbot.keyClick(scanned.details, Qt.Key.Key_Escape)
     assert table.hasFocus()
     qtbot.keyClick(table, Qt.Key.Key_F, Qt.KeyboardModifier.ControlModifier)
-    assert scanned.filter.hasFocus()
-    qtbot.keyClicks(scanned.filter, "kettle")
-    qtbot.keyClick(scanned.filter, Qt.Key.Key_Escape)
-    assert scanned.filter.text() == "" and table.hasFocus()
+    assert scanned.bars.filter.hasFocus()
+    qtbot.keyClicks(scanned.bars.filter, "kettle")
+    qtbot.keyClick(scanned.bars.filter, Qt.Key.Key_Escape)
+    assert scanned.bars.filter.text() == "" and table.hasFocus()
 
 
 def test_f5_scans_and_control_enter_reviews(qtbot, window, monkeypatch):
@@ -50,17 +50,17 @@ def test_f5_scans_and_control_enter_reviews(qtbot, window, monkeypatch):
 
 
 def test_tab_walks_the_window_in_order(qtbot, scanned):
-    scanned.folder.setFocus()
+    scanned.bars.folder.setFocus()
     seen = []
     for _ in range(5):
         qtbot.keyClick(QApplication.focusWidget(), Qt.Key.Key_Tab)
         seen.append(QApplication.focusWidget())
     # Browse is off on the made-up computer.
-    assert seen[:4] == [scanned.scan_button, scanned.filter, scanned.table, scanned.details]
+    assert seen[:4] == [scanned.bars.scan, scanned.bars.filter, scanned.table, scanned.details]
 
 
 def test_controls_have_names(window):
-    for widget in (window.folder, window.filter, window.table, window.details, window.core):
+    for widget in (window.bars.folder, window.bars.filter, window.table, window.details, window.core):
         assert widget.accessibleName()
 
 

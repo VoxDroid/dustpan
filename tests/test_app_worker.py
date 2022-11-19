@@ -55,10 +55,10 @@ def test_stop_and_close_while_busy(qtbot, window, computer):
     listing = computer.disk.listing
     computer.disk.listing = lambda folder: time.sleep(0.01) or listing(folder)
     window.scan()
-    assert window.scan_button.text() == "Stop"
+    assert window.bars.scan.text() == "Stop"
     window.stop()
     qtbot.waitUntil(lambda: window.job is None, timeout=300000)
-    assert window.end.stopped and window.scan_button.text() == "Scan"
+    assert window.end.stopped and window.bars.scan.text() == "Scan"
     window.scan()
     job = window.job
     window.close()

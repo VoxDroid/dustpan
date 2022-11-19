@@ -35,7 +35,7 @@ def offscreen(widget):
 
 
 def scan(window, folder=""):
-    window.folder.setText(folder)
+    window.bars.folder.setText(folder)
     window.scan()
     wait(window)
 
