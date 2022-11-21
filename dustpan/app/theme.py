@@ -1,9 +1,9 @@
 """Colours and the style sheet. This version of Dustpan is light only."""
 from PyQt6.QtGui import QColor, QFont, QPalette
 
-WINDOW, SHEET, INK, MUTED, FAINT = "#f4f4f1", "#ffffff", "#1c2422", "#5e6a67", "#8a948f"
-LINE, HOVER, CHOSEN, PICKED = "#dcddd7", "#f3f6f5", "#dbeae6", "#f0f7f5"
-ACCENT, ACCENT_DOWN, WARN = "#1d6b64", "#15514c", "#9a3b1e"
+WINDOW, SHEET, INK, MUTED = "#f4f4f1", "#ffffff", "#1c2422", "#5e6a67"
+LINE, HOVER = "#dcddd7", "#f3f6f5"
+ACCENT, WARN = "#1d6b64", "#9a3b1e"
 
 # Flat colour for each kind of thing, for the column at the left.
 LAYERS = {
@@ -30,12 +30,12 @@ def palette():
         (QPalette.ColorRole.Window, WINDOW), (QPalette.ColorRole.WindowText, INK), (QPalette.ColorRole.Base, SHEET),
         (QPalette.ColorRole.AlternateBase, HOVER), (QPalette.ColorRole.Text, INK), (QPalette.ColorRole.Button, SHEET),
         (QPalette.ColorRole.ButtonText, INK), (QPalette.ColorRole.Highlight, ACCENT), (QPalette.ColorRole.HighlightedText, SHEET),
-        (QPalette.ColorRole.ToolTipBase, SHEET), (QPalette.ColorRole.ToolTipText, INK), (QPalette.ColorRole.PlaceholderText, FAINT),
+        (QPalette.ColorRole.ToolTipBase, SHEET), (QPalette.ColorRole.ToolTipText, INK), (QPalette.ColorRole.PlaceholderText, MUTED),
         (QPalette.ColorRole.Link, ACCENT),
     ):
         out.setColor(role, color(value))
     for role in (QPalette.ColorRole.Text, QPalette.ColorRole.ButtonText, QPalette.ColorRole.WindowText):
-        out.setColor(QPalette.ColorGroup.Disabled, role, color(FAINT))
+        out.setColor(QPalette.ColorGroup.Disabled, role, color(MUTED))
     return out
 
 
@@ -45,9 +45,9 @@ QPushButton {{ background: {SHEET}; border: 1px solid #c3c6be; border-radius: 4p
 QPushButton:hover {{ background: {HOVER}; border-color: #a5aaa1; }}
 QPushButton:pressed {{ background: {LINE}; }}
 QPushButton:focus {{ border: 2px solid {ACCENT}; padding: 4px 13px; }}
-QPushButton:disabled {{ color: {FAINT}; background: {WINDOW}; border-color: {LINE}; }}
+QPushButton:disabled {{ color: {MUTED}; background: {WINDOW}; border-color: {LINE}; }}
 QPushButton[main="true"] {{ background: {ACCENT}; color: white; border: 1px solid {ACCENT}; font-weight: 600; }}
-QPushButton[main="true"]:hover {{ background: {ACCENT_DOWN}; }}
+QPushButton[main="true"]:hover {{ border-color: {INK}; }}
 QPushButton[main="true"]:focus {{ border: 2px solid {INK}; padding: 4px 13px; }}
 QPushButton[main="true"]:disabled {{ background: #c9cfca; border-color: #c9cfca; color: #ffffff; }}
 QLineEdit {{ background: {SHEET}; border: 1px solid #c3c6be; border-radius: 4px; padding: 5px 8px; min-height: 18px;
@@ -80,7 +80,7 @@ QProgressBar::chunk {{ background: {ACCENT}; border-radius: 3px; }}
 QToolTip {{ background: {SHEET}; color: {INK}; border: 1px solid #c3c6be; padding: 4px; }}
 QMenu {{ background: {SHEET}; border: 1px solid #c3c6be; padding: 4px; }}
 QMenu::item {{ padding: 5px 24px 5px 12px; }}
-QMenu::item:selected {{ background: {CHOSEN}; }}
+QMenu::item:selected {{ background: {HOVER}; }}
 """
 
 

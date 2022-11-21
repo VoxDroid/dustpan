@@ -135,7 +135,7 @@ class _Delegate(QStyledItemDelegate):
         painter.save()
         fill = theme.WINDOW if entry.heading else theme.SHEET
         if option.widget.hasFocus() and option.widget.currentIndex() == index:
-            fill = theme.CHOSEN
+            fill = theme.HOVER
         painter.fillRect(cell, theme.color(fill))
         painter.setFont(theme.font(13, bold=True))
         painter.setPen(theme.color(theme.INK))
