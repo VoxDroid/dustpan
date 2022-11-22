@@ -19,9 +19,9 @@ from .worker import Job
 
 
 class Window(QMainWindow):
-    def __init__(self, backend, parent=None):
+    def __init__(self, backend, theme, parent=None):
         super().__init__(parent)
-        self.backend = backend
+        self.backend, self.theme = backend, theme
         self.session = Session(backend.home)
         self.job, self.end, self.caches, self.dialog = None, None, (), None
         self.state, self._status = "start", jobs.Status()
@@ -47,7 +47,7 @@ class Window(QMainWindow):
 
         self.model = ListModel(self.session, self.backend.clock, self)
         self.table = ListView(self.model)
-        self.core = Core()
+        self.core = Core(self.theme)
         self.details = Details(self.backend)
         self.table.opened.connect(self.details.setFocus)
         self.table.pick_safe.connect(self.pick_safe)

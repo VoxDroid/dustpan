@@ -8,6 +8,7 @@ from PyQt6.QtWidgets import QApplication
 from .. import paths
 from . import backend, jobs
 from .plan import Plan
+from .theme import Theme
 from .window import Window
 
 STATES = ("start", "scanning", "results", "details", "picked", "review", "done", "empty", "error")
@@ -80,7 +81,9 @@ def over(window, dialog):
 
 def take(state, target):
     """Render `state` to the PNG `target`."""
-    window = offscreen(Window(backend.demo()))
+    theme = Theme()
+    theme.apply()
+    window = offscreen(Window(backend.demo(), theme))
     home = window.backend.home
     dialog = None
     if state == "scanning":

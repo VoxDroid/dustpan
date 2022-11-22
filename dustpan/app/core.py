@@ -15,8 +15,9 @@ TOP, FOOT, GAP = 4, 22, 3
 class Core(QWidget):
     wanted = pyqtSignal(str)        # the key of the layer that was clicked
 
-    def __init__(self, parent=None):
+    def __init__(self, theme_, parent=None):
         super().__init__(parent)
+        self.theme = theme_
         self.setFixedWidth(52)
         self.setAccessibleName("Overview of the list by size")
         self.setAccessibleDescription("Each layer is one thing, as thick as it is big. Click to scroll there.")
@@ -90,13 +91,13 @@ class Core(QWidget):
                 drawn = bottom
                 painter.fillRect(QRectF(left, top, width, max(bottom - top, 1)), theme.color(theme.LAYERS[item.kind]))
                 if bottom - top > 3:
-                    painter.fillRect(QRectF(left, bottom - 1, width, 1), theme.color(theme.LIGHT.sheet))
+                    painter.fillRect(QRectF(left, bottom - 1, width, 1), theme.color(self.theme.colors.sheet))
                 if item.key in self.picked:
                     painter.fillRect(QRectF(left + width + 5, top, 4, max(bottom - top - 1, 2)),
-                                     theme.color(theme.LIGHT.tape))
+                                     theme.color(self.theme.colors.tape))
             if self.items:
                 painter.setFont(theme.font(11))
-                painter.setPen(theme.color(theme.LIGHT.mid))
+                painter.setPen(theme.color(self.theme.colors.mid))
                 painter.drawText(0, self.height() - FOOT + 6, self.width(), 14, Qt.AlignmentFlag.AlignHCenter,
                                  sizes.show(sum(item.size for item in self.items)))
             painter.end()
@@ -110,7 +111,7 @@ class Core(QWidget):
         if shown:
             top, bottom = layers[min(shown)][1], layers[max(shown)][2]
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-            painter.setPen(QPen(theme.color(theme.LIGHT.ink), 2))
+            painter.setPen(QPen(theme.color(self.theme.colors.ink), 2))
             painter.drawRoundedRect(QRectF(6, top - 2, self.width() - 12, max(bottom - top, 6) + 4), 3, 3)
 
     def mousePressEvent(self, event):

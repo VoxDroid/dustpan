@@ -24,10 +24,9 @@ def main(argv=None):
     from PyQt6.QtWidgets import QApplication, QMessageBox
 
     from .icon import app_icon
-    from . import theme
+    from .theme import Theme
 
     app = QApplication(sys.argv[:1])
-    theme.apply(app)
     app.setWindowIcon(app_icon())
 
     if args.shot:
@@ -44,7 +43,9 @@ def main(argv=None):
     except Exception as error:      # no window yet, so say it in a box
         QMessageBox.critical(None, "Dustpan", f"Dustpan cannot start: {error}")
         return 1
-    window = Window(chosen)
+    theme = Theme()
+    theme.apply()
+    window = Window(chosen, theme)
     window.show()
     return app.exec()
 

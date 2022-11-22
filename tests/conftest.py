@@ -21,8 +21,11 @@ def backend(computer):
 
 @pytest.fixture
 def window(qtbot, backend):
+    from dustpan.app.theme import Theme
     from dustpan.app.window import Window
-    out = Window(backend)
+    theme = Theme()
+    theme.apply()
+    out = Window(backend, theme)
     qtbot.addWidget(out)
     out.show()
     out.activateWindow()

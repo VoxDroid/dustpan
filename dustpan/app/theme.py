@@ -1,7 +1,9 @@
 """Colours and the style sheet. This version of Dustpan is light only."""
 from dataclasses import dataclass
 
+from PyQt6.QtCore import QObject, pyqtSignal
 from PyQt6.QtGui import QColor, QFont, QPalette
+from PyQt6.QtWidgets import QApplication
 
 TAPE_INK = "#ffffff"    # words on the accent
 
@@ -41,21 +43,6 @@ def font(size, weight=QFont.Weight.Normal):
     out = QFont("Segoe UI")
     out.setPixelSize(size)
     out.setWeight(weight)
-    return out
-
-
-def palette():
-    out = QPalette()
-    for role, value in (
-        (QPalette.ColorRole.Window, LIGHT.paper), (QPalette.ColorRole.WindowText, LIGHT.ink), (QPalette.ColorRole.Base, LIGHT.sheet),
-        (QPalette.ColorRole.AlternateBase, LIGHT.wash), (QPalette.ColorRole.Text, LIGHT.ink), (QPalette.ColorRole.Button, LIGHT.sheet),
-        (QPalette.ColorRole.ButtonText, LIGHT.ink), (QPalette.ColorRole.Highlight, LIGHT.tape), (QPalette.ColorRole.HighlightedText, LIGHT.sheet),
-        (QPalette.ColorRole.ToolTipBase, LIGHT.sheet), (QPalette.ColorRole.ToolTipText, LIGHT.ink), (QPalette.ColorRole.PlaceholderText, LIGHT.mid),
-        (QPalette.ColorRole.Link, LIGHT.tape),
-    ):
-        out.setColor(role, color(value))
-    for role in (QPalette.ColorRole.Text, QPalette.ColorRole.ButtonText, QPalette.ColorRole.WindowText):
-        out.setColor(QPalette.ColorGroup.Disabled, role, color(LIGHT.mid))
     return out
 
 
@@ -105,8 +92,26 @@ QMenu::item:selected {{ background: {c.wash}; }}
 """
 
 
-def apply(app):
-    app.setStyle("Fusion")
-    app.setPalette(palette())
-    app.setFont(font(13))
-    app.setStyleSheet(style(LIGHT))
+class Theme(QObject):
+    """The colours everything is painted with, and the style sheet made from them."""
+
+    changed = pyqtSignal()
+
+    def __init__(self):
+        super().__init__()
+        self.colors = LIGHT
+
+    def apply(self):
+        app, c = QApplication.instance(), self.colors
+        palette = QPalette()
+        role = QPalette.ColorRole
+        for which, value in ((role.Window, c.paper), (role.WindowText, c.ink), (role.Base, c.sheet), (role.Text, c.ink),
+                             (role.Button, c.sheet), (role.ButtonText, c.ink), (role.Highlight, c.ink),
+                             (role.HighlightedText, c.paper), (role.PlaceholderText, c.mid), (role.ToolTipBase, c.sheet),
+                             (role.ToolTipText, c.ink), (role.Link, c.ink)):
+            palette.setColor(which, color(value))
+        app.setStyle("Fusion")
+        app.setPalette(palette)
+        app.setFont(font(13))
+        app.setStyleSheet(style(c))
+        self.changed.emit()
