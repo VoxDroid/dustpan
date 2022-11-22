@@ -90,13 +90,13 @@ class Core(QWidget):
                 drawn = bottom
                 painter.fillRect(QRectF(left, top, width, max(bottom - top, 1)), theme.color(theme.LAYERS[item.kind]))
                 if bottom - top > 3:
-                    painter.fillRect(QRectF(left, bottom - 1, width, 1), theme.color(theme.SHEET))
+                    painter.fillRect(QRectF(left, bottom - 1, width, 1), theme.color(theme.LIGHT.sheet))
                 if item.key in self.picked:
                     painter.fillRect(QRectF(left + width + 5, top, 4, max(bottom - top - 1, 2)),
-                                     theme.color(theme.ACCENT))
+                                     theme.color(theme.LIGHT.tape))
             if self.items:
                 painter.setFont(theme.font(11))
-                painter.setPen(theme.color(theme.MUTED))
+                painter.setPen(theme.color(theme.LIGHT.mid))
                 painter.drawText(0, self.height() - FOOT + 6, self.width(), 14, Qt.AlignmentFlag.AlignHCenter,
                                  sizes.show(sum(item.size for item in self.items)))
             painter.end()
@@ -110,7 +110,7 @@ class Core(QWidget):
         if shown:
             top, bottom = layers[min(shown)][1], layers[max(shown)][2]
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-            painter.setPen(QPen(theme.color(theme.INK), 2))
+            painter.setPen(QPen(theme.color(theme.LIGHT.ink), 2))
             painter.drawRoundedRect(QRectF(6, top - 2, self.width() - 12, max(bottom - top, 6) + 4), 3, 3)
 
     def mousePressEvent(self, event):

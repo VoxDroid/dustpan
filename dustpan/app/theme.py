@@ -1,9 +1,9 @@
 """Colours and the style sheet. This version of Dustpan is light only."""
+from dataclasses import dataclass
+
 from PyQt6.QtGui import QColor, QFont, QPalette
 
-WINDOW, SHEET, INK, MUTED = "#f4f4f1", "#ffffff", "#1c2422", "#5e6a67"
-LINE, HOVER = "#dcddd7", "#f3f6f5"
-ACCENT, WARN = "#1d6b64", "#9a3b1e"
+TAPE_INK = "#ffffff"    # words on the accent
 
 # Flat colour for each kind of thing, for the column at the left.
 LAYERS = {
@@ -13,74 +13,95 @@ LAYERS = {
 }
 
 
-def color(value):
-    return QColor(value)
+@dataclass(frozen=True)
+class Colors:
+    paper: str
+    sheet: str
+    ink: str
+    mid: str
+    line: str
+    edge: str       # borders that must be seen: fields, buttons
+    wash: str       # the row under the pointer
+    tape: str
+    warn: str
 
 
-def font(size, bold=False):
+LIGHT = Colors("#f4f4f1", "#ffffff", "#1c2422", "#5e6a67", "#dcddd7", "#c3c6be", "#f3f6f5", "#1d6b64",
+               "#9a3b1e")
+
+
+def color(value, alpha=255):
+    out = QColor(value)
+    if alpha != 255:
+        out.setAlpha(alpha)
+    return out
+
+
+def font(size, weight=QFont.Weight.Normal):
     out = QFont("Segoe UI")
     out.setPixelSize(size)
-    out.setWeight(QFont.Weight.DemiBold if bold else QFont.Weight.Normal)
+    out.setWeight(weight)
     return out
 
 
 def palette():
     out = QPalette()
     for role, value in (
-        (QPalette.ColorRole.Window, WINDOW), (QPalette.ColorRole.WindowText, INK), (QPalette.ColorRole.Base, SHEET),
-        (QPalette.ColorRole.AlternateBase, HOVER), (QPalette.ColorRole.Text, INK), (QPalette.ColorRole.Button, SHEET),
-        (QPalette.ColorRole.ButtonText, INK), (QPalette.ColorRole.Highlight, ACCENT), (QPalette.ColorRole.HighlightedText, SHEET),
-        (QPalette.ColorRole.ToolTipBase, SHEET), (QPalette.ColorRole.ToolTipText, INK), (QPalette.ColorRole.PlaceholderText, MUTED),
-        (QPalette.ColorRole.Link, ACCENT),
+        (QPalette.ColorRole.Window, LIGHT.paper), (QPalette.ColorRole.WindowText, LIGHT.ink), (QPalette.ColorRole.Base, LIGHT.sheet),
+        (QPalette.ColorRole.AlternateBase, LIGHT.wash), (QPalette.ColorRole.Text, LIGHT.ink), (QPalette.ColorRole.Button, LIGHT.sheet),
+        (QPalette.ColorRole.ButtonText, LIGHT.ink), (QPalette.ColorRole.Highlight, LIGHT.tape), (QPalette.ColorRole.HighlightedText, LIGHT.sheet),
+        (QPalette.ColorRole.ToolTipBase, LIGHT.sheet), (QPalette.ColorRole.ToolTipText, LIGHT.ink), (QPalette.ColorRole.PlaceholderText, LIGHT.mid),
+        (QPalette.ColorRole.Link, LIGHT.tape),
     ):
         out.setColor(role, color(value))
     for role in (QPalette.ColorRole.Text, QPalette.ColorRole.ButtonText, QPalette.ColorRole.WindowText):
-        out.setColor(QPalette.ColorGroup.Disabled, role, color(MUTED))
+        out.setColor(QPalette.ColorGroup.Disabled, role, color(LIGHT.mid))
     return out
 
 
-STYLE = f"""
+def style(c):
+    return f"""
 QWidget {{ font-family: "Segoe UI"; font-size: 13px; }}
-QPushButton {{ background: {SHEET}; border: 1px solid #c3c6be; border-radius: 4px; padding: 5px 14px; min-height: 18px; }}
-QPushButton:hover {{ background: {HOVER}; border-color: #a5aaa1; }}
-QPushButton:pressed {{ background: {LINE}; }}
-QPushButton:focus {{ border: 2px solid {ACCENT}; padding: 4px 13px; }}
-QPushButton:disabled {{ color: {MUTED}; background: {WINDOW}; border-color: {LINE}; }}
-QPushButton[main="true"] {{ background: {ACCENT}; color: white; border: 1px solid {ACCENT}; font-weight: 600; }}
-QPushButton[main="true"]:hover {{ border-color: {INK}; }}
-QPushButton[main="true"]:focus {{ border: 2px solid {INK}; padding: 4px 13px; }}
-QPushButton[main="true"]:disabled {{ background: #c9cfca; border-color: #c9cfca; color: #ffffff; }}
-QLineEdit {{ background: {SHEET}; border: 1px solid #c3c6be; border-radius: 4px; padding: 5px 8px; min-height: 18px;
-             selection-background-color: {ACCENT}; }}
-QLineEdit:focus {{ border: 2px solid {ACCENT}; padding: 4px 7px; }}
-QTableView, QListView {{ background: {SHEET}; border: 1px solid {LINE}; outline: 0; }}
-QTableView:focus, QListView:focus {{ border: 1px solid {ACCENT}; }}
-QHeaderView::section {{ background: {SHEET}; color: {MUTED}; border: 0; border-bottom: 1px solid {LINE};
+QPushButton {{ background: {c.sheet}; border: 1px solid {c.edge}; border-radius: 4px; padding: 5px 14px; min-height: 18px; }}
+QPushButton:hover {{ background: {c.wash}; border-color: #a5aaa1; }}
+QPushButton:pressed {{ background: {c.line}; }}
+QPushButton:focus {{ border: 2px solid {c.tape}; padding: 4px 13px; }}
+QPushButton:disabled {{ color: {c.mid}; background: {c.paper}; border-color: {c.line}; }}
+QPushButton[main="true"] {{ background: {c.tape}; color: {TAPE_INK}; border: 1px solid {c.tape}; font-weight: 600; }}
+QPushButton[main="true"]:hover {{ border-color: {c.ink}; }}
+QPushButton[main="true"]:focus {{ border: 2px solid {c.ink}; padding: 4px 13px; }}
+QPushButton[main="true"]:disabled {{ background: #c9cfca; border-color: #c9cfca; color: {c.paper}; }}
+QLineEdit {{ background: {c.sheet}; border: 1px solid {c.edge}; border-radius: 4px; padding: 5px 8px; min-height: 18px;
+             selection-background-color: {c.tape}; }}
+QLineEdit:focus {{ border: 2px solid {c.tape}; padding: 4px 7px; }}
+QTableView, QListView {{ background: {c.sheet}; border: 1px solid {c.line}; outline: 0; }}
+QTableView:focus, QListView:focus {{ border: 1px solid {c.tape}; }}
+QHeaderView::section {{ background: {c.sheet}; color: {c.mid}; border: 0; border-bottom: 1px solid {c.line};
                         padding: 6px 8px; font-size: 12px; }}
 QHeaderView::section:last {{ padding-right: 18px; }}
 QHeaderView::down-arrow, QHeaderView::up-arrow {{ width: 8px; height: 8px; right: 4px; }}
-QHeaderView::section:hover {{ color: {INK}; }}
+QHeaderView::section:hover {{ color: {c.ink}; }}
 QScrollBar:vertical {{ background: transparent; width: 12px; margin: 0; }}
 QScrollBar::handle:vertical {{ background: #c5c9c2; border-radius: 4px; min-height: 36px; margin: 2px; }}
 QScrollBar::handle:vertical:hover {{ background: #a3a9a0; }}
 QScrollBar:horizontal {{ height: 0; }}
 QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::sub-page {{ background: none; border: 0; height: 0; }}
-QScrollArea#details {{ background: {SHEET}; border: 1px solid {LINE}; }}
-QScrollArea#details:focus {{ border: 1px solid {ACCENT}; }}
-QWidget#detailsBody {{ background: {SHEET}; }}
+QScrollArea#details {{ background: {c.sheet}; border: 1px solid {c.line}; }}
+QScrollArea#details:focus {{ border: 1px solid {c.tape}; }}
+QWidget#detailsBody {{ background: {c.sheet}; }}
 QLabel#headline {{ font-size: 20px; font-weight: 600; }}
 QLabel#title {{ font-size: 17px; font-weight: 600; }}
-QLabel#muted {{ color: {MUTED}; }}
-QLabel#section {{ color: {MUTED}; font-size: 11px; font-weight: 600; padding-top: 10px; }}
-QLabel#warning {{ color: {WARN}; }}
+QLabel#muted {{ color: {c.mid}; }}
+QLabel#section {{ color: {c.mid}; font-size: 11px; font-weight: 600; padding-top: 10px; }}
+QLabel#warning {{ color: {c.warn}; }}
 QCheckBox {{ spacing: 6px; }}
-QCheckBox:focus {{ color: {ACCENT}; text-decoration: underline; }}
-QProgressBar {{ background: {LINE}; border: 0; border-radius: 3px; max-height: 6px; min-height: 6px; }}
-QProgressBar::chunk {{ background: {ACCENT}; border-radius: 3px; }}
-QToolTip {{ background: {SHEET}; color: {INK}; border: 1px solid #c3c6be; padding: 4px; }}
-QMenu {{ background: {SHEET}; border: 1px solid #c3c6be; padding: 4px; }}
+QCheckBox:focus {{ color: {c.tape}; text-decoration: underline; }}
+QProgressBar {{ background: {c.line}; border: 0; border-radius: 3px; max-height: 6px; min-height: 6px; }}
+QProgressBar::chunk {{ background: {c.tape}; border-radius: 3px; }}
+QToolTip {{ background: {c.sheet}; color: {c.ink}; border: 1px solid {c.edge}; padding: 4px; }}
+QMenu {{ background: {c.sheet}; border: 1px solid {c.edge}; padding: 4px; }}
 QMenu::item {{ padding: 5px 24px 5px 12px; }}
-QMenu::item:selected {{ background: {HOVER}; }}
+QMenu::item:selected {{ background: {c.wash}; }}
 """
 
 
@@ -88,4 +109,4 @@ def apply(app):
     app.setStyle("Fusion")
     app.setPalette(palette())
     app.setFont(font(13))
-    app.setStyleSheet(STYLE)
+    app.setStyleSheet(style(LIGHT))

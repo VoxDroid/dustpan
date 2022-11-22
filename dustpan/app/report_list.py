@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 
 from PyQt6.QtCore import QAbstractListModel, QModelIndex, QRect, QSize, Qt
-from PyQt6.QtGui import QFontMetrics, QKeySequence, QTextLayout, QTextOption
+from PyQt6.QtGui import QFont, QFontMetrics, QKeySequence, QTextLayout, QTextOption
 from PyQt6.QtWidgets import QAbstractItemView, QApplication, QListView, QMenu, QStyledItemDelegate
 
 from .. import report, sizes
@@ -111,7 +111,7 @@ def wrapped(text, font, width):
 
 def text_width(entry, row_width):
     """What is left for the words beside the size."""
-    return row_width - 36 - QFontMetrics(theme.font(13, bold=True)).horizontalAdvance(entry.right)
+    return row_width - 36 - QFontMetrics(theme.font(13, weight=QFont.Weight.DemiBold)).horizontalAdvance(entry.right)
 
 
 def reason_lines(view, entry):
@@ -133,19 +133,19 @@ class _Delegate(QStyledItemDelegate):
     def paint(self, painter, option, index):
         entry, cell = index.data(Qt.ItemDataRole.UserRole), option.rect
         painter.save()
-        fill = theme.WINDOW if entry.heading else theme.SHEET
+        fill = theme.LIGHT.paper if entry.heading else theme.LIGHT.sheet
         if option.widget.hasFocus() and option.widget.currentIndex() == index:
-            fill = theme.HOVER
+            fill = theme.LIGHT.wash
         painter.fillRect(cell, theme.color(fill))
-        painter.setFont(theme.font(13, bold=True))
-        painter.setPen(theme.color(theme.INK))
+        painter.setFont(theme.font(13, weight=QFont.Weight.DemiBold))
+        painter.setPen(theme.color(theme.LIGHT.ink))
         elided(painter, cell.adjusted(12, 0, -12, 0), entry.right, align=Qt.AlignmentFlag.AlignRight)
         width = text_width(entry, cell.width())
         if entry.heading:
             elided(painter, QRect(cell.left() + 12, cell.top(), width, cell.height()), entry.title)
             used = painter.fontMetrics().horizontalAdvance(entry.title) + 12
             painter.setFont(theme.font(12))
-            painter.setPen(theme.color(theme.MUTED))
+            painter.setPen(theme.color(theme.LIGHT.mid))
             elided(painter, QRect(cell.left() + 12 + used, cell.top(), width - used, cell.height()), entry.sub)
         else:
             painter.setFont(theme.font(13))
@@ -153,12 +153,12 @@ class _Delegate(QStyledItemDelegate):
             elided(painter, QRect(cell.left() + 12, top, width, 19 if entry.sub else cell.height()), entry.title, Qt.TextElideMode.ElideMiddle)
             if entry.sub:
                 painter.setFont(theme.font(12))
-                painter.setPen(theme.color(theme.WARN if entry.failed else theme.MUTED))
+                painter.setPen(theme.color(theme.LIGHT.warn if entry.failed else theme.LIGHT.mid))
                 parts = reason_lines(self.parent(), entry) if entry.failed else [entry.sub]
                 for number, part in enumerate(parts):
                     elided(painter, QRect(cell.left() + 12, top + 19 + number * STEP, width, STEP), part,
                            Qt.TextElideMode.ElideRight if entry.failed else Qt.TextElideMode.ElideMiddle)
-        painter.setPen(theme.color(theme.LINE))
+        painter.setPen(theme.color(theme.LIGHT.line))
         painter.drawLine(cell.bottomLeft(), cell.bottomRight())
         painter.restore()
 
