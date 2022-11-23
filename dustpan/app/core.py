@@ -2,7 +2,7 @@
 from bisect import bisect_right
 
 from PyQt6.QtCore import QRectF, Qt, pyqtSignal
-from PyQt6.QtGui import QPainter, QPen, QPixmap
+from PyQt6.QtGui import QPainter, QPainterPath, QPen, QPixmap
 from PyQt6.QtWidgets import QToolTip, QWidget
 
 from .. import sizes
@@ -10,6 +10,7 @@ from . import theme
 from .model import CacheLine, Heading
 
 TOP, FOOT, GAP = 4, 22, 3
+LEFT = 10
 
 
 class Core(QWidget):
@@ -75,44 +76,48 @@ class Core(QWidget):
             return None
         return layers[max(bisect_right(self._tops, y) - 1, 0)][0]
 
-    def _column(self):
+    def _drawn(self):
         if self._picture is None:
             scale = self.devicePixelRatioF()
             self._picture = QPixmap(round(self.width() * scale), round(self.height() * scale))
             self._picture.setDevicePixelRatio(scale)
             self._picture.fill(Qt.GlobalColor.transparent)
             painter = QPainter(self._picture)
-            left, width = 10, self.width() - 20
-            drawn = 0.0
-            for item, top, bottom in self.layers():
-                # Of layers thinner than a pixel one stands for those that share it.
-                if bottom - top < 1 and bottom < drawn + 1:
-                    continue
-                drawn = bottom
-                painter.fillRect(QRectF(left, top, width, max(bottom - top, 1)), theme.color(theme.LAYERS[item.kind]))
-                if bottom - top > 3:
-                    painter.fillRect(QRectF(left, bottom - 1, width, 1), theme.color(self.theme.colors.sheet))
-                if item.key in self.picked:
-                    painter.fillRect(QRectF(left + width + 5, top, 4, max(bottom - top - 1, 2)),
-                                     theme.color(self.theme.colors.tape))
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
             if self.items:
-                painter.setFont(theme.font(11))
-                painter.setPen(theme.color(self.theme.colors.mid))
-                painter.drawText(0, self.height() - FOOT + 6, self.width(), 14, Qt.AlignmentFlag.AlignHCenter,
+                c, left, wide = self.theme.colors, LEFT, 32
+                self._column(painter, c, left, wide)
+                painter.setFont(theme.font(12))
+                painter.setPen(theme.color(c.mid))
+                painter.drawText(0, self.height() - FOOT + 4, self.width(), 16, Qt.AlignmentFlag.AlignHCenter,
                                  sizes.show(sum(item.size for item in self.items)))
+                for item, top, bottom in self.layers():
+                    if item.key in self.picked:
+                        painter.fillRect(QRectF(left + wide + 1, top + .5, 6, max(2.0, bottom - top - 1)),
+                                         theme.color(c.tape))
             painter.end()
         return self._picture
 
+    def _column(self, painter, c, left, wide):
+        layers = self.layers()
+        for item, top, bottom in layers:
+            height = bottom - top
+            shape = QPainterPath()
+            shape.addRect(QRectF(left, top, wide, height))
+            painter.fillPath(shape, theme.color(theme.LAYERS[item.kind]))
+            if height > 3:
+                painter.fillRect(QRectF(left, bottom - 1, wide, 1), theme.color(c.sheet))
+
     def paintEvent(self, event):
         painter = QPainter(self)
-        painter.drawPixmap(0, 0, self._column())
+        painter.drawPixmap(0, 0, self._drawn())
         layers = self.layers()
         shown = [self._index[key] for key in self.shown if key in self._index]
         if shown:
             top, bottom = layers[min(shown)][1], layers[max(shown)][2]
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
             painter.setPen(QPen(theme.color(self.theme.colors.ink), 2))
-            painter.drawRoundedRect(QRectF(6, top - 2, self.width() - 12, max(bottom - top, 6) + 4), 3, 3)
+            painter.drawRoundedRect(QRectF(LEFT - 4, top - 2, 40, max(bottom - top, 6) + 4), 3, 3)
 
     def mousePressEvent(self, event):
         item = self.at(event.position().y())
