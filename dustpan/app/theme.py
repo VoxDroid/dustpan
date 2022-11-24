@@ -48,19 +48,26 @@ def font(size, weight=QFont.Weight.Normal):
 
 def style(c):
     return f"""
-QWidget {{ font-family: "Segoe UI"; font-size: 13px; }}
-QPushButton {{ background: {c.sheet}; border: 1px solid {c.edge}; border-radius: 4px; padding: 5px 14px; min-height: 18px; }}
-QPushButton:hover {{ background: {c.wash}; border-color: #a5aaa1; }}
+QWidget {{ font-family: "Segoe UI"; font-size: 13px; color: {c.ink}; }}
+QMainWindow, QWidget#paper {{ background: {c.paper}; }}
+QWidget#bar {{ background: {c.paper}; border-bottom: 1px solid {c.line}; }}
+QPushButton {{ background: transparent; border: 1px solid {c.edge}; border-radius: 4px; padding: 6px 14px; min-height: 18px; }}
+QPushButton:hover {{ background: {c.wash}; border-color: {c.ink}; }}
 QPushButton:pressed {{ background: {c.line}; }}
-QPushButton:focus {{ border: 2px solid {c.tape}; padding: 4px 13px; }}
-QPushButton:disabled {{ color: {c.mid}; background: {c.paper}; border-color: {c.line}; }}
-QPushButton[main="true"] {{ background: {c.tape}; color: {TAPE_INK}; border: 1px solid {c.tape}; font-weight: 600; }}
-QPushButton[main="true"]:hover {{ border-color: {c.ink}; }}
-QPushButton[main="true"]:focus {{ border: 2px solid {c.ink}; padding: 4px 13px; }}
-QPushButton[main="true"]:disabled {{ background: #c9cfca; border-color: #c9cfca; color: {c.paper}; }}
-QLineEdit {{ background: {c.sheet}; border: 1px solid {c.edge}; border-radius: 4px; padding: 5px 8px; min-height: 18px;
-             selection-background-color: {c.tape}; }}
-QLineEdit:focus {{ border: 2px solid {c.tape}; padding: 4px 7px; }}
+QPushButton:focus {{ border: 2px solid {c.ink}; padding: 5px 13px; }}
+QPushButton:disabled {{ color: {c.mid}; border-color: {c.line}; }}
+QPushButton[main="true"] {{ background: {c.tape}; border: 2px solid {c.tape}; color: {TAPE_INK}; font-weight: 600; padding: 5px 16px; }}
+QPushButton[main="true"]:hover {{ background: {c.tape}; border-color: {c.ink}; }}
+QPushButton[main="true"]:focus {{ border-color: {c.ink}; }}
+QPushButton[main="true"]:disabled {{ background: transparent; border: 1px solid {c.line}; color: {c.mid}; padding: 6px 17px; }}
+QLineEdit {{ background: {c.sheet}; border: 1px solid {c.edge}; border-radius: 4px; padding: 6px 9px; min-height: 18px;
+             selection-background-color: {c.ink}; selection-color: {c.paper}; }}
+QLineEdit:focus {{ border: 2px solid {c.ink}; padding: 5px 8px; }}
+QLineEdit:disabled {{ border-color: {c.line}; background: transparent; }}
+QCheckBox {{ spacing: 8px; }}
+QCheckBox::indicator {{ width: 14px; height: 14px; border: 1px solid {c.ink}; background: {c.sheet}; }}
+QCheckBox::indicator:checked {{ background: {c.tape}; border: 3px solid {c.sheet}; outline: 1px solid {c.ink}; }}
+QCheckBox:focus {{ text-decoration: underline; }}
 QTableView, QListView {{ background: {c.sheet}; border: 1px solid {c.line}; outline: 0; }}
 QTableView:focus, QListView:focus {{ border: 1px solid {c.tape}; }}
 QHeaderView::section {{ background: {c.sheet}; color: {c.mid}; border: 0; border-bottom: 1px solid {c.line};
@@ -81,8 +88,6 @@ QLabel#title {{ font-size: 17px; font-weight: 600; }}
 QLabel#muted {{ color: {c.mid}; }}
 QLabel#section {{ color: {c.mid}; font-size: 11px; font-weight: 600; padding-top: 10px; }}
 QLabel#warning {{ color: {c.warn}; }}
-QCheckBox {{ spacing: 6px; }}
-QCheckBox:focus {{ color: {c.tape}; text-decoration: underline; }}
 QProgressBar {{ background: {c.line}; border: 0; border-radius: 3px; max-height: 6px; min-height: 6px; }}
 QProgressBar::chunk {{ background: {c.tape}; border-radius: 3px; }}
 QToolTip {{ background: {c.sheet}; color: {c.ink}; border: 1px solid {c.edge}; padding: 4px; }}
