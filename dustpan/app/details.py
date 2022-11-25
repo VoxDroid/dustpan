@@ -8,7 +8,7 @@ from PyQt6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QScrollAr
 from .. import ages, sizes
 from . import evidence, theme
 from .texts import rebuild
-from .widgets import Button
+from .widgets import button
 from .model import CacheLine
 
 BREAK = "\u200b"        # lets a long path wrap after a backslash
@@ -41,8 +41,8 @@ class Details(QScrollArea):
             box.addWidget(label)
         buttons = QHBoxLayout()
         buttons.setContentsMargins(0, 14, 0, 0)
-        self.open = Button("Open folder")
-        self.copy = Button("Copy path")
+        self.open = button("Open folder")
+        self.copy = button("Copy path")
         self.open.clicked.connect(self._open)
         self.copy.clicked.connect(lambda: QApplication.clipboard().setText(self.copy_text))
         buttons.addWidget(self.open)

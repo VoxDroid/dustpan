@@ -92,7 +92,8 @@ class RowDelegate(QStyledItemDelegate):
             painter.setPen(theme.color(theme.LIGHT.mid))
             elided(painter, lower, text)
         else:
-            painter.setFont(theme.font(14 if column == SIZE else 12, weight=QFont.Weight.DemiBold if column == SIZE and not cache else QFont.Weight.Normal))
+            painter.setFont(theme.font(14 if column == SIZE else 12,
+                                       weight=QFont.Weight.DemiBold if column == SIZE and not cache else QFont.Weight.Normal))
             painter.setPen(theme.color(theme.LIGHT.ink if column == SIZE and not cache else theme.LIGHT.mid))
             elided(painter, cell.adjusted(8, 0, -12 if column == SIZE else -4, 0), text,
                    align=Qt.AlignmentFlag.AlignRight if column == SIZE else Qt.AlignmentFlag.AlignLeft)

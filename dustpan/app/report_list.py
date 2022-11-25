@@ -7,9 +7,12 @@ from PyQt6.QtWidgets import QAbstractItemView, QApplication, QListView, QMenu, Q
 
 from .. import report, sizes
 from . import texts, theme
-from .delegate import elided
 
 MOST, STEP = 3, 17      # lines of a reason, and their height
+
+
+def elided(painter, rect, text, mode=Qt.TextElideMode.ElideRight, align=Qt.AlignmentFlag.AlignLeft):
+    painter.drawText(rect, int(align | Qt.AlignmentFlag.AlignVCenter), painter.fontMetrics().elidedText(text, mode, rect.width()))
 
 
 @dataclass(frozen=True)

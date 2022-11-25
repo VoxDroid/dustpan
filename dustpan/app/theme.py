@@ -1,4 +1,4 @@
-"""Colours and the style sheet. This version of Dustpan is light only."""
+"""The colours and the style sheet."""
 from dataclasses import dataclass
 
 from PyQt6.QtCore import QObject, pyqtSignal
@@ -60,6 +60,14 @@ QPushButton[main="true"] {{ background: {c.tape}; border: 2px solid {c.tape}; co
 QPushButton[main="true"]:hover {{ background: {c.tape}; border-color: {c.ink}; }}
 QPushButton[main="true"]:focus {{ border-color: {c.ink}; }}
 QPushButton[main="true"]:disabled {{ background: transparent; border: 1px solid {c.line}; color: {c.mid}; padding: 6px 17px; }}
+QScrollArea#details {{ background: {c.sheet}; border: 1px solid {c.line}; }}
+QScrollArea#details:focus {{ border: 1px solid {c.ink}; }}
+QWidget#detailsBody {{ background: {c.sheet}; }}
+QTableView {{ background: {c.sheet}; border: 1px solid {c.line}; outline: 0; }}
+QTableView:focus {{ border: 1px solid {c.ink}; }}
+QHeaderView::section {{ background: {c.sheet}; color: {c.mid}; border: 0; border-bottom: 1px solid {c.line};
+                        padding: 6px 8px; font-size: 12px; }}
+QHeaderView::section:last {{ padding-right: 18px; }}
 QLineEdit {{ background: {c.sheet}; border: 1px solid {c.edge}; border-radius: 4px; padding: 6px 9px; min-height: 18px;
              selection-background-color: {c.ink}; selection-color: {c.paper}; }}
 QLineEdit:focus {{ border: 2px solid {c.ink}; padding: 5px 8px; }}
@@ -68,32 +76,24 @@ QCheckBox {{ spacing: 8px; }}
 QCheckBox::indicator {{ width: 14px; height: 14px; border: 1px solid {c.ink}; background: {c.sheet}; }}
 QCheckBox::indicator:checked {{ background: {c.tape}; border: 3px solid {c.sheet}; outline: 1px solid {c.ink}; }}
 QCheckBox:focus {{ text-decoration: underline; }}
-QTableView, QListView {{ background: {c.sheet}; border: 1px solid {c.line}; outline: 0; }}
-QTableView:focus, QListView:focus {{ border: 1px solid {c.tape}; }}
-QHeaderView::section {{ background: {c.sheet}; color: {c.mid}; border: 0; border-bottom: 1px solid {c.line};
-                        padding: 6px 8px; font-size: 12px; }}
-QHeaderView::section:last {{ padding-right: 18px; }}
-QHeaderView::down-arrow, QHeaderView::up-arrow {{ width: 8px; height: 8px; right: 4px; }}
-QHeaderView::section:hover {{ color: {c.ink}; }}
+QListView {{ background: {c.paper}; border: 0; outline: 0; }}
+QScrollArea {{ background: transparent; border: 0; }}
 QScrollBar:vertical {{ background: transparent; width: 12px; margin: 0; }}
-QScrollBar::handle:vertical {{ background: #c5c9c2; border-radius: 4px; min-height: 36px; margin: 2px; }}
-QScrollBar::handle:vertical:hover {{ background: #a3a9a0; }}
-QScrollBar:horizontal {{ height: 0; }}
+QScrollBar::handle:vertical {{ background: {c.line}; border-radius: 3px; min-height: 40px; margin: 2px 3px; }}
+QScrollBar::handle:vertical:hover {{ background: {c.edge}; }}
 QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::sub-page {{ background: none; border: 0; height: 0; }}
-QScrollArea#details {{ background: {c.sheet}; border: 1px solid {c.line}; }}
-QScrollArea#details:focus {{ border: 1px solid {c.tape}; }}
-QWidget#detailsBody {{ background: {c.sheet}; }}
-QLabel#headline {{ font-size: 20px; font-weight: 600; }}
-QLabel#title {{ font-size: 17px; font-weight: 600; }}
-QLabel#muted {{ color: {c.mid}; }}
-QLabel#section {{ color: {c.mid}; font-size: 11px; font-weight: 600; padding-top: 10px; }}
-QLabel#warning {{ color: {c.warn}; }}
-QProgressBar {{ background: {c.line}; border: 0; border-radius: 3px; max-height: 6px; min-height: 6px; }}
-QProgressBar::chunk {{ background: {c.tape}; border-radius: 3px; }}
-QToolTip {{ background: {c.sheet}; color: {c.ink}; border: 1px solid {c.edge}; padding: 4px; }}
-QMenu {{ background: {c.sheet}; border: 1px solid {c.edge}; padding: 4px; }}
-QMenu::item {{ padding: 5px 24px 5px 12px; }}
+QProgressBar {{ background: {c.line}; border: 0; max-height: 4px; min-height: 4px; }}
+QProgressBar::chunk {{ background: {c.ink}; }}
+QToolTip {{ border-radius: 3px; background: {c.sheet}; color: {c.ink}; border: 1px solid {c.ink}; padding: 5px 7px; }}
+QMenu {{ background: {c.sheet}; border: 1px solid {c.ink}; padding: 4px; }}
+QMenu::item {{ padding: 6px 26px 6px 12px; }}
 QMenu::item:selected {{ background: {c.wash}; }}
+QLabel#headline {{ font-size: 30px; font-weight: 500; }}
+QLabel#title {{ font-size: 24px; font-weight: 500; }}
+QLabel#big {{ font-size: 21px; }}
+QLabel#muted {{ color: {c.mid}; }}
+QLabel#section {{ color: {c.mid}; font-size: 13px; font-weight: 600; margin-left: -2px; padding-top: 12px; }}
+QLabel#warning {{ color: {c.warn}; }}
 """
 
 
