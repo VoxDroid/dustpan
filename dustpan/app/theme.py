@@ -1,4 +1,4 @@
-"""The colours and the style sheet."""
+"""Paper and ink, and the orange of marking tape for what is picked."""
 from dataclasses import dataclass
 
 from PyQt6.QtCore import QObject, pyqtSignal
@@ -28,8 +28,8 @@ class Colors:
     warn: str
 
 
-LIGHT = Colors("#f4f4f1", "#ffffff", "#1c2422", "#5e6a67", "#dcddd7", "#c3c6be", "#f3f6f5", "#1d6b64",
-               "#9a3b1e")
+LIGHT = Colors("#e7ebea", "#f3f6f5", "#14211f", "#4f5f5c", "#c2ccc9", "#8b9996", "#dde3e1", "#1d6b64",
+               "#a5320a")
 
 
 def color(value, alpha=255):
