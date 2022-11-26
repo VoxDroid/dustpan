@@ -39,16 +39,18 @@ def color(value, alpha=255):
     return out
 
 
-def font(size, weight=QFont.Weight.Normal):
-    out = QFont("Segoe UI")
+def font(size, width=100, weight=QFont.Weight.Normal):
+    """Bahnschrift at a pixel size; width 75 is condensed, 87 semi-condensed."""
+    out = QFont("Bahnschrift")
     out.setPixelSize(size)
+    out.setStretch(width)
     out.setWeight(weight)
     return out
 
 
 def style(c):
     return f"""
-QWidget {{ font-family: "Segoe UI"; font-size: 13px; color: {c.ink}; }}
+QWidget {{ font-family: "Bahnschrift"; font-size: 14px; color: {c.ink}; }}
 QMainWindow, QWidget#paper {{ background: {c.paper}; }}
 QWidget#bar {{ background: {c.paper}; border-bottom: 1px solid {c.line}; }}
 QPushButton {{ background: transparent; border: 1px solid {c.edge}; border-radius: 4px; padding: 6px 14px; min-height: 18px; }}
@@ -117,6 +119,6 @@ class Theme(QObject):
             palette.setColor(which, color(value))
         app.setStyle("Fusion")
         app.setPalette(palette)
-        app.setFont(font(13))
+        app.setFont(font(14))
         app.setStyleSheet(style(c))
         self.changed.emit()
