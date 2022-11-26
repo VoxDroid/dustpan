@@ -53,7 +53,7 @@ def style(c):
 QWidget {{ font-family: "Bahnschrift"; font-size: 14px; color: {c.ink}; }}
 QMainWindow, QWidget#paper {{ background: {c.paper}; }}
 QWidget#bar {{ background: {c.paper}; border-bottom: 1px solid {c.line}; }}
-QPushButton {{ background: transparent; border: 1px solid {c.edge}; border-radius: 4px; padding: 6px 14px; min-height: 18px; }}
+QPushButton {{ background: transparent; border: 1px solid {c.edge}; padding: 6px 14px; min-height: 18px; }}
 QPushButton:hover {{ background: {c.wash}; border-color: {c.ink}; }}
 QPushButton:pressed {{ background: {c.line}; }}
 QPushButton:focus {{ border: 2px solid {c.ink}; padding: 5px 13px; }}
@@ -70,7 +70,7 @@ QTableView:focus {{ border: 1px solid {c.ink}; }}
 QHeaderView::section {{ background: {c.sheet}; color: {c.mid}; border: 0; border-bottom: 1px solid {c.line};
                         padding: 6px 8px; font-size: 12px; }}
 QHeaderView::section:last {{ padding-right: 18px; }}
-QLineEdit {{ background: {c.sheet}; border: 1px solid {c.edge}; border-radius: 4px; padding: 6px 9px; min-height: 18px;
+QLineEdit {{ background: {c.sheet}; border: 1px solid {c.edge}; padding: 6px 9px; min-height: 18px;
              selection-background-color: {c.ink}; selection-color: {c.paper}; }}
 QLineEdit:focus {{ border: 2px solid {c.ink}; padding: 5px 8px; }}
 QLineEdit:disabled {{ border-color: {c.line}; background: transparent; }}
@@ -81,12 +81,12 @@ QCheckBox:focus {{ text-decoration: underline; }}
 QListView {{ background: {c.paper}; border: 0; outline: 0; }}
 QScrollArea {{ background: transparent; border: 0; }}
 QScrollBar:vertical {{ background: transparent; width: 12px; margin: 0; }}
-QScrollBar::handle:vertical {{ background: {c.line}; border-radius: 3px; min-height: 40px; margin: 2px 3px; }}
+QScrollBar::handle:vertical {{ background: {c.line}; min-height: 40px; margin: 2px 3px; }}
 QScrollBar::handle:vertical:hover {{ background: {c.edge}; }}
 QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::sub-page {{ background: none; border: 0; height: 0; }}
 QProgressBar {{ background: {c.line}; border: 0; max-height: 4px; min-height: 4px; }}
 QProgressBar::chunk {{ background: {c.ink}; }}
-QToolTip {{ border-radius: 3px; background: {c.sheet}; color: {c.ink}; border: 1px solid {c.ink}; padding: 5px 7px; }}
+QToolTip {{ background: {c.sheet}; color: {c.ink}; border: 1px solid {c.ink}; padding: 5px 7px; }}
 QMenu {{ background: {c.sheet}; border: 1px solid {c.ink}; padding: 4px; }}
 QMenu::item {{ padding: 6px 26px 6px 12px; }}
 QMenu::item:selected {{ background: {c.wash}; }}
