@@ -5,7 +5,7 @@ from PyQt6.QtCore import QObject, pyqtSignal
 from PyQt6.QtGui import QColor, QFont, QPalette
 from PyQt6.QtWidgets import QApplication
 
-TAPE_INK = "#ffffff"    # words on the accent
+TAPE_INK = "#160600"    # words on tape
 
 # Flat colour for each kind of thing, for the column at the left.
 LAYERS = {
@@ -28,7 +28,7 @@ class Colors:
     warn: str
 
 
-LIGHT = Colors("#e7ebea", "#f3f6f5", "#14211f", "#4f5f5c", "#c2ccc9", "#8b9996", "#dde3e1", "#1d6b64",
+LIGHT = Colors("#e7ebea", "#f3f6f5", "#14211f", "#4f5f5c", "#c2ccc9", "#8b9996", "#dde3e1", "#ff4d12",
                "#a5320a")
 
 
