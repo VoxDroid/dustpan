@@ -3,7 +3,7 @@ from PyQt6.QtCore import QPoint, Qt
 from PyQt6.QtWidgets import QApplication
 
 from dustpan import paths
-from dustpan.app import shots, texts
+from dustpan.app import shots, texts, theme
 from tests.conftest import item
 
 
@@ -62,6 +62,13 @@ def test_tab_walks_the_window_in_order(qtbot, scanned):
 def test_controls_have_names(window):
     for widget in (window.bars.folder, window.bars.filter, window.table, window.details, window.core):
         assert widget.accessibleName()
+
+
+def test_every_kind_has_a_colour():
+    from dustpan.app.items import KINDS
+    assert set(KINDS.values()) <= set(theme.LIGHT.pigments)
+    from dustpan.rules import RULES
+    assert {rule.key for rule in RULES} == set(KINDS) == set(texts.REASONS)
 
 
 def test_clicking_the_column_scrolls_there(qtbot, scanned):

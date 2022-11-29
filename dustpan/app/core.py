@@ -104,7 +104,7 @@ class Core(QWidget):
             height = bottom - top
             shape = QPainterPath()
             shape.addRect(QRectF(left, top, wide, height))
-            painter.fillPath(shape, theme.color(theme.LAYERS[item.kind]))
+            painter.fillPath(shape, theme.color(c.pigments[item.kind]))
             if height > 3:
                 painter.fillRect(QRectF(left, bottom - 1, wide, 1), theme.color(c.sheet))
 

@@ -7,13 +7,6 @@ from PyQt6.QtWidgets import QApplication
 
 TAPE_INK = "#160600"    # words on tape
 
-# Flat colour for each kind of thing, for the column at the left.
-LAYERS = {
-    "rust": "#c4725a", "npm": "#5f8ea6", "venv": "#b5a54a", "cache": "#6ea58a", "temp": "#c4a772",
-    "game": "#9c7399", "cmake": "#7f8d9c", "dotnet": "#777db5", "next": "#8f9893", "pyc": "#93a453",
-    "dump": "#b06672", "setup": "#a58e7d",
-}
-
 
 @dataclass(frozen=True)
 class Colors:
@@ -26,10 +19,16 @@ class Colors:
     wash: str       # the row under the pointer
     tape: str
     warn: str
+    pigments: dict
 
+
+KINDS = ("rust", "npm", "venv", "cache", "temp", "game", "cmake", "dotnet", "next", "pyc",
+         "dump", "setup", "tool")
+_LIGHT = ("#dd9a86 #9fc3d3 #dcd08a #a5cdb9 #e4cfa4 #cbaecb #bcc6cf #aeb4de #c9cfcb #c6d293 #dca6ae #d5c3b6 "
+          "#c9cfcb")
 
 LIGHT = Colors("#e7ebea", "#f3f6f5", "#14211f", "#4f5f5c", "#c2ccc9", "#8b9996", "#dde3e1", "#ff4d12",
-               "#a5320a")
+               "#a5320a", dict(zip(KINDS, _LIGHT.split())))
 
 
 def color(value, alpha=255):
