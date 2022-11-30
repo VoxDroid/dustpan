@@ -19,7 +19,7 @@ class Core(QWidget):
     def __init__(self, theme_, parent=None):
         super().__init__(parent)
         self.theme = theme_
-        self.setFixedWidth(52)
+        self.setFixedWidth(130)
         self.setAccessibleName("Overview of the list by size")
         self.setAccessibleDescription("Each layer is one thing, as thick as it is big. Click to scroll there.")
         self.setMouseTracking(True)
@@ -85,7 +85,7 @@ class Core(QWidget):
             painter = QPainter(self._picture)
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
             if self.items:
-                c, left, wide = self.theme.colors, LEFT, 32
+                c, left, wide = self.theme.colors, LEFT, 64
                 self._column(painter, c, left, wide)
                 painter.setFont(theme.font(12))
                 painter.setPen(theme.color(c.mid))
@@ -117,7 +117,7 @@ class Core(QWidget):
             top, bottom = layers[min(shown)][1], layers[max(shown)][2]
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
             painter.setPen(QPen(theme.color(self.theme.colors.ink), 2))
-            painter.drawRoundedRect(QRectF(LEFT - 4, top - 2, 40, max(bottom - top, 6) + 4), 3, 3)
+            painter.drawRoundedRect(QRectF(LEFT - 5, top - 2, 74, max(bottom - top, 6) + 4), 3, 3)
 
     def mousePressEvent(self, event):
         item = self.at(event.position().y())
