@@ -9,8 +9,19 @@ from .. import sizes
 from . import theme
 from .model import CacheLine, Heading
 
-TOP, FOOT, GAP = 4, 22, 3
-LEFT = 10
+TOP, FOOT, GAP = 16, 16, 7
+LEFT = 50           # room for the scale
+
+
+def nice_step(total_gb, most=8):
+    """1, 2 or 5 times a power of ten, so that the scale has a handful of marks."""
+    step = 1.0
+    while total_gb / step > most:
+        step *= 10
+    for part in (.1, .2, .5):
+        if total_gb / (step * part) <= most:
+            return step * part
+    return step
 
 
 class Core(QWidget):
@@ -87,10 +98,7 @@ class Core(QWidget):
             if self.items:
                 c, left, wide = self.theme.colors, LEFT, 64
                 self._column(painter, c, left, wide)
-                painter.setFont(theme.font(12))
-                painter.setPen(theme.color(c.mid))
-                painter.drawText(0, self.height() - FOOT + 4, self.width(), 16, Qt.AlignmentFlag.AlignHCenter,
-                                 sizes.show(sum(item.size for item in self.items)))
+                self._scale(painter, c, left)
                 for item, top, bottom in self.layers():
                     if item.key in self.picked:
                         painter.fillRect(QRectF(left + wide + 1, top + .5, 6, max(2.0, bottom - top - 1)),
@@ -107,6 +115,27 @@ class Core(QWidget):
             painter.fillPath(shape, theme.color(c.pigments[item.kind]))
             if height > 3:
                 painter.fillRect(QRectF(left, bottom - 1, wide, 1), theme.color(c.sheet))
+    def _scale(self, painter, c, left):
+        """Marks in GB, counted from the top through all sections."""
+        layers = self.layers()
+        total = sum(item.size for item, _, _ in layers)
+        step = nice_step(total / 2**30)
+        painter.setFont(theme.font(12, 75))
+        painter.setPen(theme.color(c.mid))
+        at, done, mark = 0, 0, 0.0
+        while at < len(layers) and step > 0:
+            item, top, bottom = layers[at]
+            size = item.size
+            while mark * 2**30 <= done + size and mark * 2**30 <= total:
+                part = (mark * 2**30 - done) / size if size else 0
+                y = top + (bottom - top) * part
+                painter.fillRect(QRectF(left - 12, y, 5, 1), theme.color(c.mid))
+                text = "0 GB" if not mark else f"{mark:g}"
+                painter.drawText(QRectF(0, y - 8, left - 15, 16),
+                                 int(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter), text)
+                mark = round(mark + step, 6)
+            done += size
+            at += 1
 
     def paintEvent(self, event):
         painter = QPainter(self)
