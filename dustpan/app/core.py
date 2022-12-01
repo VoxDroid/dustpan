@@ -108,13 +108,14 @@ class Core(QWidget):
 
     def _column(self, painter, c, left, wide):
         layers = self.layers()
+        ink = theme.color(c.ink)
         for item, top, bottom in layers:
             height = bottom - top
             shape = QPainterPath()
             shape.addRect(QRectF(left, top, wide, height))
             painter.fillPath(shape, theme.color(c.pigments[item.kind]))
-            if height > 3:
-                painter.fillRect(QRectF(left, bottom - 1, wide, 1), theme.color(c.sheet))
+            painter.setPen(QPen(ink, 1.0 if height > 4 else .6))
+            painter.drawPath(shape)
     def _scale(self, painter, c, left):
         """Marks in GB, counted from the top through all sections."""
         layers = self.layers()
