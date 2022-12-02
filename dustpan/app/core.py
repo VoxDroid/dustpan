@@ -116,6 +116,14 @@ class Core(QWidget):
             painter.fillPath(shape, theme.color(c.pigments[item.kind]))
             painter.setPen(QPen(ink, 1.0 if height > 4 else .6))
             painter.drawPath(shape)
+        painter.setPen(QPen(ink, 1.6))
+        # One frame for each section.
+        start = layers[0][1]
+        for (_, _, bottom), after in zip(layers, layers[1:] + [None]):
+            if after is None or after[1] - bottom > GAP - 1:
+                painter.drawRect(QRectF(left, start, wide, max(bottom - start, 1)))
+                start = after[1] if after else 0
+
     def _scale(self, painter, c, left):
         """Marks in GB, counted from the top through all sections."""
         layers = self.layers()
