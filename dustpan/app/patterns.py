@@ -1,0 +1,45 @@
+"""Rock patterns, drawn in ink on pigment, one for each kind of thing."""
+from functools import lru_cache
+
+from PyQt6.QtCore import QPointF, Qt
+from PyQt6.QtGui import QBrush, QColor, QPainter, QPen, QPixmap, QTransform
+
+from . import theme
+
+
+def _chevrons(p):
+    for y in range(-6, 24, 6):
+        p.drawPolyline(QPointF(-1, y + 4), QPointF(6, y), QPointF(13, y + 4))
+
+
+def _bricks(p):
+    for a, b in (((0, .5), (18, .5)), ((0, 7.5), (18, 7.5)), ((4.5, 0), (4.5, 7)), ((13.5, 7), (13.5, 14))):
+        p.drawLine(QPointF(*a), QPointF(*b))
+
+
+TILES = {
+    "rust": (_chevrons, 12, 6), "npm": (_bricks, 18, 14),
+}
+
+
+@lru_cache(maxsize=256)
+def _tile(kind, ink, scale):
+    draw, width, height = TILES[kind]
+    pixmap = QPixmap(round(width * scale), round(height * scale))
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.scale(pixmap.width() / width, pixmap.height() / height)
+    painter.setPen(QPen(QColor.fromString(ink), .9))
+    draw(painter)
+    painter.end()
+    return pixmap
+
+
+def paint(painter, shape, kind, colors, scale):
+    """Fill a path with the pigment of its kind and then with its pattern."""
+    painter.fillPath(shape, theme.color(colors.pigments[kind]))
+    if kind in TILES:
+        brush = QBrush(_tile(kind, colors.hatch, scale))
+        brush.setTransform(QTransform.fromScale(1 / scale, 1 / scale))
+        painter.fillPath(shape, brush)

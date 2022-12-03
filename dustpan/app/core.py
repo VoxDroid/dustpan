@@ -6,7 +6,7 @@ from PyQt6.QtGui import QPainter, QPainterPath, QPen, QPixmap
 from PyQt6.QtWidgets import QToolTip, QWidget
 
 from .. import sizes
-from . import theme
+from . import patterns, theme
 from .model import CacheLine, Heading
 
 TOP, FOOT, GAP = 16, 16, 7
@@ -97,7 +97,7 @@ class Core(QWidget):
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
             if self.items:
                 c, left, wide = self.theme.colors, LEFT, 64
-                self._column(painter, c, left, wide)
+                self._column(painter, c, scale, left, wide)
                 self._scale(painter, c, left)
                 for item, top, bottom in self.layers():
                     if item.key in self.picked:
@@ -106,14 +106,14 @@ class Core(QWidget):
             painter.end()
         return self._picture
 
-    def _column(self, painter, c, left, wide):
+    def _column(self, painter, c, scale, left, wide):
         layers = self.layers()
         ink = theme.color(c.ink)
         for item, top, bottom in layers:
             height = bottom - top
             shape = QPainterPath()
             shape.addRect(QRectF(left, top, wide, height))
-            painter.fillPath(shape, theme.color(c.pigments[item.kind]))
+            patterns.paint(painter, shape, item.kind, c, scale)
             painter.setPen(QPen(ink, 1.0 if height > 4 else .6))
             painter.drawPath(shape)
         painter.setPen(QPen(ink, 1.6))

@@ -19,6 +19,7 @@ class Colors:
     wash: str       # the row under the pointer
     tape: str
     warn: str
+    hatch: str      # the ink of the rock patterns
     pigments: dict
 
 
@@ -28,7 +29,7 @@ _LIGHT = ("#dd9a86 #9fc3d3 #dcd08a #a5cdb9 #e4cfa4 #cbaecb #bcc6cf #aeb4de #c9cf
           "#c9cfcb")
 
 LIGHT = Colors("#e7ebea", "#f3f6f5", "#14211f", "#4f5f5c", "#c2ccc9", "#8b9996", "#dde3e1", "#ff4d12",
-               "#a5320a", dict(zip(KINDS, _LIGHT.split())))
+               "#a5320a", "#8014211f", dict(zip(KINDS, _LIGHT.split())))
 
 
 def color(value, alpha=255):
