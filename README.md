@@ -23,7 +23,7 @@ real disk is read or changed, so it is safe to try everything, also cleaning.
 - The list is in two parts. **Safe to clean** is what the tool that made it
   makes again. **Look first** is what only you know about.
 - The column at the left is a core sample: every thing is a layer as thick as
-  it is big. The frame shows which part
+  it is big, with a rock pattern for its kind. The frame shows which part
   the list is showing.
 - The panel at the right shows what lies in and around the current thing, which
   names told Dustpan what it is, what was checked and how to get it back.
