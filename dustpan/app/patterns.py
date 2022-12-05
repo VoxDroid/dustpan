@@ -17,8 +17,18 @@ def _bricks(p):
         p.drawLine(QPointF(*a), QPointF(*b))
 
 
+def _dashes(p):
+    for x, y in ((1, 2), (11, 6), (3, 10)):
+        p.drawLine(QPointF(x, y + .5), QPointF(x + 7, y + .5))
+
+
+def _pebbles(p):
+    for x, y, r in ((4, 4, 2.4), (13, 9, 3), (5, 14, 1.7)):
+        p.drawEllipse(QPointF(x, y), r, r)
+
+
 TILES = {
-    "rust": (_chevrons, 12, 6), "npm": (_bricks, 18, 14),
+    "rust": (_chevrons, 12, 6), "npm": (_bricks, 18, 14), "venv": (_dashes, 18, 12), "cache": (_pebbles, 18, 18),
 }
 
 
