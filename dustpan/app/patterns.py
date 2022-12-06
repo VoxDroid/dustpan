@@ -1,7 +1,7 @@
 """Rock patterns, drawn in ink on pigment, one for each kind of thing."""
 from functools import lru_cache
 
-from PyQt6.QtCore import QPointF, Qt
+from PyQt6.QtCore import QPointF, QRectF, Qt
 from PyQt6.QtGui import QBrush, QColor, QPainter, QPen, QPixmap, QTransform
 
 from . import theme
@@ -27,8 +27,20 @@ def _pebbles(p):
         p.drawEllipse(QPointF(x, y), r, r)
 
 
+def _sand(p):
+    for x, y in ((1, 1), (6, 4), (11, 2), (3, 8), (9, 9), (14, 6), (1, 13), (7, 14), (12, 12)):
+        p.fillRect(QRectF(x, y, 1.3, 1.3), p.pen().color())
+
+
+def _crosses(p):
+    for x, y in ((4, 4), (13, 12)):
+        p.drawLine(QPointF(x - 2.5, y), QPointF(x + 2.5, y))
+        p.drawLine(QPointF(x, y - 2.5), QPointF(x, y + 2.5))
+
+
 TILES = {
     "rust": (_chevrons, 12, 6), "npm": (_bricks, 18, 14), "venv": (_dashes, 18, 12), "cache": (_pebbles, 18, 18),
+    "temp": (_sand, 16, 16), "game": (_crosses, 18, 16),
 }
 
 
