@@ -38,9 +38,19 @@ def _crosses(p):
         p.drawLine(QPointF(x, y - 2.5), QPointF(x, y + 2.5))
 
 
+def _slant(p):
+    for i in range(-15, 30, 5):
+        p.drawLine(QPointF(i, 16), QPointF(i + 16, 0))
+
+
+def _upright(p):
+    for i in range(0, 16, 4):
+        p.drawLine(QPointF(i + .5, 0), QPointF(i + .5, 16))
+
+
 TILES = {
     "rust": (_chevrons, 12, 6), "npm": (_bricks, 18, 14), "venv": (_dashes, 18, 12), "cache": (_pebbles, 18, 18),
-    "temp": (_sand, 16, 16), "game": (_crosses, 18, 16),
+    "temp": (_sand, 16, 16), "game": (_crosses, 18, 16), "cmake": (_slant, 15, 16), "dotnet": (_upright, 16, 16),
 }
 
 
