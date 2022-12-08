@@ -48,9 +48,21 @@ def _upright(p):
         p.drawLine(QPointF(i + .5, 0), QPointF(i + .5, 16))
 
 
+def _level(p):
+    for i in range(0, 12, 3):
+        p.drawLine(QPointF(0, i + .5), QPointF(12, i + .5))
+
+
+def _dots(p):
+    for y in range(1, 12, 4):
+        for x in range(1 if y % 8 == 1 else 3, 12, 4):
+            p.fillRect(QRectF(x, y, 1.1, 1.1), p.pen().color())
+
+
 TILES = {
     "rust": (_chevrons, 12, 6), "npm": (_bricks, 18, 14), "venv": (_dashes, 18, 12), "cache": (_pebbles, 18, 18),
     "temp": (_sand, 16, 16), "game": (_crosses, 18, 16), "cmake": (_slant, 15, 16), "dotnet": (_upright, 16, 16),
+    "next": (_level, 12, 12), "pyc": (_dots, 12, 12),
 }
 
 
