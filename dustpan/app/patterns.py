@@ -59,10 +59,20 @@ def _dots(p):
             p.fillRect(QRectF(x, y, 1.1, 1.1), p.pen().color())
 
 
+def _teeth(p):
+    for x, y in ((3, 4), (11, 10)):
+        p.drawPolygon(QPointF(x, y + 3), QPointF(x + 3, y - 2), QPointF(x + 6, y + 3))
+
+
+def _boxes(p):
+    for x, y in ((2, 2), (10, 9)):
+        p.drawRect(QRectF(x + .5, y + .5, 5, 4))
+
+
 TILES = {
     "rust": (_chevrons, 12, 6), "npm": (_bricks, 18, 14), "venv": (_dashes, 18, 12), "cache": (_pebbles, 18, 18),
     "temp": (_sand, 16, 16), "game": (_crosses, 18, 16), "cmake": (_slant, 15, 16), "dotnet": (_upright, 16, 16),
-    "next": (_level, 12, 12), "pyc": (_dots, 12, 12),
+    "next": (_level, 12, 12), "pyc": (_dots, 12, 12), "dump": (_teeth, 18, 14), "setup": (_boxes, 16, 14),
 }
 
 
