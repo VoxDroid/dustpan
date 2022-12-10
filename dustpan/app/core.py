@@ -11,6 +11,7 @@ from .model import CacheLine, Heading
 
 TOP, FOOT, GAP = 16, 16, 7
 LEFT = 50           # room for the scale
+THIN = 1.6          # layers thinner than this are drawn together
 
 
 def nice_step(total_gb, most=8):
@@ -108,8 +109,21 @@ class Core(QWidget):
 
     def _column(self, painter, c, scale, left, wide):
         layers = self.layers()
-        ink = theme.color(c.ink)
+        runs = []               # [layer] or [top, bottom] of thin ones taken together
         for item, top, bottom in layers:
+            if bottom - top >= THIN:
+                runs.append((item, top, bottom))
+            elif runs and runs[-1][0] is None and top - runs[-1][2] < 1:
+                runs[-1] = (None, runs[-1][1], bottom)
+            else:
+                runs.append((None, top, bottom))
+        ink = theme.color(c.ink)
+        for item, top, bottom in runs:
+            if item is None:
+                shape = QPainterPath()
+                shape.addRect(QRectF(left, top, wide, max(bottom - top, 1)))
+                patterns.paint(painter, shape, "temp", c, scale)
+                continue
             height = bottom - top
             shape = QPainterPath()
             shape.addRect(QRectF(left, top, wide, height))
