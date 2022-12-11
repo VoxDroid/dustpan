@@ -1,7 +1,9 @@
 """The column at the left: every thing in the list as a layer, as thick as it is big."""
 from bisect import bisect_right
+from math import sin
+from zlib import crc32
 
-from PyQt6.QtCore import QRectF, Qt, pyqtSignal
+from PyQt6.QtCore import QPointF, QRectF, Qt, pyqtSignal
 from PyQt6.QtGui import QPainter, QPainterPath, QPen, QPixmap
 from PyQt6.QtWidgets import QToolTip, QWidget
 
@@ -107,6 +109,16 @@ class Core(QWidget):
             painter.end()
         return self._picture
 
+    def _contact(self, seed, y, left, wide, room):
+        """The uneven line where two layers meet."""
+        amplitude = min(1.3, room / 6)
+        points = []
+        for step in range(17):
+            x = left + wide * step / 16
+            wave = sin(x * .07 + seed % 97) * .75 + sin(x * .19 + seed % 31) * .45
+            points.append(QPointF(x, y + (wave * amplitude if 0 < step < 16 else 0)))
+        return points
+
     def _column(self, painter, c, scale, left, wide):
         layers = self.layers()
         runs = []               # [layer] or [top, bottom] of thin ones taken together
@@ -125,8 +137,15 @@ class Core(QWidget):
                 patterns.paint(painter, shape, "temp", c, scale)
                 continue
             height = bottom - top
-            shape = QPainterPath()
-            shape.addRect(QRectF(left, top, wide, height))
+            seed = crc32(item.key.encode())
+            upper = self._contact(seed, top, left, wide, min(height, 24))
+            lower = self._contact(crc32(b"below" + item.key.encode()), bottom, left, wide, min(height, 24))
+            shape = QPainterPath(upper[0])
+            for point in upper[1:]:
+                shape.lineTo(point)
+            for point in reversed(lower):
+                shape.lineTo(point)
+            shape.closeSubpath()
             patterns.paint(painter, shape, item.kind, c, scale)
             painter.setPen(QPen(ink, 1.0 if height > 4 else .6))
             painter.drawPath(shape)
