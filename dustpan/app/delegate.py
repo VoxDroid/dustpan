@@ -83,7 +83,8 @@ class RowDelegate(QStyledItemDelegate):
             elided(painter, upper, text)
             painter.setFont(theme.font(12))
             painter.setPen(theme.color(theme.LIGHT.mid))
-            elided(painter, lower, "Its own tool empties it" if cache else line.where, Qt.TextElideMode.ElideMiddle)
+            elided(painter, lower, line.cache.command if cache else f"{line.kind_name}   {line.where}",
+                   Qt.TextElideMode.ElideMiddle)
         elif column == WHY:
             painter.setFont(theme.font(13))
             painter.setPen(theme.color(theme.LIGHT.ink))
