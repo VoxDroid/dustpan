@@ -9,7 +9,6 @@ from . import texts
 ITEM = Qt.ItemDataRole.UserRole
 THING, WHY, CHANGED, SIZE = range(4)
 HEADERS = ("What", "Why it can go", "Changed", "Size")
-SORTS = {THING: "name", CHANGED: "age", SIZE: "size"}
 
 
 @dataclass(frozen=True)
@@ -123,10 +122,3 @@ class ListModel(QAbstractTableModel):
     def repaint_checks(self):
         if self.lines:
             self.dataChanged.emit(self.index(0, 0), self.index(len(self.lines) - 1, SIZE), [Qt.ItemDataRole.CheckStateRole])
-
-    def sort(self, column, order=Qt.SortOrder.AscendingOrder):
-        if column in SORTS:
-            self.session.order = SORTS[column]
-            # Biggest, oldest and A to Z are what a first click should give.
-            self.session.backwards = (order == Qt.SortOrder.AscendingOrder) if column == SIZE else (order == Qt.SortOrder.DescendingOrder)
-            self.show(lines(self.session.visible(), [l for l in self.lines if isinstance(l, CacheLine)]))

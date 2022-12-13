@@ -1,7 +1,6 @@
 from PyQt6.QtCore import Qt
 
-from dustpan.app.model import ITEM, SIZE, THING, CacheLine, Heading
-from tests.conftest import item
+from dustpan.app.model import ITEM, THING, CacheLine, Heading
 
 
 def lines(window):
@@ -32,18 +31,6 @@ def test_headings_cannot_be_chosen_and_caches_cannot_be_picked(scanned):
         if isinstance(line, Heading):
             assert flags == Qt.ItemFlag.NoItemFlags
         assert bool(flags & Qt.ItemFlag.ItemIsUserCheckable) == (not isinstance(line, (Heading, CacheLine)))
-
-
-def test_sorting_keeps_the_current_thing(scanned):
-    wanted = item(scanned, "lantern")
-    scanned._jump(wanted.key)
-    scanned.model.sort(THING, Qt.SortOrder.AscendingOrder)
-    assert scanned.table.current_line().key == wanted.key
-    titles = [line.title.lower() for line in lines(scanned) if not isinstance(line, (Heading, CacheLine)) and line.safe]
-    assert titles == sorted(titles)
-    scanned.model.sort(SIZE, Qt.SortOrder.DescendingOrder)
-    sizes = [line.size for line in lines(scanned) if not isinstance(line, (Heading, CacheLine)) and line.safe]
-    assert sizes == sorted(sizes, reverse=True)
 
 
 def test_filter_and_small_things(scanned):
