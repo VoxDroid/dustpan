@@ -9,7 +9,6 @@ from .. import ages, sizes
 from . import evidence, theme
 from .texts import rebuild
 from .widgets import button
-from .model import CacheLine
 
 BREAK = "\u200b"        # lets a long path wrap after a backslash
 
@@ -68,15 +67,15 @@ class Details(QScrollArea):
         self.path = self.copy_text = ""
         if line is None:
             self._fill("No row chosen", "Choose a row to see why it is offered.", "", ())
-        elif isinstance(line, CacheLine):
+        elif line.cache:
             self._cache(line)
         else:
-            self._item(line)
+            self._item(line.item)
         self.open.setVisible(bool(self.path))
         self.open.setEnabled(not self.backend.demo)
         self.open.setToolTip("The made-up computer has no folders to open" if self.backend.demo else self.path)
         self.copy.setVisible(bool(self.copy_text))
-        self.copy.setText("Copy command" if isinstance(line, CacheLine) else "Copy path")
+        self.copy.setText("Copy command" if line is not None and line.cache else "Copy path")
         self.verticalScrollBar().setValue(0)
 
     def has_focus(self):

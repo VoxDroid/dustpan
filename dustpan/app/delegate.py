@@ -5,7 +5,8 @@ from PyQt6.QtWidgets import QStyle, QStyledItemDelegate
 
 from .. import sizes
 from . import theme
-from .model import ITEM, SIZE, THING, WHY, CacheLine, Heading
+from .listing import Heading
+from .model import ITEM, SIZE, THING, WHY
 
 ROW, HEADING = 48, 34
 BOX = 16
@@ -66,7 +67,7 @@ class RowDelegate(QStyledItemDelegate):
 
     def _row(self, painter, option, index, line, cell, column):
         selected = option.state & QStyle.StateFlag.State_Selected
-        cache = isinstance(line, CacheLine)
+        cache = bool(line.cache)
         picked = not cache and index.sibling(index.row(), THING).data(Qt.ItemDataRole.CheckStateRole) == Qt.CheckState.Checked
         fill = theme.LIGHT.line if selected else theme.LIGHT.wash if picked else theme.LIGHT.sheet
         painter.fillRect(cell, theme.color(fill))
@@ -83,12 +84,11 @@ class RowDelegate(QStyledItemDelegate):
             elided(painter, upper, text)
             painter.setFont(theme.font(12))
             painter.setPen(theme.color(theme.LIGHT.mid))
-            elided(painter, lower, line.cache.command if cache else f"{line.kind_name}   {line.where}",
-                   Qt.TextElideMode.ElideMiddle)
+            elided(painter, lower, line.sub, Qt.TextElideMode.ElideMiddle)
         elif column == WHY:
             painter.setFont(theme.font(13))
             painter.setPen(theme.color(theme.LIGHT.ink))
-            elided(painter, upper, "Command" if cache else line.kind_name)
+            elided(painter, upper, "Command" if cache else line.item.kind_name)
             painter.setFont(theme.font(12))
             painter.setPen(theme.color(theme.LIGHT.mid))
             elided(painter, lower, text)

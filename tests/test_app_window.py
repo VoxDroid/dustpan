@@ -75,7 +75,7 @@ def test_clicking_the_column_scrolls_there(qtbot, scanned):
     layers = scanned.core.layers()
     last, top, bottom = layers[-1]
     qtbot.mouseClick(scanned.core, Qt.MouseButton.LeftButton, pos=QPoint(20, int((top + bottom) / 2)))
-    assert scanned.table.current_line().safe is False
+    assert scanned.table.current_line().item.safe is False
 
 
 def test_layers_are_true_to_size(scanned):

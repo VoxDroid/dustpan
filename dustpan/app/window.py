@@ -9,7 +9,8 @@ from . import jobs, texts
 from .bars import Bars
 from .core import Core
 from .details import Details
-from .model import ITEM, THING, CacheLine, Heading, ListModel, lines
+from .listing import Heading, can_go
+from .model import ITEM, THING, ListModel
 from .notice import Notice
 from .review import ReviewDialog
 from .session import SMALL, Session
@@ -45,7 +46,7 @@ class Window(QMainWindow):
         self.bars.scan.clicked.connect(self._scan_or_stop)
         self.bars.filter.textChanged.connect(self._filtered)
 
-        self.model = ListModel(self.session, self.backend.clock, self)
+        self.model = ListModel(self.session, self)
         self.table = ListView(self.model)
         self.core = Core(self.theme)
         self.details = Details(self.backend)
@@ -194,13 +195,13 @@ class Window(QMainWindow):
 
     # what is shown
 
-    def _cache_lines(self):
+    def _cache_pairs(self):
         words = self.session.text.lower().split()
-        return [CacheLine(cache, size) for cache, size in self.caches
+        return [(cache, size) for cache, size in self.caches
                 if size >= SMALL and all(word in f"{cache.title} {cache.command}".lower() for word in words)]
 
     def _refresh(self):
-        self.model.show(lines(self.session.visible(), self._cache_lines()))
+        self.model.show(can_go(self.session.visible(), self._cache_pairs(), self.backend.clock()))
         self.core.set_lines(self.model.lines)
         self._show_current()
         self._footer()
@@ -311,7 +312,7 @@ class Window(QMainWindow):
             return
         self.table.setCurrentIndex(index)
         menu = QMenu(self)
-        if not isinstance(line, CacheLine):
+        if line.pick:
             menu.addAction("Release" if line.key in self.session.picked else "Pick", self.table.toggle_current)
         menu.addAction(self.details.copy.text(), lambda: QApplication.clipboard().setText(self.details.copy_text))
         if self.details.path and not self.backend.demo:

@@ -3,7 +3,8 @@ from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QAbstractItemView, QHeaderView, QTableView
 
 from .delegate import HEADING, ROW, RowDelegate
-from .model import CHANGED, ITEM, SIZE, THING, WHY, CacheLine, Heading
+from .listing import Heading
+from .model import CHANGED, ITEM, SIZE, THING, WHY
 
 
 class ListView(QTableView):
@@ -58,7 +59,7 @@ class ListView(QTableView):
 
     def toggle_current(self):
         line = self.current_line()
-        if line is None or isinstance(line, (Heading, CacheLine)):
+        if line is None or isinstance(line, Heading) or not line.pick:
             return
         index = self.model().index(self.currentIndex().row(), THING)
         checked = index.data(Qt.ItemDataRole.CheckStateRole) == Qt.CheckState.Checked

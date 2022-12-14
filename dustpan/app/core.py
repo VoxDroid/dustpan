@@ -9,7 +9,6 @@ from PyQt6.QtWidgets import QToolTip, QWidget
 
 from .. import sizes
 from . import patterns, theme
-from .model import CacheLine, Heading
 
 TOP, FOOT, GAP = 16, 16, 7
 LEFT = 50           # room for the scale
@@ -42,7 +41,7 @@ class Core(QWidget):
         self._layers = self._picture = None
 
     def set_lines(self, lines):
-        self.items = [line for line in lines if not isinstance(line, (Heading, CacheLine))]
+        self.items = [line for line in lines if getattr(line, "layer", False)]
         self._forget()
 
     def set_picked(self, keys):
@@ -68,13 +67,13 @@ class Core(QWidget):
         """[(item, top, bottom)], true to size, safe ones apart from those to look at first."""
         if self._layers is None:
             total = sum(item.size for item in self.items)
-            split = len({item.safe for item in self.items}) - 1
+            split = len({line.item.safe for line in self.items}) - 1
             height = self.height() - TOP - FOOT - GAP * max(split, 0)
             out, at, safe = [], float(TOP), None
             for item in self.items:
-                if safe is not None and item.safe != safe:
+                if safe is not None and item.item.safe != safe:
                     at += GAP
-                safe = item.safe
+                safe = item.item.safe
                 thick = height * item.size / total if total else 0
                 out.append((item, at, at + thick))
                 at += thick
@@ -198,4 +197,4 @@ class Core(QWidget):
     def mouseMoveEvent(self, event):
         item = self.at(event.position().y())
         if item:
-            QToolTip.showText(event.globalPosition().toPoint(), f"{item.title}\n{item.kind_name}, {sizes.show(item.size)}", self)
+            QToolTip.showText(event.globalPosition().toPoint(), f"{item.title}\n{item.item.kind_name}, {sizes.show(item.size)}", self)

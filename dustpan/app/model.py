@@ -1,51 +1,19 @@
-"""The list as a table model: headings, things that can go, and the caches that are only shown."""
-from dataclasses import dataclass
-
+"""The lines of the list as a table model."""
 from PyQt6.QtCore import QAbstractTableModel, QModelIndex, Qt
 
-from .. import ages, sizes
+from .. import sizes
 from . import texts
+from .listing import Heading
 
 ITEM = Qt.ItemDataRole.UserRole
 THING, WHY, CHANGED, SIZE = range(4)
 HEADERS = ("What", "Why it can go", "Changed", "Size")
 
 
-@dataclass(frozen=True)
-class Heading:
-    key: str
-    title: str
-    note: str
-    size: int
-
-
-@dataclass(frozen=True)
-class CacheLine:
-    cache: object
-    size: int
-
-    @property
-    def key(self):
-        return "cache|" + self.cache.title
-
-
-def lines(items, caches=()):
-    out = []
-    for safe, title, note in ((True, texts.SAFE_HEADING, texts.SAFE_NOTE), (False, texts.CHECK_HEADING, texts.CHECK_NOTE)):
-        part = [item for item in items if item.safe == safe]
-        if part:
-            out.append(Heading(title, title, note, sum(item.size for item in part)))
-            out += part
-    if caches:
-        out.append(Heading("caches", texts.CACHES_HEADING, texts.CACHES_NOTE, sum(line.size for line in caches)))
-        out += caches
-    return out
-
-
 class ListModel(QAbstractTableModel):
-    def __init__(self, session, clock, parent=None):
+    def __init__(self, session, parent=None):
         super().__init__(parent)
-        self.session, self.clock, self.lines = session, clock, []
+        self.session, self.lines = session, []
 
     def show(self, new):
         """Put new lines in place; the current row and its selection follow their thing."""
@@ -76,7 +44,7 @@ class ListModel(QAbstractTableModel):
         if isinstance(line, Heading):
             return Qt.ItemFlag.NoItemFlags
         out = Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
-        if not isinstance(line, CacheLine) and index.column() == THING:
+        if line.pick and index.column() == THING:
             out |= Qt.ItemFlag.ItemIsUserCheckable
         return out
 
@@ -90,29 +58,28 @@ class ListModel(QAbstractTableModel):
             if role in (Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.AccessibleTextRole):
                 return f"{line.title}, {line.note}, {sizes.show(line.size)}" if column == THING else None
             return None
-        if isinstance(line, CacheLine):
-            values = (line.cache.title, line.cache.command, "", sizes.show(line.size))
+        if line.cache:
+            values = (line.title, line.sub, "", sizes.show(line.size))
             if role == Qt.ItemDataRole.DisplayRole:
                 return values[column]
             if role == Qt.ItemDataRole.AccessibleTextRole:
-                return f"{line.cache.title}, {sizes.show(line.size)}, not cleaned by Dustpan, command {line.cache.command}"
+                return f"{line.title}, {sizes.show(line.size)}, not cleaned by Dustpan, command {line.cache.command}"
             return None
         if role == Qt.ItemDataRole.CheckStateRole and column == THING:
             return Qt.CheckState.Checked if line.key in self.session.picked else Qt.CheckState.Unchecked
         if role == Qt.ItemDataRole.DisplayRole:
-            return (line.title, texts.REASONS[line.rule.key], ages.ago(self.clock() - line.changed),
-                    sizes.show(line.size))[column]
+            return (line.title, texts.REASONS[line.item.rule.key], line.age, sizes.show(line.size))[column]
         if role == Qt.ItemDataRole.ToolTipRole:
-            return "\n".join([texts.REASONS[line.rule.key], "", *(find.path for find in line.finds[:8])])
+            return "\n".join([texts.REASONS[line.item.rule.key], "", *(find.path for find in line.item.finds[:8])])
         if role == Qt.ItemDataRole.AccessibleTextRole:
             state = "picked" if line.key in self.session.picked else "not picked"
-            return (f"{line.title}, {line.kind_name}, {sizes.show(line.size)}, "
-                    f"changed {ages.ago(self.clock() - line.changed)}, {texts.REASONS[line.rule.key]}, {state}")
+            return (f"{line.title}, {line.item.kind_name}, {sizes.show(line.size)}, "
+                    f"changed {line.age}, {texts.REASONS[line.item.rule.key]}, {state}")
         return None
 
     def setData(self, index, value, role=Qt.ItemDataRole.EditRole):
         line = self.lines[index.row()]
-        if role != Qt.ItemDataRole.CheckStateRole or isinstance(line, (Heading, CacheLine)):
+        if role != Qt.ItemDataRole.CheckStateRole or isinstance(line, Heading) or not line.pick:
             return False
         if (value == Qt.CheckState.Checked) != (line.key in self.session.picked):
             self.session.toggle(line.key)

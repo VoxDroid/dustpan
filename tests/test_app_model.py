@@ -1,6 +1,7 @@
 from PyQt6.QtCore import Qt
 
-from dustpan.app.model import ITEM, THING, CacheLine, Heading
+from dustpan.app.listing import Heading
+from dustpan.app.model import ITEM, THING
 
 
 def lines(window):
@@ -14,8 +15,8 @@ def test_safe_and_look_first_are_apart(scanned):
     for line in lines(scanned):
         if isinstance(line, Heading):
             part = line.title
-        elif not isinstance(line, CacheLine):
-            assert line.safe == (part == "Safe to clean")
+        elif line.item:
+            assert line.item.safe == (part == "Safe to clean")
 
 
 def test_things_that_stay_are_not_listed(scanned):
@@ -30,13 +31,13 @@ def test_headings_cannot_be_chosen_and_caches_cannot_be_picked(scanned):
         flags = model.flags(model.index(row, THING))
         if isinstance(line, Heading):
             assert flags == Qt.ItemFlag.NoItemFlags
-        assert bool(flags & Qt.ItemFlag.ItemIsUserCheckable) == (not isinstance(line, (Heading, CacheLine)))
+        assert bool(flags & Qt.ItemFlag.ItemIsUserCheckable) == (not isinstance(line, Heading) and bool(line.pick))
 
 
 def test_filter_and_small_things(scanned):
     scanned.bars.filter.setText("rust")
-    shown = [line for line in lines(scanned) if not isinstance(line, (Heading, CacheLine))]
-    assert shown and all("Rust" in line.kind_name for line in shown)
+    shown = [line for line in lines(scanned) if not isinstance(line, Heading) and line.item]
+    assert shown and all("Rust" in line.item.kind_name for line in shown)
     scanned.bars.filter.setText("")
     before = len(scanned.session.visible())
     hidden, _ = scanned.session.hidden_small()
