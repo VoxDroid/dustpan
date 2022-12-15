@@ -1,5 +1,6 @@
 """The column at the left: every thing in the list as a layer, as thick as it is big."""
 from bisect import bisect_right
+from dataclasses import dataclass
 from math import sin
 from zlib import crc32
 
@@ -13,6 +14,13 @@ from . import patterns, theme
 TOP, FOOT, GAP = 16, 16, 7
 LEFT = 50           # room for the scale
 THIN = 1.6          # layers thinner than this are drawn together
+
+
+@dataclass(frozen=True)
+class Layer:
+    line: object
+    top: float
+    bottom: float
 
 
 def nice_step(total_gb, most=8):
@@ -64,7 +72,7 @@ class Core(QWidget):
         self._forget()
 
     def layers(self):
-        """[(item, top, bottom)], true to size, safe ones apart from those to look at first."""
+        """The layers, true to size, safe ones apart from those to look at first."""
         if self._layers is None:
             total = sum(item.size for item in self.items)
             split = len({line.item.safe for line in self.items}) - 1
@@ -75,11 +83,11 @@ class Core(QWidget):
                     at += GAP
                 safe = item.item.safe
                 thick = height * item.size / total if total else 0
-                out.append((item, at, at + thick))
+                out.append(Layer(item, at, at + thick))
                 at += thick
             self._layers = out
-            self._tops = [top for _, top, _ in out]
-            self._index = {item.key: number for number, (item, _, _) in enumerate(out)}
+            self._tops = [layer.top for layer in out]
+            self._index = {layer.line.key: number for number, layer in enumerate(out)}
         return self._layers
 
     def at(self, y):
@@ -87,7 +95,7 @@ class Core(QWidget):
         layers = self.layers()
         if not layers:
             return None
-        return layers[max(bisect_right(self._tops, y) - 1, 0)][0]
+        return layers[max(bisect_right(self._tops, y) - 1, 0)].line
 
     def _drawn(self):
         if self._picture is None:
@@ -101,9 +109,9 @@ class Core(QWidget):
                 c, left, wide = self.theme.colors, LEFT, 64
                 self._column(painter, c, scale, left, wide)
                 self._scale(painter, c, left)
-                for item, top, bottom in self.layers():
-                    if item.key in self.picked:
-                        painter.fillRect(QRectF(left + wide + 1, top + .5, 6, max(2.0, bottom - top - 1)),
+                for layer in self.layers():
+                    if layer.line.key in self.picked:
+                        painter.fillRect(QRectF(left + wide + 1, layer.top + .5, 6, max(2.0, layer.bottom - layer.top - 1)),
                                          theme.color(c.tape))
             painter.end()
         return self._picture
@@ -120,56 +128,57 @@ class Core(QWidget):
 
     def _column(self, painter, c, scale, left, wide):
         layers = self.layers()
-        runs = []               # [layer] or [top, bottom] of thin ones taken together
-        for item, top, bottom in layers:
-            if bottom - top >= THIN:
-                runs.append((item, top, bottom))
-            elif runs and runs[-1][0] is None and top - runs[-1][2] < 1:
-                runs[-1] = (None, runs[-1][1], bottom)
+        runs = []               # [layer] or (top, bottom) of thin ones taken together
+        for layer in layers:
+            if layer.bottom - layer.top >= THIN:
+                runs.append(layer)
+            elif runs and isinstance(runs[-1], tuple) and layer.top - runs[-1][1] < 1:
+                runs[-1] = (runs[-1][0], layer.bottom)
             else:
-                runs.append((None, top, bottom))
+                runs.append((layer.top, layer.bottom))
         ink = theme.color(c.ink)
-        for item, top, bottom in runs:
-            if item is None:
+        for run in runs:
+            if isinstance(run, tuple):
+                box = QRectF(left, run[0], wide, max(run[1] - run[0], 1))
                 shape = QPainterPath()
-                shape.addRect(QRectF(left, top, wide, max(bottom - top, 1)))
+                shape.addRect(box)
                 patterns.paint(painter, shape, "temp", c, scale)
                 continue
-            height = bottom - top
-            seed = crc32(item.key.encode())
-            upper = self._contact(seed, top, left, wide, min(height, 24))
-            lower = self._contact(crc32(b"below" + item.key.encode()), bottom, left, wide, min(height, 24))
+            height = run.bottom - run.top
+            seed = crc32(run.line.key.encode())
+            upper = self._contact(seed, run.top, left, wide, min(height, 24))
+            lower = self._contact(crc32(b"below" + run.line.key.encode()), run.bottom, left, wide, min(height, 24))
             shape = QPainterPath(upper[0])
             for point in upper[1:]:
                 shape.lineTo(point)
             for point in reversed(lower):
                 shape.lineTo(point)
             shape.closeSubpath()
-            patterns.paint(painter, shape, item.kind, c, scale)
+            patterns.paint(painter, shape, run.line.kind, c, scale)
             painter.setPen(QPen(ink, 1.0 if height > 4 else .6))
             painter.drawPath(shape)
         painter.setPen(QPen(ink, 1.6))
         # One frame for each section.
-        start = layers[0][1]
-        for (_, _, bottom), after in zip(layers, layers[1:] + [None]):
-            if after is None or after[1] - bottom > GAP - 1:
-                painter.drawRect(QRectF(left, start, wide, max(bottom - start, 1)))
-                start = after[1] if after else 0
+        start = layers[0]
+        for before, after in zip(layers, layers[1:] + [None]):
+            if after is None or after.top - before.bottom > GAP - 1:
+                painter.drawRect(QRectF(left, start.top, wide, max(before.bottom - start.top, 1)))
+                start = after
 
     def _scale(self, painter, c, left):
         """Marks in GB, counted from the top through all sections."""
         layers = self.layers()
-        total = sum(item.size for item, _, _ in layers)
+        total = sum(layer.line.size for layer in layers)
         step = nice_step(total / 2**30)
         painter.setFont(theme.font(12, 75))
         painter.setPen(theme.color(c.mid))
         at, done, mark = 0, 0, 0.0
         while at < len(layers) and step > 0:
-            item, top, bottom = layers[at]
-            size = item.size
+            layer = layers[at]
+            size = layer.line.size
             while mark * 2**30 <= done + size and mark * 2**30 <= total:
                 part = (mark * 2**30 - done) / size if size else 0
-                y = top + (bottom - top) * part
+                y = layer.top + (layer.bottom - layer.top) * part
                 painter.fillRect(QRectF(left - 12, y, 5, 1), theme.color(c.mid))
                 text = "0 GB" if not mark else f"{mark:g}"
                 painter.drawText(QRectF(0, y - 8, left - 15, 16),
@@ -184,7 +193,7 @@ class Core(QWidget):
         layers = self.layers()
         shown = [self._index[key] for key in self.shown if key in self._index]
         if shown:
-            top, bottom = layers[min(shown)][1], layers[max(shown)][2]
+            top, bottom = layers[min(shown)].top, layers[max(shown)].bottom
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
             painter.setPen(QPen(theme.color(self.theme.colors.ink), 2))
             painter.drawRoundedRect(QRectF(LEFT - 5, top - 2, 74, max(bottom - top, 6) + 4), 3, 3)

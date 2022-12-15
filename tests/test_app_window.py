@@ -73,17 +73,15 @@ def test_every_kind_has_a_colour():
 
 def test_clicking_the_column_scrolls_there(qtbot, scanned):
     layers = scanned.core.layers()
-    last, top, bottom = layers[-1]
-    qtbot.mouseClick(scanned.core, Qt.MouseButton.LeftButton, pos=QPoint(20, int((top + bottom) / 2)))
+    last = layers[-1]
+    qtbot.mouseClick(scanned.core, Qt.MouseButton.LeftButton, pos=QPoint(20, int((last.top + last.bottom) / 2)))
     assert scanned.table.current_line().item.safe is False
 
 
 def test_layers_are_true_to_size(scanned):
-    layers = scanned.core.layers()
-    biggest = max(layers, key=lambda l: l[0].size)
-    other = next(l for l in layers if l[0].title == "tidepool")
-    ratio = (biggest[2] - biggest[1]) / (other[2] - other[1])
-    assert ratio == pytest.approx(biggest[0].size / other[0].size)
+    layers = {l.line.title: l for l in scanned.core.layers()}
+    a, b = layers["kettle"], layers["tidepool"]
+    assert (a.bottom - a.top) / (b.bottom - b.top) == pytest.approx(a.line.size / b.line.size)
 
 
 @pytest.mark.parametrize("state", shots.STATES)
