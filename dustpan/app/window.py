@@ -48,7 +48,7 @@ class Window(QMainWindow):
 
         self.model = ListModel(self.session, self)
         self.table = ListView(self.model)
-        self.core = Core(self.theme)
+        self.core = Core(self.table, self.theme)
         self.details = Details(self.backend)
         self.table.opened.connect(self.details.setFocus)
         self.table.pick_safe.connect(self.pick_safe)
@@ -202,7 +202,6 @@ class Window(QMainWindow):
 
     def _refresh(self):
         self.model.show(can_go(self.session.visible(), self._cache_pairs(), self.backend.clock()))
-        self.core.set_lines(self.model.lines)
         self._show_current()
         self._footer()
         QTimer.singleShot(0, self._mark_shown)

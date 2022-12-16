@@ -10,6 +10,7 @@ from PyQt6.QtWidgets import QToolTip, QWidget
 
 from .. import sizes
 from . import patterns, theme
+from .listing import Heading
 
 TOP, FOOT, GAP = 16, 16, 7
 LEFT = 50           # room for the scale
@@ -37,20 +38,17 @@ def nice_step(total_gb, most=8):
 class Core(QWidget):
     wanted = pyqtSignal(str)        # the key of the layer that was clicked
 
-    def __init__(self, theme_, parent=None):
+    def __init__(self, view, theme_, parent=None):
         super().__init__(parent)
-        self.theme = theme_
+        self.view, self.theme = view, theme_
         self.setFixedWidth(130)
-        self.setAccessibleName("Overview of the list by size")
-        self.setAccessibleDescription("Each layer is one thing, as thick as it is big. Click to scroll there.")
+        self.setAccessibleName("Core sample: the list by size")
+        self.setAccessibleDescription("Each layer is one line of the list, as thick as it is big. Click to go there.")
         self.setMouseTracking(True)
-        self.items, self.shown, self.picked = [], set(), set()
+        self.shown, self.picked = set(), set()
         # Thousands of layers are worked out and drawn once; scrolling only moves the frame.
         self._layers = self._picture = None
-
-    def set_lines(self, lines):
-        self.items = [line for line in lines if getattr(line, "layer", False)]
-        self._forget()
+        view.model().layoutChanged.connect(self.forget)
 
     def set_picked(self, keys):
         if keys != self.picked:
@@ -64,27 +62,33 @@ class Core(QWidget):
             self.shown = keys
             self.update()
 
-    def _forget(self):
+    def forget(self, *_):
         self._layers = self._picture = None
         self.update()
 
     def resizeEvent(self, event):
-        self._forget()
+        self.forget()
 
     def layers(self):
         """The layers, true to size, safe ones apart from those to look at first."""
         if self._layers is None:
-            total = sum(item.size for item in self.items)
-            split = len({line.item.safe for line in self.items}) - 1
-            height = self.height() - TOP - FOOT - GAP * max(split, 0)
-            out, at, safe = [], float(TOP), None
-            for item in self.items:
-                if safe is not None and item.item.safe != safe:
-                    at += GAP
-                safe = item.item.safe
-                thick = height * item.size / total if total else 0
-                out.append(Layer(item, at, at + thick))
-                at += thick
+            groups = [[]]
+            for line in self.view.model().lines:
+                if isinstance(line, Heading):
+                    if groups[-1]:
+                        groups.append([])
+                elif line.layer:
+                    groups[-1].append(line)
+            groups = [group for group in groups if group]
+            total = sum(line.size for group in groups for line in group)
+            height = self.height() - TOP - FOOT - GAP * (len(groups) - 1 if groups else 0)
+            out, at = [], float(TOP)
+            for group in groups:
+                for line in group:
+                    thick = height * line.size / total if total else 0
+                    out.append(Layer(line, at, at + thick))
+                    at += thick
+                at += GAP
             self._layers = out
             self._tops = [layer.top for layer in out]
             self._index = {layer.line.key: number for number, layer in enumerate(out)}
@@ -105,7 +109,7 @@ class Core(QWidget):
             self._picture.fill(Qt.GlobalColor.transparent)
             painter = QPainter(self._picture)
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-            if self.items:
+            if self.layers():
                 c, left, wide = self.theme.colors, LEFT, 64
                 self._column(painter, c, scale, left, wide)
                 self._scale(painter, c, left)
