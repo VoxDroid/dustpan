@@ -4,13 +4,14 @@ from dataclasses import dataclass
 from math import sin
 from zlib import crc32
 
-from PyQt6.QtCore import QPointF, QRectF, Qt, pyqtSignal
+from PyQt6.QtCore import QPoint, QPointF, QRectF, Qt, pyqtSignal
 from PyQt6.QtGui import QPainter, QPainterPath, QPen, QPixmap
 from PyQt6.QtWidgets import QToolTip, QWidget
 
 from .. import sizes
 from . import patterns, theme
 from .listing import Heading
+from .model import ITEM
 
 TOP, FOOT, GAP = 16, 16, 7
 LEFT = 50           # room for the scale
@@ -45,21 +46,17 @@ class Core(QWidget):
         self.setAccessibleName("Core sample: the list by size")
         self.setAccessibleDescription("Each layer is one line of the list, as thick as it is big. Click to go there.")
         self.setMouseTracking(True)
-        self.shown, self.picked = set(), set()
+        self.picked = set()
         # Thousands of layers are worked out and drawn once; scrolling only moves the frame.
         self._layers = self._picture = None
         view.model().layoutChanged.connect(self.forget)
+        view.verticalScrollBar().valueChanged.connect(self.update)
+        view.verticalScrollBar().rangeChanged.connect(self.update)
 
     def set_picked(self, keys):
         if keys != self.picked:
             self.picked = set(keys)
             self._picture = None
-            self.update()
-
-    def set_shown(self, keys):
-        """Which things the list shows right now."""
-        if keys != self.shown:
-            self.shown = keys
             self.update()
 
     def forget(self, *_):
@@ -90,8 +87,8 @@ class Core(QWidget):
                     at += thick
                 at += GAP
             self._layers = out
+            self._by_key = {layer.line.key: layer for layer in out}
             self._tops = [layer.top for layer in out]
-            self._index = {layer.line.key: number for number, layer in enumerate(out)}
         return self._layers
 
     def at(self, y):
@@ -100,6 +97,20 @@ class Core(QWidget):
         if not layers:
             return None
         return layers[max(bisect_right(self._tops, y) - 1, 0)].line
+
+    def shown_rows(self):
+        """[(line, top, bottom)] of the rows of the list, in this widget's coordinates."""
+        viewport, model = self.view.viewport(), self.view.model()
+        offset = viewport.mapTo(self.parentWidget(), QPoint(0, 0)).y() - self.y()
+        first = self.view.indexAt(QPoint(8, 1))
+        row, out = first.row() if first.isValid() else 0, []
+        while row < model.rowCount():
+            rect = self.view.visualRect(model.index(row, 0))
+            if rect.top() >= viewport.height():
+                break
+            out.append((model.index(row, 0).data(ITEM), rect.top() + offset, rect.bottom() + 1 + offset))
+            row += 1
+        return out
 
     def _drawn(self):
         if self._picture is None:
@@ -194,10 +205,9 @@ class Core(QWidget):
     def paintEvent(self, event):
         painter = QPainter(self)
         painter.drawPixmap(0, 0, self._drawn())
-        layers = self.layers()
-        shown = [self._index[key] for key in self.shown if key in self._index]
+        shown = [self._by_key[line.key] for line, _, _ in self.shown_rows() if getattr(line, "key", "") in self._by_key]
         if shown:
-            top, bottom = layers[min(shown)].top, layers[max(shown)].bottom
+            top, bottom = shown[0].top, shown[-1].bottom
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
             painter.setPen(QPen(theme.color(self.theme.colors.ink), 2))
             painter.drawRoundedRect(QRectF(LEFT - 5, top - 2, 74, max(bottom - top, 6) + 4), 3, 3)
