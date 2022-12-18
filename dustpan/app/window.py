@@ -48,7 +48,7 @@ class Window(QMainWindow):
 
         self.model = ListModel(self.session, self)
         self.table = ListView(self.model)
-        self.core = Core(self.table, self.theme)
+        self.core = Core(self.table, self.theme, lambda: self.session.picked)
         self.details = Details(self.backend)
         self.table.opened.connect(self.details.setFocus)
         self.table.pick_safe.connect(self.pick_safe)
@@ -249,7 +249,7 @@ class Window(QMainWindow):
         self.small.setVisible(bool(count) or self.session.small)
         self.small.setText("Show small things" if self.session.small else texts.hidden(count, size))
         chosen = self.session.chosen()
-        self.core.set_picked(self.session.picked)
+        self.core.update()
         self.picked.setText(texts.picked(len(chosen), sum(item.size for item in chosen)))
         self.picked.setMinimumWidth(self.picked.fontMetrics().horizontalAdvance(self.picked.text()) + 8)
         self.picked.setVisible(bool(items))

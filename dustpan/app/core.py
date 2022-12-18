@@ -5,7 +5,7 @@ from math import sin
 from zlib import crc32
 
 from PyQt6.QtCore import QPoint, QPointF, QRectF, Qt, pyqtSignal
-from PyQt6.QtGui import QPainter, QPainterPath, QPen, QPixmap
+from PyQt6.QtGui import QPainter, QPainterPath, QPen
 from PyQt6.QtWidgets import QToolTip, QWidget
 
 from .. import sizes
@@ -39,32 +39,29 @@ def nice_step(total_gb, most=8):
 class Core(QWidget):
     wanted = pyqtSignal(str)        # the key of the layer that was clicked
 
-    def __init__(self, view, theme_, parent=None):
+    def __init__(self, view, theme_, picked, parent=None):
         super().__init__(parent)
-        self.view, self.theme = view, theme_
+        self.view, self.theme, self.picked = view, theme_, picked
         self.setFixedWidth(130)
         self.setAccessibleName("Core sample: the list by size")
         self.setAccessibleDescription("Each layer is one line of the list, as thick as it is big. Click to go there.")
         self.setMouseTracking(True)
-        self.picked = set()
-        # Thousands of layers are worked out and drawn once; scrolling only moves the frame.
-        self._layers = self._picture = None
+        self._layers, self._by_key, self._tops = None, {}, []
         view.model().layoutChanged.connect(self.forget)
         view.verticalScrollBar().valueChanged.connect(self.update)
         view.verticalScrollBar().rangeChanged.connect(self.update)
-
-    def set_picked(self, keys):
-        if keys != self.picked:
-            self.picked = set(keys)
-            self._picture = None
-            self.update()
+        view.selectionModel().currentChanged.connect(lambda *_: self.update())
 
     def forget(self, *_):
-        self._layers = self._picture = None
+        self._layers = None
         self.update()
 
     def resizeEvent(self, event):
         self.forget()
+
+    @property
+    def width_of_column(self):
+        return 64
 
     def layers(self):
         """The layers, true to size, safe ones apart from those to look at first."""
@@ -111,25 +108,6 @@ class Core(QWidget):
             out.append((model.index(row, 0).data(ITEM), rect.top() + offset, rect.bottom() + 1 + offset))
             row += 1
         return out
-
-    def _drawn(self):
-        if self._picture is None:
-            scale = self.devicePixelRatioF()
-            self._picture = QPixmap(round(self.width() * scale), round(self.height() * scale))
-            self._picture.setDevicePixelRatio(scale)
-            self._picture.fill(Qt.GlobalColor.transparent)
-            painter = QPainter(self._picture)
-            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-            if self.layers():
-                c, left, wide = self.theme.colors, LEFT, 64
-                self._column(painter, c, scale, left, wide)
-                self._scale(painter, c, left)
-                for layer in self.layers():
-                    if layer.line.key in self.picked:
-                        painter.fillRect(QRectF(left + wide + 1, layer.top + .5, 6, max(2.0, layer.bottom - layer.top - 1)),
-                                         theme.color(c.tape))
-            painter.end()
-        return self._picture
 
     def _contact(self, seed, y, left, wide, room):
         """The uneven line where two layers meet."""
@@ -203,14 +181,27 @@ class Core(QWidget):
             at += 1
 
     def paintEvent(self, event):
+        layers = self.layers()
+        if not layers:
+            return
         painter = QPainter(self)
-        painter.drawPixmap(0, 0, self._drawn())
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        c, scale = self.theme.colors, self.devicePixelRatioF()
+        left, wide = LEFT, self.width_of_column
+        right = left + wide
+        picked = self.picked()
+        self._column(painter, c, scale, left, wide)
+        self._scale(painter, c, left)
+        for layer in layers:
+            if layer.line.pick in picked and layer.line.pick:
+                painter.fillRect(QRectF(right + 1, layer.top + .5, 6, max(2.0, layer.bottom - layer.top - 1)),
+                                 theme.color(c.tape))
         shown = [self._by_key[line.key] for line, _, _ in self.shown_rows() if getattr(line, "key", "") in self._by_key]
-        if shown:
+        if shown:       # a frame round the part of the column the list shows
             top, bottom = shown[0].top, shown[-1].bottom
-            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-            painter.setPen(QPen(theme.color(self.theme.colors.ink), 2))
-            painter.drawRoundedRect(QRectF(LEFT - 5, top - 2, 74, max(bottom - top, 6) + 4), 3, 3)
+            painter.setPen(QPen(theme.color(c.ink), 2))
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.drawRoundedRect(QRectF(left - 5, top - 2, wide + 10, max(bottom - top, 6) + 4), 3, 3)
 
     def mousePressEvent(self, event):
         item = self.at(event.position().y())
