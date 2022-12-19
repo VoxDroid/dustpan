@@ -29,9 +29,9 @@ class ListView(QTableView):
         header = self.horizontalHeader()
         header.hide()
         header.setSectionResizeMode(THING, QHeaderView.ResizeMode.Stretch)
-        for column, width in ((CHANGED, 92), (SIZE, 84)):
-            header.setSectionResizeMode(column, QHeaderView.ResizeMode.Fixed)
-            self.setColumnWidth(column, width)
+        header.setSectionResizeMode(SIZE, QHeaderView.ResizeMode.Fixed)
+        self.setColumnWidth(SIZE, 84)
+        self.setColumnHidden(CHANGED, True)
         self.setColumnHidden(WHY, True)
         self.doubleClicked.connect(lambda index: self.opened.emit())
         model.layoutChanged.connect(self._headings)

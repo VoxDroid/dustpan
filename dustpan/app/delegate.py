@@ -6,7 +6,7 @@ from PyQt6.QtWidgets import QStyle, QStyledItemDelegate
 from .. import sizes
 from . import theme
 from .listing import Heading
-from .model import ITEM, SIZE, THING, WHY
+from .model import ITEM, THING, WHY
 
 ROW, HEADING = 48, 34
 BOX = 16
@@ -77,6 +77,13 @@ class RowDelegate(QStyledItemDelegate):
         if column == THING:
             if not cache:
                 draw_box(painter, box_rect(cell), index.data(Qt.ItemDataRole.CheckStateRole) == Qt.CheckState.Checked)
+            if line.age:
+                painter.setFont(theme.font(12))
+                painter.setPen(theme.color(theme.LIGHT.mid))
+                elided(painter, QRect(cell.right() - 90, cell.top(), 82, cell.height()), line.age,
+                       align=Qt.AlignmentFlag.AlignRight)
+                upper.setRight(cell.right() - 100)
+                lower.setRight(cell.right() - 100)
             upper.setLeft(cell.left() + 36)
             lower.setLeft(cell.left() + 36)
             painter.setFont(theme.font(13, weight=QFont.Weight.DemiBold))
@@ -93,11 +100,9 @@ class RowDelegate(QStyledItemDelegate):
             painter.setPen(theme.color(theme.LIGHT.mid))
             elided(painter, lower, text)
         else:
-            painter.setFont(theme.font(14 if column == SIZE else 12,
-                                       weight=QFont.Weight.DemiBold if column == SIZE and not cache else QFont.Weight.Normal))
-            painter.setPen(theme.color(theme.LIGHT.ink if column == SIZE and not cache else theme.LIGHT.mid))
-            elided(painter, cell.adjusted(8, 0, -12 if column == SIZE else -4, 0), text,
-                   align=Qt.AlignmentFlag.AlignRight if column == SIZE else Qt.AlignmentFlag.AlignLeft)
+            painter.setFont(theme.font(14, weight=QFont.Weight.Normal if cache else QFont.Weight.DemiBold))
+            painter.setPen(theme.color(theme.LIGHT.mid if cache else theme.LIGHT.ink))
+            elided(painter, cell.adjusted(8, 0, -12, 0), text, align=Qt.AlignmentFlag.AlignRight)
         painter.setPen(theme.color(theme.LIGHT.line))
         painter.drawLine(cell.bottomLeft(), cell.bottomRight())
         if selected and option.widget is not None and option.widget.hasFocus():
