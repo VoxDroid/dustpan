@@ -88,12 +88,12 @@ class Core(QWidget):
             self._tops = [layer.top for layer in out]
         return self._layers
 
-    def at(self, y):
-        """The item at this height; a layer too thin to hit is found by its neighbourhood."""
+    def layer_at(self, y):
         layers = self.layers()
         if not layers:
             return None
-        return layers[max(bisect_right(self._tops, y) - 1, 0)].line
+        here = layers[max(bisect_right(self._tops, y) - 1, 0)]
+        return here if here.top - 3 <= y <= here.bottom + 3 else None
 
     def shown_rows(self):
         """[(line, top, bottom)] of the rows of the list, in this widget's coordinates."""
@@ -204,11 +204,12 @@ class Core(QWidget):
             painter.drawRoundedRect(QRectF(left - 5, top - 2, wide + 10, max(bottom - top, 6) + 4), 3, 3)
 
     def mousePressEvent(self, event):
-        item = self.at(event.position().y())
-        if item and event.button() == Qt.MouseButton.LeftButton:
-            self.wanted.emit(item.key)
+        layer = self.layer_at(event.position().y())
+        if layer and event.button() == Qt.MouseButton.LeftButton:
+            self.wanted.emit(layer.line.key)
 
     def mouseMoveEvent(self, event):
-        item = self.at(event.position().y())
-        if item:
-            QToolTip.showText(event.globalPosition().toPoint(), f"{item.title}\n{item.item.kind_name}, {sizes.show(item.size)}", self)
+        layer = self.layer_at(event.position().y())
+        if layer:
+            QToolTip.showText(event.globalPosition().toPoint(),
+                              f"{layer.line.title}\n{sizes.show(layer.line.size)}", self)
