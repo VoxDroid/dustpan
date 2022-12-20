@@ -1,6 +1,6 @@
 from PyQt6.QtCore import Qt
 
-from dustpan.app.listing import Heading
+from dustpan.app.listing import Heading, Line
 from dustpan.app.model import ITEM, THING
 
 
@@ -55,3 +55,13 @@ def test_every_row_says_why_to_screen_readers(scanned):
     for row, line in enumerate(lines(scanned)):
         assert model.data(model.index(row, THING), Qt.ItemDataRole.AccessibleTextRole)
         assert model.data(model.index(row, THING), ITEM) is line
+
+
+def test_twenty_thousand_lines(qtbot, window):
+    window.model.show([Line(f"row{n}", f"folder {n}", "made up", 1000 + n, "rust", pick=f"row{n}") for n in range(20000)])
+    window.pages.setCurrentIndex(1)
+    window.core.forget()
+    assert len(window.core.layers()) == 20000
+    window.table.scrollToBottom()
+    window.grab()
+    assert window.core.shown_rows()[-1][0].key == "row19999"
