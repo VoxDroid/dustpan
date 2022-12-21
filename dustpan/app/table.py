@@ -2,19 +2,20 @@
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QAbstractItemView, QHeaderView, QTableView
 
-from .delegate import HEADING, ROW, RowDelegate
+from .delegate import HEADING, ROW, RowDelegate, box_rect
 from .listing import Heading
 from .model import CHANGED, ITEM, SIZE, THING, WHY
 
 
 class ListView(QTableView):
+    toggled = pyqtSignal(str)       # the pick key of a line
     opened = pyqtSignal()           # Enter or double click: show the details
     pick_safe = pyqtSignal()
 
-    def __init__(self, model, parent=None):
+    def __init__(self, model, picked, parent=None):
         super().__init__(parent)
         self.setModel(model)
-        self.setItemDelegate(RowDelegate(self))
+        self.setItemDelegate(RowDelegate(picked, self))
         self.setAccessibleName("Things that can be cleaned")
         self.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
@@ -59,9 +60,7 @@ class ListView(QTableView):
         line = self.current_line()
         if line is None or isinstance(line, Heading) or not line.pick:
             return
-        index = self.model().index(self.currentIndex().row(), THING)
-        checked = index.data(Qt.ItemDataRole.CheckStateRole) == Qt.CheckState.Checked
-        self.model().setData(index, Qt.CheckState.Unchecked if checked else Qt.CheckState.Checked, Qt.ItemDataRole.CheckStateRole)
+        self.toggled.emit(line.pick)
 
     def keyPressEvent(self, event):
         key, ctrl = event.key(), event.modifiers() & Qt.KeyboardModifier.ControlModifier
@@ -73,3 +72,11 @@ class ListView(QTableView):
             self.pick_safe.emit()
         else:
             super().keyPressEvent(event)
+
+    def mouseReleaseEvent(self, event):
+        index = self.indexAt(event.position().toPoint())
+        line = index.data(ITEM) if index.isValid() else None
+        if (event.button() == Qt.MouseButton.LeftButton and line is not None and not isinstance(line, Heading)
+                and line.pick and box_rect(self.visualRect(index)).adjusted(-8, -10, 8, 10).contains(event.position().toPoint())):
+            self.toggled.emit(line.pick)
+        super().mouseReleaseEvent(event)

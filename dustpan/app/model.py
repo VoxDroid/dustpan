@@ -43,10 +43,7 @@ class ListModel(QAbstractTableModel):
         line = self.lines[index.row()]
         if isinstance(line, Heading):
             return Qt.ItemFlag.NoItemFlags
-        out = Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
-        if line.pick and index.column() == THING:
-            out |= Qt.ItemFlag.ItemIsUserCheckable
-        return out
+        return Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
 
     def data(self, index, role=Qt.ItemDataRole.DisplayRole):
         if not index.isValid():
@@ -65,8 +62,6 @@ class ListModel(QAbstractTableModel):
             if role == Qt.ItemDataRole.AccessibleTextRole:
                 return f"{line.title}, {sizes.show(line.size)}, not cleaned by Dustpan, command {line.cache.command}"
             return None
-        if role == Qt.ItemDataRole.CheckStateRole and column == THING:
-            return Qt.CheckState.Checked if line.key in self.session.picked else Qt.CheckState.Unchecked
         if role == Qt.ItemDataRole.DisplayRole:
             return (line.title, texts.REASONS[line.item.rule.key], line.age, sizes.show(line.size))[column]
         if role == Qt.ItemDataRole.ToolTipRole:
@@ -77,15 +72,6 @@ class ListModel(QAbstractTableModel):
                     f"changed {line.age}, {texts.REASONS[line.item.rule.key]}, {state}")
         return None
 
-    def setData(self, index, value, role=Qt.ItemDataRole.EditRole):
-        line = self.lines[index.row()]
-        if role != Qt.ItemDataRole.CheckStateRole or isinstance(line, Heading) or not line.pick:
-            return False
-        if (value == Qt.CheckState.Checked) != (line.key in self.session.picked):
-            self.session.toggle(line.key)
-            self.repaint_checks()
-        return True
-
-    def repaint_checks(self):
+    def picks_changed(self):
         if self.lines:
-            self.dataChanged.emit(self.index(0, 0), self.index(len(self.lines) - 1, SIZE), [Qt.ItemDataRole.CheckStateRole])
+            self.dataChanged.emit(self.index(0, 0), self.index(len(self.lines) - 1, SIZE))

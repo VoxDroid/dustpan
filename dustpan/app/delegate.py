@@ -1,5 +1,5 @@
 """Paints the two-line rows of the list."""
-from PyQt6.QtCore import QEvent, QRect, QSize, Qt
+from PyQt6.QtCore import QRect, QSize, Qt
 from PyQt6.QtGui import QFont, QPainter, QPainterPath, QPen
 from PyQt6.QtWidgets import QStyle, QStyledItemDelegate
 
@@ -37,6 +37,10 @@ def elided(painter, rect, text, mode=Qt.TextElideMode.ElideRight, align=Qt.Align
 
 
 class RowDelegate(QStyledItemDelegate):
+    def __init__(self, picked, parent=None):
+        super().__init__(parent)
+        self.picked = picked
+
     def sizeHint(self, option, index):
         return QSize(100, HEADING if isinstance(index.data(ITEM), Heading) else ROW)
 
@@ -68,14 +72,14 @@ class RowDelegate(QStyledItemDelegate):
     def _row(self, painter, option, index, line, cell, column):
         selected = option.state & QStyle.StateFlag.State_Selected
         cache = bool(line.cache)
-        picked = not cache and index.sibling(index.row(), THING).data(Qt.ItemDataRole.CheckStateRole) == Qt.CheckState.Checked
+        picked = bool(line.pick) and line.pick in self.picked()
         fill = theme.LIGHT.line if selected else theme.LIGHT.wash if picked else theme.LIGHT.sheet
         painter.fillRect(cell, theme.color(fill))
         upper = QRect(cell.left() + 8, cell.top() + 6, cell.width() - 16, 19)
         lower = QRect(upper.left(), upper.bottom() + 1, upper.width(), 17)
         if column == THING:
-            if not cache:
-                draw_box(painter, box_rect(cell), index.data(Qt.ItemDataRole.CheckStateRole) == Qt.CheckState.Checked)
+            if line.pick:
+                draw_box(painter, box_rect(cell), picked)
             painter.setFont(theme.font(14, weight=QFont.Weight.Normal if cache else QFont.Weight.DemiBold))
             painter.setPen(theme.color(theme.LIGHT.mid if cache else theme.LIGHT.ink))
             elided(painter, QRect(cell.right() - 84, cell.top(), 72, cell.height()), sizes.show(line.size),
@@ -105,11 +109,3 @@ class RowDelegate(QStyledItemDelegate):
             painter.drawLine(cell.bottomLeft(), cell.bottomRight())
             if column == THING:
                 painter.fillRect(cell.left(), cell.top(), 3, cell.height(), theme.color(theme.LIGHT.tape))
-
-    def editorEvent(self, event, model, option, index):
-        """A click on the box picks; a click elsewhere only chooses the row."""
-        if (index.column() == THING and event.type() == QEvent.Type.MouseButtonRelease and event.button() == Qt.MouseButton.LeftButton
-                and box_rect(option.rect).adjusted(-8, -10, 8, 10).contains(event.position().toPoint())):
-            checked = index.data(Qt.ItemDataRole.CheckStateRole) == Qt.CheckState.Checked
-            return model.setData(index, Qt.CheckState.Unchecked if checked else Qt.CheckState.Checked, Qt.ItemDataRole.CheckStateRole)
-        return False

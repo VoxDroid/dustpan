@@ -28,10 +28,10 @@ def test_things_that_stay_are_not_listed(scanned):
 def test_headings_cannot_be_chosen_and_caches_cannot_be_picked(scanned):
     model = scanned.model
     for row, line in enumerate(lines(scanned)):
-        flags = model.flags(model.index(row, THING))
         if isinstance(line, Heading):
-            assert flags == Qt.ItemFlag.NoItemFlags
-        assert bool(flags & Qt.ItemFlag.ItemIsUserCheckable) == (not isinstance(line, Heading) and bool(line.pick))
+            assert model.flags(model.index(row, THING)) == Qt.ItemFlag.NoItemFlags
+        elif line.cache:
+            assert not line.pick and not line.layer
 
 
 def test_filter_and_small_things(scanned):

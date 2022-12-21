@@ -44,7 +44,7 @@ def test_f5_scans_and_control_enter_reviews(qtbot, window, monkeypatch):
     qtbot.waitUntil(lambda: window.end is not None, timeout=300000)
     opened = []
     monkeypatch.setattr("dustpan.app.review.ReviewDialog.exec", lambda dialog: opened.append(dialog))
-    window.session.toggle(item(window, "kettle").key)
+    window.toggle(item(window, "kettle").key)
     qtbot.keyClick(window.table, Qt.Key.Key_Return, Qt.KeyboardModifier.ControlModifier)
     assert len(opened) == 1
 

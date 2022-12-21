@@ -42,10 +42,9 @@ def scan(window, folder=""):
 
 
 def pick(window, names):
-    window.session.picked = {item.key for item in window.session.items()
-                             if any(item.title.startswith(name) for name in names)}
-    window.model.repaint_checks()
-    window._footer()
+    for item in window.session.items():
+        if any(item.title.startswith(name) for name in names):
+            window.toggle(item.key)
 
 
 def select(window, title):

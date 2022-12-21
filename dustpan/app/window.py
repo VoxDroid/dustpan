@@ -47,15 +47,15 @@ class Window(QMainWindow):
         self.bars.filter.textChanged.connect(self._filtered)
 
         self.model = ListModel(self.session, self)
-        self.table = ListView(self.model)
+        self.table = ListView(self.model, lambda: self.session.picked)
         self.core = Core(self.table, self.theme, lambda: self.session.picked)
         self.details = Details(self.backend)
+        self.table.toggled.connect(self.toggle)
         self.table.opened.connect(self.details.setFocus)
         self.table.pick_safe.connect(self.pick_safe)
         self.table.selectionModel().currentRowChanged.connect(lambda *_: self._show_current())
         self.table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.table.customContextMenuRequested.connect(self._menu)
-        self.model.dataChanged.connect(lambda *_: self._footer())
         self.core.wanted.connect(self._jump)
 
         list_page = QWidget()
@@ -279,9 +279,18 @@ class Window(QMainWindow):
         self._refresh()
         self.show_state("scanning" if self.job else "results" if self.end else self.state)
 
+    def toggle(self, key):
+        self.session.toggle(key)
+        self._repaint_picks()
+
     def pick_safe(self):
-        self.session.pick_safe()
-        self.model.repaint_checks()
+        if self.state == "results" or self.state == "scanning":
+            self.session.pick_safe()
+            self._repaint_picks()
+
+    def _repaint_picks(self):
+        self.model.picks_changed()
+        self.core.update()
         self._footer()
 
     def _jump(self, key):
