@@ -13,7 +13,7 @@ HEADERS = ("What", "Why it can go", "Changed", "Size")
 class ListModel(QAbstractTableModel):
     def __init__(self, session, parent=None):
         super().__init__(parent)
-        self.session, self.lines = session, []
+        self.session, self.lines, self._rows = session, [], {}
 
     def show(self, new):
         """Put new lines in place; the current row and its selection follow their thing."""
@@ -21,10 +21,13 @@ class ListModel(QAbstractTableModel):
         old = self.persistentIndexList()
         keys = [self.lines[i.row()].key for i in old]
         self.lines = new
-        rows = {line.key: row for row, line in enumerate(new)}
+        self._rows = rows = {line.key: row for row, line in enumerate(new)}
         self.changePersistentIndexList(
             old, [self.index(rows[key], i.column()) if key in rows else QModelIndex() for i, key in zip(old, keys)])
         self.layoutChanged.emit()
+
+    def row_of(self, key):
+        return self._rows.get(key, -1)
 
     def rowCount(self, parent=QModelIndex()):
         return 0 if parent.isValid() else len(self.lines)

@@ -10,7 +10,7 @@ from .bars import Bars
 from .core import Core
 from .details import Details
 from .listing import Heading, can_go
-from .model import ITEM, THING, ListModel
+from .model import ITEM, ListModel
 from .notice import Notice
 from .review import ReviewDialog
 from .session import SMALL, Session
@@ -294,12 +294,8 @@ class Window(QMainWindow):
         self._footer()
 
     def _jump(self, key):
-        for row, line in enumerate(self.model.lines):
-            if line.key == key:
-                index = self.model.index(row, THING)
-                self.table.setCurrentIndex(index)
-                self.table.scrollTo(index, self.table.ScrollHint.PositionAtCenter)
-                self.table.setFocus()
+        self.table.choose(key, center=True)
+        self.table.setFocus()
 
     def _menu(self, point):
         index = self.table.indexAt(point)

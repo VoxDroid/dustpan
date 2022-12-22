@@ -50,10 +50,20 @@ class ListView(QTableView):
         index = self.currentIndex()
         return index.data(ITEM) if index.isValid() else None
 
+    def choose(self, key, center=False):
+        row = self.model().row_of(key)
+        if row >= 0:
+            index = self.model().index(row, THING)
+            self.setCurrentIndex(index)
+            self.scrollTo(index, QAbstractItemView.ScrollHint.PositionAtCenter if center
+                          else QAbstractItemView.ScrollHint.EnsureVisible)
+        return row >= 0
+
     def choose_first(self):
-        for row, line in enumerate(self.model().lines):
+        for line in self.model().lines:
             if not isinstance(line, Heading):
-                self.setCurrentIndex(self.model().index(row, THING))
+                self.choose(line.key)
+                self.scrollToTop()
                 return
 
     def toggle_current(self):

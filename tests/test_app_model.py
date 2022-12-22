@@ -2,6 +2,7 @@ from PyQt6.QtCore import Qt
 
 from dustpan.app.listing import Heading, Line
 from dustpan.app.model import ITEM, THING
+from tests.conftest import item
 
 
 def lines(window):
@@ -32,6 +33,13 @@ def test_headings_cannot_be_chosen_and_caches_cannot_be_picked(scanned):
             assert model.flags(model.index(row, THING)) == Qt.ItemFlag.NoItemFlags
         elif line.cache:
             assert not line.pick and not line.layer
+
+
+def test_the_current_line_follows_its_thing(scanned):
+    wanted = item(scanned, "lantern")
+    scanned.table.choose(wanted.key)
+    scanned.bars.filter.setText("rust")
+    assert scanned.table.current_line().key == wanted.key
 
 
 def test_filter_and_small_things(scanned):
