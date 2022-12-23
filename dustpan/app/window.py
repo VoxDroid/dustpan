@@ -10,7 +10,7 @@ from .bars import Bars
 from .core import Core
 from .details import Details
 from .listing import Heading, can_go
-from .model import ITEM, ListModel
+from .model import LINE, ListModel
 from .notice import Notice
 from .review import ReviewDialog
 from .session import SMALL, Session
@@ -46,7 +46,7 @@ class Window(QMainWindow):
         self.bars.scan.clicked.connect(self._scan_or_stop)
         self.bars.filter.textChanged.connect(self._filtered)
 
-        self.model = ListModel(self.session, self)
+        self.model = ListModel(lambda: self.session.picked, self)
         self.table = ListView(self.model, lambda: self.session.picked)
         self.core = Core(self.table, self.theme, lambda: self.session.picked)
         self.details = Details(self.backend)
@@ -299,7 +299,7 @@ class Window(QMainWindow):
 
     def _menu(self, point):
         index = self.table.indexAt(point)
-        line = index.data(ITEM) if index.isValid() else None
+        line = index.data(LINE) if index.isValid() else None
         if line is None or isinstance(line, Heading):
             return
         self.table.setCurrentIndex(index)

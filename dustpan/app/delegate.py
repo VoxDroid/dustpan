@@ -6,7 +6,7 @@ from PyQt6.QtWidgets import QStyle, QStyledItemDelegate
 from .. import sizes
 from . import theme
 from .listing import Heading
-from .model import ITEM, THING
+from .model import LINE
 
 ROW, HEADING = 48, 34
 BOX = 16
@@ -42,15 +42,15 @@ class RowDelegate(QStyledItemDelegate):
         self.picked = picked
 
     def sizeHint(self, option, index):
-        return QSize(100, HEADING if isinstance(index.data(ITEM), Heading) else ROW)
+        return QSize(100, HEADING if isinstance(index.data(LINE), Heading) else ROW)
 
     def paint(self, painter, option, index):
         painter.save()
-        line, cell, column = index.data(ITEM), option.rect, index.column()
+        line, cell = index.data(LINE), option.rect
         if isinstance(line, Heading):
             self._heading(painter, cell, line)
         else:
-            self._row(painter, option, index, line, cell, column)
+            self._row(painter, option, line, cell)
         painter.restore()
 
     def _heading(self, painter, cell, line):
@@ -69,7 +69,7 @@ class RowDelegate(QStyledItemDelegate):
         painter.setPen(theme.color(theme.LIGHT.line))
         painter.drawLine(cell.bottomLeft(), cell.bottomRight())
 
-    def _row(self, painter, option, index, line, cell, column):
+    def _row(self, painter, option, line, cell):
         selected = option.state & QStyle.StateFlag.State_Selected
         cache = bool(line.cache)
         picked = bool(line.pick) and line.pick in self.picked()
@@ -77,35 +77,33 @@ class RowDelegate(QStyledItemDelegate):
         painter.fillRect(cell, theme.color(fill))
         upper = QRect(cell.left() + 8, cell.top() + 6, cell.width() - 16, 19)
         lower = QRect(upper.left(), upper.bottom() + 1, upper.width(), 17)
-        if column == THING:
-            if line.pick:
-                draw_box(painter, box_rect(cell), picked)
-            painter.setFont(theme.font(14, weight=QFont.Weight.Normal if cache else QFont.Weight.DemiBold))
-            painter.setPen(theme.color(theme.LIGHT.mid if cache else theme.LIGHT.ink))
-            elided(painter, QRect(cell.right() - 84, cell.top(), 72, cell.height()), sizes.show(line.size),
-                   align=Qt.AlignmentFlag.AlignRight)
-            upper.setRight(cell.right() - 96)
-            lower.setRight(cell.right() - 96)
-            if line.age:
-                painter.setFont(theme.font(12))
-                painter.setPen(theme.color(theme.LIGHT.mid))
-                elided(painter, QRect(cell.right() - 176, cell.top(), 80, cell.height()), line.age,
-                       align=Qt.AlignmentFlag.AlignRight)
-                upper.setRight(cell.right() - 188)
-                lower.setRight(cell.right() - 188)
-            upper.setLeft(cell.left() + 36)
-            lower.setLeft(cell.left() + 36)
-            painter.setFont(theme.font(13, weight=QFont.Weight.DemiBold))
-            painter.setPen(theme.color(theme.LIGHT.ink))
-            elided(painter, upper, line.title)
+        if line.pick:
+            draw_box(painter, box_rect(cell), picked)
+        painter.setFont(theme.font(14, weight=QFont.Weight.Normal if cache else QFont.Weight.DemiBold))
+        painter.setPen(theme.color(theme.LIGHT.mid if cache else theme.LIGHT.ink))
+        elided(painter, QRect(cell.right() - 84, cell.top(), 72, cell.height()), sizes.show(line.size),
+               align=Qt.AlignmentFlag.AlignRight)
+        upper.setRight(cell.right() - 96)
+        lower.setRight(cell.right() - 96)
+        if line.age:
             painter.setFont(theme.font(12))
             painter.setPen(theme.color(theme.LIGHT.mid))
-            elided(painter, lower, line.sub, Qt.TextElideMode.ElideMiddle)
+            elided(painter, QRect(cell.right() - 176, cell.top(), 80, cell.height()), line.age,
+                   align=Qt.AlignmentFlag.AlignRight)
+            upper.setRight(cell.right() - 188)
+            lower.setRight(cell.right() - 188)
+        upper.setLeft(cell.left() + 36)
+        lower.setLeft(cell.left() + 36)
+        painter.setFont(theme.font(13, weight=QFont.Weight.DemiBold))
+        painter.setPen(theme.color(theme.LIGHT.ink))
+        elided(painter, upper, line.title)
+        painter.setFont(theme.font(12))
+        painter.setPen(theme.color(theme.LIGHT.mid))
+        elided(painter, lower, line.sub, Qt.TextElideMode.ElideMiddle)
         painter.setPen(theme.color(theme.LIGHT.line))
         painter.drawLine(cell.bottomLeft(), cell.bottomRight())
         if selected and option.widget is not None and option.widget.hasFocus():
             painter.setPen(theme.color(theme.LIGHT.tape))
             painter.drawLine(cell.topLeft(), cell.topRight())
             painter.drawLine(cell.bottomLeft(), cell.bottomRight())
-            if column == THING:
-                painter.fillRect(cell.left(), cell.top(), 3, cell.height(), theme.color(theme.LIGHT.tape))
+            painter.fillRect(cell.left(), cell.top(), 3, cell.height(), theme.color(theme.LIGHT.tape))

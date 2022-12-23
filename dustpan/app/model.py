@@ -1,29 +1,25 @@
-"""The lines of the list as a table model."""
-from PyQt6.QtCore import QAbstractTableModel, QModelIndex, Qt
+"""The lines of the list as a Qt model. Which things are picked is asked, not stored."""
+from PyQt6.QtCore import QAbstractListModel, QModelIndex, Qt
 
-from .. import sizes
-from . import texts
 from .listing import Heading
 
-ITEM = Qt.ItemDataRole.UserRole
-THING, WHY, CHANGED, SIZE = range(4)
-HEADERS = ("What", "Why it can go", "Changed", "Size")
+LINE = Qt.ItemDataRole.UserRole
 
 
-class ListModel(QAbstractTableModel):
-    def __init__(self, session, parent=None):
+class ListModel(QAbstractListModel):
+    def __init__(self, picked, parent=None):
         super().__init__(parent)
-        self.session, self.lines, self._rows = session, [], {}
+        self.picked, self.lines, self._rows = picked, [], {}
 
-    def show(self, new):
-        """Put new lines in place; the current row and its selection follow their thing."""
+    def show(self, lines):
+        """Put new lines in place; the current row follows its thing."""
         self.layoutAboutToBeChanged.emit()
         old = self.persistentIndexList()
-        keys = [self.lines[i.row()].key for i in old]
-        self.lines = new
-        self._rows = rows = {line.key: row for row, line in enumerate(new)}
+        keys = [self.lines[index.row()].key for index in old]
+        self.lines = list(lines)
+        self._rows = {line.key: row for row, line in enumerate(self.lines)}
         self.changePersistentIndexList(
-            old, [self.index(rows[key], i.column()) if key in rows else QModelIndex() for i, key in zip(old, keys)])
+            old, [self.index(self._rows[key]) if key in self._rows else QModelIndex() for key in keys])
         self.layoutChanged.emit()
 
     def row_of(self, key):
@@ -32,49 +28,21 @@ class ListModel(QAbstractTableModel):
     def rowCount(self, parent=QModelIndex()):
         return 0 if parent.isValid() else len(self.lines)
 
-    def columnCount(self, parent=QModelIndex()):
-        return 0 if parent.isValid() else len(HEADERS)
-
-    def headerData(self, section, orientation, role=Qt.ItemDataRole.DisplayRole):
-        if orientation == Qt.Orientation.Horizontal and role == Qt.ItemDataRole.DisplayRole:
-            return HEADERS[section]
-        if orientation == Qt.Orientation.Horizontal and role == Qt.ItemDataRole.TextAlignmentRole:
-            return int((Qt.AlignmentFlag.AlignRight if section == SIZE else Qt.AlignmentFlag.AlignLeft) | Qt.AlignmentFlag.AlignVCenter)
-        return None
-
     def flags(self, index):
-        line = self.lines[index.row()]
-        if isinstance(line, Heading):
+        if isinstance(self.lines[index.row()], Heading):
             return Qt.ItemFlag.NoItemFlags
         return Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
 
     def data(self, index, role=Qt.ItemDataRole.DisplayRole):
         if not index.isValid():
             return None
-        line, column = self.lines[index.row()], index.column()
-        if role == ITEM:
+        line = self.lines[index.row()]
+        if role == LINE:
             return line
-        if isinstance(line, Heading):
-            if role in (Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.AccessibleTextRole):
-                return f"{line.title}, {line.note}, {sizes.show(line.size)}" if column == THING else None
-            return None
-        if line.cache:
-            values = (line.title, line.sub, "", sizes.show(line.size))
-            if role == Qt.ItemDataRole.DisplayRole:
-                return values[column]
-            if role == Qt.ItemDataRole.AccessibleTextRole:
-                return f"{line.title}, {sizes.show(line.size)}, not cleaned by Dustpan, command {line.cache.command}"
-            return None
         if role == Qt.ItemDataRole.DisplayRole:
-            return (line.title, texts.REASONS[line.item.rule.key], line.age, sizes.show(line.size))[column]
-        if role == Qt.ItemDataRole.ToolTipRole:
-            return "\n".join([texts.REASONS[line.item.rule.key], "", *(find.path for find in line.item.finds[:8])])
-        if role == Qt.ItemDataRole.AccessibleTextRole:
-            state = "picked" if line.key in self.session.picked else "not picked"
-            return (f"{line.title}, {line.item.kind_name}, {sizes.show(line.size)}, "
-                    f"changed {line.age}, {texts.REASONS[line.item.rule.key]}, {state}")
+            return line.title
         return None
 
     def picks_changed(self):
         if self.lines:
-            self.dataChanged.emit(self.index(0, 0), self.index(len(self.lines) - 1, SIZE))
+            self.dataChanged.emit(self.index(0), self.index(len(self.lines) - 1))

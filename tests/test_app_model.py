@@ -1,7 +1,6 @@
 from PyQt6.QtCore import Qt
 
 from dustpan.app.listing import Heading, Line
-from dustpan.app.model import ITEM, THING
 from tests.conftest import item
 
 
@@ -30,7 +29,7 @@ def test_headings_cannot_be_chosen_and_caches_cannot_be_picked(scanned):
     model = scanned.model
     for row, line in enumerate(lines(scanned)):
         if isinstance(line, Heading):
-            assert model.flags(model.index(row, THING)) == Qt.ItemFlag.NoItemFlags
+            assert model.flags(model.index(row)) == Qt.ItemFlag.NoItemFlags
         elif line.cache:
             assert not line.pick and not line.layer
 
@@ -51,18 +50,6 @@ def test_filter_and_small_things(scanned):
     hidden, _ = scanned.session.hidden_small()
     scanned.small.setChecked(True)
     assert hidden and len(scanned.session.visible()) == before + hidden
-
-
-def test_small_things_of_one_kind_are_one_line(scanned):
-    temp = next(i for i in scanned.session.items() if i.count > 1 and i.rule.key == "old-temp")
-    assert temp.count > 1000 and "temp files" in temp.title
-
-
-def test_every_row_says_why_to_screen_readers(scanned):
-    model = scanned.model
-    for row, line in enumerate(lines(scanned)):
-        assert model.data(model.index(row, THING), Qt.ItemDataRole.AccessibleTextRole)
-        assert model.data(model.index(row, THING), ITEM) is line
 
 
 def test_twenty_thousand_lines(qtbot, window):

@@ -11,7 +11,7 @@ from PyQt6.QtWidgets import QToolTip, QWidget
 from .. import sizes
 from . import patterns, theme
 from .listing import Heading
-from .model import ITEM
+from .model import LINE
 
 TOP, FOOT, GAP = 16, 16, 7
 LEFT = 50           # room for the scale
@@ -102,10 +102,10 @@ class Core(QWidget):
         first = self.view.indexAt(QPoint(8, 1))
         row, out = first.row() if first.isValid() else 0, []
         while row < model.rowCount():
-            rect = self.view.visualRect(model.index(row, 0))
+            rect = self.view.visualRect(model.index(row))
             if rect.top() >= viewport.height():
                 break
-            out.append((model.index(row, 0).data(ITEM), rect.top() + offset, rect.bottom() + 1 + offset))
+            out.append((model.index(row).data(LINE), rect.top() + offset, rect.bottom() + 1 + offset))
             row += 1
         return out
 

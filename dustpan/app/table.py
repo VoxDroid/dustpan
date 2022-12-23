@@ -4,7 +4,7 @@ from PyQt6.QtWidgets import QAbstractItemView, QHeaderView, QTableView
 
 from .delegate import HEADING, ROW, RowDelegate, box_rect
 from .listing import Heading
-from .model import CHANGED, ITEM, SIZE, THING, WHY
+from .model import LINE
 
 
 class ListView(QTableView):
@@ -29,9 +29,7 @@ class ListView(QTableView):
         self.verticalHeader().setDefaultSectionSize(ROW)
         header = self.horizontalHeader()
         header.hide()
-        header.setSectionResizeMode(THING, QHeaderView.ResizeMode.Stretch)
-        for column in (WHY, CHANGED, SIZE):
-            self.setColumnHidden(column, True)
+        header.setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.doubleClicked.connect(lambda index: self.opened.emit())
         model.layoutChanged.connect(self._headings)
         self._spanned = []
@@ -39,21 +37,19 @@ class ListView(QTableView):
     def _headings(self, *_):
         for row in self._spanned:
             if row < self.model().rowCount():
-                self.setSpan(row, 0, 1, 1)
                 self.setRowHeight(row, ROW)
         self._spanned = [row for row, line in enumerate(self.model().lines) if isinstance(line, Heading)]
         for row in self._spanned:
-            self.setSpan(row, 0, 1, self.model().columnCount())
             self.setRowHeight(row, HEADING)
 
     def current_line(self):
         index = self.currentIndex()
-        return index.data(ITEM) if index.isValid() else None
+        return index.data(LINE) if index.isValid() else None
 
     def choose(self, key, center=False):
         row = self.model().row_of(key)
         if row >= 0:
-            index = self.model().index(row, THING)
+            index = self.model().index(row)
             self.setCurrentIndex(index)
             self.scrollTo(index, QAbstractItemView.ScrollHint.PositionAtCenter if center
                           else QAbstractItemView.ScrollHint.EnsureVisible)
@@ -85,7 +81,7 @@ class ListView(QTableView):
 
     def mouseReleaseEvent(self, event):
         index = self.indexAt(event.position().toPoint())
-        line = index.data(ITEM) if index.isValid() else None
+        line = index.data(LINE) if index.isValid() else None
         if (event.button() == Qt.MouseButton.LeftButton and line is not None and not isinstance(line, Heading)
                 and line.pick and box_rect(self.visualRect(index)).adjusted(-8, -10, 8, 10).contains(event.position().toPoint())):
             self.toggled.emit(line.pick)
