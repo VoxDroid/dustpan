@@ -36,9 +36,9 @@ def test_headings_cannot_be_chosen_and_caches_cannot_be_picked(scanned):
 
 def test_the_current_line_follows_its_thing(scanned):
     wanted = item(scanned, "lantern")
-    scanned.table.choose(wanted.key)
+    scanned.list.choose(wanted.key)
     scanned.bars.filter.setText("rust")
-    assert scanned.table.current_line().key == wanted.key
+    assert scanned.list.current_line().key == wanted.key
 
 
 def test_filter_and_small_things(scanned):
@@ -57,6 +57,6 @@ def test_twenty_thousand_lines(qtbot, window):
     window.pages.setCurrentIndex(1)
     window.core.forget()
     assert len(window.core.layers()) == 20000
-    window.table.scrollToBottom()
+    window.list.scrollToBottom()
     window.grab()
     assert window.core.shown_rows()[-1][0].key == "row19999"

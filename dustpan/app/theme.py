@@ -65,8 +65,6 @@ QPushButton[main="true"]:disabled {{ background: transparent; border: 1px solid 
 QScrollArea#details {{ background: {c.sheet}; border: 1px solid {c.line}; }}
 QScrollArea#details:focus {{ border: 1px solid {c.ink}; }}
 QWidget#detailsBody {{ background: {c.sheet}; }}
-QTableView {{ background: {c.sheet}; border: 1px solid {c.line}; outline: 0; }}
-QTableView:focus {{ border: 1px solid {c.ink}; }}
 QLineEdit {{ background: {c.sheet}; border: 1px solid {c.edge}; padding: 6px 9px; min-height: 18px;
              selection-background-color: {c.ink}; selection-color: {c.paper}; }}
 QLineEdit:focus {{ border: 2px solid {c.ink}; padding: 5px 8px; }}

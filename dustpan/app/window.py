@@ -14,7 +14,7 @@ from .model import LINE, ListModel
 from .notice import Notice
 from .review import ReviewDialog
 from .session import SMALL, Session
-from .table import ListView
+from .view import StrataList
 from .widgets import Elided, button
 from .worker import Job
 
@@ -47,15 +47,15 @@ class Window(QMainWindow):
         self.bars.filter.textChanged.connect(self._filtered)
 
         self.model = ListModel(lambda: self.session.picked, self)
-        self.table = ListView(self.model, lambda: self.session.picked)
-        self.core = Core(self.table, self.theme, lambda: self.session.picked)
+        self.list = StrataList(self.model, lambda: self.session.picked, "Things that can be cleaned")
+        self.core = Core(self.list, self.theme, lambda: self.session.picked)
         self.details = Details(self.backend)
-        self.table.toggled.connect(self.toggle)
-        self.table.opened.connect(self.details.setFocus)
-        self.table.pick_safe.connect(self.pick_safe)
-        self.table.selectionModel().currentRowChanged.connect(lambda *_: self._show_current())
-        self.table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
-        self.table.customContextMenuRequested.connect(self._menu)
+        self.list.toggled.connect(self.toggle)
+        self.list.opened.connect(lambda line: self.details.setFocus())
+        self.list.pick_safe.connect(self.pick_safe)
+        self.list.selectionModel().currentChanged.connect(lambda *_: self._show_current())
+        self.list.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.list.customContextMenuRequested.connect(self._menu)
         self.core.wanted.connect(self._jump)
 
         list_page = QWidget()
@@ -63,7 +63,7 @@ class Window(QMainWindow):
         row.setContentsMargins(12, 10, 12, 0)
         row.setSpacing(8)
         row.addWidget(self.core)
-        row.addWidget(self.table, 1)
+        row.addWidget(self.list, 1)
         row.addWidget(self.details)
         self.notice = Notice()
         self.notice.acted.connect(self._from_notice)
@@ -162,10 +162,10 @@ class Window(QMainWindow):
         finds, self._status = report
         if finds:
             self.session.add(finds)
-            first = self.table.current_line() is None
+            first = self.list.current_line() is None
             self._refresh()
             if first:
-                self.table.choose_first()
+                self.list.choose_first()
             self.show_state("scanning")
         else:
             self._footer()
@@ -175,11 +175,11 @@ class Window(QMainWindow):
         self.bars.scan.setText("Scan")
         self.bars.scan.setEnabled(True)
         self._refresh()
-        if self.session.items() and self.table.current_line() is None:
-            self.table.choose_first()
+        if self.session.items() and self.list.current_line() is None:
+            self.list.choose_first()
         self.show_state("results")
         if self.model.lines:
-            self.table.setFocus()
+            self.list.setFocus()
 
     def failed(self, why):
         self.job = None
@@ -258,7 +258,7 @@ class Window(QMainWindow):
         self.review_button.setEnabled(bool(chosen) and self.state != "scanning")
 
     def _show_current(self):
-        self.details.show_line(self.table.current_line())
+        self.details.show_line(self.list.current_line())
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -271,8 +271,8 @@ class Window(QMainWindow):
         self._refresh()
         if self.end or self.job:
             self.show_state("scanning" if self.job else "results")
-            if self.table.current_line() is None:
-                self.table.choose_first()
+            if self.list.current_line() is None:
+                self.list.choose_first()
 
     def _show_small(self, on):
         self.session.small = on
@@ -294,22 +294,22 @@ class Window(QMainWindow):
         self._footer()
 
     def _jump(self, key):
-        self.table.choose(key, center=True)
-        self.table.setFocus()
+        self.list.choose(key, center=True)
+        self.list.setFocus()
 
     def _menu(self, point):
-        index = self.table.indexAt(point)
+        index = self.list.indexAt(point)
         line = index.data(LINE) if index.isValid() else None
         if line is None or isinstance(line, Heading):
             return
-        self.table.setCurrentIndex(index)
+        self.list.setCurrentIndex(index)
         menu = QMenu(self)
         if line.pick:
-            menu.addAction("Release" if line.key in self.session.picked else "Pick", self.table.toggle_current)
+            menu.addAction("Release" if line.key in self.session.picked else "Pick", self.list.toggle_current)
         menu.addAction(self.details.copy.text(), lambda: QApplication.clipboard().setText(self.details.copy_text))
         if self.details.path and not self.backend.demo:
             menu.addAction("Open folder", self.details.open.click)
-        menu.exec(self.table.viewport().mapToGlobal(point))
+        menu.exec(self.list.viewport().mapToGlobal(point))
 
     def _browse(self):
         chosen = QFileDialog.getExistingDirectory(self, "Folder to look in", self.bars.folder.text() or self.backend.home)
@@ -324,14 +324,14 @@ class Window(QMainWindow):
     def _back(self):
         """Esc: out of the details, else clear the filter, else stop the scan."""
         if self.details.has_focus():
-            self.table.setFocus()
+            self.list.setFocus()
         elif self.bars.filter.text():
             self.bars.filter.clear()
-            self.table.setFocus()
+            self.list.setFocus()
         elif self.job:
             self.stop()
         else:
-            self.table.setFocus()
+            self.list.setFocus()
 
     def make_review(self):
         dialog = ReviewDialog(self.backend, self.session.chosen(), self)
@@ -343,13 +343,13 @@ class Window(QMainWindow):
             self.dialog = self.make_review()
             self.dialog.exec()
             self.dialog = None
-            self.table.setFocus()
+            self.list.setFocus()
 
     def cleaned(self, outcomes):
         self.session.forget([o.find.path for o in outcomes if o.done or o.moved])
         self._refresh()
-        if self.table.current_line() is None:
-            self.table.choose_first()
+        if self.list.current_line() is None:
+            self.list.choose_first()
         self.show_state("results")
 
     def _close_after_cleaning(self):

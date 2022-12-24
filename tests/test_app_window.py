@@ -21,22 +21,22 @@ def test_states(qtbot, window, computer):
 
 
 def test_keys(qtbot, scanned):
-    table = scanned.table
-    table.setFocus()
-    first = table.current_line()
-    qtbot.keyClick(table, Qt.Key.Key_Space)
+    view = scanned.list
+    view.setFocus()
+    first = view.current_line()
+    qtbot.keyClick(view, Qt.Key.Key_Space)
     assert first.key in scanned.session.picked
-    qtbot.keyClick(table, Qt.Key.Key_Down)
-    assert table.current_line().key != first.key
-    qtbot.keyClick(table, Qt.Key.Key_Return)
+    qtbot.keyClick(view, Qt.Key.Key_Down)
+    assert view.current_line().key != first.key
+    qtbot.keyClick(view, Qt.Key.Key_Return)
     assert scanned.details.hasFocus()
     qtbot.keyClick(scanned.details, Qt.Key.Key_Escape)
-    assert table.hasFocus()
-    qtbot.keyClick(table, Qt.Key.Key_F, Qt.KeyboardModifier.ControlModifier)
+    assert view.hasFocus()
+    qtbot.keyClick(view, Qt.Key.Key_F, Qt.KeyboardModifier.ControlModifier)
     assert scanned.bars.filter.hasFocus()
     qtbot.keyClicks(scanned.bars.filter, "kettle")
     qtbot.keyClick(scanned.bars.filter, Qt.Key.Key_Escape)
-    assert scanned.bars.filter.text() == "" and table.hasFocus()
+    assert scanned.bars.filter.text() == "" and view.hasFocus()
 
 
 def test_f5_scans_and_control_enter_reviews(qtbot, window, monkeypatch):
@@ -45,7 +45,7 @@ def test_f5_scans_and_control_enter_reviews(qtbot, window, monkeypatch):
     opened = []
     monkeypatch.setattr("dustpan.app.review.ReviewDialog.exec", lambda dialog: opened.append(dialog))
     window.toggle(item(window, "kettle").key)
-    qtbot.keyClick(window.table, Qt.Key.Key_Return, Qt.KeyboardModifier.ControlModifier)
+    qtbot.keyClick(window.list, Qt.Key.Key_Return, Qt.KeyboardModifier.ControlModifier)
     assert len(opened) == 1
 
 
@@ -56,11 +56,11 @@ def test_tab_walks_the_window_in_order(qtbot, scanned):
         qtbot.keyClick(QApplication.focusWidget(), Qt.Key.Key_Tab)
         seen.append(QApplication.focusWidget())
     # Browse is off on the made-up computer.
-    assert seen[:4] == [scanned.bars.scan, scanned.bars.filter, scanned.table, scanned.details]
+    assert seen[:4] == [scanned.bars.scan, scanned.bars.filter, scanned.list, scanned.details]
 
 
 def test_controls_have_names(window):
-    for widget in (window.bars.folder, window.bars.filter, window.table, window.details, window.core):
+    for widget in (window.bars.folder, window.bars.filter, window.list, window.details, window.core):
         assert widget.accessibleName()
 
 
@@ -75,7 +75,7 @@ def test_clicking_the_column_scrolls_there(qtbot, scanned):
     layers = scanned.core.layers()
     last = layers[-1]
     qtbot.mouseClick(scanned.core, Qt.MouseButton.LeftButton, pos=QPoint(20, int((last.top + last.bottom) / 2)))
-    assert scanned.table.current_line().item.safe is False
+    assert scanned.list.current_line().item.safe is False
 
 
 def test_layers_are_true_to_size(scanned):

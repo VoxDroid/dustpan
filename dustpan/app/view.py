@@ -1,46 +1,28 @@
-"""The table itself: its columns and what the keys do in it."""
+"""The list: smooth, thousands of rows, everything by keyboard."""
 from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtWidgets import QAbstractItemView, QHeaderView, QTableView
+from PyQt6.QtWidgets import QAbstractItemView, QListView
 
-from .delegate import HEADING, ROW, RowDelegate, box_rect
+from .delegate import RowDelegate, box_rect
 from .listing import Heading
 from .model import LINE
 
 
-class ListView(QTableView):
+class StrataList(QListView):
     toggled = pyqtSignal(str)       # the pick key of a line
-    opened = pyqtSignal()           # Enter or double click: show the details
+    opened = pyqtSignal(object)     # Enter or double click on a line
     pick_safe = pyqtSignal()
 
-    def __init__(self, model, picked, parent=None):
+    def __init__(self, model, picked, name, parent=None):
         super().__init__(parent)
         self.setModel(model)
         self.setItemDelegate(RowDelegate(picked, self))
-        self.setAccessibleName("Things that can be cleaned")
-        self.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.setAccessibleName(name)
         self.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-        self.setShowGrid(False)
-        self.setTabKeyNavigation(False)
-        self.setCornerButtonEnabled(False)
-        self.verticalHeader().hide()
-        self.verticalHeader().setMinimumSectionSize(HEADING)
-        self.verticalHeader().setDefaultSectionSize(ROW)
-        header = self.horizontalHeader()
-        header.hide()
-        header.setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
-        self.doubleClicked.connect(lambda index: self.opened.emit())
-        model.layoutChanged.connect(self._headings)
-        self._spanned = []
-
-    def _headings(self, *_):
-        for row in self._spanned:
-            if row < self.model().rowCount():
-                self.setRowHeight(row, ROW)
-        self._spanned = [row for row, line in enumerate(self.model().lines) if isinstance(line, Heading)]
-        for row in self._spanned:
-            self.setRowHeight(row, HEADING)
+        self.verticalScrollBar().setSingleStep(18)
+        self.doubleClicked.connect(lambda index: self.opened.emit(index.data(LINE)))
 
     def current_line(self):
         index = self.currentIndex()
@@ -64,16 +46,17 @@ class ListView(QTableView):
 
     def toggle_current(self):
         line = self.current_line()
-        if line is None or isinstance(line, Heading) or not line.pick:
-            return
-        self.toggled.emit(line.pick)
+        if line is not None and not isinstance(line, Heading) and line.pick:
+            self.toggled.emit(line.pick)
 
     def keyPressEvent(self, event):
-        key, ctrl = event.key(), event.modifiers() & Qt.KeyboardModifier.ControlModifier
+        key = event.key()
+        ctrl = event.modifiers() & Qt.KeyboardModifier.ControlModifier
         if key == Qt.Key.Key_Space:
             self.toggle_current()
         elif key in (Qt.Key.Key_Return, Qt.Key.Key_Enter) and not ctrl:
-            self.opened.emit()
+            if self.current_line() is not None:
+                self.opened.emit(self.current_line())
         elif key == Qt.Key.Key_A and ctrl:
             self.pick_safe.emit()
         else:
