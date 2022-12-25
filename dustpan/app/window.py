@@ -1,8 +1,8 @@
 """The one window: where to look, the list with its column and details, and the line at the bottom."""
 from PyQt6.QtCore import QSettings, Qt, QTimer
 from PyQt6.QtGui import QKeySequence, QShortcut
-from PyQt6.QtWidgets import (QApplication, QCheckBox, QFileDialog, QHBoxLayout, QLabel, QMainWindow, QMenu,
-                             QStackedWidget, QVBoxLayout, QWidget)
+from PyQt6.QtWidgets import (QApplication, QCheckBox, QFileDialog, QHBoxLayout, QMainWindow, QMenu, QStackedWidget, QVBoxLayout,
+                             QWidget)
 
 from .. import sizes
 from . import jobs, texts
@@ -15,7 +15,7 @@ from .notice import Notice
 from .review import ReviewDialog
 from .session import SMALL, Session
 from .view import StrataList
-from .widgets import Elided, button
+from .widgets import Elided, button, label
 from .worker import Job
 
 
@@ -24,15 +24,16 @@ class Window(QMainWindow):
         super().__init__(parent)
         self.backend, self.theme = backend, theme
         self.session = Session(backend.home)
-        self.job, self.end, self.caches, self.dialog = None, None, (), None
-        self.state, self._status = "start", jobs.Status()
+        self.dialog = None
+        self.state, self.job, self.end, self.caches, self.problem = "start", None, None, (), ""
+        self._status = jobs.Status()
         self.setWindowTitle(texts.DEMO_TITLE if backend.demo else texts.APP)
         self.resize(1180, 760)
         self.setMinimumSize(920, 560)
         self._build()
         self._shortcuts()
         self._restore()
-        self.show_state("start")
+        self.render()
 
     # building
 
@@ -58,8 +59,8 @@ class Window(QMainWindow):
         self.list.customContextMenuRequested.connect(self._menu)
         self.core.wanted.connect(self._jump)
 
-        list_page = QWidget()
-        row = QHBoxLayout(list_page)
+        sample = QWidget()
+        row = QHBoxLayout(sample)
         row.setContentsMargins(12, 10, 12, 0)
         row.setSpacing(8)
         row.addWidget(self.core)
@@ -67,9 +68,9 @@ class Window(QMainWindow):
         row.addWidget(self.details)
         self.notice = Notice()
         self.notice.acted.connect(self._from_notice)
-        self.pages = QStackedWidget()
-        self.pages.addWidget(self.notice)
-        self.pages.addWidget(list_page)
+        self.content = QStackedWidget()
+        self.content.addWidget(self.notice)
+        self.content.addWidget(sample)
 
         self.status = Elided("muted")
         self.small = QCheckBox()
@@ -77,7 +78,7 @@ class Window(QMainWindow):
         self.safe_button = button("Pick all safe")
         self.safe_button.setToolTip("Pick or release everything under Safe to clean (Ctrl+A)")
         self.safe_button.clicked.connect(self.pick_safe)
-        self.picked = QLabel()
+        self.picked = label(wrap=False)
         self.review_button = button("Review", main=True)
         self.review_button.setToolTip("See what goes where before anything happens (Ctrl+Enter)")
         self.review_button.clicked.connect(self.review)
@@ -98,7 +99,7 @@ class Window(QMainWindow):
         box.setContentsMargins(0, 0, 0, 0)
         box.setSpacing(0)
         box.addWidget(self.bars)
-        box.addWidget(self.pages, 1)
+        box.addWidget(self.content, 1)
         box.addLayout(bottom)
         self.setCentralWidget(body)
         self.bars.folder.setFocus()
@@ -130,13 +131,13 @@ class Window(QMainWindow):
         text = self.bars.folder.text().strip().strip('"')
         root = self.backend.resolve(text) if text else self.backend.home
         everything = not text or root.lower() == self.backend.home.lower()
-        problem = jobs.folder_problem(self.backend, root)
+        self.problem = jobs.folder_problem(self.backend, root)
         self.session.clear()
-        self.caches, self.end = (), None
         self.session.base = root
-        self._refresh()
-        if problem:
-            self.show_state("error", problem)
+        self.caches, self.end = (), None
+        if self.problem:
+            self.state = "error"
+            self.render()
             return
         self.begin()
         backend = self.backend
@@ -148,9 +149,9 @@ class Window(QMainWindow):
 
     def begin(self):
         """The window as it is while a scan runs."""
-        self._status = jobs.Status()
-        self.bars.scan.setText("Stop")
-        self.show_state("scanning")
+        self.state, self._status = "scanning", jobs.Status()
+        self.render()
+        self.list.setFocus()
 
     def stop(self):
         if self.job:
@@ -162,35 +163,18 @@ class Window(QMainWindow):
         finds, self._status = report
         if finds:
             self.session.add(finds)
-            first = self.list.current_line() is None
-            self._refresh()
-            if first:
-                self.list.choose_first()
-            self.show_state("scanning")
+            self.render()
         else:
-            self._footer()
+            self._chrome()
 
     def ended(self, end):
         self.job, self.end, self.caches = None, end, end.caches
-        self.bars.scan.setText("Scan")
-        self.bars.scan.setEnabled(True)
-        self._refresh()
-        if self.session.items() and self.list.current_line() is None:
-            self.list.choose_first()
-        self.show_state("results")
-        if self.model.lines:
-            self.list.setFocus()
+        self.state = "results"
+        self.render()
 
     def failed(self, why):
-        self.job = None
-        self.bars.scan.setText("Scan")
-        self.bars.scan.setEnabled(True)
-        self.show_state("error", why)
-
-    def _from_notice(self):
-        if self.state in ("error", "empty") and not (self.end and self.end.stopped):
-            self.bars.folder.clear()
-        self.scan()
+        self.job, self.state, self.problem = None, "error", why
+        self.render()
 
     # what is shown
 
@@ -199,66 +183,81 @@ class Window(QMainWindow):
         return [(cache, size) for cache, size in self.caches
                 if size >= SMALL and all(word in f"{cache.title} {cache.command}".lower() for word in words)]
 
-    def _refresh(self):
-        self.model.show(can_go(self.session.visible(), self._cache_pairs(), self.backend.clock()))
+    def _lines(self):
+        if self.state not in ("scanning", "results"):
+            return []
+        return can_go(self.session.visible(), self._cache_pairs(), self.backend.clock())
+
+    def render(self):
+        """Bring the whole browse screen in step with what is known."""
+        lines = self._lines()
+        self.model.show(lines)
+        self.core.forget()
+        if lines:
+            self.content.setCurrentIndex(1)
+            if self.list.current_line() is None:
+                self.list.choose_first()
+        else:
+            self._words()
+            self.content.setCurrentIndex(0)
+        self._chrome()
         self._show_current()
-        self._footer()
         QTimer.singleShot(0, self.core.update)
 
-    def show_state(self, state, problem=""):
-        """Choose between the list and a page of words."""
-        if state == "results" and not self.model.lines:
-            state = "empty"
-        self.state = state
-        listed = state in ("results", "scanning") and bool(self.model.lines)
-        if state == "start":
-            self.notice.show_text(texts.START_HEAD, texts.START_BODY, "Scan")
-        elif state == "scanning" and not listed:
-            self.notice.show_text(texts.SCANNING_HEAD, texts.SCANNING_BODY)
-        elif state == "error":
-            self.notice.show_text(texts.ERROR_HEAD, problem, texts.OWN_FOLDER, main=False)
-        elif state == "empty":
+    def _words(self):
+        notice = self.notice
+        if self.state == "start":
+            notice.show_text(texts.START_HEAD, texts.START_BODY, "Scan")
+        elif self.state == "scanning":
+            notice.show_text(texts.SCANNING_HEAD, texts.SCANNING_BODY)
+        elif self.state == "error":
+            notice.show_text(texts.ERROR_HEAD, self.problem, texts.OWN_FOLDER, main=False)
+        else:
             count, size = self.session.hidden_small()
             if self.session.text:
-                self.notice.show_text(texts.FILTER_EMPTY_HEAD, texts.FILTER_EMPTY_BODY)
+                notice.show_text(texts.FILTER_EMPTY_HEAD, texts.FILTER_EMPTY_BODY)
             elif count:
-                self.notice.show_text(texts.EMPTY_HEAD, texts.small_only(count, size))
+                notice.show_text(texts.EMPTY_HEAD, texts.small_only(count, size))
             elif self.end and self.end.stopped:
-                self.notice.show_text(texts.STOPPED_EMPTY_HEAD, texts.STOPPED_EMPTY_BODY, "Scan")
+                notice.show_text(texts.STOPPED_EMPTY_HEAD, texts.STOPPED_EMPTY_BODY, "Scan")
             else:
                 own = texts.OWN_FOLDER if self.bars.folder.text() else ""
-                self.notice.show_text(texts.EMPTY_HEAD, texts.EMPTY_BODY, own, main=False)
-        self.pages.setCurrentIndex(1 if listed else 0)
-        self._footer()
+                notice.show_text(texts.EMPTY_HEAD, texts.EMPTY_BODY, own, main=False)
 
-    def _footer(self):
-        items = self.session.items()
-        self.bars.filter.setEnabled(bool(items))
+    def _from_notice(self):
+        if self.state == "error" or self.state == "results" and not (self.end and self.end.stopped):
+            self.bars.folder.clear()
+        self.scan()
+
+    def _chrome(self):
+        """The bars and the line at the bottom."""
+        bars, items = self.bars, self.session.items()
+        bars.scan.setText("Stop" if self.state == "scanning" else "Scan")
+        bars.scan.setEnabled(True)
+        bars.filter.setEnabled(bool(items))
         if self.state == "scanning":
             self.status.setText(texts.status_scanning(self._status.folders, len(items), self.session.total()))
             self.status.setToolTip(self._status.where)
-        elif self.end and self.state in ("results", "empty"):
+        elif self.end and self.state == "results":
             self.status.setText(texts.status_done(self.end.folders, len(items), self.session.total(),
                                                   self.end.seconds, self.end.stopped))
         else:
             total, free = self.backend.drive_use(self.backend.drive_root)
             self.status.setText(f"{self.backend.drive_root[:2]}  {sizes.show(free)} free of {sizes.show(total)}")
         count, size = self.session.hidden_small()
-        if self.session.small:
-            count, size = 0, 0
-        self.small.setVisible(bool(count) or self.session.small)
+        self.small.setVisible(bool(items) and (bool(count) or self.session.small))
         self.small.setText("Show small things" if self.session.small else texts.hidden(count, size))
         chosen = self.session.chosen()
-        self.core.update()
         self.picked.setText(texts.picked(len(chosen), sum(item.size for item in chosen)))
-        self.picked.setMinimumWidth(self.picked.fontMetrics().horizontalAdvance(self.picked.text()) + 8)
         self.picked.setVisible(bool(items))
         self.safe_button.setVisible(bool(items))
         self.review_button.setVisible(bool(items))
         self.review_button.setEnabled(bool(chosen) and self.state != "scanning")
 
     def _show_current(self):
-        self.details.show_line(self.list.current_line())
+        line = self.list.current_line() if self.content.currentIndex() == 1 else None
+        self.details.show_line(line)
+        self.details.setVisible(self.content.currentIndex() == 1)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -268,16 +267,11 @@ class Window(QMainWindow):
 
     def _filtered(self, text):
         self.session.text = text
-        self._refresh()
-        if self.end or self.job:
-            self.show_state("scanning" if self.job else "results")
-            if self.list.current_line() is None:
-                self.list.choose_first()
+        self.render()
 
     def _show_small(self, on):
         self.session.small = on
-        self._refresh()
-        self.show_state("scanning" if self.job else "results" if self.end else self.state)
+        self.render()
 
     def toggle(self, key):
         self.session.toggle(key)
@@ -291,7 +285,7 @@ class Window(QMainWindow):
     def _repaint_picks(self):
         self.model.picks_changed()
         self.core.update()
-        self._footer()
+        self._chrome()
 
     def _jump(self, key):
         self.list.choose(key, center=True)
@@ -347,25 +341,22 @@ class Window(QMainWindow):
 
     def cleaned(self, outcomes):
         self.session.forget([o.find.path for o in outcomes if o.done or o.moved])
-        self._refresh()
-        if self.list.current_line() is None:
-            self.list.choose_first()
-        self.show_state("results")
-
-    def _close_after_cleaning(self):
-        """Stay open when something is not where it was: that must be seen."""
-        if self.dialog and not any(o.moved for o in self.dialog.outcomes):
-            self.close()
+        self.render()
 
     def closeEvent(self, event):
         if self.dialog and self.dialog.job:      # let the thing it is on finish
             self.dialog.reject()
-            self.dialog.job.finished.connect(self._close_after_cleaning)
+            dialog = self.dialog
+
+            def close_after():      # stay open when something is not where it was: that must be seen
+                if not any(o.moved for o in dialog.outcomes):
+                    self.close()
+            dialog.job.finished.connect(close_after)
             event.ignore()
             return
         if self.job:
             self.job.cancel()
-            self.job.wait()         # a scan gives up at its next look at the disk
+            self.job.wait()             # a scan gives up at its next look at the disk
         if not self.backend.demo:
             settings = QSettings("Dustpan", "Dustpan 1")
             settings.setValue("geometry", self.saveGeometry())

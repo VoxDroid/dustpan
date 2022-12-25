@@ -12,12 +12,14 @@ def test_the_title_says_it_is_a_demo(window):
 
 
 def test_states(qtbot, window, computer):
-    assert window.state == "start"
-    for folder, state in (("C:\\Windows", "error"), (paths.join(computer.home, "Music"), "empty"), ("", "results")):
+    assert window.state == "start" and not window.details.isVisible()
+    for folder, state in (("C:\\Windows", "error"), (paths.join(computer.home, "nothing"), "error"),
+                          (paths.join(computer.home, "Music"), "results"), ("", "results")):
         window.bars.folder.setText(folder)
         window.scan()
         qtbot.waitUntil(lambda: window.job is None, timeout=300000)
         assert window.state == state
+    assert window.content.currentIndex() == 1
 
 
 def test_keys(qtbot, scanned):

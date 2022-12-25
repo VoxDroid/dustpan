@@ -54,7 +54,7 @@ def test_filter_and_small_things(scanned):
 
 def test_twenty_thousand_lines(qtbot, window):
     window.model.show([Line(f"row{n}", f"folder {n}", "made up", 1000 + n, "rust", pick=f"row{n}") for n in range(20000)])
-    window.pages.setCurrentIndex(1)
+    window.content.setCurrentIndex(1)
     window.core.forget()
     assert len(window.core.layers()) == 20000
     window.list.scrollToBottom()
