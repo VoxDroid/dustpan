@@ -4,7 +4,6 @@ from PyQt6.QtGui import QKeySequence, QShortcut
 from PyQt6.QtWidgets import (QApplication, QCheckBox, QFileDialog, QHBoxLayout, QMainWindow, QMenu, QStackedWidget, QVBoxLayout,
                              QWidget)
 
-from .. import sizes
 from . import jobs, texts
 from .bars import Bars
 from .core import Core
@@ -235,18 +234,19 @@ class Window(QMainWindow):
         bars.scan.setText("Stop" if self.state == "scanning" else "Scan")
         bars.scan.setEnabled(True)
         bars.filter.setEnabled(bool(items))
-        if self.state == "scanning":
-            self.status.setText(texts.status_scanning(self._status.folders, len(items), self.session.total()))
-            self.status.setToolTip(self._status.where)
-        elif self.end and self.state == "results":
-            self.status.setText(texts.status_done(self.end.folders, len(items), self.session.total(),
-                                                  self.end.seconds, self.end.stopped))
-        else:
-            total, free = self.backend.drive_use(self.backend.drive_root)
-            self.status.setText(f"{self.backend.drive_root[:2]}  {sizes.show(free)} free of {sizes.show(total)}")
         count, size = self.session.hidden_small()
         self.small.setVisible(bool(items) and (bool(count) or self.session.small))
         self.small.setText("Show small things" if self.session.small else texts.hidden(count, size))
+        status, tip = "", ""
+        if self.state == "scanning":
+            status = texts.status_scanning(self._status.folders, len(items), self.session.total())
+            status += f"   {self._status.where}"
+            tip = self._status.where
+        elif self.state == "results" and self.end:
+            status = texts.status_done(self.end.folders, len(items), self.session.total(), self.end.seconds,
+                                       self.end.stopped)
+        self.status.setText(status)
+        self.status.setToolTip(tip)
         chosen = self.session.chosen()
         self.picked.setText(texts.picked(len(chosen), sum(item.size for item in chosen)))
         self.picked.setVisible(bool(items))
