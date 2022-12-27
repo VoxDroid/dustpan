@@ -8,12 +8,14 @@ from . import theme
 from .listing import Heading
 from .model import LINE
 
-ROW, HEADING = 48, 34
+ROW, HEADING = 54, 44
 BOX = 16
+TEXT_LEFT = 42
+STEP = 17               # the height of the second line
 
 
 def box_rect(cell):
-    return QRect(cell.left() + 10, cell.center().y() - BOX // 2 + 1, BOX, BOX)
+    return QRect(cell.left() + 14, cell.center().y() - BOX // 2 + 1, BOX, BOX)
 
 
 def draw_box(painter, rect, checked):
@@ -75,29 +77,27 @@ class RowDelegate(QStyledItemDelegate):
         picked = bool(line.pick) and line.pick in self.picked()
         fill = theme.LIGHT.line if selected else theme.LIGHT.wash if picked else theme.LIGHT.sheet
         painter.fillRect(cell, theme.color(fill))
-        upper = QRect(cell.left() + 8, cell.top() + 6, cell.width() - 16, 19)
-        lower = QRect(upper.left(), upper.bottom() + 1, upper.width(), 17)
+        upper = QRect(cell.left() + TEXT_LEFT, cell.top() + 8, cell.width() - TEXT_LEFT, 21)
+        lower = QRect(upper.left(), cell.top() + 30, upper.width(), STEP)
         if line.pick:
             draw_box(painter, box_rect(cell), picked)
-        painter.setFont(theme.font(14, weight=QFont.Weight.Normal if cache else QFont.Weight.DemiBold))
+        painter.setFont(theme.font(20))
         painter.setPen(theme.color(theme.LIGHT.mid if cache else theme.LIGHT.ink))
-        elided(painter, QRect(cell.right() - 84, cell.top(), 72, cell.height()), sizes.show(line.size),
+        elided(painter, QRect(cell.right() - 104, cell.top(), 92, cell.height()), sizes.show(line.size),
                align=Qt.AlignmentFlag.AlignRight)
-        upper.setRight(cell.right() - 96)
-        lower.setRight(cell.right() - 96)
+        upper.setRight(cell.right() - 116)
+        lower.setRight(cell.right() - 116)
         if line.age:
-            painter.setFont(theme.font(12))
+            painter.setFont(theme.font(13))
             painter.setPen(theme.color(theme.LIGHT.mid))
-            elided(painter, QRect(cell.right() - 176, cell.top(), 80, cell.height()), line.age,
+            elided(painter, QRect(cell.right() - 208, cell.top(), 92, cell.height()), line.age,
                    align=Qt.AlignmentFlag.AlignRight)
-            upper.setRight(cell.right() - 188)
-            lower.setRight(cell.right() - 188)
-        upper.setLeft(cell.left() + 36)
-        lower.setLeft(cell.left() + 36)
-        painter.setFont(theme.font(13, weight=QFont.Weight.DemiBold))
+            upper.setRight(cell.right() - 220)
+            lower.setRight(cell.right() - 220)
+        painter.setFont(theme.font(16, weight=QFont.Weight.DemiBold))
         painter.setPen(theme.color(theme.LIGHT.ink))
         elided(painter, upper, line.title)
-        painter.setFont(theme.font(12))
+        painter.setFont(theme.font(13))
         painter.setPen(theme.color(theme.LIGHT.mid))
         elided(painter, lower, line.sub, Qt.TextElideMode.ElideMiddle)
         painter.setPen(theme.color(theme.LIGHT.line))

@@ -66,6 +66,6 @@ class StrataList(QListView):
         index = self.indexAt(event.position().toPoint())
         line = index.data(LINE) if index.isValid() else None
         if (event.button() == Qt.MouseButton.LeftButton and line is not None and not isinstance(line, Heading)
-                and line.pick and box_rect(self.visualRect(index)).adjusted(-8, -10, 8, 10).contains(event.position().toPoint())):
+                and line.pick and box_rect(self.visualRect(index)).adjusted(-14, -18, 10, 18).contains(event.position().toPoint())):
             self.toggled.emit(line.pick)
         super().mouseReleaseEvent(event)
