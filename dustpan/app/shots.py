@@ -16,12 +16,12 @@ PICKS = ("kettle", "tidepool", "plotter", "hollow-lanes", "render-7f21")
 
 
 def settle():
-    for _ in range(3):
+    for _ in range(4):
         QApplication.processEvents()
 
 
 def wait(window):
-    while window.job:
+    while window.job or window.dialog and window.dialog.job:
         QApplication.processEvents()
         time.sleep(0.005)
     settle()
@@ -41,17 +41,10 @@ def scan(window, folder=""):
     wait(window)
 
 
-def pick(window, names):
+def pick(window, titles):
     for item in window.session.items():
-        if any(item.title.startswith(name) for name in names):
+        if item.title in titles:
             window.toggle(item.key)
-
-
-def select(window, title):
-    for item in window.session.items():
-        if item.title == title:
-            window._jump(item.key)
-    settle()
 
 
 def half_scanned(window):
@@ -61,6 +54,32 @@ def half_scanned(window):
     window.begin()
     where = paths.join(window.backend.home, "code", "tiny-atlas", "src")
     window.found((finds[:len(finds) // 2], jobs.Status(1873, where)))
+
+
+def prepare(window, state):
+    home = window.backend.home
+    if state == "scanning":
+        half_scanned(window)
+    elif state == "empty":
+        scan(window, paths.join(home, "Music"))
+    elif state == "error":
+        scan(window, "C:\\Windows")
+    elif state != "start":
+        scan(window)
+    settle()
+    if state == "details":
+        harbor = next(i for i in window.session.items() if i.title == "harbor-site" and i.rule.key == "node-modules")
+        window.list.choose(harbor.key, center=True)
+        window.details.setFocus()
+    if state in ("picked", "review", "done"):
+        pick(window, PICKS + ("harbor-site",) if state == "done" else PICKS)
+    if state in ("review", "done"):
+        dialog = offscreen(window.make_review())
+        if state == "done":
+            plan = Plan(tuple(window.session.chosen()))
+            dialog.finish(jobs.clean_job(window.backend, plan, lambda report: None, lambda: False))
+        return dialog
+    return None
 
 
 def over(window, dialog):
@@ -83,27 +102,9 @@ def take(state, target):
     theme = Theme()
     theme.apply()
     window = offscreen(Window(backend.demo(), theme))
-    home = window.backend.home
-    dialog = None
-    if state == "scanning":
-        half_scanned(window)
-    elif state == "empty":
-        scan(window, paths.join(home, "Music"))
-    elif state == "error":
-        scan(window, "C:\\Windows")
-    elif state != "start":
-        scan(window)
-    if state == "details":
-        select(window, "harbor-site")
-        window.details.setFocus()
-    if state in ("picked", "review", "done"):
-        pick(window, PICKS + ("harbor-site",) if state == "done" else PICKS)
-    if state in ("review", "done"):
-        dialog = offscreen(window.make_review())
-        if state == "done":
-            plan = Plan(tuple(window.session.chosen()))
-            dialog.finish(jobs.clean_job(window.backend, plan, lambda report: None, lambda: False))
+    dialog = prepare(window, state)
     settle()
     picture = over(window, dialog) if dialog else window.grab()
     if not picture.save(target):
         raise SystemExit(f"Could not write {target}")
+    window.close()
