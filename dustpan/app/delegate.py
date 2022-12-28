@@ -58,16 +58,18 @@ class RowDelegate(QStyledItemDelegate):
     def _heading(self, painter, cell, line):
         # The view spans this cell over the whole row.
         painter.fillRect(cell, theme.color(theme.LIGHT.paper))
-        painter.setFont(theme.font(13, weight=QFont.Weight.DemiBold))
+        painter.setFont(theme.font(16, weight=QFont.Weight.DemiBold))
         painter.setPen(theme.color(theme.LIGHT.ink))
-        left = cell.adjusted(10, 2, -10, 0)
+        left = cell.adjusted(TEXT_LEFT, 12, -16, 0)
         elided(painter, left, line.title)
         width = painter.fontMetrics().horizontalAdvance(line.title)
-        painter.setFont(theme.font(12))
-        painter.setPen(theme.color(theme.LIGHT.mid))
         size = sizes.show(line.size)
+        painter.setFont(theme.font(16))
         elided(painter, left, size, align=Qt.AlignmentFlag.AlignRight)
-        elided(painter, left.adjusted(width + 12, 0, -painter.fontMetrics().horizontalAdvance(size) - 12, 0), line.note)
+        room = painter.fontMetrics().horizontalAdvance(size) + 14
+        painter.setFont(theme.font(13))
+        painter.setPen(theme.color(theme.LIGHT.mid))
+        elided(painter, left.adjusted(width + 14, 1, -room, 0), line.note)
         painter.setPen(theme.color(theme.LIGHT.line))
         painter.drawLine(cell.bottomLeft(), cell.bottomRight())
 
