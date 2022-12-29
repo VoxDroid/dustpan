@@ -1,5 +1,5 @@
 """Paints the two-line rows of the list."""
-from PyQt6.QtCore import QRect, QSize, Qt
+from PyQt6.QtCore import QRect, QRectF, QSize, Qt
 from PyQt6.QtGui import QFont, QPainter, QPainterPath, QPen
 from PyQt6.QtWidgets import QStyle, QStyledItemDelegate
 
@@ -16,22 +16,6 @@ STEP = 17               # the height of the second line
 
 def box_rect(cell):
     return QRect(cell.left() + 14, cell.center().y() - BOX // 2 + 1, BOX, BOX)
-
-
-def draw_box(painter, rect, checked):
-    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-    painter.setPen(QPen(theme.color(theme.LIGHT.tape if checked else "#9aa09a"), 1.4))
-    painter.setBrush(theme.color(theme.LIGHT.tape if checked else theme.LIGHT.sheet))
-    painter.drawRoundedRect(rect.adjusted(0, 0, -1, -1), 3, 3)
-    if checked:
-        tick = QPainterPath()
-        tick.moveTo(rect.left() + 3.5, rect.top() + 8)
-        tick.lineTo(rect.left() + 6.5, rect.top() + 11)
-        tick.lineTo(rect.left() + 12, rect.top() + 4.5)
-        painter.setPen(QPen(theme.color(theme.LIGHT.sheet), 2))
-        painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.drawPath(tick)
-    painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
 
 
 def elided(painter, rect, text, mode=Qt.TextElideMode.ElideRight, align=Qt.AlignmentFlag.AlignLeft):
@@ -82,7 +66,7 @@ class RowDelegate(QStyledItemDelegate):
         upper = QRect(cell.left() + TEXT_LEFT, cell.top() + 8, cell.width() - TEXT_LEFT, 21)
         lower = QRect(upper.left(), cell.top() + 30, upper.width(), STEP)
         if line.pick:
-            draw_box(painter, box_rect(cell), picked)
+            self._box(painter, theme.LIGHT, box_rect(cell), picked)
         painter.setFont(theme.font(20))
         painter.setPen(theme.color(theme.LIGHT.mid if cache else theme.LIGHT.ink))
         elided(painter, QRect(cell.right() - 104, cell.top(), 92, cell.height()), sizes.show(line.size),
@@ -109,3 +93,18 @@ class RowDelegate(QStyledItemDelegate):
             painter.drawLine(cell.topLeft(), cell.topRight())
             painter.drawLine(cell.bottomLeft(), cell.bottomRight())
             painter.fillRect(cell.left(), cell.top(), 3, cell.height(), theme.color(theme.LIGHT.tape))
+
+    def _box(self, painter, c, box, picked):
+        painter.fillRect(box, theme.color(c.tape if picked else c.sheet))
+        painter.setPen(QPen(theme.color(c.tape if picked else c.edge), 1))
+        painter.drawRect(box.adjusted(0, 0, -1, -1))
+        if picked:
+            tick = QPainterPath()
+            r = QRectF(box)
+            tick.moveTo(r.left() + 3.5, r.top() + 8)
+            tick.lineTo(r.left() + 6.5, r.top() + 11)
+            tick.lineTo(r.left() + 12.5, r.top() + 4.5)
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            painter.setPen(QPen(theme.color(theme.TAPE_INK), 2))
+            painter.drawPath(tick)
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
