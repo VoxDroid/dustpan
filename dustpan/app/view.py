@@ -12,10 +12,10 @@ class StrataList(QListView):
     opened = pyqtSignal(object)     # Enter or double click on a line
     pick_safe = pyqtSignal()
 
-    def __init__(self, model, picked, name, parent=None):
+    def __init__(self, model, theme, picked, name, parent=None):
         super().__init__(parent)
         self.setModel(model)
-        self.setItemDelegate(RowDelegate(picked, self))
+        self.setItemDelegate(RowDelegate(theme, picked, self))
         self.setAccessibleName(name)
         self.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)

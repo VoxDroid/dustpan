@@ -32,6 +32,8 @@ class Window(QMainWindow):
         self._build()
         self._shortcuts()
         self._restore()
+        theme.changed.connect(self._themed)
+        self._themed()
         self.render()
 
     # building
@@ -47,7 +49,7 @@ class Window(QMainWindow):
         self.bars.filter.textChanged.connect(self._filtered)
 
         self.model = ListModel(lambda: self.session.picked, self)
-        self.list = StrataList(self.model, lambda: self.session.picked, "Things that can be cleaned")
+        self.list = StrataList(self.model, self.theme, lambda: self.session.picked, "Things that can be cleaned")
         self.core = Core(self.list, self.theme, lambda: self.session.picked)
         self.details = Details(self.backend)
         self.list.toggled.connect(self.toggle)
@@ -258,6 +260,9 @@ class Window(QMainWindow):
         line = self.list.current_line() if self.content.currentIndex() == 1 else None
         self.details.show_line(line)
         self.details.setVisible(self.content.currentIndex() == 1)
+
+    def _themed(self):
+        self.list.viewport().update()
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
