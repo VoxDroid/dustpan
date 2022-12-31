@@ -1,7 +1,7 @@
-"""Paints the two-line rows of the list."""
+"""Paints one row: the pick box, the name, what and where, age and size."""
 from PyQt6.QtCore import QRect, QRectF, QSize, Qt
 from PyQt6.QtGui import QFont, QPainter, QPainterPath, QPen
-from PyQt6.QtWidgets import QStyle, QStyledItemDelegate
+from PyQt6.QtWidgets import QStyledItemDelegate
 
 from .. import sizes
 from . import theme
@@ -12,14 +12,16 @@ ROW, HEADING = 54, 44
 BOX = 16
 TEXT_LEFT = 42
 STEP = 17               # the height of the second line
+LEFT, RIGHT = Qt.AlignmentFlag.AlignLeft, Qt.AlignmentFlag.AlignRight
 
 
-def box_rect(cell):
-    return QRect(cell.left() + 14, cell.center().y() - BOX // 2 + 1, BOX, BOX)
+def box_rect(row):
+    return QRect(row.left() + 14, row.center().y() - BOX // 2 + 1, BOX, BOX)
 
 
-def elided(painter, rect, text, mode=Qt.TextElideMode.ElideRight, align=Qt.AlignmentFlag.AlignLeft):
-    painter.drawText(rect, int(align | Qt.AlignmentFlag.AlignVCenter), painter.fontMetrics().elidedText(text, mode, rect.width()))
+def draw_text(painter, rect, text, align=LEFT, mode=Qt.TextElideMode.ElideRight):
+    painter.drawText(rect, int(align | Qt.AlignmentFlag.AlignVCenter),
+                     painter.fontMetrics().elidedText(text, mode, rect.width()))
 
 
 class RowDelegate(QStyledItemDelegate):
@@ -32,67 +34,59 @@ class RowDelegate(QStyledItemDelegate):
 
     def paint(self, painter, option, index):
         painter.save()
-        line, cell = index.data(LINE), option.rect
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
+        line, c, row = index.data(LINE), self.theme.colors, option.rect
         if isinstance(line, Heading):
-            self._heading(painter, self.theme.colors, cell, line)
+            self._heading(painter, c, row, line)
         else:
-            self._row(painter, self.theme.colors, option, line, cell)
+            current = option.widget.currentIndex() == index
+            self._row(painter, c, row, line, current)
         painter.restore()
 
-    def _heading(self, painter, c, cell, line):
-        # The view spans this cell over the whole row.
-        painter.fillRect(cell, theme.color(c.paper))
+    def _heading(self, painter, c, row, line):
+        base = row.adjusted(TEXT_LEFT, 12, -16, 0)
         painter.setFont(theme.font(16, weight=QFont.Weight.DemiBold))
         painter.setPen(theme.color(c.ink))
-        left = cell.adjusted(TEXT_LEFT, 12, -16, 0)
-        elided(painter, left, line.title)
-        width = painter.fontMetrics().horizontalAdvance(line.title)
+        draw_text(painter, base, line.title)
+        used = painter.fontMetrics().horizontalAdvance(line.title) + 14
         size = sizes.show(line.size)
         painter.setFont(theme.font(16))
-        elided(painter, left, size, align=Qt.AlignmentFlag.AlignRight)
+        draw_text(painter, base, size, RIGHT)
         room = painter.fontMetrics().horizontalAdvance(size) + 14
         painter.setFont(theme.font(13))
         painter.setPen(theme.color(c.mid))
-        elided(painter, left.adjusted(width + 14, 1, -room, 0), line.note)
-        painter.setPen(theme.color(c.line))
-        painter.drawLine(cell.bottomLeft(), cell.bottomRight())
+        draw_text(painter, base.adjusted(used, 1, -room, 0), line.note)
+        painter.fillRect(row.left(), row.bottom(), row.width(), 1, theme.color(c.line))
 
-    def _row(self, painter, c, option, line, cell):
-        selected = option.state & QStyle.StateFlag.State_Selected
-        cache = bool(line.cache)
+    def _row(self, painter, c, row, line, current):
+        if current:
+            painter.fillRect(row, theme.color(c.sheet))
+        painter.fillRect(row.left(), row.bottom(), row.width(), 1, theme.color(c.line))
         picked = bool(line.pick) and line.pick in self.picked()
-        fill = c.line if selected else c.wash if picked else c.sheet
-        painter.fillRect(cell, theme.color(fill))
-        upper = QRect(cell.left() + TEXT_LEFT, cell.top() + 8, cell.width() - TEXT_LEFT, 21)
-        lower = QRect(upper.left(), cell.top() + 30, upper.width(), STEP)
         if line.pick:
-            self._box(painter, c, box_rect(cell), picked)
+            self._box(painter, c, box_rect(row), picked)
+
+        right = row.right() - 12
         painter.setFont(theme.font(20))
-        painter.setPen(theme.color(c.mid if cache else c.ink))
-        elided(painter, QRect(cell.right() - 104, cell.top(), 92, cell.height()), sizes.show(line.size),
-               align=Qt.AlignmentFlag.AlignRight)
-        upper.setRight(cell.right() - 116)
-        lower.setRight(cell.right() - 116)
+        painter.setPen(theme.color(c.mid if line.cache else c.ink))
+        draw_text(painter, QRect(right - 92, row.top(), 92, row.height()), sizes.show(line.size), RIGHT)
+        end = right - 104
         if line.age:
             painter.setFont(theme.font(13))
             painter.setPen(theme.color(c.mid))
-            elided(painter, QRect(cell.right() - 208, cell.top(), 92, cell.height()), line.age,
-                   align=Qt.AlignmentFlag.AlignRight)
-            upper.setRight(cell.right() - 220)
-            lower.setRight(cell.right() - 220)
+            draw_text(painter, QRect(end - 92, row.top(), 92, row.height()), line.age, RIGHT)
+            end -= 104
+        left = row.left() + TEXT_LEFT
+        width = end - left
         painter.setFont(theme.font(16, weight=QFont.Weight.DemiBold))
         painter.setPen(theme.color(c.ink))
-        elided(painter, upper, line.title)
+        single = not line.sub
+        draw_text(painter, QRect(left, row.top() + (0 if single else 8), width, row.height() if single else 21),
+                  line.title)
         painter.setFont(theme.font(13))
-        painter.setPen(theme.color(c.mid))
-        elided(painter, lower, line.sub, Qt.TextElideMode.ElideMiddle)
-        painter.setPen(theme.color(c.line))
-        painter.drawLine(cell.bottomLeft(), cell.bottomRight())
-        if selected and option.widget is not None and option.widget.hasFocus():
-            painter.setPen(theme.color(c.tape))
-            painter.drawLine(cell.topLeft(), cell.topRight())
-            painter.drawLine(cell.bottomLeft(), cell.bottomRight())
-            painter.fillRect(cell.left(), cell.top(), 3, cell.height(), theme.color(c.tape))
+        painter.setPen(theme.color(c.warn if line.failed else c.mid))
+        draw_text(painter, QRect(left, row.top() + 30, width, STEP), line.sub,
+                  mode=Qt.TextElideMode.ElideRight if line.failed else Qt.TextElideMode.ElideMiddle)
 
     def _box(self, painter, c, box, picked):
         painter.fillRect(box, theme.color(c.tape if picked else c.sheet))
