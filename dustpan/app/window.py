@@ -1,5 +1,5 @@
-"""The one window: where to look, the list with its column and details, and the line at the bottom."""
-from PyQt6.QtCore import QSettings, Qt, QTimer
+"""The window: two views of the same computer, the pan, and the review step."""
+from PyQt6.QtCore import QSettings, QTimer, Qt
 from PyQt6.QtGui import QKeySequence, QShortcut
 from PyQt6.QtWidgets import (QApplication, QCheckBox, QFileDialog, QHBoxLayout, QMainWindow, QMenu, QStackedWidget, QVBoxLayout,
                              QWidget)
@@ -9,7 +9,7 @@ from .bars import Bars
 from .core import Core
 from .details import Details
 from .listing import Heading, can_go
-from .model import LINE, ListModel
+from .model import ListModel
 from .notice import Notice
 from .review import ReviewDialog
 from .session import SMALL, Session
@@ -27,8 +27,8 @@ class Window(QMainWindow):
         self.state, self.job, self.end, self.caches, self.problem = "start", None, None, (), ""
         self._status = jobs.Status()
         self.setWindowTitle(texts.DEMO_TITLE if backend.demo else texts.APP)
-        self.resize(1180, 760)
-        self.setMinimumSize(920, 560)
+        self.setMinimumSize(980, 620)
+        self.resize(1280, 800)
         self._build()
         self._shortcuts()
         self._restore()
@@ -40,21 +40,23 @@ class Window(QMainWindow):
 
     def _build(self):
         self.bars = Bars()
-        self.bars.folder.returnPressed.connect(self.scan)
-        self.bars.browse.clicked.connect(self._browse)
-        self.bars.browse.setEnabled(not self.backend.demo)
+        bars = self.bars
+        bars.folder.returnPressed.connect(self.scan)
+        bars.browse.clicked.connect(self._browse)
+        bars.browse.setEnabled(not self.backend.demo)
         if self.backend.demo:
-            self.bars.browse.setToolTip("The made-up computer has no folder window; type a path instead")
-        self.bars.scan.clicked.connect(self._scan_or_stop)
-        self.bars.filter.textChanged.connect(self._filtered)
+            bars.browse.setToolTip("The made-up computer has no folder window; type a path instead")
+        bars.scan.clicked.connect(self._scan_or_stop)
+        bars.filter.textChanged.connect(self._filtered)
 
-        self.model = ListModel(lambda: self.session.picked, self)
-        self.list = StrataList(self.model, self.theme, lambda: self.session.picked, "Things that can be cleaned")
-        self.core = Core(self.list, self.theme, lambda: self.session.picked)
+        picked = lambda: self.session.picked
+        self.model = ListModel(picked, self)
+        self.list = StrataList(self.model, self.theme, picked, "Things that can be cleaned")
+        self.core = Core(self.list, self.theme, picked)
         self.details = Details(self.backend)
         self.list.toggled.connect(self.toggle)
-        self.list.opened.connect(lambda line: self.details.setFocus())
         self.list.pick_safe.connect(self.pick_safe)
+        self.list.opened.connect(lambda line: self.details.setFocus())
         self.list.selectionModel().currentChanged.connect(lambda *_: self._show_current())
         self.list.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.list.customContextMenuRequested.connect(self._menu)
@@ -62,11 +64,10 @@ class Window(QMainWindow):
 
         sample = QWidget()
         row = QHBoxLayout(sample)
-        row.setContentsMargins(12, 10, 12, 0)
-        row.setSpacing(8)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(0)
         row.addWidget(self.core)
         row.addWidget(self.list, 1)
-        row.addWidget(self.details)
         self.notice = Notice()
         self.notice.acted.connect(self._from_notice)
         self.content = QStackedWidget()
@@ -83,7 +84,6 @@ class Window(QMainWindow):
         self.review_button = button("Review", main=True)
         self.review_button.setToolTip("See what goes where before anything happens (Ctrl+Enter)")
         self.review_button.clicked.connect(self.review)
-
         bottom = QHBoxLayout()
         bottom.setContentsMargins(20, 10, 20, 10)
         bottom.setSpacing(12)
@@ -94,31 +94,52 @@ class Window(QMainWindow):
         bottom.addWidget(self.picked)
         bottom.addWidget(self.review_button)
 
+        column = QVBoxLayout()
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(0)
+        column.addWidget(self.bars)
+        column.addWidget(self.content, 1)
+        column.addLayout(bottom)
+        browse = QWidget()
+        row = QHBoxLayout(browse)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(0)
+        row.addLayout(column, 1)
+        row.addWidget(self.details)
+
         body = QWidget()
         body.setObjectName("paper")
         box = QVBoxLayout(body)
         box.setContentsMargins(0, 0, 0, 0)
         box.setSpacing(0)
-        box.addWidget(self.bars)
-        box.addWidget(self.content, 1)
-        box.addLayout(bottom)
+        box.addWidget(browse, 1)
         self.setCentralWidget(body)
-        self.bars.folder.setFocus()
+
+        bars.folder.setFocus()
 
     def _shortcuts(self):
         for keys, run in (("F5", self.scan), ("Ctrl+F", self._to_filter), ("Esc", self._back),
-                          ("Ctrl+Return", self.review), ("Ctrl+Enter", self.review), ("Ctrl+L", self.bars.folder.setFocus)):
+                          ("Ctrl+Return", self.review), ("Ctrl+Enter", self.review),
+                          ("Ctrl+L", self.bars.folder.setFocus)):
             QShortcut(QKeySequence(keys), self).activated.connect(run)
 
     def _restore(self):
         if self.backend.demo:
             return
-        settings = QSettings("Dustpan", "Dustpan 1")
+        settings = QSettings("Dustpan", "Dustpan 2")
         if settings.value("geometry"):
             self.restoreGeometry(settings.value("geometry"))
         self.bars.folder.setText(settings.value("folder", ""))
 
-    # scanning
+    def _themed(self):
+        self.list.viewport().update()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.details.setFixedWidth(330)
+        self.core.setFixedWidth(130)
+
+    # what can go
 
     def _scan_or_stop(self):
         if self.job:
@@ -261,22 +282,7 @@ class Window(QMainWindow):
         self.details.show_line(line)
         self.details.setVisible(self.content.currentIndex() == 1)
 
-    def _themed(self):
-        self.list.viewport().update()
-
-    def resizeEvent(self, event):
-        super().resizeEvent(event)
-        self.details.setFixedWidth(312 if self.width() >= 1080 else 280)
-
     # what the person does
-
-    def _filtered(self, text):
-        self.session.text = text
-        self.render()
-
-    def _show_small(self, on):
-        self.session.small = on
-        self.render()
 
     def toggle(self, key):
         self.session.toggle(key)
@@ -292,26 +298,36 @@ class Window(QMainWindow):
         self.core.update()
         self._chrome()
 
+    def _filtered(self, text):
+        self.session.text = text
+        self.render()
+
+    def _show_small(self, on):
+        self.session.small = on
+        self.render()
+
     def _jump(self, key):
         self.list.choose(key, center=True)
         self.list.setFocus()
 
     def _menu(self, point):
-        index = self.list.indexAt(point)
-        line = index.data(LINE) if index.isValid() else None
-        if line is None or isinstance(line, Heading):
+        line = self.list.indexAt(point).isValid() and self.list.indexAt(point).data(Qt.ItemDataRole.UserRole)
+        if not line or isinstance(line, Heading):
             return
-        self.list.setCurrentIndex(index)
+        self.list.choose(line.key)
         menu = QMenu(self)
         if line.pick:
-            menu.addAction("Release" if line.key in self.session.picked else "Pick", self.list.toggle_current)
-        menu.addAction(self.details.copy.text(), lambda: QApplication.clipboard().setText(self.details.copy_text))
+            menu.addAction("Release" if line.pick in self.session.picked else "Pick",
+                           self.list.toggle_current)
+        if self.details.copy_text:
+            menu.addAction(self.details.copy.text(), lambda: QApplication.clipboard().setText(self.details.copy_text))
         if self.details.path and not self.backend.demo:
             menu.addAction("Open folder", self.details.open.click)
         menu.exec(self.list.viewport().mapToGlobal(point))
 
     def _browse(self):
-        chosen = QFileDialog.getExistingDirectory(self, "Folder to look in", self.bars.folder.text() or self.backend.home)
+        start = self.bars.folder.text() or self.backend.home
+        chosen = QFileDialog.getExistingDirectory(self, "Folder to look in", start)
         if chosen:
             self.bars.folder.setText(chosen.replace("/", "\\"))
             self.scan()
@@ -321,7 +337,7 @@ class Window(QMainWindow):
         self.bars.filter.selectAll()
 
     def _back(self):
-        """Esc: out of the details, else clear the filter, else stop the scan."""
+        """Esc: one step back from wherever one is."""
         if self.details.has_focus():
             self.list.setFocus()
         elif self.bars.filter.text():
@@ -331,6 +347,8 @@ class Window(QMainWindow):
             self.stop()
         else:
             self.list.setFocus()
+
+    # review
 
     def make_review(self):
         dialog = ReviewDialog(self.backend, self.session.chosen(), self)
@@ -363,7 +381,7 @@ class Window(QMainWindow):
             self.job.cancel()
             self.job.wait()             # a scan gives up at its next look at the disk
         if not self.backend.demo:
-            settings = QSettings("Dustpan", "Dustpan 1")
+            settings = QSettings("Dustpan", "Dustpan 2")
             settings.setValue("geometry", self.saveGeometry())
             settings.setValue("folder", self.bars.folder.text())
         super().closeEvent(event)
