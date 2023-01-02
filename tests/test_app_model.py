@@ -9,8 +9,7 @@ def lines(window):
 
 
 def test_safe_and_look_first_are_apart(scanned):
-    headings = [line.title for line in lines(scanned) if isinstance(line, Heading)]
-    assert headings == ["Safe to clean", "Look first", "Not cleaned by Dustpan"]
+    assert [l.title for l in lines(scanned) if isinstance(l, Heading)] == ["Safe to clean", "Look first", "Not cleaned by Dustpan"]
     part = None
     for line in lines(scanned):
         if isinstance(line, Heading):
@@ -43,8 +42,8 @@ def test_the_current_line_follows_its_thing(scanned):
 
 def test_filter_and_small_things(scanned):
     scanned.bars.filter.setText("rust")
-    shown = [line for line in lines(scanned) if not isinstance(line, Heading) and line.item]
-    assert shown and all("Rust" in line.item.kind_name for line in shown)
+    shown = [l for l in lines(scanned) if isinstance(l, Line)]
+    assert shown and all("Rust" in l.item.kind_name for l in shown)
     scanned.bars.filter.setText("")
     before = len(scanned.session.visible())
     hidden, _ = scanned.session.hidden_small()

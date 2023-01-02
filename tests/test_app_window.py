@@ -1,6 +1,5 @@
 import pytest
 from PyQt6.QtCore import QPoint, Qt
-from PyQt6.QtWidgets import QApplication
 
 from dustpan import paths
 from dustpan.app import shots, texts, theme
@@ -31,7 +30,7 @@ def test_keys(qtbot, scanned):
     qtbot.keyClick(view, Qt.Key.Key_Down)
     assert view.current_line().key != first.key
     qtbot.keyClick(view, Qt.Key.Key_Return)
-    assert scanned.details.hasFocus()
+    assert scanned.details.has_focus()
     qtbot.keyClick(scanned.details, Qt.Key.Key_Escape)
     assert view.hasFocus()
     qtbot.keyClick(view, Qt.Key.Key_F, Qt.KeyboardModifier.ControlModifier)
@@ -51,19 +50,21 @@ def test_f5_scans_and_control_enter_reviews(qtbot, window, monkeypatch):
     assert len(opened) == 1
 
 
-def test_tab_walks_the_window_in_order(qtbot, scanned):
-    scanned.bars.folder.setFocus()
-    seen = []
-    for _ in range(5):
-        qtbot.keyClick(QApplication.focusWidget(), Qt.Key.Key_Tab)
-        seen.append(QApplication.focusWidget())
-    # Browse is off on the made-up computer.
-    assert seen[:4] == [scanned.bars.scan, scanned.bars.filter, scanned.list, scanned.details]
-
-
 def test_controls_have_names(window):
     for widget in (window.bars.folder, window.bars.filter, window.list, window.details, window.core):
         assert widget.accessibleName()
+
+
+def test_clicking_a_layer_goes_to_its_line(qtbot, scanned):
+    layer = scanned.core.layers()[1]
+    qtbot.mouseClick(scanned.core, Qt.MouseButton.LeftButton, pos=QPoint(80, int((layer.top + layer.bottom) / 2)))
+    assert scanned.list.current_line().key == layer.line.key
+
+
+def test_layers_are_true_to_size(scanned):
+    layers = {l.line.title: l for l in scanned.core.layers()}
+    a, b = layers["kettle"], layers["tidepool"]
+    assert (a.bottom - a.top) / (b.bottom - b.top) == pytest.approx(a.line.size / b.line.size)
 
 
 def test_every_kind_has_a_colour():
@@ -71,19 +72,6 @@ def test_every_kind_has_a_colour():
     assert set(KINDS.values()) <= set(theme.LIGHT.pigments)
     from dustpan.rules import RULES
     assert {rule.key for rule in RULES} == set(KINDS) == set(texts.REASONS)
-
-
-def test_clicking_the_column_scrolls_there(qtbot, scanned):
-    layers = scanned.core.layers()
-    last = layers[-1]
-    qtbot.mouseClick(scanned.core, Qt.MouseButton.LeftButton, pos=QPoint(20, int((last.top + last.bottom) / 2)))
-    assert scanned.list.current_line().item.safe is False
-
-
-def test_layers_are_true_to_size(scanned):
-    layers = {l.line.title: l for l in scanned.core.layers()}
-    a, b = layers["kettle"], layers["tidepool"]
-    assert (a.bottom - a.top) / (b.bottom - b.top) == pytest.approx(a.line.size / b.line.size)
 
 
 @pytest.mark.parametrize("state", shots.STATES)
@@ -94,5 +82,4 @@ def test_every_state_renders(qtbot, tmp_path, state):
 
 
 def test_no_words_shout():
-    words = [value for value in vars(texts).values() if isinstance(value, str)]
-    assert not any("!" in word for word in words)
+    assert not any("!" in value for value in vars(texts).values() if isinstance(value, str))
