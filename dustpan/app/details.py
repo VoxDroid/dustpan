@@ -34,10 +34,14 @@ class Details(QScrollArea):
         box.setContentsMargins(16, 14, 16, 14)
         box.setSpacing(4)
         self.title, self.meta, self.where = self._label("title"), self._label("muted"), self._label("muted")
-        self.parts = [self._label("section"), self._label(), self._label("section"), self._label(),
-                      self._label("section"), self._label()]
-        for label in (self.title, self.meta, self.where, *self.parts):
-            box.addWidget(label)
+        self.first_head, self.first = self._label("section"), self._label()
+        self.second_head, self.second = self._label("section"), self._label()
+        self.third_head, self.third = self._label("section"), self._label()
+        for widget in (self.title, self.meta, self.where, self.first_head, self.first, self.second_head, self.second,
+                       self.third_head, self.third):
+            box.addWidget(widget)
+        self.first.setTextFormat(Qt.TextFormat.RichText)
+        self.second.setTextFormat(Qt.TextFormat.RichText)
         buttons = QHBoxLayout()
         buttons.setContentsMargins(0, 14, 0, 0)
         self.open = button("Open folder")
@@ -93,10 +97,13 @@ class Details(QScrollArea):
         self.meta.setText(meta)
         self.where.setText(where)
         self.where.setVisible(bool(where))
-        words = [text for pair in parts for text in pair]
-        for label, text in zip(self.parts, words + [""] * (len(self.parts) - len(words))):
-            label.setText(text)
-            label.setVisible(bool(text))
+        labels = ((self.first_head, self.first), (self.second_head, self.second), (self.third_head, self.third))
+        for number, (head, body) in enumerate(labels):
+            name, text = parts[number] if number < len(parts) else ("", "")
+            head.setText(name)
+            body.setText(text)
+            head.setVisible(bool(text))
+            body.setVisible(bool(text))
 
     def _cache(self, line):
         self.copy_text = line.cache.command
