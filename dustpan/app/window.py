@@ -53,7 +53,7 @@ class Window(QMainWindow):
         self.model = ListModel(picked, self)
         self.list = StrataList(self.model, self.theme, picked, "Things that can be cleaned")
         self.core = Core(self.list, self.theme, picked)
-        self.details = Details(self.backend)
+        self.details = Details(self.backend, self.theme)
         self.list.toggled.connect(self.toggle)
         self.list.pick_safe.connect(self.pick_safe)
         self.list.opened.connect(lambda line: self.details.setFocus())

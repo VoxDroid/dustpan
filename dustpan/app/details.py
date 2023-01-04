@@ -3,24 +3,21 @@ import html
 import os
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QScrollArea, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QApplication, QFrame, QHBoxLayout, QScrollArea, QVBoxLayout, QWidget
 
 from .. import ages, sizes
-from . import evidence, theme
-from .texts import rebuild
-from .widgets import button
-
-BREAK = "\u200b"        # lets a long path wrap after a backslash
+from . import evidence, texts
+from .widgets import button, label
 
 
 def wrappable(path):
-    return path.replace("\\", "\\" + BREAK)
+    return path.replace("\\", "\\\u200b")      # lets a long path wrap after a backslash
 
 
 class Details(QScrollArea):
-    def __init__(self, backend, parent=None):
+    def __init__(self, backend, theme, parent=None):
         super().__init__(parent)
-        self.backend, self.path, self.copy_text = backend, "", ""
+        self.backend, self.theme, self.path, self.copy_text = backend, theme, "", ""
         self._shown = object()
         self.setObjectName("details")
         self.setAccessibleName("Details")
@@ -33,10 +30,10 @@ class Details(QScrollArea):
         box = QVBoxLayout(body)
         box.setContentsMargins(16, 14, 16, 14)
         box.setSpacing(4)
-        self.title, self.meta, self.where = self._label("title"), self._label("muted"), self._label("muted")
-        self.first_head, self.first = self._label("section"), self._label()
-        self.second_head, self.second = self._label("section"), self._label()
-        self.third_head, self.third = self._label("section"), self._label()
+        self.title, self.meta, self.where = label("title"), label("muted"), label("muted")
+        self.first_head, self.first = label("section"), label()
+        self.second_head, self.second = label("section"), label()
+        self.third_head, self.third = label("section"), label()
         for widget in (self.title, self.meta, self.where, self.first_head, self.first, self.second_head, self.second,
                        self.third_head, self.third):
             box.addWidget(widget)
@@ -56,13 +53,6 @@ class Details(QScrollArea):
         self.setWidget(body)
         self.show_line(None)
 
-    def _label(self, name=""):
-        label = QLabel()
-        label.setObjectName(name)
-        label.setWordWrap(True)
-        label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        return label
-
     def show_line(self, line):
         shown = line and (line.key, line.size, getattr(line, "title", ""))
         if shown == self._shown:
@@ -71,10 +61,12 @@ class Details(QScrollArea):
         self.path = self.copy_text = ""
         if line is None:
             self._fill("No row chosen", "Choose a row to see why it is offered.", "", ())
+        elif line.item:
+            self._item(line.item)
         elif line.cache:
             self._cache(line)
         else:
-            self._item(line.item)
+            self._fill(line.title, sizes.show(line.size), line.sub, ())
         self.open.setVisible(bool(self.path))
         self.open.setEnabled(not self.backend.demo)
         self.open.setToolTip("The made-up computer has no folders to open" if self.backend.demo else self.path)
@@ -95,7 +87,7 @@ class Details(QScrollArea):
     def _fill(self, title, meta, where, parts):
         self.title.setText(wrappable(title))
         self.meta.setText(meta)
-        self.where.setText(where)
+        self.where.setText(wrappable(where))
         self.where.setVisible(bool(where))
         labels = ((self.first_head, self.first), (self.second_head, self.second), (self.third_head, self.third))
         for number, (head, body) in enumerate(labels):
@@ -107,28 +99,26 @@ class Details(QScrollArea):
 
     def _cache(self, line):
         self.copy_text = line.cache.command
-        self._fill(line.cache.title, f"Cache, {sizes.show(line.size)}",
-                   wrappable(html.escape(line.cache.path(self.backend.places))), (
-                       ("Why Dustpan leaves it", "Its own tool knows what is still needed."),
-                       ("To empty it", f"<b>{html.escape(line.cache.command)}</b>"),
-                   ))
+        self._fill(line.cache.title, f"Cache, {sizes.show(line.size)}", line.cache.path(self.backend.places), (
+            ("Why Dustpan leaves it", "Its own tool knows what is still needed."),
+            ("To empty it", html.escape(line.cache.command)),
+        ))
 
     def _item(self, item):
         first = item.finds[0]
         self.path = first.path if item.count == 1 else os.path.dirname(first.path)
         self.copy_text = "\n".join(find.path for find in item.finds)
-        age = ages.ago(self.backend.clock() - item.changed)
         rows = []
         for line in evidence.tree(self.backend.disk, self.backend.home, item):
             name = wrappable(html.escape(line.name))
             if line.marked:
-                name = f"<b style='color:{theme.LIGHT.tape}'>{name}</b>"
-            note = f" &nbsp;<span style='color:{theme.LIGHT.mid}'>{html.escape(line.note)}</span>" if line.note else ""
+                name = f"<b>{name}</b>"
+            note = f" &nbsp;<span style='color:{self.theme.colors.mid}'>{html.escape(line.note)}</span>" if line.note else ""
             rows.append(f"<p style='margin:0 0 0 {line.depth * 16}px; line-height:135%'>{name}{note}</p>")
-        tick = f"<span style='color:{theme.LIGHT.tape}'>\u2713</span>&nbsp; "
-        checks = "".join(f"<p style='margin:0 0 3px 0'>{tick}{html.escape(text)}</p>" for text in evidence.checks(item))
-        self._fill(html.escape(item.title), f"{item.kind_name}, {sizes.show(item.size)}, changed {age}", "", (
-            ("What is there", "".join(rows)),
-            ("Checked", checks),
-            ("To get it back", html.escape(rebuild(item.rule))),
-        ))
+        checks = "".join(f"<p style='margin:0 0 3px 0'>\u2713&nbsp; {html.escape(check)}</p>" for check in evidence.checks(item))
+        self._fill(item.title, f"{item.kind_name}, {sizes.show(item.size)}, "
+                   f"changed {ages.ago(self.backend.clock() - item.changed)}", "", (
+                       ("What is there", "".join(rows)),
+                       ("Checked", checks),
+                       ("To get it back", html.escape(texts.rebuild(item.rule))),
+                   ))
