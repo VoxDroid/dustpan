@@ -56,7 +56,7 @@ class Window(QMainWindow):
         self.details = Details(self.backend, self.theme)
         self.list.toggled.connect(self.toggle)
         self.list.pick_safe.connect(self.pick_safe)
-        self.list.opened.connect(lambda line: self.details.setFocus())
+        self.list.opened.connect(lambda line: self.details.focus())
         self.list.selectionModel().currentChanged.connect(lambda *_: self._show_current())
         self.list.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.list.customContextMenuRequested.connect(self._menu)

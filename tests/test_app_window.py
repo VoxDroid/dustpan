@@ -31,7 +31,7 @@ def test_keys(qtbot, scanned):
     assert view.current_line().key != first.key
     qtbot.keyClick(view, Qt.Key.Key_Return)
     assert scanned.details.has_focus()
-    qtbot.keyClick(scanned.details, Qt.Key.Key_Escape)
+    qtbot.keyClick(scanned.details.area, Qt.Key.Key_Escape)
     assert view.hasFocus()
     qtbot.keyClick(view, Qt.Key.Key_F, Qt.KeyboardModifier.ControlModifier)
     assert scanned.bars.filter.hasFocus()
@@ -51,7 +51,7 @@ def test_f5_scans_and_control_enter_reviews(qtbot, window, monkeypatch):
 
 
 def test_controls_have_names(window):
-    for widget in (window.bars.folder, window.bars.filter, window.list, window.details, window.core):
+    for widget in (window.bars.folder, window.bars.filter, window.list, window.details.area, window.core):
         assert widget.accessibleName()
 
 

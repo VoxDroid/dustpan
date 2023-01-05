@@ -70,7 +70,7 @@ def prepare(window, state):
     if state == "details":
         harbor = next(i for i in window.session.items() if i.title == "harbor-site" and i.rule.key == "node-modules")
         window.list.choose(harbor.key, center=True)
-        window.details.setFocus()
+        window.details.focus()
     if state in ("picked", "review", "done"):
         pick(window, PICKS + ("harbor-site",) if state == "done" else PICKS)
     if state in ("review", "done"):

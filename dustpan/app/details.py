@@ -1,4 +1,4 @@
-"""The pane that says why the current thing is offered."""
+"""The panel at the right: what the current line is and how Dustpan knows."""
 import html
 import os
 
@@ -14,22 +14,22 @@ def wrappable(path):
     return path.replace("\\", "\\\u200b")      # lets a long path wrap after a backslash
 
 
-class Details(QScrollArea):
+class Details(QFrame):
     def __init__(self, backend, theme, parent=None):
         super().__init__(parent)
         self.backend, self.theme, self.path, self.copy_text = backend, theme, "", ""
         self._shown = object()
-        self.setObjectName("details")
-        self.setAccessibleName("Details")
-        self.setWidgetResizable(True)
-        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-        self.setFrameShape(QFrame.Shape.StyledPanel)
+        self.setObjectName("side")
+        self.area = QScrollArea()
+        self.area.setWidgetResizable(True)
+        self.area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.area.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.area.setAccessibleName("Details of the current line")
         body = QWidget()
-        body.setObjectName("detailsBody")
+        body.setObjectName("sheet")
         box = QVBoxLayout(body)
-        box.setContentsMargins(16, 14, 16, 14)
-        box.setSpacing(4)
+        box.setContentsMargins(22, 20, 18, 16)
+        box.setSpacing(5)
         self.title, self.meta, self.where = label("title"), label("muted"), label("muted")
         self.first_head, self.first = label("section"), label()
         self.second_head, self.second = label("section"), label()
@@ -39,28 +39,30 @@ class Details(QScrollArea):
             box.addWidget(widget)
         self.first.setTextFormat(Qt.TextFormat.RichText)
         self.second.setTextFormat(Qt.TextFormat.RichText)
-        buttons = QHBoxLayout()
-        buttons.setContentsMargins(0, 14, 0, 0)
-        self.open = button("Open folder")
-        self.copy = button("Copy path")
+        row = QHBoxLayout()
+        row.setContentsMargins(0, 18, 0, 0)
+        self.open, self.copy = button("Open folder"), button("Copy path")
         self.open.clicked.connect(self._open)
         self.copy.clicked.connect(lambda: QApplication.clipboard().setText(self.copy_text))
-        buttons.addWidget(self.open)
-        buttons.addWidget(self.copy)
-        buttons.addStretch()
-        box.addLayout(buttons)
+        row.addWidget(self.open)
+        row.addWidget(self.copy)
+        row.addStretch()
+        box.addLayout(row)
         box.addStretch()
-        self.setWidget(body)
+        self.area.setWidget(body)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(1, 0, 0, 0)
+        outer.addWidget(self.area)
         self.show_line(None)
 
     def show_line(self, line):
-        shown = line and (line.key, line.size, getattr(line, "title", ""))
+        shown = line and (line.key, line.size, line.title)
         if shown == self._shown:
             return
         self._shown = shown
         self.path = self.copy_text = ""
         if line is None:
-            self._fill("No row chosen", "Choose a row to see why it is offered.", "", ())
+            self._fill("No line chosen", "Choose a line to see what it is.", "", ())
         elif line.item:
             self._item(line.item)
         elif line.cache:
@@ -72,17 +74,7 @@ class Details(QScrollArea):
         self.open.setToolTip("The made-up computer has no folders to open" if self.backend.demo else self.path)
         self.copy.setVisible(bool(self.copy_text))
         self.copy.setText("Copy command" if line is not None and line.cache else "Copy path")
-        self.verticalScrollBar().setValue(0)
-
-    def has_focus(self):
-        focused = QApplication.focusWidget()
-        return focused is self or focused is not None and self.isAncestorOf(focused)
-
-    def _open(self):
-        # A file is shown in its folder, never started.
-        folder = self.path if os.path.isdir(self.path) else os.path.dirname(self.path)
-        if os.path.isdir(folder):
-            os.startfile(folder)
+        self.area.verticalScrollBar().setValue(0)
 
     def _fill(self, title, meta, where, parts):
         self.title.setText(wrappable(title))
@@ -96,13 +88,6 @@ class Details(QScrollArea):
             body.setText(text)
             head.setVisible(bool(text))
             body.setVisible(bool(text))
-
-    def _cache(self, line):
-        self.copy_text = line.cache.command
-        self._fill(line.cache.title, f"Cache, {sizes.show(line.size)}", line.cache.path(self.backend.places), (
-            ("Why Dustpan leaves it", "Its own tool knows what is still needed."),
-            ("To empty it", html.escape(line.cache.command)),
-        ))
 
     def _item(self, item):
         first = item.finds[0]
@@ -122,3 +107,23 @@ class Details(QScrollArea):
                        ("Checked", checks),
                        ("To get it back", html.escape(texts.rebuild(item.rule))),
                    ))
+
+    def _cache(self, line):
+        self.copy_text = line.cache.command
+        self._fill(line.cache.title, f"Cache, {sizes.show(line.size)}", line.cache.path(self.backend.places), (
+            ("Why Dustpan leaves it", "Its own tool knows what is still needed."),
+            ("To empty it", html.escape(line.cache.command)),
+        ))
+
+    def _open(self):
+        # A file is shown in its folder, never started.
+        folder = self.path if os.path.isdir(self.path) else os.path.dirname(self.path)
+        if os.path.isdir(folder):
+            os.startfile(folder)
+
+    def focus(self):
+        self.area.setFocus()
+
+    def has_focus(self):
+        focused = QApplication.focusWidget()
+        return focused is not None and self.isAncestorOf(focused)
