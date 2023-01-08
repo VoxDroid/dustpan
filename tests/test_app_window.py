@@ -67,6 +67,13 @@ def test_layers_are_true_to_size(scanned):
     assert (a.bottom - a.top) / (b.bottom - b.top) == pytest.approx(a.line.size / b.line.size)
 
 
+def test_ribbons_move_with_the_list(scanned):
+    before = scanned.core.shown_rows()[1]
+    scanned.list.verticalScrollBar().setValue(30)
+    after = next(row for row in scanned.core.shown_rows() if row[0].key == before[0].key)
+    assert after[1] == before[1] - 30
+
+
 def test_every_kind_has_a_colour():
     from dustpan.app.items import KINDS
     assert set(KINDS.values()) <= set(theme.LIGHT.pigments)

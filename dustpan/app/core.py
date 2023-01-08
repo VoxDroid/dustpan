@@ -1,4 +1,4 @@
-"""The core sample: every line a layer, as thick as it is big."""
+"""The core sample: every line a layer, as thick as it is big, led by a ribbon to its row."""
 from bisect import bisect_right
 from dataclasses import dataclass
 from math import sin
@@ -60,7 +60,7 @@ class Core(QWidget):
 
     @property
     def width_of_column(self):
-        return 64
+        return max(52, min(112, int(self.width() * .34)))
 
     def layers(self):
         if self._layers is None:
@@ -118,19 +118,33 @@ class Core(QWidget):
         c, scale = self.theme.colors, self.devicePixelRatioF()
         left, wide = LEFT, self.width_of_column
         right = left + wide
+        current = self.view.current_line()
+        current = current.key if current is not None else ""
         picked = self.picked()
+        for line, top, bottom in self.shown_rows():
+            layer = self._by_key.get(getattr(line, "key", ""))
+            if layer:
+                self._ribbon(painter, c, layer, right, top, bottom)
         self._column(painter, c, scale, left, wide)
         self._scale(painter, c, left)
         for layer in layers:
             if layer.line.pick in picked and layer.line.pick:
                 painter.fillRect(QRectF(right + 1, layer.top + .5, 6, max(2.0, layer.bottom - layer.top - 1)),
                                  theme.color(c.tape))
-        shown = [self._by_key[line.key] for line, _, _ in self.shown_rows() if getattr(line, "key", "") in self._by_key]
-        if shown:       # a frame round the part of the column the list shows
-            top, bottom = shown[0].top, shown[-1].bottom
-            painter.setPen(QPen(theme.color(c.ink), 2))
-            painter.setBrush(Qt.BrushStyle.NoBrush)
-            painter.drawRoundedRect(QRectF(left - 5, top - 2, wide + 10, max(bottom - top, 6) + 4), 3, 3)
+
+    def _ribbon(self, painter, c, layer, x0, top, bottom):
+        x1 = self.width()
+        y0, y1 = layer.top, max(layer.bottom, layer.top + 1)
+        shape = QPainterPath(QPointF(x0, y0))
+        shape.lineTo(x1, top)
+        shape.lineTo(x1, bottom)
+        shape.lineTo(x0, y1)
+        shape.closeSubpath()
+        fill = c.pigments[layer.line.kind]
+        alpha = 100
+        painter.fillPath(shape, theme.color(fill, alpha))
+        painter.setPen(QPen(theme.color(c.line), .7))
+        painter.drawPath(shape)
 
     def _contact(self, seed, y, left, wide, room):
         """The uneven line where two layers meet."""
