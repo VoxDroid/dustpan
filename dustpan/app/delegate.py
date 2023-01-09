@@ -63,6 +63,8 @@ class RowDelegate(QStyledItemDelegate):
             painter.fillRect(row, theme.color(c.sheet))
         painter.fillRect(row.left(), row.bottom(), row.width(), 1, theme.color(c.line))
         picked = bool(line.pick) and line.pick in self.picked()
+        if picked:
+            painter.fillRect(row.left(), row.top() + 8, 5, row.height() - 17, theme.color(c.tape))
         if line.pick:
             self._box(painter, c, box_rect(row), picked)
 
