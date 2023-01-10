@@ -131,6 +131,9 @@ class Core(QWidget):
             if layer.line.pick in picked and layer.line.pick:
                 painter.fillRect(QRectF(right + 1, layer.top + .5, 6, max(2.0, layer.bottom - layer.top - 1)),
                                  theme.color(c.tape))
+        chosen = self._by_key.get(current)
+        if chosen:
+            painter.fillRect(QRectF(left - 7, chosen.top, 4, max(chosen.bottom - chosen.top, 3)), theme.color(c.ink))
 
     def _ribbon(self, painter, c, layer, x0, top, bottom):
         x1 = self.width()
