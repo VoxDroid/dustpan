@@ -45,15 +45,15 @@ class RowDelegate(QStyledItemDelegate):
 
     def _heading(self, painter, c, row, line):
         base = row.adjusted(TEXT_LEFT, 12, -16, 0)
-        painter.setFont(theme.font(16, weight=QFont.Weight.DemiBold))
+        painter.setFont(theme.font(17, 87, QFont.Weight.DemiBold))
         painter.setPen(theme.color(c.ink))
         draw_text(painter, base, line.title)
         used = painter.fontMetrics().horizontalAdvance(line.title) + 14
         size = sizes.show(line.size)
-        painter.setFont(theme.font(16))
+        painter.setFont(theme.font(17, 75))
         draw_text(painter, base, size, RIGHT)
         room = painter.fontMetrics().horizontalAdvance(size) + 14
-        painter.setFont(theme.font(13))
+        painter.setFont(theme.font(13, 87))
         painter.setPen(theme.color(c.mid))
         draw_text(painter, base.adjusted(used, 1, -room, 0), line.note)
         painter.fillRect(row.left(), row.bottom(), row.width(), 1, theme.color(c.line))
@@ -69,23 +69,23 @@ class RowDelegate(QStyledItemDelegate):
             self._box(painter, c, box_rect(row), picked)
 
         right = row.right() - 12
-        painter.setFont(theme.font(20))
+        painter.setFont(theme.font(22, 75))
         painter.setPen(theme.color(c.mid if line.cache else c.ink))
         draw_text(painter, QRect(right - 92, row.top(), 92, row.height()), sizes.show(line.size), RIGHT)
         end = right - 104
         if line.age:
-            painter.setFont(theme.font(13))
+            painter.setFont(theme.font(13, 87))
             painter.setPen(theme.color(c.mid))
             draw_text(painter, QRect(end - 92, row.top(), 92, row.height()), line.age, RIGHT)
             end -= 104
         left = row.left() + TEXT_LEFT
         width = end - left
-        painter.setFont(theme.font(16, weight=QFont.Weight.DemiBold))
+        painter.setFont(theme.font(17, 87, QFont.Weight.DemiBold))
         painter.setPen(theme.color(c.ink))
         single = not line.sub
         draw_text(painter, QRect(left, row.top() + (0 if single else 8), width, row.height() if single else 21),
                   line.title)
-        painter.setFont(theme.font(13))
+        painter.setFont(theme.font(13, 87))
         painter.setPen(theme.color(c.warn if line.failed else c.mid))
         draw_text(painter, QRect(left, row.top() + 30, width, STEP), line.sub,
                   mode=Qt.TextElideMode.ElideRight if line.failed else Qt.TextElideMode.ElideMiddle)
