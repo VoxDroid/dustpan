@@ -124,7 +124,7 @@ class Core(QWidget):
         for line, top, bottom in self.shown_rows():
             layer = self._by_key.get(getattr(line, "key", ""))
             if layer:
-                self._ribbon(painter, c, layer, right, top, bottom)
+                self._ribbon(painter, c, layer, right, top, bottom, line.key == current)
         self._column(painter, c, scale, left, wide)
         self._scale(painter, c, left)
         for layer in layers:
@@ -135,7 +135,7 @@ class Core(QWidget):
         if chosen:
             painter.fillRect(QRectF(left - 7, chosen.top, 4, max(chosen.bottom - chosen.top, 3)), theme.color(c.ink))
 
-    def _ribbon(self, painter, c, layer, x0, top, bottom):
+    def _ribbon(self, painter, c, layer, x0, top, bottom, strong):
         x1 = self.width()
         y0, y1 = layer.top, max(layer.bottom, layer.top + 1)
         shape = QPainterPath(QPointF(x0, y0))
@@ -144,9 +144,9 @@ class Core(QWidget):
         shape.lineTo(x0, y1)
         shape.closeSubpath()
         fill = c.pigments[layer.line.kind]
-        alpha = 100
+        alpha = 190 if strong else 100
         painter.fillPath(shape, theme.color(fill, alpha))
-        painter.setPen(QPen(theme.color(c.line), .7))
+        painter.setPen(QPen(theme.color(c.ink, 150) if strong else theme.color(c.line), 1 if strong else .7))
         painter.drawPath(shape)
 
     def _contact(self, seed, y, left, wide, room):
