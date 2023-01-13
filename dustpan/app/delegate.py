@@ -40,7 +40,7 @@ class RowDelegate(QStyledItemDelegate):
             self._heading(painter, c, row, line)
         else:
             current = option.widget.currentIndex() == index
-            self._row(painter, c, row, line, current)
+            self._row(painter, c, row, line, current, option.widget.hasFocus())
         painter.restore()
 
     def _heading(self, painter, c, row, line):
@@ -58,7 +58,7 @@ class RowDelegate(QStyledItemDelegate):
         draw_text(painter, base.adjusted(used, 1, -room, 0), line.note)
         painter.fillRect(row.left(), row.bottom(), row.width(), 1, theme.color(c.line))
 
-    def _row(self, painter, c, row, line, current):
+    def _row(self, painter, c, row, line, current, focused):
         if current:
             painter.fillRect(row, theme.color(c.sheet))
         painter.fillRect(row.left(), row.bottom(), row.width(), 1, theme.color(c.line))
@@ -89,6 +89,9 @@ class RowDelegate(QStyledItemDelegate):
         painter.setPen(theme.color(c.warn if line.failed else c.mid))
         draw_text(painter, QRect(left, row.top() + 30, width, STEP), line.sub,
                   mode=Qt.TextElideMode.ElideRight if line.failed else Qt.TextElideMode.ElideMiddle)
+        if current and focused:
+            painter.setPen(QPen(theme.color(c.ink), 2))
+            painter.drawRect(row.adjusted(1, 1, -1, -2))
 
     def _box(self, painter, c, box, picked):
         painter.fillRect(box, theme.color(c.tape if picked else c.sheet))
