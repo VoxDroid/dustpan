@@ -45,7 +45,7 @@ class Core(QWidget):
         self.setAccessibleName("Core sample: the list by size")
         self.setAccessibleDescription("Each layer is one line of the list, as thick as it is big. Click to go there.")
         self.setMouseTracking(True)
-        self._layers, self._by_key, self._tops = None, {}, []
+        self._layers, self._by_key, self._tops, self.hover = None, {}, [], ""
         view.model().layoutChanged.connect(self.forget)
         view.verticalScrollBar().valueChanged.connect(self.update)
         view.verticalScrollBar().rangeChanged.connect(self.update)
@@ -124,7 +124,7 @@ class Core(QWidget):
         for line, top, bottom in self.shown_rows():
             layer = self._by_key.get(getattr(line, "key", ""))
             if layer:
-                self._ribbon(painter, c, layer, right, top, bottom, line.key == current)
+                self._ribbon(painter, c, layer, right, top, bottom, line.key in (current, self.hover))
         self._column(painter, c, scale, left, wide)
         self._scale(painter, c, left)
         for layer in layers:
@@ -229,6 +229,14 @@ class Core(QWidget):
 
     def mouseMoveEvent(self, event):
         layer = self.layer_at(event.position().y())
+        hover = layer.line.key if layer else ""
+        if hover != self.hover:
+            self.hover = hover
+            self.update()
         if layer:
             QToolTip.showText(event.globalPosition().toPoint(),
                               f"{layer.line.title}\n{sizes.show(layer.line.size)}", self)
+
+    def leaveEvent(self, event):
+        self.hover = ""
+        self.update()
