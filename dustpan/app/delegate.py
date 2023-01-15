@@ -56,7 +56,7 @@ class RowDelegate(QStyledItemDelegate):
         painter.setFont(theme.font(13, 87))
         painter.setPen(theme.color(c.mid))
         draw_text(painter, base.adjusted(used, 1, -room, 0), line.note)
-        painter.fillRect(row.left(), row.bottom(), row.width(), 1, theme.color(c.line))
+        painter.fillRect(row.left(), row.bottom() - 1, row.width(), 2, theme.color(c.ink))
 
     def _row(self, painter, c, row, line, current, focused):
         if current:
