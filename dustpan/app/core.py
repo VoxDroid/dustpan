@@ -138,10 +138,11 @@ class Core(QWidget):
     def _ribbon(self, painter, c, layer, x0, top, bottom, strong):
         x1 = self.width()
         y0, y1 = layer.top, max(layer.bottom, layer.top + 1)
+        mid = (x0 + x1) / 2
         shape = QPainterPath(QPointF(x0, y0))
-        shape.lineTo(x1, top)
+        shape.cubicTo(QPointF(mid, y0), QPointF(mid - 14, top), QPointF(x1, top))
         shape.lineTo(x1, bottom)
-        shape.lineTo(x0, y1)
+        shape.cubicTo(QPointF(mid - 14, bottom), QPointF(mid, y1), QPointF(x0, y1))
         shape.closeSubpath()
         fill = c.pigments[layer.line.kind]
         alpha = 190 if strong else 100
