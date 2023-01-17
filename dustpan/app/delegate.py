@@ -1,7 +1,7 @@
 """Paints one row: the pick box, the name, what and where, age and size."""
 from PyQt6.QtCore import QRect, QRectF, QSize, Qt
 from PyQt6.QtGui import QFont, QPainter, QPainterPath, QPen
-from PyQt6.QtWidgets import QStyledItemDelegate
+from PyQt6.QtWidgets import QStyle, QStyledItemDelegate
 
 from .. import sizes
 from . import theme
@@ -40,7 +40,8 @@ class RowDelegate(QStyledItemDelegate):
             self._heading(painter, c, row, line)
         else:
             current = option.widget.currentIndex() == index
-            self._row(painter, c, row, line, current, option.widget.hasFocus())
+            over = bool(option.state & QStyle.StateFlag.State_MouseOver)
+            self._row(painter, c, row, line, current, over, option.widget.hasFocus())
         painter.restore()
 
     def _heading(self, painter, c, row, line):
@@ -58,9 +59,9 @@ class RowDelegate(QStyledItemDelegate):
         draw_text(painter, base.adjusted(used, 1, -room, 0), line.note)
         painter.fillRect(row.left(), row.bottom() - 1, row.width(), 2, theme.color(c.ink))
 
-    def _row(self, painter, c, row, line, current, focused):
-        if current:
-            painter.fillRect(row, theme.color(c.sheet))
+    def _row(self, painter, c, row, line, current, over, focused):
+        if current or over:
+            painter.fillRect(row, theme.color(c.sheet if current else c.wash))
         painter.fillRect(row.left(), row.bottom(), row.width(), 1, theme.color(c.line))
         picked = bool(line.pick) and line.pick in self.picked()
         if picked:

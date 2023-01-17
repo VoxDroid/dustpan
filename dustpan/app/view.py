@@ -21,6 +21,7 @@ class StrataList(QListView):
         self.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.setMouseTracking(True)
         self.verticalScrollBar().setSingleStep(18)
         self.doubleClicked.connect(lambda index: self.opened.emit(index.data(LINE)))
 
