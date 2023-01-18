@@ -5,7 +5,7 @@ from math import sin
 from zlib import crc32
 
 from PyQt6.QtCore import QPoint, QPointF, QRectF, Qt, pyqtSignal
-from PyQt6.QtGui import QPainter, QPainterPath, QPen
+from PyQt6.QtGui import QPainter, QPainterPath, QPen, QPixmap
 from PyQt6.QtWidgets import QToolTip, QWidget
 
 from .. import sizes
@@ -46,13 +46,14 @@ class Core(QWidget):
         self.setAccessibleDescription("Each layer is one line of the list, as thick as it is big. Click to go there.")
         self.setMouseTracking(True)
         self._layers, self._by_key, self._tops, self.hover = None, {}, [], ""
+        self._picture = None        # the column and its scale: only the ribbons move while scrolling
         view.model().layoutChanged.connect(self.forget)
         view.verticalScrollBar().valueChanged.connect(self.update)
         view.verticalScrollBar().rangeChanged.connect(self.update)
         view.selectionModel().currentChanged.connect(lambda *_: self.update())
 
     def forget(self, *_):
-        self._layers = None
+        self._layers = self._picture = None
         self.update()
 
     def resizeEvent(self, event):
@@ -125,8 +126,7 @@ class Core(QWidget):
             layer = self._by_key.get(getattr(line, "key", ""))
             if layer:
                 self._ribbon(painter, c, layer, right, top, bottom, line.key in (current, self.hover))
-        self._column(painter, c, scale, left, wide)
-        self._scale(painter, c, left)
+        painter.drawPixmap(0, 0, self._drawn(c, scale, left, wide))
         for layer in layers:
             if layer.line.pick in picked and layer.line.pick:
                 painter.fillRect(QRectF(right + 1, layer.top + .5, 6, max(2.0, layer.bottom - layer.top - 1)),
@@ -134,6 +134,18 @@ class Core(QWidget):
         chosen = self._by_key.get(current)
         if chosen:
             painter.fillRect(QRectF(left - 7, chosen.top, 4, max(chosen.bottom - chosen.top, 3)), theme.color(c.ink))
+
+    def _drawn(self, c, scale, left, wide):
+        if self._picture is None or self._picture.devicePixelRatio() != scale:
+            self._picture = QPixmap(round(self.width() * scale), round(self.height() * scale))
+            self._picture.setDevicePixelRatio(scale)
+            self._picture.fill(Qt.GlobalColor.transparent)
+            painter = QPainter(self._picture)
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            self._column(painter, c, scale, left, wide)
+            self._scale(painter, c, left)
+            painter.end()
+        return self._picture
 
     def _ribbon(self, painter, c, layer, x0, top, bottom, strong):
         x1 = self.width()
