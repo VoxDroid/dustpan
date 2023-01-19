@@ -8,6 +8,7 @@ from . import jobs, texts
 from .bars import Bars
 from .core import Core
 from .details import Details
+from .header import Header
 from .listing import Heading, can_go
 from .model import ListModel
 from .notice import Notice
@@ -39,7 +40,7 @@ class Window(QMainWindow):
     # building
 
     def _build(self):
-        self.bars = Bars()
+        self.header, self.bars = Header(), Bars()
         bars = self.bars
         bars.folder.returnPressed.connect(self.scan)
         bars.browse.clicked.connect(self._browse)
@@ -112,6 +113,7 @@ class Window(QMainWindow):
         box = QVBoxLayout(body)
         box.setContentsMargins(0, 0, 0, 0)
         box.setSpacing(0)
+        box.addWidget(self.header)
         box.addWidget(browse, 1)
         self.setCentralWidget(body)
 
@@ -252,7 +254,7 @@ class Window(QMainWindow):
         self.scan()
 
     def _chrome(self):
-        """The bars and the line at the bottom."""
+        """The bars, the header's drive line and the pan."""
         bars, items = self.bars, self.session.items()
         bars.scan.setText("Stop" if self.state == "scanning" else "Scan")
         bars.scan.setEnabled(True)

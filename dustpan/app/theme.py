@@ -52,6 +52,7 @@ def style(c):
     return f"""
 QWidget {{ font-family: "Bahnschrift"; font-size: 14px; color: {c.ink}; }}
 QMainWindow, QWidget#paper {{ background: {c.paper}; }}
+QWidget#header {{ background: {c.paper}; border-bottom: 1px solid {c.line}; }}
 QWidget#bar {{ background: {c.paper}; border-bottom: 1px solid {c.line}; }}
 QFrame#side {{ background: {c.sheet}; border: 0; border-left: 1px solid {c.line}; }}
 QWidget#sheet {{ background: {c.sheet}; }}
@@ -84,6 +85,7 @@ QToolTip {{ background: {c.sheet}; color: {c.ink}; border: 1px solid {c.ink}; pa
 QMenu {{ background: {c.sheet}; border: 1px solid {c.ink}; padding: 4px; }}
 QMenu::item {{ padding: 6px 26px 6px 12px; }}
 QMenu::item:selected {{ background: {c.wash}; }}
+QLabel#wordmark {{ font-family: "Bahnschrift"; font-size: 22px; font-weight: 600; }}
 QLabel#headline {{ font-size: 30px; font-weight: 500; }}
 QLabel#title {{ font-size: 24px; font-weight: 500; }}
 QLabel#big {{ font-size: 21px; }}
