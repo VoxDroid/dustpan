@@ -1,7 +1,7 @@
 """The window: two views of the same computer, the pan, and the review step."""
 from PyQt6.QtCore import QSettings, QTimer, Qt
 from PyQt6.QtGui import QKeySequence, QShortcut
-from PyQt6.QtWidgets import (QApplication, QCheckBox, QFileDialog, QHBoxLayout, QMainWindow, QMenu, QStackedWidget, QVBoxLayout,
+from PyQt6.QtWidgets import (QApplication, QFileDialog, QHBoxLayout, QMainWindow, QMenu, QStackedWidget, QVBoxLayout,
                              QWidget)
 
 from . import jobs, texts
@@ -12,10 +12,10 @@ from .header import Header
 from .listing import Heading, can_go
 from .model import ListModel
 from .notice import Notice
+from .pan import Pan
 from .review import ReviewDialog
 from .session import SMALL, Session
 from .view import StrataList
-from .widgets import Elided, button, label
 from .worker import Job
 
 
@@ -75,32 +75,17 @@ class Window(QMainWindow):
         self.content.addWidget(self.notice)
         self.content.addWidget(sample)
 
-        self.status = Elided("muted")
-        self.small = QCheckBox()
-        self.small.toggled.connect(self._show_small)
-        self.safe_button = button("Pick all safe")
-        self.safe_button.setToolTip("Pick or release everything under Safe to clean (Ctrl+A)")
-        self.safe_button.clicked.connect(self.pick_safe)
-        self.picked = label(wrap=False)
-        self.review_button = button("Review", main=True)
-        self.review_button.setToolTip("See what goes where before anything happens (Ctrl+Enter)")
-        self.review_button.clicked.connect(self.review)
-        bottom = QHBoxLayout()
-        bottom.setContentsMargins(20, 10, 20, 10)
-        bottom.setSpacing(12)
-        bottom.addWidget(self.status, 1)
-        bottom.addWidget(self.small)
-        bottom.addWidget(self.safe_button)
-        bottom.addSpacing(8)
-        bottom.addWidget(self.picked)
-        bottom.addWidget(self.review_button)
+        self.pan = Pan()
+        self.pan.pick_safe.clicked.connect(self.pick_safe)
+        self.pan.review.clicked.connect(self.review)
+        self.pan.small.toggled.connect(self._show_small)
 
         column = QVBoxLayout()
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(0)
         column.addWidget(self.bars)
         column.addWidget(self.content, 1)
-        column.addLayout(bottom)
+        column.addWidget(self.pan)
         browse = QWidget()
         row = QHBoxLayout(browse)
         row.setContentsMargins(0, 0, 0, 0)
@@ -181,7 +166,7 @@ class Window(QMainWindow):
         if self.job:
             self.job.cancel()
             self.bars.scan.setEnabled(False)
-            self.status.setText("Stopping")
+            self.pan.status.setText("Stopping")
 
     def found(self, report):
         finds, self._status = report
@@ -260,8 +245,8 @@ class Window(QMainWindow):
         bars.scan.setEnabled(True)
         bars.filter.setEnabled(bool(items))
         count, size = self.session.hidden_small()
-        self.small.setVisible(bool(items) and (bool(count) or self.session.small))
-        self.small.setText("Show small things" if self.session.small else texts.hidden(count, size))
+        self.pan.small.setVisible(bool(items) and (bool(count) or self.session.small))
+        self.pan.small.setText("Show small things" if self.session.small else texts.hidden(count, size))
         status, tip = "", ""
         if self.state == "scanning":
             status = texts.status_scanning(self._status.folders, len(items), self.session.total())
@@ -270,14 +255,9 @@ class Window(QMainWindow):
         elif self.state == "results" and self.end:
             status = texts.status_done(self.end.folders, len(items), self.session.total(), self.end.seconds,
                                        self.end.stopped)
-        self.status.setText(status)
-        self.status.setToolTip(tip)
-        chosen = self.session.chosen()
-        self.picked.setText(texts.picked(len(chosen), sum(item.size for item in chosen)))
-        self.picked.setVisible(bool(items))
-        self.safe_button.setVisible(bool(items))
-        self.review_button.setVisible(bool(items))
-        self.review_button.setEnabled(bool(chosen) and self.state != "scanning")
+        self.pan.status.setText(status)
+        self.pan.status.setToolTip(tip)
+        self.pan.show_picked(self.session.chosen(), bool(items), self.state != "scanning")
 
     def _show_current(self):
         line = self.list.current_line() if self.content.currentIndex() == 1 else None
