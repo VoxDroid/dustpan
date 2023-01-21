@@ -65,6 +65,7 @@ QPushButton[main="true"] {{ background: {c.tape}; border: 2px solid {c.tape}; co
 QPushButton[main="true"]:hover {{ background: {c.tape}; border-color: {c.ink}; }}
 QPushButton[main="true"]:focus {{ border-color: {c.ink}; }}
 QPushButton[main="true"]:disabled {{ background: transparent; border: 1px solid {c.line}; color: {c.mid}; padding: 6px 17px; }}
+QWidget#pan {{ border-top: 1px solid {c.line}; }}
 QLineEdit {{ background: {c.sheet}; border: 1px solid {c.edge}; padding: 6px 9px; min-height: 18px;
              selection-background-color: {c.ink}; selection-color: {c.paper}; }}
 QLineEdit:focus {{ border: 2px solid {c.ink}; padding: 5px 8px; }}

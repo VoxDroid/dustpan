@@ -1,4 +1,5 @@
 """The pan at the bottom: what is picked, as layers lying side by side."""
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QCheckBox, QHBoxLayout, QWidget
 
 from .. import sizes
@@ -9,7 +10,10 @@ from .widgets import Elided, button, label
 class Pan(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.total_label = label(wrap=False)
+        self.setObjectName("pan")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+        self.setFixedHeight(56)
+        self.total_label = label("big", wrap=False)
         self.pick_safe = button(texts.PICK_SAFE)
         self.pick_safe.setToolTip("Pick or release everything under Safe to clean (Ctrl+A)")
         self.review = button(texts.REVIEW, main=True)
@@ -18,7 +22,7 @@ class Pan(QWidget):
         self.status = Elided("muted")
         self.small = QCheckBox()
         row = QHBoxLayout(self)
-        row.setContentsMargins(20, 10, 20, 10)
+        row.setContentsMargins(22, 0, 20, 0)
         row.setSpacing(12)
         row.addWidget(self.status, 1)
         row.addWidget(self.small)
