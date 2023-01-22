@@ -1,8 +1,7 @@
 """The window: two views of the same computer, the pan, and the review step."""
 from PyQt6.QtCore import QSettings, QTimer, Qt
 from PyQt6.QtGui import QKeySequence, QShortcut
-from PyQt6.QtWidgets import (QApplication, QFileDialog, QHBoxLayout, QMainWindow, QMenu, QStackedWidget, QVBoxLayout,
-                             QWidget)
+from PyQt6.QtWidgets import (QApplication, QHBoxLayout, QMainWindow, QMenu, QStackedWidget, QVBoxLayout, QWidget)
 
 from . import jobs, texts
 from .bars import Bars
@@ -43,10 +42,6 @@ class Window(QMainWindow):
         self.header, self.bars = Header(), Bars()
         bars = self.bars
         bars.folder.returnPressed.connect(self.scan)
-        bars.browse.clicked.connect(self._browse)
-        bars.browse.setEnabled(not self.backend.demo)
-        if self.backend.demo:
-            bars.browse.setToolTip("The made-up computer has no folder window; type a path instead")
         bars.scan.clicked.connect(self._scan_or_stop)
         bars.filter.textChanged.connect(self._filtered)
 
@@ -306,13 +301,6 @@ class Window(QMainWindow):
         if self.details.path and not self.backend.demo:
             menu.addAction("Open folder", self.details.open.click)
         menu.exec(self.list.viewport().mapToGlobal(point))
-
-    def _browse(self):
-        start = self.bars.folder.text() or self.backend.home
-        chosen = QFileDialog.getExistingDirectory(self, "Folder to look in", start)
-        if chosen:
-            self.bars.folder.setText(chosen.replace("/", "\\"))
-            self.scan()
 
     def _to_filter(self):
         self.bars.filter.setFocus()
