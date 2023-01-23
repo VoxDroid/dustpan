@@ -3,7 +3,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QHBoxLayout, QLineEdit, QVBoxLayout, QWidget
 
 from . import texts
-from .widgets import button, label
+from .widgets import button
 
 
 class Bars(QWidget):
@@ -28,7 +28,6 @@ class Bars(QWidget):
         row = QHBoxLayout(can)
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(8)
-        row.addWidget(label("", "Look in", wrap=False))
         row.addWidget(self.folder, 5)
         row.addWidget(self.scan)
         row.addStretch(1)
