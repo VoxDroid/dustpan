@@ -16,7 +16,7 @@ class Bars(QWidget):
         self.folder.setPlaceholderText(texts.EVERYTHING)
         self.folder.setAccessibleName("Folder to look in")
         self.folder.setMaximumWidth(440)
-        self.scan = button("Scan", main=True)
+        self.scan = button("Scan")
         self.scan.setMinimumWidth(84)
         self.scan.setToolTip("Scan (F5)")
         self.filter = QLineEdit()
