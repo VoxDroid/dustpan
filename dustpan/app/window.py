@@ -294,7 +294,7 @@ class Window(QMainWindow):
         self.list.choose(line.key)
         menu = QMenu(self)
         if line.pick:
-            menu.addAction("Release" if line.pick in self.session.picked else "Pick",
+            menu.addAction("Take out of the pan" if line.pick in self.session.picked else "Put in the pan",
                            self.list.toggle_current)
         if self.details.copy_text:
             menu.addAction(self.details.copy.text(), lambda: QApplication.clipboard().setText(self.details.copy_text))

@@ -15,7 +15,7 @@ class Pan(QWidget):
         self.setFixedHeight(56)
         self.total_label = label("big", wrap=False)
         self.pick_safe = button(texts.PICK_SAFE)
-        self.pick_safe.setToolTip("Pick or release everything under Safe to clean (Ctrl+A)")
+        self.pick_safe.setToolTip("Put everything under Safe to clean in the pan, or take it out again (Ctrl+A)")
         self.review = button(texts.REVIEW, main=True)
         self.review.setToolTip("See what goes where before anything happens (Ctrl+Enter)")
 
@@ -36,7 +36,7 @@ class Pan(QWidget):
         if items:
             self.total_label.setText(f"{texts.number(len(items), 'thing')}, {sizes.show(size)}")
         else:
-            self.total_label.setText("Nothing picked")
+            self.total_label.setText("Nothing picked" if has_things else "The pan is empty")
         self.pick_safe.setVisible(has_things)
         self.review.setVisible(has_things)
         self.review.setEnabled(bool(items) and can_review)
