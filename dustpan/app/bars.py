@@ -1,9 +1,9 @@
 """The tools above the list: where to look and the filter."""
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QHBoxLayout, QLineEdit, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QCheckBox, QHBoxLayout, QLineEdit, QVBoxLayout, QWidget
 
 from . import texts
-from .widgets import button
+from .widgets import Elided, button
 
 
 class Bars(QWidget):
@@ -35,6 +35,12 @@ class Bars(QWidget):
 
         can.setFixedHeight(36)
 
+        self.status = Elided("muted")
+        self.small = QCheckBox()
+        line = QHBoxLayout()
+        line.addWidget(self.status, 1)
+        line.addWidget(self.small)
+
         box = QVBoxLayout(self)
         box.setContentsMargins(0, 0, 0, 0)
         box.setSpacing(0)
@@ -42,4 +48,5 @@ class Bars(QWidget):
         inner.setContentsMargins(20, 12, 16, 7)
         inner.setSpacing(7)
         inner.addWidget(can)
+        inner.addLayout(line)
         box.addLayout(inner)

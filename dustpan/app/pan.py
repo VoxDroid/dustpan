@@ -1,10 +1,10 @@
 """The pan at the bottom: what is picked, as layers lying side by side."""
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QCheckBox, QHBoxLayout, QWidget
+from PyQt6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
 from .. import sizes
 from . import texts
-from .widgets import Elided, button, label
+from .widgets import button, label
 
 
 class Pan(QWidget):
@@ -19,16 +19,17 @@ class Pan(QWidget):
         self.review = button(texts.REVIEW, main=True)
         self.review.setToolTip("See what goes where before anything happens (Ctrl+Enter)")
 
-        self.status = Elided("muted")
-        self.small = QCheckBox()
+        words = QVBoxLayout()
+        words.setSpacing(5)
+        words.addStretch()
+        words.addWidget(self.total_label)
+        words.addStretch()
         row = QHBoxLayout(self)
         row.setContentsMargins(22, 0, 20, 0)
-        row.setSpacing(12)
-        row.addWidget(self.status, 1)
-        row.addWidget(self.small)
+        row.setSpacing(10)
+        row.addLayout(words, 1)
+        row.addSpacing(14)
         row.addWidget(self.pick_safe)
-        row.addSpacing(8)
-        row.addWidget(self.total_label)
         row.addWidget(self.review)
 
     def show_picked(self, items, has_things, can_review):

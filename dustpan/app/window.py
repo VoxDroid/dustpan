@@ -44,6 +44,7 @@ class Window(QMainWindow):
         bars.folder.returnPressed.connect(self.scan)
         bars.scan.clicked.connect(self._scan_or_stop)
         bars.filter.textChanged.connect(self._filtered)
+        bars.small.toggled.connect(self._show_small)
 
         picked = lambda: self.session.picked
         self.model = ListModel(picked, self)
@@ -73,7 +74,6 @@ class Window(QMainWindow):
         self.pan = Pan()
         self.pan.pick_safe.clicked.connect(self.pick_safe)
         self.pan.review.clicked.connect(self.review)
-        self.pan.small.toggled.connect(self._show_small)
 
         column = QVBoxLayout()
         column.setContentsMargins(0, 0, 0, 0)
@@ -161,7 +161,7 @@ class Window(QMainWindow):
         if self.job:
             self.job.cancel()
             self.bars.scan.setEnabled(False)
-            self.pan.status.setText("Stopping")
+            self.bars.status.setText("Stopping")
 
     def found(self, report):
         finds, self._status = report
@@ -240,8 +240,8 @@ class Window(QMainWindow):
         bars.scan.setEnabled(True)
         bars.filter.setEnabled(bool(items))
         count, size = self.session.hidden_small()
-        self.pan.small.setVisible(bool(items) and (bool(count) or self.session.small))
-        self.pan.small.setText("Show small things" if self.session.small else texts.hidden(count, size))
+        bars.small.setVisible(bool(items) and (bool(count) or self.session.small))
+        bars.small.setText("Show small things" if self.session.small else texts.hidden(count, size))
         status, tip = "", ""
         if self.state == "scanning":
             status = texts.status_scanning(self._status.folders, len(items), self.session.total())
@@ -250,8 +250,8 @@ class Window(QMainWindow):
         elif self.state == "results" and self.end:
             status = texts.status_done(self.end.folders, len(items), self.session.total(), self.end.seconds,
                                        self.end.stopped)
-        self.pan.status.setText(status)
-        self.pan.status.setToolTip(tip)
+        bars.status.setText(status)
+        bars.status.setToolTip(tip)
         self.pan.show_picked(self.session.chosen(), bool(items), self.state != "scanning")
 
     def _show_current(self):

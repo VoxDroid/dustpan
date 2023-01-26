@@ -47,7 +47,7 @@ def test_filter_and_small_things(scanned):
     scanned.bars.filter.setText("")
     before = len(scanned.session.visible())
     hidden, _ = scanned.session.hidden_small()
-    scanned.pan.small.setChecked(True)
+    scanned.bars.small.setChecked(True)
     assert hidden and len(scanned.session.visible()) == before + hidden
 
 
