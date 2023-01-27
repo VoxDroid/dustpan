@@ -12,7 +12,7 @@ class Pan(QWidget):
         super().__init__(parent)
         self.setObjectName("pan")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
-        self.setFixedHeight(56)
+        self.setFixedHeight(76)
         self.total_label = label("big", wrap=False)
         self.pick_safe = button(texts.PICK_SAFE)
         self.pick_safe.setToolTip("Put everything under Safe to clean in the pan, or take it out again (Ctrl+A)")

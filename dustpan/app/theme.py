@@ -20,6 +20,9 @@ class Colors:
     tape: str
     warn: str
     hatch: str      # the ink of the rock patterns
+    pan: str
+    pan_ink: str
+    pan_mid: str
     pigments: dict
 
 
@@ -29,7 +32,7 @@ _LIGHT = ("#dd9a86 #9fc3d3 #dcd08a #a5cdb9 #e4cfa4 #cbaecb #bcc6cf #aeb4de #c9cf
           "#c9cfcb")
 
 LIGHT = Colors("#e7ebea", "#f3f6f5", "#14211f", "#4f5f5c", "#c2ccc9", "#8b9996", "#dde3e1", "#ff4d12",
-               "#a5320a", "#8014211f", dict(zip(KINDS, _LIGHT.split())))
+               "#a5320a", "#8014211f", "#14211f", "#eef2f1", "#a7b5b2", dict(zip(KINDS, _LIGHT.split())))
 
 
 def color(value, alpha=255):
@@ -65,7 +68,14 @@ QPushButton[main="true"] {{ background: {c.tape}; border: 2px solid {c.tape}; co
 QPushButton[main="true"]:hover {{ background: {c.tape}; border-color: {c.ink}; }}
 QPushButton[main="true"]:focus {{ border-color: {c.ink}; }}
 QPushButton[main="true"]:disabled {{ background: transparent; border: 1px solid {c.line}; color: {c.mid}; padding: 6px 17px; }}
-QWidget#pan {{ border-top: 1px solid {c.line}; }}
+QWidget#pan {{ background: {c.pan}; }}
+QWidget#pan QLabel {{ color: {c.pan_ink}; }}
+QWidget#pan QPushButton {{ color: {c.pan_ink}; border-color: {c.pan_mid}; }}
+QWidget#pan QPushButton:hover {{ background: transparent; border-color: {c.pan_ink}; }}
+QWidget#pan QPushButton:focus {{ border: 2px solid {c.pan_ink}; }}
+QWidget#pan QPushButton[main="true"] {{ color: {TAPE_INK}; border: 2px solid {c.tape}; }}
+QWidget#pan QPushButton[main="true"]:focus {{ border-color: {c.pan_ink}; }}
+QWidget#pan QPushButton:disabled, QWidget#pan QPushButton[main="true"]:disabled {{ background: transparent; border: 1px solid {c.pan_mid}; color: {c.pan_mid}; padding: 6px 17px; }}
 QLineEdit {{ background: {c.sheet}; border: 1px solid {c.edge}; padding: 6px 9px; min-height: 18px;
              selection-background-color: {c.ink}; selection-color: {c.paper}; }}
 QLineEdit:focus {{ border: 2px solid {c.ink}; padding: 5px 8px; }}
