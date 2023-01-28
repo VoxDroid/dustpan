@@ -253,6 +253,7 @@ class Window(QMainWindow):
         bars.status.setText(status)
         bars.status.setToolTip(tip)
         self.pan.show_picked(self.session.chosen(), bool(items), self.state != "scanning")
+        self.pan.setVisible(bool(items))
 
     def _show_current(self):
         line = self.list.current_line() if self.content.currentIndex() == 1 else None
