@@ -71,7 +71,7 @@ class Window(QMainWindow):
         self.content.addWidget(self.notice)
         self.content.addWidget(sample)
 
-        self.pan = Pan()
+        self.pan = Pan(self.theme)
         self.pan.pick_safe.clicked.connect(self.pick_safe)
         self.pan.review.clicked.connect(self.review)
 
@@ -252,7 +252,7 @@ class Window(QMainWindow):
                                        self.end.stopped)
         bars.status.setText(status)
         bars.status.setToolTip(tip)
-        self.pan.show_picked(self.session.chosen(), bool(items), self.state != "scanning")
+        self.pan.show_picked(self.session.chosen(), self.session.total(), bool(items), self.state != "scanning")
         self.pan.setVisible(bool(items))
 
     def _show_current(self):

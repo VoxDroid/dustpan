@@ -10,7 +10,7 @@ def test_picking_counts_and_adds_up(scanned):
     chosen = scanned.session.chosen()
     assert [c.safe for c in chosen] == [True, False]
     assert scanned.pan.total_label.text() == "2 things, 71.0 GB"
-    assert scanned.pan.review.isEnabled()
+    assert scanned.pan.strip.items == chosen and scanned.pan.review.isEnabled()
     assert plans.Plan(tuple(chosen)).size == sum(w.size for w in wanted)
 
 
