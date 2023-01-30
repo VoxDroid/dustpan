@@ -1,5 +1,4 @@
 """The panel at the right: what the current line is and how Dustpan knows."""
-import html
 import os
 
 from PyQt6.QtCore import Qt
@@ -7,6 +6,7 @@ from PyQt6.QtWidgets import QApplication, QFrame, QHBoxLayout, QScrollArea, QVBo
 
 from .. import ages, sizes
 from . import evidence, texts
+from .tree import EvidenceTree
 from .widgets import button, label
 
 
@@ -17,7 +17,7 @@ def wrappable(path):
 class Details(QFrame):
     def __init__(self, backend, theme, parent=None):
         super().__init__(parent)
-        self.backend, self.theme, self.path, self.copy_text = backend, theme, "", ""
+        self.backend, self.path, self.copy_text = backend, "", ""
         self._shown = object()
         self.setObjectName("side")
         self.area = QScrollArea()
@@ -31,14 +31,14 @@ class Details(QFrame):
         box.setContentsMargins(22, 20, 18, 16)
         box.setSpacing(5)
         self.title, self.meta, self.where = label("title"), label("muted"), label("muted")
+        self.knows = label("section")
+        self.tree = EvidenceTree(theme)
         self.first_head, self.first = label("section"), label()
         self.second_head, self.second = label("section"), label()
         self.third_head, self.third = label("section"), label()
-        for widget in (self.title, self.meta, self.where, self.first_head, self.first, self.second_head, self.second,
-                       self.third_head, self.third):
+        for widget in (self.title, self.meta, self.where, self.knows, self.tree, self.first_head, self.first,
+                       self.second_head, self.second, self.third_head, self.third):
             box.addWidget(widget)
-        self.first.setTextFormat(Qt.TextFormat.RichText)
-        self.second.setTextFormat(Qt.TextFormat.RichText)
         row = QHBoxLayout()
         row.setContentsMargins(0, 18, 0, 0)
         self.open, self.copy = button("Open folder"), button("Copy path")
@@ -61,6 +61,8 @@ class Details(QFrame):
             return
         self._shown = shown
         self.path = self.copy_text = ""
+        self.tree.show_lines(())
+        self.knows.setText("")
         if line is None:
             self._fill("No line chosen", "Choose a line to see what it is.", "", ())
         elif line.item:
@@ -69,6 +71,8 @@ class Details(QFrame):
             self._cache(line)
         else:
             self._fill(line.title, sizes.show(line.size), line.sub, ())
+        self.knows.setVisible(bool(self.knows.text()))
+        self.tree.setVisible(bool(self.tree.lines))
         self.open.setVisible(bool(self.path))
         self.open.setEnabled(not self.backend.demo)
         self.open.setToolTip("The made-up computer has no folders to open" if self.backend.demo else self.path)
@@ -93,26 +97,21 @@ class Details(QFrame):
         first = item.finds[0]
         self.path = first.path if item.count == 1 else os.path.dirname(first.path)
         self.copy_text = "\n".join(find.path for find in item.finds)
-        rows = []
-        for line in evidence.tree(self.backend.disk, self.backend.home, item):
-            name = wrappable(html.escape(line.name))
-            if line.marked:
-                name = f"<b>{name}</b>"
-            note = f" &nbsp;<span style='color:{self.theme.colors.mid}'>{html.escape(line.note)}</span>" if line.note else ""
-            rows.append(f"<p style='margin:0 0 0 {line.depth * 16}px; line-height:135%'>{name}{note}</p>")
-        checks = "".join(f"<p style='margin:0 0 3px 0'>\u2713&nbsp; {html.escape(check)}</p>" for check in evidence.checks(item))
+        self.knows.setText("How Dustpan knows")
+        self.tree.show_lines(evidence.tree(self.backend.disk, self.backend.home, item))
         self._fill(item.title, f"{item.kind_name}, {sizes.show(item.size)}, "
                    f"changed {ages.ago(self.backend.clock() - item.changed)}", "", (
-                       ("What is there", "".join(rows)),
-                       ("Checked", checks),
-                       ("To get it back", html.escape(texts.rebuild(item.rule))),
+                       ("Checked", "\n".join("\u2713  " + check for check in evidence.checks(item))),
+                       ("", ""),
+                       ("To get it back", texts.rebuild(item.rule)),
                    ))
 
     def _cache(self, line):
         self.copy_text = line.cache.command
         self._fill(line.cache.title, f"Cache, {sizes.show(line.size)}", line.cache.path(self.backend.places), (
             ("Why Dustpan leaves it", "Its own tool knows what is still needed."),
-            ("To empty it", html.escape(line.cache.command)),
+            ("", ""),
+            ("To empty it", line.cache.command),
         ))
 
     def _open(self):
