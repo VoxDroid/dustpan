@@ -5,7 +5,7 @@ from PyQt6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
 from .. import sizes
 from . import patterns, texts, theme
-from .widgets import button, label
+from .widgets import Elided, button, label
 
 
 class Strip(QWidget):
@@ -44,6 +44,7 @@ class Pan(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         self.setFixedHeight(76)
         self.total_label = label("big", wrap=False)
+        self.names = Elided("panMuted", Qt.TextElideMode.ElideRight)
         self.strip = Strip(theme_)
         self.pick_safe = button(texts.PICK_SAFE)
         self.pick_safe.setToolTip("Put everything under Safe to clean in the pan, or take it out again (Ctrl+A)")
@@ -52,8 +53,12 @@ class Pan(QWidget):
 
         words = QVBoxLayout()
         words.setSpacing(5)
+        head = QHBoxLayout()
+        head.setSpacing(12)
+        head.addWidget(self.total_label)
+        head.addWidget(self.names, 1)
         words.addStretch()
-        words.addWidget(self.total_label)
+        words.addLayout(head)
         words.addWidget(self.strip)
         words.addStretch()
         row = QHBoxLayout(self)
@@ -68,8 +73,10 @@ class Pan(QWidget):
         size = sum(item.size for item in items)
         if items:
             self.total_label.setText(f"{texts.number(len(items), 'thing')}, {sizes.show(size)}")
+            self.names.setText("in the pan:  " + ", ".join(item.title for item in items))
         else:
             self.total_label.setText("Nothing picked" if has_things else "The pan is empty")
+            self.names.setText("")
         self.strip.show_items(items, total)
         self.strip.setVisible(has_things)
         self.pick_safe.setVisible(has_things)

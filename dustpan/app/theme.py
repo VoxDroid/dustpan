@@ -70,6 +70,7 @@ QPushButton[main="true"]:focus {{ border-color: {c.ink}; }}
 QPushButton[main="true"]:disabled {{ background: transparent; border: 1px solid {c.line}; color: {c.mid}; padding: 6px 17px; }}
 QWidget#pan {{ background: {c.pan}; }}
 QWidget#pan QLabel {{ color: {c.pan_ink}; }}
+QWidget#pan QLabel#panMuted {{ color: {c.pan_mid}; }}
 QWidget#pan QPushButton {{ color: {c.pan_ink}; border-color: {c.pan_mid}; }}
 QWidget#pan QPushButton:hover {{ background: transparent; border-color: {c.pan_ink}; }}
 QWidget#pan QPushButton:focus {{ border: 2px solid {c.pan_ink}; }}
