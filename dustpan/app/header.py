@@ -16,3 +16,5 @@ class Header(QWidget):
         row.setSpacing(26)
         row.addWidget(label("wordmark", texts.APP, wrap=False))
         row.addStretch()
+        self.drive = label("muted", wrap=False)
+        row.addWidget(self.drive)

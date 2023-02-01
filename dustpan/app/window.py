@@ -236,6 +236,8 @@ class Window(QMainWindow):
     def _chrome(self):
         """The bars, the header's drive line and the pan."""
         bars, items = self.bars, self.session.items()
+        total, free = self.backend.drive_use(self.backend.drive_root)
+        self.header.drive.setText(f"{self.backend.drive_root[:2]}  {texts.free_of(free, total)}")
         bars.scan.setText("Stop" if self.state == "scanning" else "Scan")
         bars.scan.setEnabled(True)
         bars.filter.setEnabled(bool(items))

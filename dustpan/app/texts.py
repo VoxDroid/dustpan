@@ -202,3 +202,7 @@ CACHES_HEADING = "Not cleaned by Dustpan"
 CACHES_NOTE = "these have a command of their own"
 PICK_SAFE = "Pick all safe"
 REVIEW = "Review before it goes"
+
+
+def free_of(free, total):
+    return f"{sizes.show(free)} free of {sizes.show(total)}"
