@@ -73,6 +73,7 @@ class Window(QMainWindow):
 
         self.pan = Pan(self.theme)
         self.pan.pick_safe.clicked.connect(self.pick_safe)
+        self.pan.empty.clicked.connect(self.empty_pan)
         self.pan.review.clicked.connect(self.review)
 
         column = QVBoxLayout()
@@ -272,6 +273,11 @@ class Window(QMainWindow):
         if self.state == "results" or self.state == "scanning":
             self.session.pick_safe()
             self._repaint_picks()
+
+    def empty_pan(self):
+        self.session.picked.clear()
+        self._repaint_picks()
+        self.list.setFocus()
 
     def _repaint_picks(self):
         self.model.picks_changed()

@@ -200,6 +200,7 @@ def rebuild(rule):
 
 CACHES_HEADING = "Not cleaned by Dustpan"
 CACHES_NOTE = "these have a command of their own"
+PAN_CLEAR = "Empty the pan"
 PICK_SAFE = "Pick all safe"
 REVIEW = "Review before it goes"
 

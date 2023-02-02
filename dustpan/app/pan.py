@@ -48,6 +48,7 @@ class Pan(QWidget):
         self.strip = Strip(theme_)
         self.pick_safe = button(texts.PICK_SAFE)
         self.pick_safe.setToolTip("Put everything under Safe to clean in the pan, or take it out again (Ctrl+A)")
+        self.empty = button(texts.PAN_CLEAR)
         self.review = button(texts.REVIEW, main=True)
         self.review.setToolTip("See what goes where before anything happens (Ctrl+Enter)")
 
@@ -67,6 +68,7 @@ class Pan(QWidget):
         row.addLayout(words, 1)
         row.addSpacing(14)
         row.addWidget(self.pick_safe)
+        row.addWidget(self.empty)
         row.addWidget(self.review)
 
     def show_picked(self, items, total, has_things, can_review):
@@ -80,5 +82,6 @@ class Pan(QWidget):
         self.strip.show_items(items, total)
         self.strip.setVisible(has_things)
         self.pick_safe.setVisible(has_things)
+        self.empty.setVisible(bool(items))
         self.review.setVisible(has_things)
         self.review.setEnabled(bool(items) and can_review)
