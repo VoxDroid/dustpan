@@ -12,6 +12,8 @@ def test_picking_counts_and_adds_up(scanned):
     assert scanned.pan.total_label.text() == "2 things, 71.0 GB"
     assert scanned.pan.strip.items == chosen and scanned.pan.review.isEnabled()
     assert plans.Plan(tuple(chosen)).size == sum(w.size for w in wanted)
+    scanned.empty_pan()
+    assert not scanned.session.picked and not scanned.pan.review.isEnabled()
 
 
 def test_a_filter_does_not_let_go_of_what_is_picked(scanned):
