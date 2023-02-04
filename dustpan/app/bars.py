@@ -1,6 +1,6 @@
 """The tools above the list: where to look and the filter."""
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QCheckBox, QHBoxLayout, QLineEdit, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QCheckBox, QHBoxLayout, QLineEdit, QProgressBar, QVBoxLayout, QWidget
 
 from . import texts
 from .widgets import Elided, button
@@ -41,6 +41,10 @@ class Bars(QWidget):
         line.addWidget(self.status, 1)
         line.addWidget(self.small)
 
+        self.busy = QProgressBar()
+        self.busy.setRange(0, 0)
+        self.busy.setTextVisible(False)
+
         box = QVBoxLayout(self)
         box.setContentsMargins(0, 0, 0, 0)
         box.setSpacing(0)
@@ -50,3 +54,8 @@ class Bars(QWidget):
         inner.addWidget(can)
         inner.addLayout(line)
         box.addLayout(inner)
+        box.addWidget(self.busy)
+        self.set_busy(False)
+
+    def set_busy(self, on):
+        self.busy.setVisible(on)

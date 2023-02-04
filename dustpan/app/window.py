@@ -246,6 +246,7 @@ class Window(QMainWindow):
         bars.small.setVisible(bool(items) and (bool(count) or self.session.small))
         bars.small.setText("Show small things" if self.session.small else texts.hidden(count, size))
         status, tip = "", ""
+        bars.set_busy(bool(self.job))
         if self.state == "scanning":
             status = texts.status_scanning(self._status.folders, len(items), self.session.total())
             status += f"   {self._status.where}"
