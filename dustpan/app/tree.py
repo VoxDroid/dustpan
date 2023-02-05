@@ -38,20 +38,35 @@ class EvidenceTree(QWidget):
         """Place every line; draw it when there is a painter. Returns the height used."""
         c = self.theme.colors
         plain, strong, small = theme.font(14, 87), theme.font(14, 87, QFont.Weight.Bold), theme.font(13, 87)
-        y = 0
+        y, rows = 0, []
         for line in self.lines:
             x = line.depth * INDENT
             metrics = QFontMetrics(strong if line.marked else plain)
             name = metrics.elidedText(line.name, Qt.TextElideMode.ElideMiddle, max(width - x, 30))
             used = x + metrics.horizontalAdvance(name)
+            rows.append(y + STEP // 2)
             if painter:
                 painter.setFont(strong if line.marked else plain)
                 painter.setPen(theme.color(c.ink if line.marked or line.depth < 2 else c.mid))
                 painter.drawText(QRect(x, y, width - x, STEP), int(Qt.AlignmentFlag.AlignVCenter), name)
+                if line.marked:
+                    # A stroke of marker under the name that told the engine.
+                    painter.fillRect(x, y + STEP - 4, metrics.horizontalAdvance(name), 2, theme.color(c.ink))
                 if line.note:
                     painter.setFont(small)
                     painter.setPen(theme.color(c.mid))
                     painter.drawText(QRect(used + 10, y + 1, width - used - 10, STEP), int(Qt.AlignmentFlag.AlignVCenter),
                                      line.note)
             y += STEP
+        if painter:
+            painter.setPen(theme.color(c.edge))
+            for at, line in enumerate(self.lines):
+                if not line.depth:
+                    continue
+                x = (line.depth - 1) * INDENT + 4
+                # The stem goes up to the line above it that has the same or a lower depth.
+                above = next((i for i in range(at - 1, -1, -1) if self.lines[i].depth <= line.depth), at)
+                start = rows[above] + (10 if self.lines[above].depth < line.depth else 0)
+                painter.drawLine(x, start, x, rows[at])
+                painter.drawLine(x, rows[at], x + INDENT - 8, rows[at])
         return y
