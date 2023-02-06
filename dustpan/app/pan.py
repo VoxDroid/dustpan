@@ -81,7 +81,7 @@ class Pan(QWidget):
             self.names.setText("")
         self.strip.show_items(items, total)
         self.strip.setVisible(has_things)
-        self.pick_safe.setVisible(has_things)
+        self.pick_safe.setVisible(has_things and not items)
         self.empty.setVisible(bool(items))
         self.review.setVisible(has_things)
         self.review.setEnabled(bool(items) and can_review)
