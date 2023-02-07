@@ -58,4 +58,7 @@ class Bars(QWidget):
         self.set_busy(False)
 
     def set_busy(self, on):
+        policy = self.busy.sizePolicy()
+        policy.setRetainSizeWhenHidden(True)
+        self.busy.setSizePolicy(policy)
         self.busy.setVisible(on)
