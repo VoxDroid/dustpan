@@ -35,7 +35,7 @@ class Details(QFrame):
         self.tree = EvidenceTree(theme)
         self.first_head, self.first = label("section"), label()
         self.second_head, self.second = label("section"), label()
-        self.third_head, self.third = label("section"), label()
+        self.third_head, self.third = label("section"), label("rebuild")
         for widget in (self.title, self.meta, self.where, self.knows, self.tree, self.first_head, self.first,
                        self.second_head, self.second, self.third_head, self.third):
             box.addWidget(widget)

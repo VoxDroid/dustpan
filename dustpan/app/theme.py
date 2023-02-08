@@ -101,6 +101,7 @@ QLabel#wordmark {{ font-family: "Bahnschrift"; font-size: 22px; font-weight: 600
 QLabel#headline {{ font-size: 30px; font-weight: 500; }}
 QLabel#title {{ font-size: 24px; font-weight: 500; }}
 QLabel#big {{ font-size: 21px; }}
+QLabel#rebuild {{ font-size: 17px; }}
 QLabel#muted {{ color: {c.mid}; }}
 QLabel#section {{ color: {c.mid}; font-size: 13px; font-weight: 600; margin-left: -2px; padding-top: 12px; }}
 QLabel#warning {{ color: {c.warn}; }}
