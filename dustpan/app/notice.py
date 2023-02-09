@@ -2,14 +2,16 @@
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
+from .sample import DriveSample
 from .widgets import button, label, restyle
 
 
 class Notice(QWidget):
     acted = pyqtSignal()
 
-    def __init__(self, parent=None):
+    def __init__(self, theme, parent=None):
         super().__init__(parent)
+        self.sample = DriveSample(theme)
         self.head, self.body = label("headline"), label("muted")
         self.button = button("", main=True)
         self.button.clicked.connect(self.acted)
@@ -25,6 +27,8 @@ class Notice(QWidget):
         row = QHBoxLayout(self)
         row.setContentsMargins(20, 0, 20, 0)
         row.addStretch(2)
+        row.addWidget(self.sample)
+        row.addSpacing(48)
         row.addLayout(column)
         row.addStretch(3)
 

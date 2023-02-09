@@ -65,7 +65,7 @@ class Window(QMainWindow):
         row.setSpacing(0)
         row.addWidget(self.core)
         row.addWidget(self.list, 1)
-        self.notice = Notice()
+        self.notice = Notice(self.theme)
         self.notice.acted.connect(self._from_notice)
         self.content = QStackedWidget()
         self.content.addWidget(self.notice)
@@ -204,6 +204,7 @@ class Window(QMainWindow):
                 self.list.choose_first()
         else:
             self._words()
+            self.notice.sample.show_drive(self.backend.drive_root, *self.backend.drive_use(self.backend.drive_root))
             self.content.setCurrentIndex(0)
         self._chrome()
         self._show_current()

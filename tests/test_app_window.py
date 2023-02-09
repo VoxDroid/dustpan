@@ -76,7 +76,7 @@ def test_ribbons_move_with_the_list(scanned):
 
 def test_every_kind_has_a_colour():
     from dustpan.app.items import KINDS
-    assert set(KINDS.values()) <= set(theme.LIGHT.pigments)
+    assert set(KINDS.values()) | {"free", "other"} <= set(theme.LIGHT.pigments)
     from dustpan.rules import RULES
     assert {rule.key for rule in RULES} == set(KINDS) == set(texts.REASONS)
 
