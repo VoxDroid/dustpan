@@ -78,7 +78,7 @@ class Pan(QWidget):
             self.names.setText("in the pan:  " + ", ".join(item.title for item in items))
         else:
             self.total_label.setText("Nothing picked" if has_things else "The pan is empty")
-            self.names.setText("")
+            self.names.setText("Space puts the current line in the pan" if has_things else "")
         self.strip.show_items(items, total)
         self.strip.setVisible(has_things)
         self.pick_safe.setVisible(has_things and not items)
