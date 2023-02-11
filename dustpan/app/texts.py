@@ -114,10 +114,10 @@ def picked(count, size):
 ADMIN = ("Dustpan is running with administrator rights and will not clean like that. Nothing it cleans needs them. "
          "Close it and start it normally.")
 TO_BIN = "To the Recycle Bin"
-TO_BIN_NOTE = "can be restored; the space comes back when you empty the bin"
+TO_BIN_NOTE = "can be restored"
 FOR_GOOD = "Deleted for good"
-FOR_GOOD_NOTE = "cannot be restored; made again by the tool that made it"
-PERMANENT = "Delete the safe ones for good instead of recycling them"
+FOR_GOOD_NOTE = "cannot be restored"
+PERMANENT = "Delete the safe ones for good"
 CONFIRM_HEAD = "Delete for good?"
 NOT_TRIED = "not tried, you stopped it"
 MOVED_HEADING = "Not where it was: have a look"
@@ -201,6 +201,8 @@ def rebuild(rule):
 CACHES_HEADING = "Not cleaned by Dustpan"
 CACHES_NOTE = "these have a command of their own"
 PAN_CLEAR = "Empty the pan"
+BACK = "Back to the list"
+REVIEW_NOTE = "Nothing has happened yet. This is what will go where."
 PICK_SAFE = "Pick all safe"
 REVIEW = "Review before it goes"
 
