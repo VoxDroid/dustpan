@@ -27,7 +27,7 @@ class ReviewDialog(QDialog):
         super().__init__(parent)
         self.backend, self.items, self.job, self.outcomes = backend, tuple(items), None, []
         self.setWindowTitle("Review")
-        self.resize(640, 560)
+        self.resize(720, 560)
         self.setMinimumSize(520, 360)
         self.pages = QStackedWidget()
         for page in (self._review_page(), self._work_page(), self._result_page()):
@@ -40,7 +40,7 @@ class ReviewDialog(QDialog):
     def _page(self):
         page = QWidget()
         box = QVBoxLayout(page)
-        box.setContentsMargins(18, 16, 18, 14)
+        box.setContentsMargins(20, 18, 20, 16)
         box.setSpacing(8)
         return page, box
 
@@ -110,8 +110,6 @@ class ReviewDialog(QDialog):
         plan = self.plan
         self.head.setText(texts.review_head(plan))
         self.list.show_entries(plan_entries(plan, self.backend.home))
-        if not self.isVisible():
-            self.resize(640, max(360, min(600, 206 + self.list.content_height())))
         admin = self.backend.is_admin()
         self.warning.setText(texts.ADMIN if admin else "")
         self.warning.setVisible(admin)

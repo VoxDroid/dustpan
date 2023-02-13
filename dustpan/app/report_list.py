@@ -202,9 +202,6 @@ class ReportList(QListView):
         else:
             super().keyPressEvent(event)
 
-    def content_height(self):
-        return sum(self.sizeHintForRow(row) for row in range(self.model().rowCount())) + 2
-
     def show_entries(self, entries):
         self.model().show(entries)
         self.setCurrentIndex(self.model().index(0))
