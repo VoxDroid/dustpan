@@ -36,6 +36,7 @@ class ReviewDialog(QDialog):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.pages)
         self._fill()
+        self.back.setFocus()
 
     def _page(self):
         page = QWidget()
@@ -115,12 +116,6 @@ class ReviewDialog(QDialog):
         self.warning.setVisible(admin)
         self.go.setText(texts.review_button(plan))
         self.go.setEnabled(not admin and bool(self.items))
-        # Enter goes back unless the other button was walked to on purpose.
-        self.back.setDefault(True)
-        self.go.setAutoDefault(True)
-        if self.isVisible():
-            return
-        self.back.setFocus()
 
     def confirm(self):
         """The second question, only for what is deleted for good."""
@@ -170,7 +165,6 @@ class ReviewDialog(QDialog):
         self.note.setText(texts.log_note(self.backend.log.path, self.backend.demo) if tried else "")
         self.note.setVisible(tried)
         self.pages.setCurrentIndex(DONE)
-        self.close_button.setDefault(True)
         self.close_button.setFocus()
         self.cleaned.emit(outcomes)
 
@@ -182,6 +176,7 @@ class ReviewDialog(QDialog):
         self.results.show_entries([])
         self.note.setVisible(False)
         self.pages.setCurrentIndex(DONE)
+        self.close_button.setFocus()
 
     def reject(self):
         """Esc and the close button: while cleaning they only ask to stop."""

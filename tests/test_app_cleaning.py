@@ -120,7 +120,7 @@ def test_the_demo_backend_holds_nothing_of_the_real_one(backend, computer):
 def test_enter_goes_back_unless_the_other_button_has_the_focus(qtbot, scanned, computer):
     dialog = review(qtbot, scanned, "kettle")
     dialog.show()
-    assert dialog.back.hasFocus() or dialog.back.isDefault()
+    assert dialog.focusWidget() is dialog.back
     qtbot.keyClick(dialog.back, Qt.Key.Key_Return)
     assert not dialog.isVisible() and dialog.job is None and not computer.bin
 
