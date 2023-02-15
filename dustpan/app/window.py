@@ -332,7 +332,7 @@ class Window(QMainWindow):
     # review
 
     def make_review(self):
-        dialog = ReviewDialog(self.backend, self.session.chosen(), self)
+        dialog = ReviewDialog(self.backend, self.theme, self.session.chosen(), self)
         dialog.cleaned.connect(self.cleaned)
         return dialog
 

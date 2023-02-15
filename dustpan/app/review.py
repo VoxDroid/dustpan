@@ -11,24 +11,43 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from .. import report
 from . import jobs, texts
+from .listing import Heading, Line
+from .model import ListModel
 from .plan import Plan, summary
-from .report_list import ReportList, plan_entries, result_entries
+from .report_list import ReportList, result_entries
+from .view import StrataList
 from .widgets import button, label
 from .worker import Job
 
 ASK, WORKING, DONE = range(3)
 
 
+def plan_lines(plan, base):
+    out = []
+    for items, title, note in ((plan.for_good, texts.FOR_GOOD, texts.FOR_GOOD_NOTE),
+                               (plan.to_bin, texts.TO_BIN, texts.TO_BIN_NOTE)):
+        if not items:
+            continue
+        out.append(Heading(title, title, note, sum(item.size for item in items)))
+        for item in sorted(items, key=lambda i: -i.size):
+            where = item.where if item.count == 1 else f"{item.where}, for example {report.short(item.finds[0].path, base)}"
+            out.append(Line(item.key, item.title, f"{item.kind_name}   {where}", item.size, item.kind, item=item))
+    return out
+
+
 class ReviewDialog(QDialog):
     cleaned = pyqtSignal(object)    # the outcomes, once the work has ended
 
-    def __init__(self, backend, items, parent=None):
+    def __init__(self, backend, theme, items, parent=None):
         super().__init__(parent)
         self.backend, self.items, self.job, self.outcomes = backend, tuple(items), None, []
         self.setWindowTitle("Review")
         self.resize(720, 560)
         self.setMinimumSize(520, 360)
+        self.model = ListModel(lambda: (), self)
+        self.list = StrataList(self.model, theme, lambda: (), "What goes where")
         self.pages = QStackedWidget()
         for page in (self._review_page(), self._work_page(), self._result_page()):
             self.pages.addWidget(page)
@@ -48,7 +67,6 @@ class ReviewDialog(QDialog):
     def _review_page(self):
         page, box = self._page()
         self.head = label("title")
-        self.list = ReportList("What goes where")
         self.permanent = QCheckBox(texts.PERMANENT)
         self.permanent.setEnabled(any(item.safe for item in self.items))
         self.permanent.toggled.connect(self._fill)
@@ -110,12 +128,13 @@ class ReviewDialog(QDialog):
     def _fill(self, *_):
         plan = self.plan
         self.head.setText(texts.review_head(plan))
-        self.list.show_entries(plan_entries(plan, self.backend.home))
+        self.model.show(plan_lines(plan, self.backend.home))
+        self.list.choose_first()
         admin = self.backend.is_admin()
         self.warning.setText(texts.ADMIN if admin else "")
         self.warning.setVisible(admin)
         self.go.setText(texts.review_button(plan))
-        self.go.setEnabled(not admin and bool(self.items))
+        self.go.setEnabled(bool(plan.items) and not admin)
 
     def confirm(self):
         """The second question, only for what is deleted for good."""
@@ -129,7 +148,7 @@ class ReviewDialog(QDialog):
 
     def start(self):
         plan = self.plan
-        if self.job or self.backend.is_admin() or (plan.for_good and not self.confirm()):
+        if self.job or self.backend.is_admin() or not plan.items or (plan.for_good and not self.confirm()):
             return
         self.pages.setCurrentIndex(WORKING)
         self.bar.setRange(0, plan.things)

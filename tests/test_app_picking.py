@@ -1,5 +1,5 @@
 from dustpan.app import plan as plans
-from dustpan.app.report_list import plan_entries
+from dustpan.app.review import plan_lines
 from tests.conftest import item
 
 
@@ -33,5 +33,5 @@ def test_only_safe_things_are_deleted_for_good(scanned):
     chosen = (item(scanned, "kettle"), item(scanned, "plotter", "venv"))
     plan = plans.Plan(chosen, permanent=True)
     assert [i.title for i in plan.for_good] == ["kettle"] and [i.title for i in plan.to_bin] == ["plotter"]
-    assert [e.title for e in plan_entries(plan, scanned.backend.home)] == [
-        "Deleted for good", "kettle  \u00b7  Rust build", "To the Recycle Bin", "plotter  \u00b7  Python venv"]
+    assert [l.title for l in plan_lines(plan, scanned.backend.home)] == ["Deleted for good", "kettle",
+                                                                       "To the Recycle Bin", "plotter"]

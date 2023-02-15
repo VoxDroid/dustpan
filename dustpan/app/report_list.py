@@ -25,19 +25,6 @@ class Entry:
     path: str = ""          # in full, for the clipboard
 
 
-def plan_entries(plan, base):
-    out = []
-    for items, title, note in ((plan.for_good, texts.FOR_GOOD, texts.FOR_GOOD_NOTE),
-                               (plan.to_bin, texts.TO_BIN, texts.TO_BIN_NOTE)):
-        if not items:
-            continue
-        out.append(Entry(title, note, sizes.show(sum(item.size for item in items)), heading=True))
-        for item in sorted(items, key=lambda i: -i.size):
-            where = item.where if item.count == 1 else f"{item.where}, for example {report.short(item.finds[0].path, base)}"
-            out.append(Entry(f"{item.title}  ·  {item.kind_name}", where, sizes.show(item.size)))
-    return out
-
-
 def result_entries(outcomes, base):
     """What stayed comes first. Small things taken together are one line for those that went."""
     out = []
