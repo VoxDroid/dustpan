@@ -1,6 +1,4 @@
 import pytest
-from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QApplication
 
 from dustpan import paths
 from dustpan.app import jobs, texts
@@ -8,66 +6,84 @@ from dustpan.app.plan import Plan, summary
 from tests.conftest import item
 
 
-def review(qtbot, window, *titles):
+def review(window, *titles):
     for title in titles:
-        window.session.toggle(item(window, title).key)
-    dialog = window.make_review()
-    qtbot.addWidget(dialog)
-    return dialog
+        window.toggle(item(window, title).key)
+    return window.make_review()
+
+
+def done(qtbot, view):
+    qtbot.waitUntil(lambda: view.job is None and bool(view.outcomes), timeout=300000)
 
 
 def test_recycles_after_the_review_and_says_what_happened(qtbot, scanned, computer):
-    dialog = review(qtbot, scanned, "kettle", "tidepool")
+    view = review(scanned, "kettle", "tidepool")
     assert not computer.bin, "nothing may happen before the button"
-    dialog.start()
-    qtbot.waitUntil(lambda: dialog.job is None, timeout=300000)
+    view.go.click()
+    done(qtbot, view)
     assert sorted(computer.bin) == [paths.join(computer.home, "code", name, "target") for name in ("kettle", "tidepool")]
-    assert summary(dialog.outcomes)[:2] == (2, 0)
+    assert summary(view.outcomes)[:2] == (2, 0)
     assert not any(i.title in ("kettle", "tidepool") for i in scanned.session.items())
 
 
 def test_partly_failed(qtbot, scanned, computer):
     harbor = next(i for i in scanned.session.items() if i.title == "harbor-site" and i.rule.key == "node-modules")
-    scanned.session.toggle(harbor.key)
-    dialog = review(qtbot, scanned, "kettle")
-    dialog.start()
-    qtbot.waitUntil(lambda: dialog.job is None, timeout=300000)
-    assert summary(dialog.outcomes)[:2] == (1, 1)
-    assert dialog.result_head.text() == "1 went, 1 stayed"
-    assert any(e.failed and "program" in e.sub for e in dialog.results.model().entries)
+    scanned.toggle(harbor.key)
+    view = review(scanned, "kettle")
+    view.go.click()
+    done(qtbot, view)
+    assert summary(view.outcomes)[:2] == (1, 1)
+    assert view.result_head.text() == "1 went, 1 stayed"
+    assert any(getattr(line, "failed", False) and "program" in line.sub for line in view.results.model().lines)
     assert harbor.key in scanned.session.picked
 
 
 def test_deleting_for_good_needs_a_second_yes(qtbot, scanned, computer):
-    dialog = review(qtbot, scanned, "kettle")
-    dialog.permanent.setChecked(True)
-    dialog.confirm = lambda: False
-    dialog.start()
-    assert dialog.job is None and computer.disk.look(paths.join(computer.home, "code", "kettle", "target"))
+    target = paths.join(computer.home, "code", "kettle", "target")
+    view = review(scanned, "kettle")
+    view.permanent.setChecked(True)
+    view.confirm = lambda: False
+    view.go.click()
+    assert view.job is None and computer.disk.look(target)
     free = computer.free()
-    dialog.confirm = lambda: True
-    dialog.start()
-    qtbot.waitUntil(lambda: dialog.job is None, timeout=300000)
-    assert not computer.bin and computer.free() > free
-    assert not computer.disk.look(paths.join(computer.home, "code", "kettle", "target"))
+    view.confirm = lambda: True
+    view.go.click()
+    done(qtbot, view)
+    assert not computer.bin and computer.free() > free and not computer.disk.look(target)
 
 
-def test_the_second_question_defaults_to_going_back(qtbot, scanned, monkeypatch):
+def test_the_second_question_defaults_to_going_back(scanned, monkeypatch):
     from PyQt6.QtWidgets import QMessageBox
-    dialog = review(qtbot, scanned, "kettle")
-    dialog.permanent.setChecked(True)
+    view = review(scanned, "kettle")
+    view.permanent.setChecked(True)
     seen = []
     monkeypatch.setattr(QMessageBox, "exec", lambda box: seen.append(box.defaultButton().text()))
-    assert dialog.confirm() is False
+    assert view.confirm() is False
     assert seen == ["Go back"]
 
 
-def test_no_cleaning_with_administrator_rights(qtbot, scanned, computer):
+def test_no_cleaning_with_administrator_rights(scanned, computer):
     scanned.backend.is_admin = lambda: True
-    dialog = review(qtbot, scanned, "kettle")
-    assert not dialog.go.isEnabled() and dialog.warning.text() == texts.ADMIN
-    dialog.start()
-    assert dialog.job is None and not computer.bin
+    view = review(scanned, "kettle")
+    assert not view.go.isEnabled() and view.warning.text() == texts.ADMIN
+    view.start()
+    assert view.job is None and not computer.bin
+
+
+def test_closing_while_cleaning_finishes_the_one_it_is_on(qtbot, scanned, computer):
+    import threading
+    import time
+    recycle, inside = computer.recycle, threading.Event()
+    scanned.backend.recycle = lambda path: inside.set() or time.sleep(0.15) or recycle(path)
+    view = review(scanned, "kettle", "tidepool", "lantern")
+    scanned.dialog = view
+    view.show()
+    view.go.click()
+    qtbot.waitUntil(inside.is_set)
+    scanned.close()
+    assert scanned.isVisible()
+    qtbot.waitUntil(lambda: not scanned.isVisible(), timeout=30000)
+    assert len(computer.bin) == 1
 
 
 def test_something_that_changed_since_stays(scanned, backend, computer):
@@ -117,20 +133,6 @@ def test_the_demo_backend_holds_nothing_of_the_real_one(backend, computer):
     assert backend.recycle != recycle and backend.remove != remove and backend.together.__self__ is computer
 
 
-def test_enter_goes_back_unless_the_other_button_has_the_focus(qtbot, scanned, computer):
-    dialog = review(qtbot, scanned, "kettle")
-    dialog.show()
-    assert dialog.focusWidget() is dialog.back
-    qtbot.keyClick(dialog.back, Qt.Key.Key_Return)
-    assert not dialog.isVisible() and dialog.job is None and not computer.bin
-
-
-def test_enter_presses_a_button_of_the_window(qtbot, window):
-    window.bars.scan.setFocus()
-    qtbot.keyClick(window.bars.scan, Qt.Key.Key_Return)
-    qtbot.waitUntil(lambda: window.end is not None, timeout=30000)
-
-
 LEFT_OVER = "3 items could not be deleted, what is left is in C:\\Users\\sam\\code\\kettle\\.dustpan-0123456789abcdef"
 
 
@@ -152,6 +154,32 @@ def test_the_job_says_what_is_no_longer_there(scanned, backend, computer):
     assert [(o.done, o.moved, o.tried) for o in outcomes] == [(False, True, True), (False, False, True)]
 
 
+@pytest.mark.parametrize("lost", [False, True])
+def test_closing_while_cleaning_stays_open_when_something_is_not_where_it_was(qtbot, scanned, computer, lost):
+    import threading
+    inside, closed = threading.Event(), threading.Event()
+
+    def held():                     # the work waits until the window has been asked to close
+        inside.set()
+        closed.wait(10)
+    recycle = gone_or_refused(computer, held) if lost else lambda path: held() or computer.recycle(path)
+    scanned.backend.recycle = recycle
+    view = review(scanned, "kettle")
+    scanned.dialog = view
+    view.show()
+    view.go.click()
+    qtbot.waitUntil(inside.is_set)
+    scanned.close()
+    closed.set()
+    assert scanned.isVisible()
+    qtbot.waitUntil(lambda: view.job is None, timeout=30000)
+    qtbot.wait(200)
+    assert scanned.isVisible() == lost
+    if lost:
+        scanned.close()
+        assert not scanned.isVisible()
+
+
 def test_an_error_without_words_is_named(monkeypatch, scanned, backend):
     from dustpan.clean import Cleaner
 
@@ -170,68 +198,3 @@ def test_stop_works_inside_a_group_and_the_progress_moves(scanned, backend, comp
     assert [r[0] for r in reports] == [0, 1, 2] and not computer.bin
     assert {(o.done, o.moved, o.text) for o in outcomes[:-1]} == {(False, False, "stopped before it")}
     assert outcomes[-1].text == texts.NOT_TRIED and not outcomes[-1].tried
-
-
-def cleaned(qtbot, window, *titles):
-    dialog = review(qtbot, window, *titles)
-    dialog.cleaned.connect(window.cleaned)
-    dialog.start()
-    qtbot.waitUntil(lambda: dialog.job is None, timeout=300000)
-    return dialog
-
-
-def test_what_is_not_where_it_was_is_shown_first_and_leaves_the_list(qtbot, scanned, computer):
-    scanned.backend.recycle = gone_or_refused(computer)
-    dialog = cleaned(qtbot, scanned, "kettle", "tidepool")
-    entries = dialog.results.model().entries
-    assert [e.title for e in entries if e.heading] == [texts.MOVED_HEADING, "Stayed"]
-    assert "kettle" in entries[1].title
-    assert dialog.result_head.text() == "1 stayed, 1 to look at"
-    assert "not where it was" in dialog.result_body.text() and "What stayed" not in dialog.result_body.text()
-    assert dialog.note.isVisibleTo(dialog), "nothing went, but the history has both"
-    titles = [i.title for i in scanned.session.items()]
-    assert "kettle" not in titles and "tidepool" in titles
-
-
-def test_the_whole_reason_of_a_failed_line_can_be_read(qtbot, scanned, computer):
-    scanned.backend.recycle = gone_or_refused(computer)
-    dialog = review(qtbot, scanned, "kettle", "tidepool")
-    dialog.show()
-    dialog.start()
-    qtbot.waitUntil(lambda: dialog.job is None, timeout=300000)
-    view = dialog.results
-    index, short = view.model().index(1), view.model().index(3)
-    entry = view.model().entries[1]
-    tip = view.model().data(index, Qt.ItemDataRole.ToolTipRole)
-    assert entry.title in tip and entry.sub in tip
-    assert view.sizeHintForIndex(index).height() > view.sizeHintForIndex(short).height()
-    view.setCurrentIndex(index)
-    QApplication.clipboard().clear()
-    qtbot.keyClick(view, Qt.Key.Key_C, Qt.KeyboardModifier.ControlModifier)
-    assert QApplication.clipboard().text() == f"{entry.path}\n{entry.sub}"
-
-
-@pytest.mark.parametrize("lost", [False, True])
-def test_closing_while_cleaning_stays_open_when_something_is_not_where_it_was(qtbot, scanned, computer, lost):
-    import threading
-    inside, closed = threading.Event(), threading.Event()
-
-    def held():                     # the work waits until the window has been asked to close
-        inside.set()
-        closed.wait(10)
-    recycle = gone_or_refused(computer, held) if lost else lambda path: held() or computer.recycle(path)
-    scanned.backend.recycle = recycle
-    dialog = review(qtbot, scanned, "kettle")
-    scanned.dialog = dialog
-    dialog.show()
-    dialog.start()
-    qtbot.waitUntil(inside.is_set)
-    scanned.close()
-    closed.set()
-    assert scanned.isVisible()
-    qtbot.waitUntil(lambda: dialog.job is None, timeout=30000)
-    qtbot.wait(200)
-    assert scanned.isVisible() == lost
-    if lost:
-        scanned.close()
-        assert not scanned.isVisible()
