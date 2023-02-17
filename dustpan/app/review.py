@@ -1,7 +1,6 @@
-"""The step between picking and cleaning, the cleaning itself and what came of it."""
+"""The review step, inside the window: what goes where, the cleaning and what came of it."""
 from PyQt6.QtCore import pyqtSignal
-from PyQt6.QtWidgets import (QCheckBox, QDialog, QHBoxLayout, QMessageBox, QProgressBar, QStackedWidget, QVBoxLayout,
-                             QWidget)
+from PyQt6.QtWidgets import QCheckBox, QHBoxLayout, QMessageBox, QProgressBar, QStackedWidget, QVBoxLayout, QWidget
 
 from .. import report
 from . import jobs, texts
@@ -55,15 +54,13 @@ def result_lines(outcomes, base):
     return out
 
 
-class ReviewDialog(QDialog):
-    cleaned = pyqtSignal(object)    # the outcomes, once the work has ended
+class Review(QWidget):
+    closed = pyqtSignal()               # back to the list
+    cleaned = pyqtSignal(object)        # the outcomes
 
-    def __init__(self, backend, theme, items, parent=None):
+    def __init__(self, backend, theme, parent=None):
         super().__init__(parent)
-        self.backend, self.items, self.job, self.outcomes = backend, tuple(items), None, []
-        self.setWindowTitle("Review")
-        self.resize(720, 560)
-        self.setMinimumSize(520, 360)
+        self.backend, self.items, self.job, self.outcomes = backend, (), None, []
         self.model, self.results_model = ListModel(lambda: (), self), ListModel(lambda: (), self)
         self.list = StrataList(self.model, theme, lambda: (), "What goes where")
         self.results = StrataList(self.results_model, theme, lambda: (), "What happened to each")
@@ -73,8 +70,6 @@ class ReviewDialog(QDialog):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.pages)
-        self._fill()
-        self.back.setFocus()
 
     def _page(self):
         page = QWidget()
@@ -87,12 +82,11 @@ class ReviewDialog(QDialog):
         page, box = self._page()
         self.head = label("title")
         self.permanent = QCheckBox(texts.PERMANENT)
-        self.permanent.setEnabled(any(item.safe for item in self.items))
         self.permanent.toggled.connect(lambda on: self._fill())
         self.warning = label("warning")
         self.back = button(texts.BACK)
         self.go = button("", main=True)
-        self.back.clicked.connect(self.reject)
+        self.back.clicked.connect(self.leave)
         self.go.clicked.connect(self.start)
         buttons = QHBoxLayout()
         buttons.addStretch()
@@ -126,8 +120,8 @@ class ReviewDialog(QDialog):
     def _result_page(self):
         page, box = self._page()
         self.result_head, self.result_body, self.note = label("title"), label(), label("muted")
-        self.close_button = button("Close", main=True)
-        self.close_button.clicked.connect(self.accept)
+        self.close_button = button(texts.BACK, main=True)
+        self.close_button.clicked.connect(self.leave)
         row = QHBoxLayout()
         row.addStretch()
         row.addWidget(self.close_button)
@@ -137,6 +131,13 @@ class ReviewDialog(QDialog):
         box.addWidget(self.note)
         box.addLayout(row)
         return page
+
+    def open(self, items):
+        self.items, self.outcomes = tuple(items), []
+        self.pages.setCurrentIndex(ASK)
+        self.permanent.setEnabled(any(item.safe for item in self.items))
+        self._fill()
+        self.back.setFocus()
 
     @property
     def plan(self):
@@ -216,9 +217,9 @@ class ReviewDialog(QDialog):
         self.pages.setCurrentIndex(DONE)
         self.close_button.setFocus()
 
-    def reject(self):
-        """Esc and the close button: while cleaning they only ask to stop."""
+    def leave(self):
+        """Esc: one step back. While cleaning it only asks to stop."""
         if self.job:
             self.ask_stop()
         else:
-            super().reject()
+            self.closed.emit()

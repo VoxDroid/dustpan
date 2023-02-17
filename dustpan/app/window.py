@@ -12,7 +12,7 @@ from .listing import Heading, can_go
 from .model import ListModel
 from .notice import Notice
 from .pan import Pan
-from .review import ReviewDialog
+from .review import Review
 from .session import SMALL, Session
 from .view import StrataList
 from .worker import Job
@@ -23,7 +23,6 @@ class Window(QMainWindow):
         super().__init__(parent)
         self.backend, self.theme = backend, theme
         self.session = Session(backend.home)
-        self.dialog = None
         self.state, self.job, self.end, self.caches, self.problem = "start", None, None, (), ""
         self._status = jobs.Status()
         self.setWindowTitle(texts.DEMO_TITLE if backend.demo else texts.APP)
@@ -89,13 +88,20 @@ class Window(QMainWindow):
         row.addLayout(column, 1)
         row.addWidget(self.details)
 
+        self.reviewing = Review(self.backend, self.theme)
+        self.reviewing.closed.connect(self.leave_review)
+        self.reviewing.cleaned.connect(self.cleaned)
+
+        self.screens = QStackedWidget()
+        self.screens.addWidget(browse)
+        self.screens.addWidget(self.reviewing)
         body = QWidget()
         body.setObjectName("paper")
         box = QVBoxLayout(body)
         box.setContentsMargins(0, 0, 0, 0)
         box.setSpacing(0)
         box.addWidget(self.header)
-        box.addWidget(browse, 1)
+        box.addWidget(self.screens, 1)
         self.setCentralWidget(body)
 
         bars.folder.setFocus()
@@ -319,7 +325,9 @@ class Window(QMainWindow):
 
     def _back(self):
         """Esc: one step back from wherever one is."""
-        if self.details.has_focus():
+        if self.screens.currentIndex():
+            self.reviewing.leave()
+        elif self.details.has_focus():
             self.list.setFocus()
         elif self.bars.filter.text():
             self.bars.filter.clear()
@@ -331,31 +339,26 @@ class Window(QMainWindow):
 
     # review
 
-    def make_review(self):
-        dialog = ReviewDialog(self.backend, self.theme, self.session.chosen(), self)
-        dialog.cleaned.connect(self.cleaned)
-        return dialog
-
     def review(self):
-        if self.session.chosen() and self.state != "scanning":
-            self.dialog = self.make_review()
-            self.dialog.exec()
-            self.dialog = None
-            self.list.setFocus()
+        if self.screens.currentIndex() or not self.session.chosen() or self.state == "scanning":
+            return
+        self.screens.setCurrentIndex(1)
+        self.reviewing.open(self.session.chosen())
+
+    def leave_review(self):
+        self.screens.setCurrentIndex(0)
+        self.render()
+        self.list.setFocus()
 
     def cleaned(self, outcomes):
-        self.session.forget([o.find.path for o in outcomes if o.done or o.moved])
-        self.render()
+        gone = [o.find.path for o in outcomes if o.done or o.moved]
+        self.session.forget(gone)
+        self._chrome()
 
     def closeEvent(self, event):
-        if self.dialog and self.dialog.job:      # let the thing it is on finish
-            self.dialog.reject()
-            dialog = self.dialog
-
-            def close_after():      # stay open when something is not where it was: that must be seen
-                if not any(o.moved for o in dialog.outcomes):
-                    self.close()
-            dialog.job.finished.connect(close_after)
+        if self.reviewing.job:          # let the thing it is on finish, then close
+            self.reviewing.ask_stop()
+            self.reviewing.job.finished.connect(self.close)
             event.ignore()
             return
         if self.job:

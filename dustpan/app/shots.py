@@ -1,8 +1,7 @@
 """Pictures of the app's own window on the made-up computer, one per state."""
 import time
 
-from PyQt6.QtCore import QPoint, QRect, Qt
-from PyQt6.QtGui import QColor, QPainter
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QApplication
 
 from .. import paths
@@ -21,7 +20,7 @@ def settle():
 
 
 def wait(window):
-    while window.job or window.dialog and window.dialog.job:
+    while window.job or window.reviewing.job:
         QApplication.processEvents()
         time.sleep(0.005)
     settle()
@@ -74,27 +73,10 @@ def prepare(window, state):
     if state in ("picked", "review", "done"):
         pick(window, PICKS + ("harbor-site",) if state == "done" else PICKS)
     if state in ("review", "done"):
-        dialog = offscreen(window.make_review())
-        if state == "done":
-            plan = Plan(tuple(window.session.chosen()))
-            dialog.finish(jobs.clean_job(window.backend, plan, lambda report: None, lambda: False))
-        return dialog
-    return None
-
-
-def over(window, dialog):
-    """The dialog where it would be, over the dimmed window."""
-    picture = window.grab()
-    front = dialog.grab()
-    ratio = picture.devicePixelRatio()
-    painter = QPainter(picture)
-    painter.fillRect(QRect(QPoint(0, 0), window.size()), QColor(20, 30, 28, 90))
-    size = front.size() / ratio
-    at = QPoint((window.width() - size.width()) // 2, (window.height() - size.height()) // 2)
-    painter.fillRect(QRect(at, size).adjusted(-1, -1, 1, 1), QColor("#8f958e"))
-    painter.drawPixmap(at, front)
-    painter.end()
-    return picture
+        window.review()
+    if state == "done":
+        plan = Plan(tuple(window.session.chosen()))
+        window.reviewing.finish(jobs.clean_job(window.backend, plan, lambda report: None, lambda: False))
 
 
 def take(state, target):
@@ -102,9 +84,8 @@ def take(state, target):
     theme = Theme()
     theme.apply()
     window = offscreen(Window(backend.demo(), theme))
-    dialog = prepare(window, state)
+    prepare(window, state)
     settle()
-    picture = over(window, dialog) if dialog else window.grab()
-    if not picture.save(target):
+    if not window.grab().save(target):
         raise SystemExit(f"Could not write {target}")
     window.close()

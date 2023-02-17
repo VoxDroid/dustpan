@@ -9,7 +9,9 @@ from tests.conftest import item
 def review(window, *titles):
     for title in titles:
         window.toggle(item(window, title).key)
-    return window.make_review()
+    window.review()
+    assert window.screens.currentWidget() is window.reviewing
+    return window.reviewing
 
 
 def done(qtbot, view):
@@ -76,8 +78,6 @@ def test_closing_while_cleaning_finishes_the_one_it_is_on(qtbot, scanned, comput
     recycle, inside = computer.recycle, threading.Event()
     scanned.backend.recycle = lambda path: inside.set() or time.sleep(0.15) or recycle(path)
     view = review(scanned, "kettle", "tidepool", "lantern")
-    scanned.dialog = view
-    view.show()
     view.go.click()
     qtbot.waitUntil(inside.is_set)
     scanned.close()
@@ -152,32 +152,6 @@ def test_the_job_says_what_is_no_longer_there(scanned, backend, computer):
     plan = Plan((item(scanned, "kettle"), item(scanned, "tidepool")))
     outcomes = jobs.clean_job(backend, plan, lambda report: None, lambda: False)
     assert [(o.done, o.moved, o.tried) for o in outcomes] == [(False, True, True), (False, False, True)]
-
-
-@pytest.mark.parametrize("lost", [False, True])
-def test_closing_while_cleaning_stays_open_when_something_is_not_where_it_was(qtbot, scanned, computer, lost):
-    import threading
-    inside, closed = threading.Event(), threading.Event()
-
-    def held():                     # the work waits until the window has been asked to close
-        inside.set()
-        closed.wait(10)
-    recycle = gone_or_refused(computer, held) if lost else lambda path: held() or computer.recycle(path)
-    scanned.backend.recycle = recycle
-    view = review(scanned, "kettle")
-    scanned.dialog = view
-    view.show()
-    view.go.click()
-    qtbot.waitUntil(inside.is_set)
-    scanned.close()
-    closed.set()
-    assert scanned.isVisible()
-    qtbot.waitUntil(lambda: view.job is None, timeout=30000)
-    qtbot.wait(200)
-    assert scanned.isVisible() == lost
-    if lost:
-        scanned.close()
-        assert not scanned.isVisible()
 
 
 def test_an_error_without_words_is_named(monkeypatch, scanned, backend):

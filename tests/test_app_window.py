@@ -3,7 +3,6 @@ from PyQt6.QtCore import QPoint, Qt
 
 from dustpan import paths
 from dustpan.app import shots, texts, theme
-from tests.conftest import item
 
 
 def test_the_title_says_it_is_a_demo(window):
@@ -38,16 +37,13 @@ def test_keys(qtbot, scanned):
     qtbot.keyClicks(scanned.bars.filter, "kettle")
     qtbot.keyClick(scanned.bars.filter, Qt.Key.Key_Escape)
     assert scanned.bars.filter.text() == "" and view.hasFocus()
+    qtbot.keyClick(view, Qt.Key.Key_Return, Qt.KeyboardModifier.ControlModifier)
+    assert scanned.screens.currentIndex() == 1
 
 
-def test_f5_scans_and_control_enter_reviews(qtbot, window, monkeypatch):
+def test_f5_scans(qtbot, window):
     qtbot.keyClick(window, Qt.Key.Key_F5)
     qtbot.waitUntil(lambda: window.end is not None, timeout=300000)
-    opened = []
-    monkeypatch.setattr("dustpan.app.review.ReviewDialog.exec", lambda dialog: opened.append(dialog))
-    window.toggle(item(window, "kettle").key)
-    qtbot.keyClick(window.list, Qt.Key.Key_Return, Qt.KeyboardModifier.ControlModifier)
-    assert len(opened) == 1
 
 
 def test_controls_have_names(window):
