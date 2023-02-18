@@ -1,6 +1,6 @@
 """The review step, inside the window: what goes where, the cleaning and what came of it."""
 from PyQt6.QtCore import pyqtSignal
-from PyQt6.QtWidgets import QCheckBox, QHBoxLayout, QMessageBox, QProgressBar, QStackedWidget, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QCheckBox, QFrame, QHBoxLayout, QMessageBox, QProgressBar, QStackedWidget, QVBoxLayout, QWidget
 
 from .. import report
 from . import jobs, texts
@@ -61,83 +61,88 @@ class Review(QWidget):
     def __init__(self, backend, theme, parent=None):
         super().__init__(parent)
         self.backend, self.items, self.job, self.outcomes = backend, (), None, []
-        self.model, self.results_model = ListModel(lambda: (), self), ListModel(lambda: (), self)
+        self.model = ListModel(lambda: (), self)
         self.list = StrataList(self.model, theme, lambda: (), "What goes where")
-        self.results = StrataList(self.results_model, theme, lambda: (), "What happened to each")
+
+        side = QFrame()
+        side.setObjectName("side")
+        side.setFixedWidth(340)
         self.pages = QStackedWidget()
-        for page in (self._review_page(), self._work_page(), self._result_page()):
+        self.pages.setObjectName("sheet")
+        for page in (self._ask_page(), self._working_page(), self._done_page()):
             self.pages.addWidget(page)
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(self.pages)
+        box = QVBoxLayout(side)
+        box.setContentsMargins(1, 0, 0, 0)
+        box.addWidget(self.pages)
+
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(0)
+        row.addWidget(self.list, 1)
+        row.addSpacing(8)
+        row.addWidget(side)
 
     def _page(self):
         page = QWidget()
+        page.setObjectName("sheet")
         box = QVBoxLayout(page)
-        box.setContentsMargins(20, 18, 20, 16)
-        box.setSpacing(8)
+        box.setContentsMargins(22, 22, 22, 20)
+        box.setSpacing(10)
         return page, box
 
-    def _review_page(self):
+    def _ask_page(self):
         page, box = self._page()
-        self.head = label("title")
+        self.head = label("headline")
         self.permanent = QCheckBox(texts.PERMANENT)
         self.permanent.toggled.connect(lambda on: self._fill())
         self.warning = label("warning")
-        self.back = button(texts.BACK)
         self.go = button("", main=True)
-        self.back.clicked.connect(self.leave)
+        self.back = button(texts.BACK)
         self.go.clicked.connect(self.start)
-        buttons = QHBoxLayout()
-        buttons.addStretch()
-        buttons.addWidget(self.back)
-        buttons.addWidget(self.go)
+        self.back.clicked.connect(self.leave)
         box.addWidget(self.head)
         box.addWidget(label("muted", texts.REVIEW_NOTE))
-        box.addWidget(self.list, 1)
-        box.addWidget(self.permanent)
-        box.addWidget(self.warning)
-        box.addLayout(buttons)
+        box.addStretch()
+        for widget in (self.permanent, self.warning):
+            box.addWidget(widget)
+        box.addSpacing(8)
+        box.addWidget(self.go)
+        box.addWidget(self.back)
         return page
 
-    def _work_page(self):
+    def _working_page(self):
         page, box = self._page()
-        self.work_head, self.work_path = label("title"), label("muted")
+        self.work_head, self.work_path = label("headline"), label("muted")
         self.bar = QProgressBar()
         self.bar.setTextVisible(False)
         self.stop = button("Stop after this one")
         self.stop.clicked.connect(self.ask_stop)
-        row = QHBoxLayout()
-        row.addStretch()
-        row.addWidget(self.stop)
+        box.addWidget(self.work_head)
+        box.addWidget(self.bar)
+        box.addWidget(self.work_path)
         box.addStretch()
-        for widget in (self.work_head, self.bar, self.work_path):
-            box.addWidget(widget)
-        box.addStretch()
-        box.addLayout(row)
+        box.addWidget(self.stop)
         return page
 
-    def _result_page(self):
+    def _done_page(self):
         page, box = self._page()
-        self.result_head, self.result_body, self.note = label("title"), label(), label("muted")
-        self.close_button = button(texts.BACK, main=True)
-        self.close_button.clicked.connect(self.leave)
-        row = QHBoxLayout()
-        row.addStretch()
-        row.addWidget(self.close_button)
+        self.result_head, self.result_body, self.note = label("headline"), label(), label("muted")
+        self.done = button(texts.BACK, main=True)
+        self.done.clicked.connect(self.leave)
         box.addWidget(self.result_head)
         box.addWidget(self.result_body)
-        box.addWidget(self.results, 1)
+        box.addStretch()
         box.addWidget(self.note)
-        box.addLayout(row)
+        box.addWidget(self.done)
         return page
 
     def open(self, items):
         self.items, self.outcomes = tuple(items), []
         self.pages.setCurrentIndex(ASK)
+        self.list.setEnabled(True)
         self.permanent.setEnabled(any(item.safe for item in self.items))
         self._fill()
-        self.back.setFocus()
+        self.list.choose_first()
 
     @property
     def plan(self):
@@ -171,6 +176,7 @@ class Review(QWidget):
         plan = self.plan
         if self.job or self.backend.is_admin() or not plan.items or (plan.for_good and not self.confirm()):
             return
+        self.list.setEnabled(False)
         self.pages.setCurrentIndex(WORKING)
         self.bar.setRange(0, plan.things)
         self.work_head.setText(texts.working(0, plan.things, False))
@@ -198,24 +204,26 @@ class Review(QWidget):
         went, left, binned, freed = summary(outcomes)
         moved = sum(o.moved for o in outcomes)
         tried = any(o.tried for o in outcomes)
-        self.results_model.show(result_lines(outcomes, self.backend.home))
-        self.results.choose_first()
+        self.model.show(result_lines(outcomes, self.backend.home))
+        self.list.setEnabled(True)
+        self.list.choose_first()
         self.result_head.setText(texts.result_head(went, left - moved, moved))
         self.result_body.setText(texts.result_body(binned, freed, left - moved, moved))
         self.note.setText(texts.log_note(self.backend.log.path, self.backend.demo) if tried else "")
         self.note.setVisible(tried)
         self.pages.setCurrentIndex(DONE)
-        self.close_button.setFocus()
+        self.done.setFocus()
         self.cleaned.emit(outcomes)
 
     def _failed(self, why):
         """The job catches what goes wrong per thing; this is for what goes wrong before that."""
         self.job = None
+        self.list.setEnabled(True)
         self.result_head.setText("Cleaning did not start")
         self.result_body.setText(why)
         self.note.setVisible(False)
         self.pages.setCurrentIndex(DONE)
-        self.close_button.setFocus()
+        self.done.setFocus()
 
     def leave(self):
         """Esc: one step back. While cleaning it only asks to stop."""

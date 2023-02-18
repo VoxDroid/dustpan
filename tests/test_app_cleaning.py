@@ -36,7 +36,7 @@ def test_partly_failed(qtbot, scanned, computer):
     done(qtbot, view)
     assert summary(view.outcomes)[:2] == (1, 1)
     assert view.result_head.text() == "1 went, 1 stayed"
-    assert any(getattr(line, "failed", False) and "program" in line.sub for line in view.results.model().lines)
+    assert any(getattr(line, "failed", False) and "program" in line.sub for line in view.model.lines)
     assert harbor.key in scanned.session.picked
 
 
