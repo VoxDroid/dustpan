@@ -2,7 +2,7 @@
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import QCheckBox, QFrame, QHBoxLayout, QMessageBox, QProgressBar, QStackedWidget, QVBoxLayout, QWidget
 
-from .. import report
+from .. import report, sizes
 from . import jobs, texts
 from .listing import Heading, Line
 from .model import ListModel
@@ -92,7 +92,7 @@ class Review(QWidget):
 
     def _ask_page(self):
         page, box = self._page()
-        self.head = label("headline")
+        self.head, self.where_to = label("headline"), label()
         self.permanent = QCheckBox(texts.PERMANENT)
         self.permanent.toggled.connect(lambda on: self._fill())
         self.warning = label("warning")
@@ -102,6 +102,8 @@ class Review(QWidget):
         self.back.clicked.connect(self.leave)
         box.addWidget(self.head)
         box.addWidget(label("muted", texts.REVIEW_NOTE))
+        box.addSpacing(8)
+        box.addWidget(self.where_to)
         box.addStretch()
         for widget in (self.permanent, self.warning):
             box.addWidget(widget)
@@ -151,8 +153,14 @@ class Review(QWidget):
     def _fill(self):
         plan = self.plan
         self.model.show(plan_lines(plan, self.backend.home))
-        self.list.choose_first()
         self.head.setText(texts.review_head(plan))
+        rows = []
+        if plan.to_bin:
+            rows.append(f"{sizes.show(sum(i.size for i in plan.to_bin))} to the Recycle Bin. "
+                        "The space comes back when you empty it.")
+        if plan.for_good:
+            rows.append(f"{sizes.show(sum(i.size for i in plan.for_good))} deleted for good.")
+        self.where_to.setText("\n\n".join(rows))
         admin = self.backend.is_admin()
         self.warning.setText(texts.ADMIN if admin else "")
         self.warning.setVisible(admin)
