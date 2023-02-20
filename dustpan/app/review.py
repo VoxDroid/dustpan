@@ -1,6 +1,7 @@
 """The review step, inside the window: what goes where, the cleaning and what came of it."""
 from PyQt6.QtCore import pyqtSignal
-from PyQt6.QtWidgets import QCheckBox, QFrame, QHBoxLayout, QMessageBox, QProgressBar, QStackedWidget, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import (QCheckBox, QFrame, QHBoxLayout, QMessageBox, QProgressBar, QStackedWidget,
+                             QVBoxLayout, QWidget)
 
 from .. import report, sizes
 from . import jobs, texts
@@ -95,6 +96,8 @@ class Review(QWidget):
         self.head, self.where_to = label("headline"), label()
         self.permanent = QCheckBox(texts.PERMANENT)
         self.permanent.toggled.connect(lambda on: self._fill())
+        self.permanent_note = label("muted", "Only what the tool that made it makes again. The rest still goes "
+                                             "to the Recycle Bin.")
         self.warning = label("warning")
         self.go = button("", main=True)
         self.back = button(texts.BACK)
@@ -105,7 +108,7 @@ class Review(QWidget):
         box.addSpacing(8)
         box.addWidget(self.where_to)
         box.addStretch()
-        for widget in (self.permanent, self.warning):
+        for widget in (self.permanent, self.permanent_note, self.warning):
             box.addWidget(widget)
         box.addSpacing(8)
         box.addWidget(self.go)
@@ -138,11 +141,12 @@ class Review(QWidget):
         box.addWidget(self.done)
         return page
 
+    # the question
+
     def open(self, items):
         self.items, self.outcomes = tuple(items), []
         self.pages.setCurrentIndex(ASK)
         self.list.setEnabled(True)
-        self.permanent.setEnabled(any(item.safe for item in self.items))
         self._fill()
         self.list.choose_first()
 
