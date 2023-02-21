@@ -101,7 +101,7 @@ class Review(QWidget):
         self.warning = label("warning")
         self.go = button("", main=True)
         self.back = button(texts.BACK)
-        self.go.clicked.connect(self.start)
+        self.go.clicked.connect(self.ask)
         self.back.clicked.connect(self.leave)
         box.addWidget(self.head)
         box.addWidget(label("muted", texts.REVIEW_NOTE))
@@ -182,11 +182,19 @@ class Review(QWidget):
         box.exec()
         return box.clickedButton() is yes
 
+    def ask(self):
+        """Clean, but put the second question first when something would be deleted for good."""
+        plan = self.plan
+        if self.job or self.backend.is_admin() or not plan.items:
+            return
+        if not plan.for_good or self.confirm():
+            self.start()
+
     # the work
 
     def start(self):
         plan = self.plan
-        if self.job or self.backend.is_admin() or not plan.items or (plan.for_good and not self.confirm()):
+        if self.job or self.backend.is_admin() or not plan.items:
             return
         self.list.setEnabled(False)
         self.pages.setCurrentIndex(WORKING)
