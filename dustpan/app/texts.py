@@ -204,6 +204,7 @@ PICK_SAFE = "Pick all safe"
 REVIEW = "Review before it goes"
 BACK = "Back to the list"
 REVIEW_NOTE = "Nothing has happened yet. This is what will go where."
+NO_GO_BACK = "No, go back"
 
 
 def free_of(free, total):

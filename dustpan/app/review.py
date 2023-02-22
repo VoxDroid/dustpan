@@ -1,7 +1,6 @@
 """The review step, inside the window: what goes where, the cleaning and what came of it."""
 from PyQt6.QtCore import pyqtSignal
-from PyQt6.QtWidgets import (QCheckBox, QFrame, QHBoxLayout, QMessageBox, QProgressBar, QStackedWidget,
-                             QVBoxLayout, QWidget)
+from PyQt6.QtWidgets import QCheckBox, QFrame, QHBoxLayout, QProgressBar, QStackedWidget, QVBoxLayout, QWidget
 
 from .. import report, sizes
 from . import jobs, texts
@@ -12,7 +11,7 @@ from .view import StrataList
 from .widgets import button, label
 from .worker import Job
 
-ASK, WORKING, DONE = range(3)
+ASK, SURE, WORKING, DONE = range(4)
 
 
 def plan_lines(plan, base):
@@ -70,7 +69,7 @@ class Review(QWidget):
         side.setFixedWidth(340)
         self.pages = QStackedWidget()
         self.pages.setObjectName("sheet")
-        for page in (self._ask_page(), self._working_page(), self._done_page()):
+        for page in (self._ask_page(), self._sure_page(), self._working_page(), self._done_page()):
             self.pages.addWidget(page)
         box = QVBoxLayout(side)
         box.setContentsMargins(1, 0, 0, 0)
@@ -113,6 +112,21 @@ class Review(QWidget):
         box.addSpacing(8)
         box.addWidget(self.go)
         box.addWidget(self.back)
+        return page
+
+    def _sure_page(self):
+        page, box = self._page()
+        self.sure_body = label()
+        self.yes = button("", main=True)
+        self.no = button(texts.NO_GO_BACK)
+        self.yes.clicked.connect(self.start)
+        self.no.clicked.connect(self._reconsider)
+        box.addWidget(label("headline", texts.CONFIRM_HEAD))
+        box.addWidget(self.sure_body)
+        box.addStretch()
+        box.addWidget(self.no)
+        box.addSpacing(18)
+        box.addWidget(self.yes)
         return page
 
     def _working_page(self):
@@ -171,24 +185,22 @@ class Review(QWidget):
         self.go.setText(texts.review_button(plan))
         self.go.setEnabled(bool(plan.items) and not admin)
 
-    def confirm(self):
-        """The second question, only for what is deleted for good."""
-        box = QMessageBox(QMessageBox.Icon.Warning, texts.CONFIRM_HEAD, texts.confirm_body(self.plan),
-                          QMessageBox.StandardButton.NoButton, self)
-        no = box.addButton("Go back", QMessageBox.ButtonRole.RejectRole)
-        yes = box.addButton(texts.confirm_button(self.plan), QMessageBox.ButtonRole.DestructiveRole)
-        box.setDefaultButton(no)
-        box.setEscapeButton(no)
-        box.exec()
-        return box.clickedButton() is yes
-
     def ask(self):
         """Clean, but put the second question first when something would be deleted for good."""
         plan = self.plan
         if self.job or self.backend.is_admin() or not plan.items:
             return
-        if not plan.for_good or self.confirm():
+        if not plan.for_good:
             self.start()
+            return
+        self.sure_body.setText(texts.confirm_body(plan))
+        self.yes.setText(texts.confirm_button(plan))
+        self.pages.setCurrentIndex(SURE)
+        self.no.setFocus()
+
+    def _reconsider(self):
+        self.pages.setCurrentIndex(ASK)
+        self.go.setFocus()
 
     # the work
 

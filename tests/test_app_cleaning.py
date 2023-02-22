@@ -1,8 +1,11 @@
 import pytest
+from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import QApplication
 
 from dustpan import paths
 from dustpan.app import jobs, texts
 from dustpan.app.plan import Plan, summary
+from dustpan.app.review import ASK, SURE
 from tests.conftest import item
 
 
@@ -44,30 +47,22 @@ def test_deleting_for_good_needs_a_second_yes(qtbot, scanned, computer):
     target = paths.join(computer.home, "code", "kettle", "target")
     view = review(scanned, "kettle")
     view.permanent.setChecked(True)
-    view.confirm = lambda: False
     view.go.click()
-    assert view.job is None and computer.disk.look(target)
+    assert view.pages.currentIndex() == SURE and view.job is None and view.no.hasFocus()
+    qtbot.keyClick(view.no, Qt.Key.Key_Return)
+    assert view.pages.currentIndex() == ASK and computer.disk.look(target)
     free = computer.free()
-    view.confirm = lambda: True
     view.go.click()
+    view.yes.click()
     done(qtbot, view)
     assert not computer.bin and computer.free() > free and not computer.disk.look(target)
-
-
-def test_the_second_question_defaults_to_going_back(scanned, monkeypatch):
-    from PyQt6.QtWidgets import QMessageBox
-    view = review(scanned, "kettle")
-    view.permanent.setChecked(True)
-    seen = []
-    monkeypatch.setattr(QMessageBox, "exec", lambda box: seen.append(box.defaultButton().text()))
-    assert view.confirm() is False
-    assert seen == ["Go back"]
 
 
 def test_no_cleaning_with_administrator_rights(scanned, computer):
     scanned.backend.is_admin = lambda: True
     view = review(scanned, "kettle")
     assert not view.go.isEnabled() and view.warning.text() == texts.ADMIN
+    view.ask()
     view.start()
     assert view.job is None and not computer.bin
 
@@ -131,6 +126,15 @@ def test_the_demo_backend_holds_nothing_of_the_real_one(backend, computer):
     from dustpan.remove import remove
     assert backend.disk is computer.disk and not isinstance(backend.log, Log)
     assert backend.recycle != recycle and backend.remove != remove and backend.together.__self__ is computer
+
+
+def test_enter_on_the_first_button_twice_deletes_nothing(qtbot, scanned, computer):
+    view = review(scanned, "kettle")
+    view.permanent.setChecked(True)
+    view.go.setFocus()
+    qtbot.keyClick(view.go, Qt.Key.Key_Return)
+    qtbot.keyClick(QApplication.focusWidget(), Qt.Key.Key_Return)
+    assert view.pages.currentIndex() == ASK and view.job is None and not view.outcomes
 
 
 LEFT_OVER = "3 items could not be deleted, what is left is in C:\\Users\\sam\\code\\kettle\\.dustpan-0123456789abcdef"
