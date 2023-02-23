@@ -35,3 +35,16 @@ def test_only_safe_things_are_deleted_for_good(scanned):
     assert [i.title for i in plan.for_good] == ["kettle"] and [i.title for i in plan.to_bin] == ["plotter"]
     assert [l.title for l in plan_lines(plan, scanned.backend.home)] == ["Deleted for good", "kettle",
                                                                        "To the Recycle Bin", "plotter"]
+
+
+def test_taking_out_in_the_review(scanned):
+    for title in ("kettle", "tidepool"):
+        scanned.toggle(item(scanned, title).key)
+    scanned.review()
+    view = scanned.reviewing
+    view.list.choose(item(scanned, "kettle").key)
+    view.list.toggle_current()
+    assert [i.title for i in view.plan.items] == ["tidepool"]
+    assert [i.title for i in scanned.session.chosen()] == ["tidepool"]
+    view.list.toggle_current()
+    assert not view.plan.items and not view.go.isEnabled()

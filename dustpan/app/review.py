@@ -23,7 +23,8 @@ def plan_lines(plan, base):
         out.append(Heading(title, title, note, sum(item.size for item in items)))
         for item in sorted(items, key=lambda i: -i.size):
             where = item.where if item.count == 1 else f"{item.where}, for example {report.short(item.finds[0].path, base)}"
-            out.append(Line(item.key, item.title, f"{item.kind_name}   {where}", item.size, item.kind, item=item))
+            out.append(Line(item.key, item.title, f"{item.kind_name}   {where}", item.size, item.kind,
+                            pick=item.key, item=item))
     return out
 
 
@@ -57,12 +58,15 @@ def result_lines(outcomes, base):
 class Review(QWidget):
     closed = pyqtSignal()               # back to the list
     cleaned = pyqtSignal(object)        # the outcomes
+    taken_out = pyqtSignal(str)         # a pick key was released here
 
     def __init__(self, backend, theme, parent=None):
         super().__init__(parent)
         self.backend, self.items, self.job, self.outcomes = backend, (), None, []
-        self.model = ListModel(lambda: (), self)
-        self.list = StrataList(self.model, theme, lambda: (), "What goes where")
+        self.picked = set()
+        self.model = ListModel(lambda: self.picked, self)
+        self.list = StrataList(self.model, theme, lambda: self.picked, "What goes where")
+        self.list.toggled.connect(self._take_out)
 
         side = QFrame()
         side.setObjectName("side")
@@ -159,6 +163,7 @@ class Review(QWidget):
 
     def open(self, items):
         self.items, self.outcomes = tuple(items), []
+        self.picked = {item.key for item in self.items}
         self.pages.setCurrentIndex(ASK)
         self.list.setEnabled(True)
         self._fill()
@@ -166,7 +171,7 @@ class Review(QWidget):
 
     @property
     def plan(self):
-        return Plan(self.items, self.permanent.isChecked())
+        return Plan(tuple(i for i in self.items if i.key in self.picked), self.permanent.isChecked())
 
     def _fill(self):
         plan = self.plan
@@ -182,8 +187,14 @@ class Review(QWidget):
         admin = self.backend.is_admin()
         self.warning.setText(texts.ADMIN if admin else "")
         self.warning.setVisible(admin)
-        self.go.setText(texts.review_button(plan))
+        self.go.setText(texts.review_button(plan) if plan.items else "Nothing left in the pan")
         self.go.setEnabled(bool(plan.items) and not admin)
+
+    def _take_out(self, key):
+        self.picked.discard(key)
+        self.taken_out.emit(key)
+        self._fill()
+        self.list.choose_first()
 
     def ask(self):
         """Clean, but put the second question first when something would be deleted for good."""
@@ -236,6 +247,7 @@ class Review(QWidget):
         went, left, binned, freed = summary(outcomes)
         moved = sum(o.moved for o in outcomes)
         tried = any(o.tried for o in outcomes)
+        self.picked = set()
         self.model.show(result_lines(outcomes, self.backend.home))
         self.list.setEnabled(True)
         self.list.choose_first()

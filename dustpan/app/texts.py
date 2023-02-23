@@ -203,7 +203,7 @@ PAN_CLEAR = "Empty the pan"
 PICK_SAFE = "Pick all safe"
 REVIEW = "Review before it goes"
 BACK = "Back to the list"
-REVIEW_NOTE = "Nothing has happened yet. This is what will go where."
+REVIEW_NOTE = "Nothing has happened yet. Space takes a thing out of the pan again."
 NO_GO_BACK = "No, go back"
 
 

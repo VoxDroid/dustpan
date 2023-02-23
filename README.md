@@ -28,7 +28,7 @@ real disk is read or changed, so it is safe to try everything, also cleaning.
 - The panel at the right shows what lies in and around the current thing, which
   names told Dustpan what it is, what was checked and how to get it back.
 - Space puts a thing in the pan at the bottom. **Review before it goes** shows
-  what goes where. They go to the Recycle
+  what goes where; things can still be taken out there. They go to the Recycle
   Bin. Deleting for good is only offered for safe things and asks a second time.
 
 ## Keys

@@ -91,6 +91,8 @@ class Window(QMainWindow):
         self.reviewing = Review(self.backend, self.theme)
         self.reviewing.closed.connect(self.leave_review)
         self.reviewing.cleaned.connect(self.cleaned)
+        # Looked up each time: a new scan starts a new set of picks.
+        self.reviewing.taken_out.connect(lambda key: self.session.picked.discard(key))
 
         self.screens = QStackedWidget()
         self.screens.addWidget(browse)
