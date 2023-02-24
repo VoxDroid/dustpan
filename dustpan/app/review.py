@@ -4,6 +4,7 @@ from PyQt6.QtWidgets import QCheckBox, QFrame, QHBoxLayout, QProgressBar, QStack
 
 from .. import report, sizes
 from . import jobs, texts
+from .core import Core
 from .listing import Heading, Line
 from .model import ListModel
 from .plan import Plan, summary
@@ -66,6 +67,8 @@ class Review(QWidget):
         self.picked = set()
         self.model = ListModel(lambda: self.picked, self)
         self.list = StrataList(self.model, theme, lambda: self.picked, "What goes where")
+        self.core = Core(self.list, theme, lambda: set())
+        self.core.wanted.connect(lambda key: self.list.choose(key, center=True))
         self.list.toggled.connect(self._take_out)
 
         side = QFrame()
@@ -82,7 +85,8 @@ class Review(QWidget):
         row = QHBoxLayout(self)
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(0)
-        row.addWidget(self.list, 1)
+        row.addWidget(self.core, 30)
+        row.addWidget(self.list, 70)
         row.addSpacing(8)
         row.addWidget(side)
 
@@ -176,6 +180,7 @@ class Review(QWidget):
     def _fill(self):
         plan = self.plan
         self.model.show(plan_lines(plan, self.backend.home))
+        self.core.forget()
         self.head.setText(texts.review_head(plan))
         rows = []
         if plan.to_bin:
@@ -249,6 +254,7 @@ class Review(QWidget):
         tried = any(o.tried for o in outcomes)
         self.picked = set()
         self.model.show(result_lines(outcomes, self.backend.home))
+        self.core.forget()
         self.list.setEnabled(True)
         self.list.choose_first()
         self.result_head.setText(texts.result_head(went, left - moved, moved))
