@@ -189,6 +189,7 @@ class Review(QWidget):
         if plan.for_good:
             rows.append(f"{sizes.show(sum(i.size for i in plan.for_good))} deleted for good.")
         self.where_to.setText("\n\n".join(rows))
+        self.permanent.setEnabled(any(item.safe for item in plan.items))
         admin = self.backend.is_admin()
         self.warning.setText(texts.ADMIN if admin else "")
         self.warning.setVisible(admin)
