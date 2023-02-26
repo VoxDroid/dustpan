@@ -168,6 +168,8 @@ class Review(QWidget):
     def open(self, items):
         self.items, self.outcomes = tuple(items), []
         self.picked = {item.key for item in self.items}
+        self.stop.setEnabled(True)
+        self.stop.setText("Stop after this one")
         self.pages.setCurrentIndex(ASK)
         self.list.setEnabled(True)
         self._fill()
