@@ -200,10 +200,15 @@ class Review(QWidget):
         self.go.setEnabled(bool(plan.items) and not admin)
 
     def _take_out(self, key):
+        row = self.model.row_of(key)
         self.picked.discard(key)
         self.taken_out.emit(key)
         self._fill()
-        self.list.choose_first()
+        lines = self.model.lines
+        for line in lines[min(row, len(lines) - 1):] + lines[::-1]:
+            if isinstance(line, Line):
+                self.list.choose(line.key)
+                break
 
     def ask(self):
         """Clean, but put the second question first when something would be deleted for good."""
