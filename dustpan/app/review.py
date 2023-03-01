@@ -175,6 +175,7 @@ class Review(QWidget):
         self.list.setEnabled(True)
         self._fill()
         self.list.choose_first()
+        self.back.setFocus()
 
     @property
     def plan(self):
