@@ -23,7 +23,7 @@ def backend(computer):
 def window(qtbot, backend):
     from dustpan.app.theme import Theme
     from dustpan.app.window import Window
-    theme = Theme()
+    theme = Theme("light")
     theme.apply()
     out = Window(backend, theme)
     qtbot.addWidget(out)

@@ -157,7 +157,7 @@ class Core(QWidget):
         shape.cubicTo(QPointF(mid - 14, bottom), QPointF(mid, y1), QPointF(x0, y1))
         shape.closeSubpath()
         fill = c.pigments[layer.line.kind]
-        alpha = 190 if strong else 100
+        alpha = (150 if strong else 80) if c.dark else (190 if strong else 100)
         painter.fillPath(shape, theme.color(fill, alpha))
         painter.setPen(QPen(theme.color(c.ink, 150) if strong else theme.color(c.line), 1 if strong else .7))
         painter.drawPath(shape)

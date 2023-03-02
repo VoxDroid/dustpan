@@ -70,9 +70,17 @@ def test_ribbons_move_with_the_list(scanned):
     assert after[1] == before[1] - 30
 
 
+def test_light_and_dark(window):
+    window.theme.set_mode("dark")
+    assert window.theme.colors is theme.DARK
+    window.theme.set_mode("light")
+    assert window.theme.colors is theme.LIGHT
+
+
 def test_every_kind_has_a_colour():
     from dustpan.app.items import KINDS
-    assert set(KINDS.values()) | {"free", "other"} <= set(theme.LIGHT.pigments)
+    for colors in (theme.LIGHT, theme.DARK):
+        assert set(KINDS.values()) | {"free", "other"} <= set(colors.pigments)
     from dustpan.rules import RULES
     assert {rule.key for rule in RULES} == set(KINDS) == set(texts.REASONS)
 

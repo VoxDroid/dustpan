@@ -1,4 +1,4 @@
-"""Paper and ink, and the orange of marking tape for what is picked."""
+"""Paper and ink, light and dark, and the orange of marking tape for what is picked."""
 from dataclasses import dataclass
 
 from PyQt6.QtCore import QObject, pyqtSignal
@@ -10,6 +10,7 @@ TAPE_INK = "#160600"    # words on tape
 
 @dataclass(frozen=True)
 class Colors:
+    dark: bool
     paper: str
     sheet: str
     ink: str
@@ -30,9 +31,13 @@ KINDS = ("rust", "npm", "venv", "cache", "temp", "game", "cmake", "dotnet", "nex
          "dump", "setup", "other", "free", "tool")
 _LIGHT = ("#dd9a86 #9fc3d3 #dcd08a #a5cdb9 #e4cfa4 #cbaecb #bcc6cf #aeb4de #c9cfcb #c6d293 #dca6ae #d5c3b6 "
           "#c9cfcb #eef2f1 #c9cfcb")
+_DARK = ("#8c4a3c #3d5f73 #7d7434 #456b5c #8a7350 #6d4d6a #5a6470 #4d5288 #5d6460 #6f7a3f #7a3f4a #7c6a5f "
+         "#5d6460 #141c1f #5d6460")
 
-LIGHT = Colors("#e7ebea", "#f3f6f5", "#14211f", "#4f5f5c", "#c2ccc9", "#8b9996", "#dde3e1", "#ff4d12",
+LIGHT = Colors(False, "#e7ebea", "#f3f6f5", "#14211f", "#4f5f5c", "#c2ccc9", "#8b9996", "#dde3e1", "#ff4d12",
                "#a5320a", "#8014211f", "#14211f", "#eef2f1", "#a7b5b2", dict(zip(KINDS, _LIGHT.split())))
+DARK = Colors(True, "#10171a", "#161f22", "#e3ebe8", "#93a4a1", "#2b383b", "#566669", "#1b2528", "#ff6a33",
+              "#ff9d78", "#66e6eeeb", "#e3ebe8", "#10171a", "#4f5f5c", dict(zip(KINDS, _DARK.split())))
 
 
 def color(value, alpha=255):
@@ -109,16 +114,22 @@ QLabel#warning {{ color: {c.warn}; }}
 
 
 class Theme(QObject):
-    """The colours everything is painted with, and the style sheet made from them."""
+    """Light or dark, whichever was chosen."""
 
     changed = pyqtSignal()
+    MODES = ("light", "dark")
 
-    def __init__(self):
+    def __init__(self, mode="light"):
         super().__init__()
-        self.colors = LIGHT
+        self.mode, self.colors = mode if mode in self.MODES else "light", LIGHT
+
+    def set_mode(self, mode):
+        self.mode = mode
+        self.apply()
 
     def apply(self):
-        app, c = QApplication.instance(), self.colors
+        app = QApplication.instance()
+        c = self.colors = DARK if self.mode == "dark" else LIGHT
         palette = QPalette()
         role = QPalette.ColorRole
         for which, value in ((role.Window, c.paper), (role.WindowText, c.ink), (role.Base, c.sheet), (role.Text, c.ink),
