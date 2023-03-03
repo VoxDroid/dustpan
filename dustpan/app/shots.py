@@ -79,9 +79,9 @@ def prepare(window, state):
         window.reviewing.finish(jobs.clean_job(window.backend, plan, lambda report: None, lambda: False))
 
 
-def take(state, target):
+def take(state, target, dark=False):
     """Render `state` to the PNG `target`."""
-    theme = Theme()
+    theme = Theme("dark" if dark else "light")
     theme.apply()
     window = offscreen(Window(backend.demo(), theme))
     prepare(window, state)

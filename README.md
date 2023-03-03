@@ -56,7 +56,7 @@ The command line is still there: `python -m dustpan scan`.
 
 ## Pictures
 
-    python -m dustpan.app --shot results.png --state results --scale 1.5
+    python -m dustpan.app --shot results.png --state results --dark --scale 1.5
 
 States: start, scanning, results, details, picked, review, done, empty, error.
 

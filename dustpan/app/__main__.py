@@ -9,6 +9,7 @@ def parse(argv):
     parser.add_argument("--demo", action="store_true", help="work on a made-up computer; the real one is not touched")
     parser.add_argument("--shot", metavar="FILE", help="render one state of the demo window to a PNG and leave")
     parser.add_argument("--state", default="results", help="which state --shot renders")
+    parser.add_argument("--dark", action="store_true", help="render --shot with the dark look")
     parser.add_argument("--scale", type=float, default=1.0, help="display scale for --shot, like 1.5")
     return parser.parse_args(argv)
 
@@ -33,7 +34,7 @@ def main(argv=None):
         from .shots import STATES, take
         if args.state not in STATES:
             raise SystemExit("--state is one of: " + ", ".join(STATES))
-        take(args.state, args.shot)
+        take(args.state, args.shot, args.dark)
         return 0
 
     from . import backend

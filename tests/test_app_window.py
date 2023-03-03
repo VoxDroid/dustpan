@@ -86,9 +86,10 @@ def test_every_kind_has_a_colour():
 
 
 @pytest.mark.parametrize("state", shots.STATES)
-def test_every_state_renders(qtbot, tmp_path, state):
+@pytest.mark.parametrize("dark", [False, True])
+def test_every_state_renders(qtbot, tmp_path, state, dark):
     target = tmp_path / f"{state}.png"
-    shots.take(state, str(target))
+    shots.take(state, str(target), dark)
     assert target.stat().st_size > 5000
 
 
