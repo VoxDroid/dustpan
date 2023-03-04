@@ -3,7 +3,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QHBoxLayout, QWidget
 
 from . import texts
-from .widgets import label
+from .widgets import button, label
 
 class Header(QWidget):
     def __init__(self, parent=None):
@@ -17,4 +17,7 @@ class Header(QWidget):
         row.addWidget(label("wordmark", texts.APP, wrap=False))
         row.addStretch()
         self.drive = label("muted", wrap=False)
+        self.theme = button("", quiet=True)
+        self.theme.setToolTip("Light or dark")
         row.addWidget(self.drive)
+        row.addWidget(self.theme)

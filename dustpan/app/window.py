@@ -39,6 +39,7 @@ class Window(QMainWindow):
 
     def _build(self):
         self.header, self.bars = Header(), Bars()
+        self.header.theme.clicked.connect(self._next_theme)
         bars = self.bars
         bars.folder.returnPressed.connect(self.scan)
         bars.scan.clicked.connect(self._scan_or_stop)
@@ -123,7 +124,12 @@ class Window(QMainWindow):
         self.bars.folder.setText(settings.value("folder", ""))
 
     def _themed(self):
+        self.header.theme.setText(texts.THEMES[self.theme.mode])
         self.list.viewport().update()
+
+    def _next_theme(self):
+        self.theme.next_mode()
+        self.header.theme.setText(texts.THEMES[self.theme.mode])
 
     def resizeEvent(self, event):
         super().resizeEvent(event)

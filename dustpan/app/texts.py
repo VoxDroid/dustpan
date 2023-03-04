@@ -205,6 +205,7 @@ REVIEW = "Review before it goes"
 BACK = "Back to the list"
 REVIEW_NOTE = "Nothing has happened yet. Space takes a thing out of the pan again."
 NO_GO_BACK = "No, go back"
+THEMES = {"light": "Theme: light", "dark": "Theme: dark"}
 
 
 def free_of(free, total):

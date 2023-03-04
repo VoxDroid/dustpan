@@ -30,6 +30,7 @@ real disk is read or changed, so it is safe to try everything, also cleaning.
 - Space puts a thing in the pan at the bottom. **Review before it goes** shows
   what goes where; things can still be taken out there. They go to the Recycle
   Bin. Deleting for good is only offered for safe things and asks a second time.
+- The button at the top right switches between light and dark.
 
 ## Keys
 

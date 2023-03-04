@@ -73,6 +73,9 @@ QPushButton[main="true"] {{ background: {c.tape}; border: 2px solid {c.tape}; co
 QPushButton[main="true"]:hover {{ background: {c.tape}; border-color: {c.ink}; }}
 QPushButton[main="true"]:focus {{ border-color: {c.ink}; }}
 QPushButton[main="true"]:disabled {{ background: transparent; border: 1px solid {c.line}; color: {c.mid}; padding: 6px 17px; }}
+QPushButton[quiet="true"] {{ border-color: transparent; color: {c.mid}; padding: 6px 10px; }}
+QPushButton[quiet="true"]:hover {{ color: {c.ink}; border-color: {c.line}; }}
+QPushButton[quiet="true"]:focus {{ border-color: {c.ink}; padding: 5px 9px; }}
 QWidget#pan {{ background: {c.pan}; }}
 QWidget#pan QLabel {{ color: {c.pan_ink}; }}
 QWidget#pan QLabel#panMuted {{ color: {c.pan_mid}; }}
@@ -126,6 +129,9 @@ class Theme(QObject):
     def set_mode(self, mode):
         self.mode = mode
         self.apply()
+
+    def next_mode(self):
+        self.set_mode(self.MODES[(self.MODES.index(self.mode) + 1) % len(self.MODES)])
 
     def apply(self):
         app = QApplication.instance()
