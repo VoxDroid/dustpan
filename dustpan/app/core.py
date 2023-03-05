@@ -51,6 +51,7 @@ class Core(QWidget):
         view.verticalScrollBar().valueChanged.connect(self.update)
         view.verticalScrollBar().rangeChanged.connect(self.update)
         view.selectionModel().currentChanged.connect(lambda *_: self.update())
+        theme_.changed.connect(self.forget)
 
     def forget(self, *_):
         self._layers = self._picture = None
