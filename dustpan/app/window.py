@@ -130,6 +130,8 @@ class Window(QMainWindow):
     def _next_theme(self):
         self.theme.next_mode()
         self.header.theme.setText(texts.THEMES[self.theme.mode])
+        if not self.backend.demo:
+            QSettings("Dustpan", "Dustpan 2").setValue("theme", self.theme.mode)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)

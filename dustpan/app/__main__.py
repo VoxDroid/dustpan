@@ -22,6 +22,7 @@ def main(argv=None):
         os.environ["QT_SCALE_FACTOR"] = str(args.scale)
         os.environ["QT_FONT_DPI"] = "96"
 
+    from PyQt6.QtCore import QSettings
     from PyQt6.QtWidgets import QApplication, QMessageBox
 
     from .icon import app_icon
@@ -44,7 +45,7 @@ def main(argv=None):
     except Exception as error:      # no window yet, so say it in a box
         QMessageBox.critical(None, "Dustpan", f"Dustpan cannot start: {error}")
         return 1
-    theme = Theme()
+    theme = Theme("light" if args.demo else QSettings("Dustpan", "Dustpan 2").value("theme", "light"))
     theme.apply()
     window = Window(chosen, theme)
     window.show()
