@@ -2,7 +2,7 @@
 import time
 from dataclasses import dataclass
 
-from .. import advice, paths
+from .. import advice, biggest, paths
 from ..clean import MANY, reason
 from ..measure import measure
 from ..scan import scan, scan_homes
@@ -150,3 +150,12 @@ def clean_job(backend, plan, emit, cancelled):
                             result.moved, result.tried)
                     for find, result in zip(finds, results)]
     return out
+
+
+def tree_job(backend, root, emit, cancelled):
+    """The engine's `biggest.tree` of `root`, or None when stopped."""
+    pace = _Pace(emit)
+    try:
+        return biggest.tree(Stoppable(backend.disk, cancelled), root, pace.folder)
+    except Cancelled:
+        return None

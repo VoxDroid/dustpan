@@ -71,3 +71,10 @@ def test_folders_that_cannot_be_looked_in(backend, computer):
     assert "no folder" in jobs.folder_problem(backend, paths.join(computer.home, "nothing"))
     assert "not a folder" in jobs.folder_problem(backend, "relative\\place")
     assert jobs.folder_problem(backend, paths.join(computer.home, "code")) == ""
+
+
+def test_the_drive_is_added_up_and_can_be_stopped(backend):
+    reports = []
+    top = jobs.tree_job(backend, backend.drive_root, reports.append, lambda: False)
+    assert top.size > 0 and reports
+    assert jobs.tree_job(backend, backend.drive_root, reports.append, lambda: True) is None
