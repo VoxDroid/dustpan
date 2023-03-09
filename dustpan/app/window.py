@@ -3,11 +3,11 @@ from PyQt6.QtCore import QSettings, QTimer, Qt
 from PyQt6.QtGui import QKeySequence, QShortcut
 from PyQt6.QtWidgets import (QApplication, QHBoxLayout, QMainWindow, QMenu, QStackedWidget, QVBoxLayout, QWidget)
 
-from . import jobs, texts
+from . import drive, jobs, texts
 from .bars import Bars
 from .core import Core
 from .details import Details
-from .header import Header
+from .header import CAN, DRIVE, Header
 from .listing import Heading, can_go
 from .model import ListModel
 from .notice import Notice
@@ -23,8 +23,12 @@ class Window(QMainWindow):
         super().__init__(parent)
         self.backend, self.theme = backend, theme
         self.session = Session(backend.home)
+        self.tab = CAN
+        # What can go
         self.state, self.job, self.end, self.caches, self.problem = "start", None, None, (), ""
         self._status = jobs.Status()
+        # What fills the drive
+        self.drive_state, self.drive_job = "start", None
         self.setWindowTitle(texts.DEMO_TITLE if backend.demo else texts.APP)
         self.setMinimumSize(980, 620)
         self.resize(1280, 800)
@@ -39,6 +43,7 @@ class Window(QMainWindow):
 
     def _build(self):
         self.header, self.bars = Header(), Bars()
+        self.header.chosen.connect(self.show_tab)
         self.header.theme.clicked.connect(self._next_theme)
         bars = self.bars
         bars.folder.returnPressed.connect(self.scan)
@@ -70,6 +75,8 @@ class Window(QMainWindow):
         self.content = QStackedWidget()
         self.content.addWidget(self.notice)
         self.content.addWidget(sample)
+        self.folders = drive.DriveTree()
+        self.content.addWidget(self.folders)
 
         self.pan = Pan(self.theme)
         self.pan.pick_safe.clicked.connect(self.pick_safe)
@@ -197,7 +204,38 @@ class Window(QMainWindow):
         self.job, self.state, self.problem = None, "error", why
         self.render()
 
+    # what fills the drive
+
+    def measure_drive(self):
+        if self.drive_job:
+            return
+        self.folders.show_tree(None)
+        self.drive_state = "working"
+        backend = self.backend
+        self.drive_job = Job(lambda emit, cancelled: jobs.tree_job(backend, backend.drive_root, emit, cancelled), self)
+        self.drive_job.ended.connect(self.drive_ended)
+        self.drive_job.failed.connect(self._drive_failed)
+        self.drive_job.start()
+        self.render()
+
+    def drive_ended(self, top):
+        self.drive_job, self.drive_state = None, "ready"
+        self.folders.show_tree(top)
+        self.render()
+
+    def _drive_failed(self, why):
+        self.drive_job, self.drive_state, self.problem = None, "error", why
+        self.render()
+
     # what is shown
+
+    def show_tab(self, name):
+        self.tab = name
+        self.header.tabs[name].setChecked(True)
+        self.model.show([])
+        self.list.setCurrentIndex(self.model.index(-1))
+        self.render()
+        (self.folders if name == DRIVE else self.list).setFocus()
 
     def _cache_pairs(self):
         words = self.session.text.lower().split()
@@ -205,7 +243,7 @@ class Window(QMainWindow):
                 if size >= SMALL and all(word in f"{cache.title} {cache.command}".lower() for word in words)]
 
     def _lines(self):
-        if self.state not in ("scanning", "results"):
+        if self.tab != CAN or self.state not in ("scanning", "results"):
             return []
         return can_go(self.session.visible(), self._cache_pairs(), self.backend.clock())
 
@@ -214,7 +252,9 @@ class Window(QMainWindow):
         lines = self._lines()
         self.model.show(lines)
         self.core.forget()
-        if lines:
+        if self.tab == DRIVE and self.drive_state == "ready":
+            self.content.setCurrentIndex(2)
+        elif lines:
             self.content.setCurrentIndex(1)
             if self.list.current_line() is None:
                 self.list.choose_first()
@@ -228,7 +268,14 @@ class Window(QMainWindow):
 
     def _words(self):
         notice = self.notice
-        if self.state == "start":
+        if self.tab == DRIVE:
+            if self.drive_state == "working":
+                notice.show_text(texts.DRIVE_WORKING_HEAD, "Every folder of the drive is read once.")
+            elif self.drive_state == "error":
+                notice.show_text(texts.ERROR_HEAD, self.problem, texts.DRIVE_START_BUTTON)
+            else:
+                notice.show_text(texts.DRIVE_START_HEAD, texts.DRIVE_START_BODY, texts.DRIVE_START_BUTTON)
+        elif self.state == "start":
             notice.show_text(texts.START_HEAD, texts.START_BODY, "Scan")
         elif self.state == "scanning":
             notice.show_text(texts.SCANNING_HEAD, texts.SCANNING_BODY)
@@ -247,6 +294,9 @@ class Window(QMainWindow):
                 notice.show_text(texts.EMPTY_HEAD, texts.EMPTY_BODY, own, main=False)
 
     def _from_notice(self):
+        if self.tab == DRIVE:
+            self.measure_drive()
+            return
         if self.state == "error" or self.state == "results" and not (self.end and self.end.stopped):
             self.bars.folder.clear()
         self.scan()
@@ -260,15 +310,15 @@ class Window(QMainWindow):
         bars.scan.setEnabled(True)
         bars.filter.setEnabled(bool(items))
         count, size = self.session.hidden_small()
-        bars.small.setVisible(bool(items) and (bool(count) or self.session.small))
+        bars.small.setVisible(self.tab == CAN and bool(items) and (bool(count) or self.session.small))
         bars.small.setText("Show small things" if self.session.small else texts.hidden(count, size))
         status, tip = "", ""
         bars.set_busy(bool(self.job))
-        if self.state == "scanning":
+        if self.tab == CAN and self.state == "scanning":
             status = texts.status_scanning(self._status.folders, len(items), self.session.total())
             status += f"   {self._status.where}"
             tip = self._status.where
-        elif self.state == "results" and self.end:
+        elif self.tab == CAN and self.state == "results" and self.end:
             status = texts.status_done(self.end.folders, len(items), self.session.total(), self.end.seconds,
                                        self.end.stopped)
         bars.status.setText(status)
@@ -339,10 +389,10 @@ class Window(QMainWindow):
             self.reviewing.leave()
         elif self.details.has_focus():
             self.list.setFocus()
-        elif self.bars.filter.text():
+        elif self.tab == CAN and self.bars.filter.text():
             self.bars.filter.clear()
             self.list.setFocus()
-        elif self.job:
+        elif self.tab == CAN and self.job:
             self.stop()
         else:
             self.list.setFocus()

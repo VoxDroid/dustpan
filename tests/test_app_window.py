@@ -3,6 +3,7 @@ from PyQt6.QtCore import QPoint, Qt
 
 from dustpan import paths
 from dustpan.app import shots, texts, theme
+from dustpan.app.header import CAN, DRIVE
 
 
 def test_the_title_says_it_is_a_demo(window):
@@ -44,6 +45,17 @@ def test_keys(qtbot, scanned):
 def test_f5_scans(qtbot, window):
     qtbot.keyClick(window, Qt.Key.Key_F5)
     qtbot.waitUntil(lambda: window.end is not None, timeout=300000)
+
+
+def test_the_drive_lists_its_folders_largest_first(qtbot, scanned):
+    scanned.show_tab(DRIVE)
+    scanned.measure_drive()
+    qtbot.waitUntil(lambda: scanned.content.currentWidget() is scanned.folders, timeout=300000)
+    top = scanned.folders.topLevelItem(0)
+    names = [top.child(n).text(0) for n in range(top.childCount())]
+    assert names[0] == "Users" and "Windows" in names
+    scanned.show_tab(CAN)
+    assert scanned.list.current_line().item
 
 
 def test_controls_have_names(window):

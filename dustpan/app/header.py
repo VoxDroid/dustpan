@@ -1,11 +1,16 @@
-"""The top of the window: the name, the drive and the theme."""
-from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QHBoxLayout, QWidget
+"""The top of the window: the name, the two views, the drive and the theme."""
+from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtWidgets import QButtonGroup, QHBoxLayout, QWidget
 
 from . import texts
 from .widgets import button, label
 
+CAN, DRIVE = "can", "drive"
+
+
 class Header(QWidget):
+    chosen = pyqtSignal(str)            # CAN or DRIVE
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setObjectName("header")
@@ -15,6 +20,14 @@ class Header(QWidget):
         row.setContentsMargins(20, 0, 14, 0)
         row.setSpacing(26)
         row.addWidget(label("wordmark", texts.APP, wrap=False))
+        self.tabs = {CAN: button(texts.TAB_CAN, tab=True), DRIVE: button(texts.TAB_DRIVE, tab=True)}
+        self.group = QButtonGroup(self)
+        for name, tab in self.tabs.items():
+            tab.setCheckable(True)
+            tab.clicked.connect(lambda _, n=name: self.chosen.emit(n))
+            self.group.addButton(tab)
+            row.addWidget(tab)
+        self.tabs[CAN].setChecked(True)
         row.addStretch()
         self.drive = label("muted", wrap=False)
         self.theme = button("", quiet=True)

@@ -76,6 +76,10 @@ QPushButton[main="true"]:disabled {{ background: transparent; border: 1px solid 
 QPushButton[quiet="true"] {{ border-color: transparent; color: {c.mid}; padding: 6px 10px; }}
 QPushButton[quiet="true"]:hover {{ color: {c.ink}; border-color: {c.line}; }}
 QPushButton[quiet="true"]:focus {{ border-color: {c.ink}; padding: 5px 9px; }}
+QPushButton[tab="true"] {{ border: 0; border-bottom: 3px solid transparent; color: {c.mid}; padding: 16px 2px 13px 2px; font-size: 15px; }}
+QPushButton[tab="true"]:hover {{ background: transparent; color: {c.ink}; }}
+QPushButton[tab="true"]:checked {{ color: {c.ink}; border-bottom-color: {c.ink}; }}
+QPushButton[tab="true"]:focus {{ background: {c.wash}; padding: 16px 2px 13px 2px; }}
 QWidget#pan {{ background: {c.pan}; }}
 QWidget#pan QLabel {{ color: {c.pan_ink}; }}
 QWidget#pan QLabel#panMuted {{ color: {c.pan_mid}; }}

@@ -20,7 +20,7 @@ def settle():
 
 
 def wait(window):
-    while window.job or window.reviewing.job:
+    while window.job or window.drive_job or window.reviewing.job:
         QApplication.processEvents()
         time.sleep(0.005)
     settle()

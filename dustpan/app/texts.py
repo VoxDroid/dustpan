@@ -199,6 +199,8 @@ def rebuild(rule):
 
 CACHES_HEADING = "Not cleaned by Dustpan"
 CACHES_NOTE = "these have a command of their own"
+TAB_CAN = "What can go"
+TAB_DRIVE = "What fills the drive"
 PAN_CLEAR = "Empty the pan"
 PICK_SAFE = "Pick all safe"
 REVIEW = "Review before it goes"
@@ -206,6 +208,11 @@ BACK = "Back to the list"
 REVIEW_NOTE = "Nothing has happened yet. Space takes a thing out of the pan again."
 NO_GO_BACK = "No, go back"
 THEMES = {"light": "Theme: light", "dark": "Theme: dark"}
+DRIVE_START_HEAD = "The drive has not been added up yet"
+DRIVE_START_BODY = ("This reads every folder of the drive and adds up the sizes, also of places that "
+                    "Dustpan never cleans. It changes nothing.")
+DRIVE_START_BUTTON = "Add it up"
+DRIVE_WORKING_HEAD = "Adding up"
 
 
 def free_of(free, total):

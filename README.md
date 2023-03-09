@@ -30,13 +30,15 @@ real disk is read or changed, so it is safe to try everything, also cleaning.
 - Space puts a thing in the pan at the bottom. **Review before it goes** shows
   what goes where; things can still be taken out there. They go to the Recycle
   Bin. Deleting for good is only offered for safe things and asks a second time.
+- **What fills the drive** adds up the whole drive, also what Dustpan never
+  cleans, and goes down folder by folder.
 - The button at the top right switches between light and dark.
 
 ## Keys
 
 | Key | Does |
 | --- | --- |
-| F5 | scan |
+| F5 | scan, or add the drive up again |
 | Space | put the line in the pan or take it out |
 | Ctrl+A | the same for everything safe |
 | Enter | to the details |
