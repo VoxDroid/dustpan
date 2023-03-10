@@ -1,6 +1,6 @@
-"""The tools above the list: where to look and the filter."""
+"""The tools above the list: where to look and the filter, or the way down into the drive."""
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QCheckBox, QHBoxLayout, QLineEdit, QProgressBar, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import (QCheckBox, QHBoxLayout, QLineEdit, QProgressBar, QStackedWidget, QVBoxLayout, QWidget)
 
 from . import texts
 from .widgets import Elided, button
@@ -33,7 +33,16 @@ class Bars(QWidget):
         row.addStretch(1)
         row.addWidget(self.filter, 3)
 
-        can.setFixedHeight(36)
+        self.place = Elided("big")
+        drive = QWidget()
+        row = QHBoxLayout(drive)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.addWidget(self.place, 1)
+
+        self.tools = QStackedWidget()
+        self.tools.addWidget(can)
+        self.tools.addWidget(drive)
+        self.tools.setFixedHeight(36)
 
         self.status = Elided("muted")
         self.small = QCheckBox()
@@ -51,7 +60,7 @@ class Bars(QWidget):
         inner = QVBoxLayout()
         inner.setContentsMargins(20, 12, 16, 7)
         inner.setSpacing(7)
-        inner.addWidget(can)
+        inner.addWidget(self.tools)
         inner.addLayout(line)
         box.addLayout(inner)
         box.addWidget(self.busy)
