@@ -208,6 +208,7 @@ BACK = "Back to the list"
 REVIEW_NOTE = "Nothing has happened yet. Space takes a thing out of the pan again."
 NO_GO_BACK = "No, go back"
 THEMES = {"light": "Theme: light", "dark": "Theme: dark"}
+
 DRIVE_START_HEAD = "The drive has not been added up yet"
 DRIVE_START_BODY = ("This reads every folder of the drive and adds up the sizes, also of places that "
                     "Dustpan never cleans. It changes nothing.")

@@ -29,6 +29,7 @@ class Window(QMainWindow):
         self._status = jobs.Status()
         # What fills the drive
         self.drive_state, self.drive_job = "start", None
+        self._drive_status = jobs.Status()
         self.setWindowTitle(texts.DEMO_TITLE if backend.demo else texts.APP)
         self.setMinimumSize(980, 620)
         self.resize(1280, 800)
@@ -117,7 +118,7 @@ class Window(QMainWindow):
         bars.folder.setFocus()
 
     def _shortcuts(self):
-        for keys, run in (("F5", self.scan), ("Ctrl+F", self._to_filter), ("Esc", self._back),
+        for keys, run in (("F5", self.refresh), ("Ctrl+F", self._to_filter), ("Esc", self._back),
                           ("Ctrl+Return", self.review), ("Ctrl+Enter", self.review),
                           ("Ctrl+L", self.bars.folder.setFocus)):
             QShortcut(QKeySequence(keys), self).activated.connect(run)
@@ -210,13 +211,19 @@ class Window(QMainWindow):
         if self.drive_job:
             return
         self.folders.show_tree(None)
-        self.drive_state = "working"
+        self.drive_state, self._drive_status = "working", jobs.Status()
         backend = self.backend
         self.drive_job = Job(lambda emit, cancelled: jobs.tree_job(backend, backend.drive_root, emit, cancelled), self)
+        self.drive_job.report.connect(self._drive_progress)
         self.drive_job.ended.connect(self.drive_ended)
         self.drive_job.failed.connect(self._drive_failed)
         self.drive_job.start()
         self.render()
+
+    def _drive_progress(self, report):
+        _, self._drive_status = report
+        if self.tab == DRIVE:
+            self._chrome()
 
     def drive_ended(self, top):
         self.drive_job, self.drive_state = None, "ready"
@@ -307,7 +314,6 @@ class Window(QMainWindow):
         total, free = self.backend.drive_use(self.backend.drive_root)
         self.header.drive.setText(f"{self.backend.drive_root[:2]}  {texts.free_of(free, total)}")
         bars.tools.setCurrentIndex(self.tab == DRIVE)
-        bars.place.setText(self.backend.drive_root)
         bars.scan.setText("Stop" if self.state == "scanning" else "Scan")
         bars.scan.setEnabled(True)
         bars.filter.setEnabled(bool(items))
@@ -315,14 +321,20 @@ class Window(QMainWindow):
         bars.small.setVisible(self.tab == CAN and bool(items) and (bool(count) or self.session.small))
         bars.small.setText("Show small things" if self.session.small else texts.hidden(count, size))
         status, tip = "", ""
-        bars.set_busy(bool(self.job))
-        if self.tab == CAN and self.state == "scanning":
-            status = texts.status_scanning(self._status.folders, len(items), self.session.total())
-            status += f"   {self._status.where}"
-            tip = self._status.where
-        elif self.tab == CAN and self.state == "results" and self.end:
-            status = texts.status_done(self.end.folders, len(items), self.session.total(), self.end.seconds,
-                                       self.end.stopped)
+        if self.tab == DRIVE:
+            bars.set_busy(bool(self.drive_job))
+            bars.place.setText(self.backend.drive_root)
+            if self.drive_job:
+                status = f"Read {texts.number(self._drive_status.folders, 'folder')}   {self._drive_status.where}"
+        else:
+            bars.set_busy(bool(self.job))
+            if self.state == "scanning":
+                status = texts.status_scanning(self._status.folders, len(items), self.session.total())
+                status += f"   {self._status.where}"
+                tip = self._status.where
+            elif self.state == "results" and self.end:
+                status = texts.status_done(self.end.folders, len(items), self.session.total(), self.end.seconds,
+                                           self.end.stopped)
         bars.status.setText(status)
         bars.status.setToolTip(tip)
         self.pan.show_picked(self.session.chosen(), self.session.total(), bool(items), self.state != "scanning")
@@ -380,6 +392,12 @@ class Window(QMainWindow):
         if self.details.path and not self.backend.demo:
             menu.addAction("Open folder", self.details.open.click)
         menu.exec(self.list.viewport().mapToGlobal(point))
+
+    def refresh(self):
+        if self.tab == DRIVE:
+            self.measure_drive()
+        else:
+            self.scan()
 
     def _to_filter(self):
         self.bars.filter.setFocus()
