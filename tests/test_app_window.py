@@ -49,7 +49,7 @@ def test_f5_scans(qtbot, window):
 
 def test_the_drive_lists_its_folders_largest_first(qtbot, scanned):
     scanned.show_tab(DRIVE)
-    scanned.measure_drive()
+    qtbot.keyClick(scanned, Qt.Key.Key_F5)
     qtbot.waitUntil(lambda: scanned.content.currentWidget() is scanned.folders, timeout=300000)
     top = scanned.folders.topLevelItem(0)
     names = [top.child(n).text(0) for n in range(top.childCount())]
