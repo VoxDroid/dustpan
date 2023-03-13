@@ -26,6 +26,7 @@ class Line:
     failed: bool = False
     item: object = None     # the items.Item behind it
     cache: object = None    # the advice.Cache behind it
+    node: object = None     # the biggest.Node behind it
 
 
 def thing(item, now):

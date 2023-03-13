@@ -34,10 +34,13 @@ class Bars(QWidget):
         row.addWidget(self.filter, 3)
 
         self.place = Elided("big")
+        self.up = button("Up")
+        self.up.setToolTip("Back to the folder above (Backspace)")
         drive = QWidget()
         row = QHBoxLayout(drive)
         row.setContentsMargins(0, 0, 0, 0)
         row.addWidget(self.place, 1)
+        row.addWidget(self.up)
 
         self.tools = QStackedWidget()
         self.tools.addWidget(can)

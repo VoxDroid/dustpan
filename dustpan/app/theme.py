@@ -98,10 +98,6 @@ QCheckBox::indicator {{ width: 14px; height: 14px; border: 1px solid {c.ink}; ba
 QCheckBox::indicator:checked {{ background: {c.tape}; border: 3px solid {c.sheet}; outline: 1px solid {c.ink}; }}
 QCheckBox:focus {{ text-decoration: underline; }}
 QListView {{ background: {c.paper}; border: 0; outline: 0; }}
-QTreeView {{ background: {c.paper}; border: 0; outline: 0; }}
-QTreeView::item {{ padding: 5px 2px; }}
-QTreeView::item:selected {{ background: {c.wash}; color: {c.ink}; }}
-QHeaderView::section {{ background: {c.paper}; color: {c.mid}; border: 0; border-bottom: 1px solid {c.line}; padding: 6px 8px; }}
 QScrollArea {{ background: transparent; border: 0; }}
 QScrollBar:vertical {{ background: transparent; width: 12px; margin: 0; }}
 QScrollBar::handle:vertical {{ background: {c.line}; min-height: 40px; margin: 2px 3px; }}

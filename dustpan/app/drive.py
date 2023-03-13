@@ -1,37 +1,29 @@
-"""The drive as a tree of folders with their sizes, the largest first."""
-from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QHeaderView, QTreeWidget, QTreeWidgetItem
+"""The engine's tree of the drive as lines, one folder at a time."""
+from .. import paths, report
+from .listing import Line
 
-from .. import report, sizes
+class Tree:
+    def __init__(self, top):
+        self.top = top
 
-NODE = Qt.ItemDataRole.UserRole
+    def walk(self, names):
+        """The node and path reached by going down these names from the top."""
+        node, path = self.top, self.top.name
+        for name in names:
+            found = next((child for child in node.below if child.name == name and child.folder), None)
+            if found is None:
+                break
+            node, path = found, paths.join(path, name)
+        return node, path
 
 
-class DriveTree(QTreeWidget):
-    def __init__(self, parent=None):
-        super().__init__(parent)
-        self.setAccessibleName("What fills the drive")
-        self.setHeaderLabels(("Name", "Size"))
-        self.header().setStretchLastSection(False)
-        self.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        self.itemExpanded.connect(self._fill)
-
-    def show_tree(self, top):
-        """`top` is the engine's tree of the drive, or None to empty the view."""
-        self.clear()
-        if top:
-            self._item(self.invisibleRootItem(), top).setExpanded(True)
-
-    def _item(self, parent, node):
-        item = QTreeWidgetItem(parent, [report.visible(node.name), sizes.show(node.size)])
-        item.setTextAlignment(1, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        item.setData(0, NODE, node)
-        if node.below:
-            item.setChildIndicatorPolicy(QTreeWidgetItem.ChildIndicatorPolicy.ShowIndicator)
-        return item
-
-    def _fill(self, item):
-        """A folder gets its lines when it is first opened: a real drive has far too many to make at once."""
-        if not item.childCount():
-            for node in sorted(item.data(0, NODE).below, key=lambda n: (-n.size, n.name.lower())):
-                self._item(item, node)
+def lines(tree, names):
+    """Lines for one folder, the largest first."""
+    node, path = tree.walk(names)
+    out = []
+    for child in sorted(node.below, key=lambda n: (-n.size, n.name.lower())):
+        where = paths.join(path, child.name)
+        out.append(Line(paths.key(where), report.visible(child.name) + ("\\" if child.folder else ""),
+                        "Folder" if child.folder else "", child.size, "other",
+                        node=(child, where)))
+    return out

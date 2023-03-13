@@ -28,7 +28,7 @@ class Window(QMainWindow):
         self.state, self.job, self.end, self.caches, self.problem = "start", None, None, (), ""
         self._status = jobs.Status()
         # What fills the drive
-        self.drive_state, self.drive_job = "start", None
+        self.drive_state, self.drive_job, self.tree, self.names = "start", None, None, []
         self._drive_status = jobs.Status()
         self.setWindowTitle(texts.DEMO_TITLE if backend.demo else texts.APP)
         self.setMinimumSize(980, 620)
@@ -51,6 +51,7 @@ class Window(QMainWindow):
         bars.scan.clicked.connect(self._scan_or_stop)
         bars.filter.textChanged.connect(self._filtered)
         bars.small.toggled.connect(self._show_small)
+        bars.up.clicked.connect(self.up)
 
         picked = lambda: self.session.picked
         self.model = ListModel(picked, self)
@@ -59,7 +60,7 @@ class Window(QMainWindow):
         self.details = Details(self.backend, self.theme)
         self.list.toggled.connect(self.toggle)
         self.list.pick_safe.connect(self.pick_safe)
-        self.list.opened.connect(lambda line: self.details.focus())
+        self.list.opened.connect(self._opened)
         self.list.selectionModel().currentChanged.connect(lambda *_: self._show_current())
         self.list.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.list.customContextMenuRequested.connect(self._menu)
@@ -76,8 +77,6 @@ class Window(QMainWindow):
         self.content = QStackedWidget()
         self.content.addWidget(self.notice)
         self.content.addWidget(sample)
-        self.folders = drive.DriveTree()
-        self.content.addWidget(self.folders)
 
         self.pan = Pan(self.theme)
         self.pan.pick_safe.clicked.connect(self.pick_safe)
@@ -210,7 +209,7 @@ class Window(QMainWindow):
     def measure_drive(self):
         if self.drive_job:
             return
-        self.folders.show_tree(None)
+        self.tree, self.names = None, []
         self.drive_state, self._drive_status = "working", jobs.Status()
         backend = self.backend
         self.drive_job = Job(lambda emit, cancelled: jobs.tree_job(backend, backend.drive_root, emit, cancelled), self)
@@ -226,13 +225,27 @@ class Window(QMainWindow):
             self._chrome()
 
     def drive_ended(self, top):
-        self.drive_job, self.drive_state = None, "ready"
-        self.folders.show_tree(top)
+        self.drive_job, self.tree, self.drive_state = None, drive.Tree(top), "ready"
         self.render()
 
     def _drive_failed(self, why):
         self.drive_job, self.drive_state, self.problem = None, "error", why
         self.render()
+
+    def _go(self, names):
+        self.names = list(names)
+        self.render()
+        self.list.choose_first()
+
+    def up(self):
+        if self.tab == DRIVE and self.names:
+            self._go(self.names[:-1])
+
+    def _opened(self, line):
+        if self.tab == DRIVE and line.node and line.node[0].folder and line.node[0].below:
+            self._go([*self.names, line.node[0].name])
+        else:
+            self.details.focus()
 
     # what is shown
 
@@ -242,7 +255,7 @@ class Window(QMainWindow):
         self.model.show([])
         self.list.setCurrentIndex(self.model.index(-1))
         self.render()
-        (self.folders if name == DRIVE else self.list).setFocus()
+        self.list.setFocus()
 
     def _cache_pairs(self):
         words = self.session.text.lower().split()
@@ -250,18 +263,20 @@ class Window(QMainWindow):
                 if size >= SMALL and all(word in f"{cache.title} {cache.command}".lower() for word in words)]
 
     def _lines(self):
-        if self.tab != CAN or self.state not in ("scanning", "results"):
+        if self.tab == CAN:
+            if self.state not in ("scanning", "results"):
+                return []
+            return can_go(self.session.visible(), self._cache_pairs(), self.backend.clock())
+        if not self.tree:
             return []
-        return can_go(self.session.visible(), self._cache_pairs(), self.backend.clock())
+        return drive.lines(self.tree, self.names)
 
     def render(self):
         """Bring the whole browse screen in step with what is known."""
         lines = self._lines()
         self.model.show(lines)
         self.core.forget()
-        if self.tab == DRIVE and self.drive_state == "ready":
-            self.content.setCurrentIndex(2)
-        elif lines:
+        if lines:
             self.content.setCurrentIndex(1)
             if self.list.current_line() is None:
                 self.list.choose_first()
@@ -323,7 +338,8 @@ class Window(QMainWindow):
         status, tip = "", ""
         if self.tab == DRIVE:
             bars.set_busy(bool(self.drive_job))
-            bars.place.setText(self.backend.drive_root)
+            bars.place.setText("\\".join([self.backend.drive_root.rstrip("\\"), *self.names]))
+            bars.up.setEnabled(bool(self.names))
             if self.drive_job:
                 status = f"Read {texts.number(self._drive_status.folders, 'folder')}   {self._drive_status.where}"
         else:

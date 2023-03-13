@@ -47,15 +47,21 @@ def test_f5_scans(qtbot, window):
     qtbot.waitUntil(lambda: window.end is not None, timeout=300000)
 
 
-def test_the_drive_lists_its_folders_largest_first(qtbot, scanned):
+def test_into_the_drive_and_out_again(qtbot, scanned):
     scanned.show_tab(DRIVE)
     qtbot.keyClick(scanned, Qt.Key.Key_F5)
-    qtbot.waitUntil(lambda: scanned.content.currentWidget() is scanned.folders, timeout=300000)
-    top = scanned.folders.topLevelItem(0)
-    names = [top.child(n).text(0) for n in range(top.childCount())]
-    assert names[0] == "Users" and "Windows" in names
+    qtbot.waitUntil(lambda: scanned.drive_job is None and scanned.tree is not None, timeout=300000)
+    view = scanned.list
+    view.setFocus()
+    assert view.current_line().title == "Users\\"
+    qtbot.keyClick(view, Qt.Key.Key_Return)
+    qtbot.keyClick(view, Qt.Key.Key_Return)
+    assert scanned.names == ["Users", "sam"]
+    scanned.up()
+    scanned.up()
+    assert scanned.names == [] and view.current_line().title == "Users\\"
     scanned.show_tab(CAN)
-    assert scanned.list.current_line().item
+    assert view.current_line().item
 
 
 def test_controls_have_names(window):
