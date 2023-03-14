@@ -11,6 +11,7 @@ class StrataList(QListView):
     toggled = pyqtSignal(str)       # the pick key of a line
     opened = pyqtSignal(object)     # Enter or double click on a line
     pick_safe = pyqtSignal()
+    up = pyqtSignal()               # Backspace
 
     def __init__(self, model, theme, picked, name, parent=None):
         super().__init__(parent)
@@ -60,6 +61,8 @@ class StrataList(QListView):
                 self.opened.emit(self.current_line())
         elif key == Qt.Key.Key_A and ctrl:
             self.pick_safe.emit()
+        elif key == Qt.Key.Key_Backspace:
+            self.up.emit()
         else:
             super().keyPressEvent(event)
 

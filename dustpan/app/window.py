@@ -3,6 +3,7 @@ from PyQt6.QtCore import QSettings, QTimer, Qt
 from PyQt6.QtGui import QKeySequence, QShortcut
 from PyQt6.QtWidgets import (QApplication, QHBoxLayout, QMainWindow, QMenu, QStackedWidget, QVBoxLayout, QWidget)
 
+from .. import sizes
 from . import drive, jobs, texts
 from .bars import Bars
 from .core import Core
@@ -61,6 +62,7 @@ class Window(QMainWindow):
         self.list.toggled.connect(self.toggle)
         self.list.pick_safe.connect(self.pick_safe)
         self.list.opened.connect(self._opened)
+        self.list.up.connect(self.up)
         self.list.selectionModel().currentChanged.connect(lambda *_: self._show_current())
         self.list.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.list.customContextMenuRequested.connect(self._menu)
@@ -342,6 +344,9 @@ class Window(QMainWindow):
             bars.up.setEnabled(bool(self.names))
             if self.drive_job:
                 status = f"Read {texts.number(self._drive_status.folders, 'folder')}   {self._drive_status.where}"
+            elif self.tree:
+                node, path = self.tree.walk(self.names)
+                status = f"{sizes.show(node.size)} in {path}"
         else:
             bars.set_busy(bool(self.job))
             if self.state == "scanning":
