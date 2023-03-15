@@ -69,6 +69,8 @@ class Details(QFrame):
             self._item(line.item)
         elif line.cache:
             self._cache(line)
+        elif line.node:
+            self._node(line)
         else:
             self._fill(line.title, sizes.show(line.size), line.sub, ())
         self.knows.setVisible(bool(self.knows.text()))
@@ -113,6 +115,11 @@ class Details(QFrame):
             ("", ""),
             ("To empty it", line.cache.command),
         ))
+
+    def _node(self, line):
+        _, path = line.node
+        self.path = self.copy_text = path
+        self._fill(line.title, sizes.show(line.size), path, ())
 
     def _open(self):
         # A file is shown in its folder, never started.
