@@ -31,6 +31,7 @@ class Window(QMainWindow):
         # What fills the drive
         self.drive_state, self.drive_job, self.tree, self.names = "start", None, None, []
         self._drive_status = jobs.Status()
+        self._places = {}           # folder of the drive -> the key that was current there
         self.setWindowTitle(texts.DEMO_TITLE if backend.demo else texts.APP)
         self.setMinimumSize(980, 620)
         self.resize(1280, 800)
@@ -235,9 +236,13 @@ class Window(QMainWindow):
         self.render()
 
     def _go(self, names):
+        current = self.list.current_line()
+        self._places[tuple(self.names)] = current.key if current else ""
         self.names = list(names)
         self.render()
-        self.list.choose_first()
+        wanted = self._places.get(tuple(names), "")
+        if not wanted or not self.list.choose(wanted, center=True):
+            self.list.choose_first()
 
     def up(self):
         if self.tab == DRIVE and self.names:
