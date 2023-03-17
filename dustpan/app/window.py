@@ -53,7 +53,7 @@ class Window(QMainWindow):
         bars.scan.clicked.connect(self._scan_or_stop)
         bars.filter.textChanged.connect(self._filtered)
         bars.small.toggled.connect(self._show_small)
-        bars.up.clicked.connect(self.up)
+        bars.crumbs.went.connect(self._up_to)
 
         picked = lambda: self.session.picked
         self.model = ListModel(picked, self)
@@ -248,6 +248,10 @@ class Window(QMainWindow):
         if self.tab == DRIVE and self.names:
             self._go(self.names[:-1])
 
+    def _up_to(self, keep):
+        self._go(self.names[:keep])
+        self.list.setFocus()
+
     def _opened(self, line):
         if self.tab == DRIVE and line.node and line.node[0].folder and line.node[0].below:
             self._go([*self.names, line.node[0].name])
@@ -345,8 +349,7 @@ class Window(QMainWindow):
         status, tip = "", ""
         if self.tab == DRIVE:
             bars.set_busy(bool(self.drive_job))
-            bars.place.setText("\\".join([self.backend.drive_root.rstrip("\\"), *self.names]))
-            bars.up.setEnabled(bool(self.names))
+            bars.crumbs.show_path(self.backend.drive_root, self.names)
             if self.drive_job:
                 status = f"Read {texts.number(self._drive_status.folders, 'folder')}   {self._drive_status.where}"
             elif self.tree:

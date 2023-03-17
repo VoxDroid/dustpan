@@ -1,9 +1,41 @@
 """The tools above the list: where to look and the filter, or the way down into the drive."""
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (QCheckBox, QHBoxLayout, QLineEdit, QProgressBar, QStackedWidget, QVBoxLayout, QWidget)
 
 from . import texts
-from .widgets import Elided, button
+from .widgets import Elided, button, label, restyle
+
+
+class Crumbs(QWidget):
+    """C: > Users > sam, each part a way back up."""
+
+    went = pyqtSignal(int)          # how many names to keep
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.row = QHBoxLayout(self)
+        self.row.setContentsMargins(0, 0, 0, 0)
+        self.row.setSpacing(0)
+        self.row.addStretch()
+
+    def show_path(self, root, names):
+        while self.row.count() > 1:
+            widget = self.row.takeAt(0).widget()
+            widget.hide()
+            widget.deleteLater()
+        parts = [root.rstrip("\\"), *names]
+        at = 0
+        for number, part in enumerate(parts):
+            if number:
+                self.row.insertWidget(at, label("muted", "\u203a", wrap=False))
+                at += 1
+            crumb = button(part, quiet=True)
+            here = number == len(parts) - 1
+            restyle(crumb, quiet=True, here=here)
+            crumb.setEnabled(not here)
+            crumb.clicked.connect(lambda _, n=number: self.went.emit(n))
+            self.row.insertWidget(at, crumb)
+            at += 1
 
 
 class Bars(QWidget):
@@ -33,14 +65,11 @@ class Bars(QWidget):
         row.addStretch(1)
         row.addWidget(self.filter, 3)
 
-        self.place = Elided("big")
-        self.up = button("Up")
-        self.up.setToolTip("Back to the folder above (Backspace)")
+        self.crumbs = Crumbs()
         drive = QWidget()
         row = QHBoxLayout(drive)
         row.setContentsMargins(0, 0, 0, 0)
-        row.addWidget(self.place, 1)
-        row.addWidget(self.up)
+        row.addWidget(self.crumbs, 1)
 
         self.tools = QStackedWidget()
         self.tools.addWidget(can)
