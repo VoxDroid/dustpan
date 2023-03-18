@@ -228,7 +228,7 @@ RULES = [
          (only("*.pyc"),),
          "Python writes it again by itself",
          "https://docs.python.org/3/tutorial/modules.html", together=True),
-    Rule("python-tools", "Python tool cache", (".pytest_cache", ".mypy_cache", ".tox"),
+    Rule("python-tools", "Python tool cache", (".pytest_cache", ".mypy_cache", ".ruff_cache", ".tox"),
          (signed(),),
          "the next run makes it again, slower once",
          "https://docs.pytest.org/en/stable/how-to/cache.html", together=True),
