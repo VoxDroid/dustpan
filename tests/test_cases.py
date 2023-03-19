@@ -115,6 +115,9 @@ class Cases(unittest.TestCase):
     def test_node(self):
         self.projects("node")
 
+    def test_python(self):
+        self.projects("python")
+
     def test_others(self):
         self.projects("others")
 
