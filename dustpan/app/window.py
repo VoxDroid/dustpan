@@ -121,7 +121,7 @@ class Window(QMainWindow):
 
     def _shortcuts(self):
         for keys, run in (("F5", self.refresh), ("Ctrl+F", self._to_filter), ("Esc", self._back),
-                          ("Ctrl+Return", self.review), ("Ctrl+Enter", self.review),
+                          ("Ctrl+Return", self.review), ("Ctrl+Enter", self.review), ("Alt+Up", self.up),
                           ("Ctrl+L", self.bars.folder.setFocus)):
             QShortcut(QKeySequence(keys), self).activated.connect(run)
 
@@ -443,6 +443,8 @@ class Window(QMainWindow):
             self.list.setFocus()
         elif self.tab == CAN and self.job:
             self.stop()
+        elif self.tab == DRIVE and self.names:
+            self.up()
         else:
             self.list.setFocus()
 
