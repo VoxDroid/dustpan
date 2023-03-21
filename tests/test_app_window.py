@@ -58,7 +58,7 @@ def test_into_the_drive_and_out_again(qtbot, scanned):
     qtbot.keyClick(view, Qt.Key.Key_Return)
     assert scanned.names == ["Users", "sam"]
     qtbot.keyClick(view, Qt.Key.Key_Backspace)
-    qtbot.keyClick(view, Qt.Key.Key_Backspace)
+    qtbot.keyClick(view, Qt.Key.Key_Escape)
     assert scanned.names == [] and view.current_line().title == "Users\\"
     scanned.show_tab(CAN)
     assert view.current_line().item
