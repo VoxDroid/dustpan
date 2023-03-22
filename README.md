@@ -42,7 +42,7 @@ real disk is read or changed, so it is safe to try everything, also cleaning.
 | Space | put the line in the pan or take it out |
 | Ctrl+A | the same for everything safe |
 | Enter | open a folder of the drive, else to the details |
-| Backspace | one folder up |
+| Backspace, Alt+Up | one folder up |
 | Ctrl+Enter | review |
 | Ctrl+F | filter |
 | Ctrl+L | to the folder field |
