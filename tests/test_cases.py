@@ -5,6 +5,7 @@ from pathlib import Path
 from dustpan import ages, gitindex, paths, sizes
 from dustpan.examine import Examiner, Find
 from dustpan.guard import Guard
+from dustpan.pick import pick
 from dustpan.scan import scan
 from dustpan.table import shorten
 from tests.fake import NOW, FakeDisk, index, places
@@ -87,6 +88,12 @@ class Cases(unittest.TestCase):
                 return shorten(rest.split(" ", 1)[1], int(rest.split(" ", 1)[0]))
             return paths.tidy(rest) if word == "tidy" else "odd" if paths.odd(rest) else "fine"
         self.check("paths", answer)
+
+    def test_choices(self):
+        def answer(text):
+            chosen = or_refused(lambda words: pick(words, int(text.split(" of ")[1])), text.split(" of ")[0])
+            return chosen if chosen == "refused" else " ".join(map(str, chosen))
+        self.check("choices", answer)
 
     def test_guard(self):
         self.check("guard", lambda path: "stays" if Guard(places()).refuse(path) else "goes")
