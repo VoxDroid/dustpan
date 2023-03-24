@@ -71,7 +71,7 @@ class RowDelegate(QStyledItemDelegate):
 
         right = row.right() - 12
         painter.setFont(theme.font(22, 75))
-        painter.setPen(theme.color(c.mid if line.cache else c.ink))
+        painter.setPen(theme.color(c.mid if line.cache or line.kind == "free" else c.ink))
         draw_text(painter, QRect(right - 92, row.top(), 92, row.height()), sizes.show(line.size), RIGHT)
         end = right - 104
         if line.age:

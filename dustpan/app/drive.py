@@ -17,8 +17,8 @@ class Tree:
         return node, path
 
 
-def lines(tree, names):
-    """Lines for one folder, the largest first."""
+def lines(tree, names, drive=None):
+    """Lines for one folder. At the top, `drive` = (total, free) adds what the tree does not hold."""
     node, path = tree.walk(names)
     out = []
     for child in sorted(node.below, key=lambda n: (-n.size, n.name.lower())):
@@ -26,4 +26,7 @@ def lines(tree, names):
         out.append(Line(paths.key(where), report.visible(child.name) + ("\\" if child.folder else ""),
                         "Folder" if child.folder else "", child.size, "other",
                         node=(child, where)))
+    if drive and not names:
+        _, free = drive
+        out.append(Line("free", "Free", "", free, "free"))
     return out

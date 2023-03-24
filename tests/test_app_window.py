@@ -64,6 +64,14 @@ def test_into_the_drive_and_out_again(qtbot, scanned):
     assert view.current_line().item
 
 
+def test_the_drive_shows_all_of_it(qtbot, scanned, computer):
+    scanned.show_tab(DRIVE)
+    scanned.measure_drive()
+    qtbot.waitUntil(lambda: scanned.drive_job is None, timeout=300000)
+    total, free = scanned.backend.drive_use("C:\\")
+    assert scanned.model.lines[-1].title == "Free" and scanned.model.lines[-1].size == free
+
+
 def test_controls_have_names(window):
     for widget in (window.bars.folder, window.bars.filter, window.list, window.details.area, window.core):
         assert widget.accessibleName()

@@ -280,7 +280,7 @@ class Window(QMainWindow):
             return can_go(self.session.visible(), self._cache_pairs(), self.backend.clock())
         if not self.tree:
             return []
-        return drive.lines(self.tree, self.names)
+        return drive.lines(self.tree, self.names, self.backend.drive_use(self.backend.drive_root))
 
     def render(self):
         """Bring the whole browse screen in step with what is known."""
