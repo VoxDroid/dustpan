@@ -1,8 +1,10 @@
 """Many small cases from tests/cases: one on each line, `what there is => what must come out`."""
 import unittest
 from pathlib import Path
+from unittest.mock import Mock
 
 from dustpan import ages, gitindex, paths, sizes
+from dustpan.clean import Cleaner
 from dustpan.examine import Examiner, Find
 from dustpan.guard import Guard
 from dustpan.pick import pick
@@ -142,3 +144,19 @@ class Cases(unittest.TestCase):
 
     def test_repos(self):
         self.projects("repos")
+
+    def test_again(self):
+        """Scanned as in the first part, cleaned as in the second."""
+        def answer(text):
+            before, after, name = text.split(" | ")
+            gone = []
+            examiner = Examiner(None, Guard(places()), NOW)
+            cleaner = Cleaner(examiner, Mock(), gone.append, None)
+            for words in (before, after):
+                examiner.disk = MadeUp(words.split(), "D:\\p").disk()
+                examiner.disk.identity = lambda path: path      # it is still the same folder
+                if words is before:
+                    finds = [item for item in scan(examiner, "D:\\p") if isinstance(item, Find)]
+            cleaner.clean(finds)
+            return "goes" if gone == ["D:\\p\\" + name] else "stays"
+        self.check("again", answer)
