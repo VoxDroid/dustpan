@@ -28,11 +28,11 @@ class Colors:
 
 
 KINDS = ("rust", "npm", "venv", "cache", "temp", "game", "cmake", "dotnet", "next", "pyc",
-         "dump", "setup", "other", "free", "tool")
+         "dump", "setup", "other", "unseen", "free", "tool")
 _LIGHT = ("#dd9a86 #9fc3d3 #dcd08a #a5cdb9 #e4cfa4 #cbaecb #bcc6cf #aeb4de #c9cfcb #c6d293 #dca6ae #d5c3b6 "
-          "#c9cfcb #eef2f1 #c9cfcb")
+          "#c9cfcb #d4d9d7 #eef2f1 #c9cfcb")
 _DARK = ("#8c4a3c #3d5f73 #7d7434 #456b5c #8a7350 #6d4d6a #5a6470 #4d5288 #5d6460 #6f7a3f #7a3f4a #7c6a5f "
-         "#5d6460 #141c1f #5d6460")
+         "#5d6460 #333d40 #141c1f #5d6460")
 
 LIGHT = Colors(False, "#e7ebea", "#f3f6f5", "#14211f", "#4f5f5c", "#c2ccc9", "#8b9996", "#dde3e1", "#ff4d12",
                "#a5320a", "#8014211f", "#14211f", "#eef2f1", "#a7b5b2", dict(zip(KINDS, _LIGHT.split())))

@@ -111,7 +111,7 @@ def test_light_and_dark(window):
 def test_every_kind_has_a_colour():
     from dustpan.app.items import KINDS
     for colors in (theme.LIGHT, theme.DARK):
-        assert set(KINDS.values()) | {"free", "other"} <= set(colors.pigments)
+        assert set(KINDS.values()) | {"free", "unseen", "other"} <= set(colors.pigments)
     from dustpan.rules import RULES
     assert {rule.key for rule in RULES} == set(KINDS) == set(texts.REASONS)
 

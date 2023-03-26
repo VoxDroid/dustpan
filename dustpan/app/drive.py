@@ -27,6 +27,10 @@ def lines(tree, names, drive=None):
                         "Folder" if child.folder else "", child.size, "other",
                         node=(child, where)))
     if drive and not names:
-        _, free = drive
+        total, free = drive
+        unseen = total - free - node.size
+        if unseen > total // 200:
+            out.append(Line("unseen", "Not counted", "Folders that could not be read, and what Windows keeps for itself",
+                            unseen, "unseen"))
         out.append(Line("free", "Free", "", free, "free"))
     return out
