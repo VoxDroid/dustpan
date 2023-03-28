@@ -216,5 +216,9 @@ DRIVE_START_BUTTON = "Add it up"
 DRIVE_WORKING_HEAD = "Adding up"
 
 
+def smaller(count):
+    return f"{number(count, 'smaller thing')}, and files under 1 MB"
+
+
 def free_of(free, total):
     return f"{sizes.show(free)} free of {sizes.show(total)}"
