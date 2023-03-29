@@ -69,6 +69,7 @@ def test_the_drive_shows_all_of_it(qtbot, scanned, computer):
     scanned.measure_drive()
     qtbot.waitUntil(lambda: scanned.drive_job is None, timeout=300000)
     total, free = scanned.backend.drive_use("C:\\")
+    assert sum(line.size for line in scanned.model.lines) == total
     assert scanned.model.lines[-1].title == "Free" and scanned.model.lines[-1].size == free
 
 
