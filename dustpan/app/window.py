@@ -228,7 +228,8 @@ class Window(QMainWindow):
             self._chrome()
 
     def drive_ended(self, top):
-        self.drive_job, self.tree, self.drive_state = None, drive.Tree(top), "ready"
+        self.drive_job, self.tree = None, drive.Tree(top) if top else None
+        self.drive_state = "ready" if top else "stopped"
         self.render()
 
     def _drive_failed(self, why):
@@ -304,6 +305,8 @@ class Window(QMainWindow):
         if self.tab == DRIVE:
             if self.drive_state == "working":
                 notice.show_text(texts.DRIVE_WORKING_HEAD, "Every folder of the drive is read once.")
+            elif self.drive_state == "stopped":
+                notice.show_text(texts.DRIVE_STOPPED_HEAD, texts.DRIVE_STOPPED_BODY, texts.DRIVE_START_BUTTON)
             elif self.drive_state == "error":
                 notice.show_text(texts.ERROR_HEAD, self.problem, texts.DRIVE_START_BUTTON)
             else:
@@ -443,6 +446,8 @@ class Window(QMainWindow):
             self.list.setFocus()
         elif self.tab == CAN and self.job:
             self.stop()
+        elif self.tab == DRIVE and self.drive_job:
+            self.drive_job.cancel()
         elif self.tab == DRIVE and self.names:
             self.up()
         else:

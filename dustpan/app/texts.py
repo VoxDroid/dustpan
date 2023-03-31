@@ -214,6 +214,8 @@ DRIVE_START_BODY = ("This reads every folder of the drive and adds up the sizes,
                     "Dustpan never cleans. It changes nothing.")
 DRIVE_START_BUTTON = "Add it up"
 DRIVE_WORKING_HEAD = "Adding up"
+DRIVE_STOPPED_HEAD = "Stopped before the end"
+DRIVE_STOPPED_BODY = "The sizes are only known once every folder has been read."
 
 
 def smaller(count):
