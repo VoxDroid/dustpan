@@ -1,7 +1,15 @@
-"""The engine's tree of the drive as lines, one folder at a time."""
+"""The engine's tree of the drive as lines: what each folder is mostly made of and how much of it can go."""
+from collections import Counter
+
 from .. import paths, report
 from . import texts
 from .listing import Line
+
+EXTENSIONS = {
+    "video": "mov mp4 mkv avi webm m4v wmv", "picture": "jpg jpeg png cr3 cr2 nef arw dng heic tif tiff psd gif bmp raw",
+    "audio": "wav flac mp3 m4a aif aiff ogg",
+}
+BY_EXTENSION = {ext: name for name, group in EXTENSIONS.items() for ext in group.split()}
 
 LEAST = 500     # smaller than this part of what is shown goes into one line
 
@@ -9,6 +17,24 @@ LEAST = 500     # smaller than this part of what is shown goes into one line
 class Tree:
     def __init__(self, top):
         self.top = top
+        self.made_of = {}       # id(node) -> Counter of bytes per category
+        order, todo = [], [(top, top.name)]
+        while todo:
+            node, path = todo.pop()
+            order.append((node, path))
+            todo += [(child, paths.join(path, child.name)) for child in node.below]
+        for node, path in reversed(order):
+            count = Counter()
+            if not node.folder:
+                count[BY_EXTENSION.get(node.name.rpartition(".")[2].lower(), "other")] = node.size
+            else:
+                for child in node.below:
+                    count += self.made_of[id(child)]
+                count["other"] += node.size - sum(child.size for child in node.below)
+            self.made_of[id(node)] = count
+
+    def category(self, node):
+        return self.made_of[id(node)].most_common(1)[0][0]
 
     def walk(self, names):
         """The node and path reached by going down these names from the top."""
@@ -30,8 +56,10 @@ def lines(tree, names, drive=None):
     out = []
     for child in shown:
         where = paths.join(path, child.name)
+        category = tree.category(child)
+        kind = category if child.folder else "file-" + category
         out.append(Line(paths.key(where), report.visible(child.name) + ("\\" if child.folder else ""),
-                        "Folder" if child.folder else "", child.size, "other",
+                        texts.drive_sub(child.folder, category), child.size, kind.removeprefix("file-"),
                         node=(child, where)))
     rest = node.size - sum(child.size for child in shown)
     if rest > 0:

@@ -217,6 +217,15 @@ DRIVE_WORKING_HEAD = "Adding up"
 DRIVE_STOPPED_HEAD = "Stopped before the end"
 DRIVE_STOPPED_BODY = "The sizes are only known once every folder has been read."
 
+CATEGORY_NAMES = {
+    "video": "video", "picture": "pictures", "audio": "sound",
+    "other": "other files", "free": "nothing", "unseen": "not counted",
+}
+
+
+def drive_sub(folder, category):
+    return f"Folder, mostly {CATEGORY_NAMES[category]}" if folder else CATEGORY_NAMES[category].capitalize()
+
 
 def smaller(count):
     return f"{number(count, 'smaller thing')}, and files under 1 MB"
