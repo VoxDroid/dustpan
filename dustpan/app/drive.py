@@ -7,7 +7,8 @@ from .listing import Line
 
 EXTENSIONS = {
     "video": "mov mp4 mkv avi webm m4v wmv", "picture": "jpg jpeg png cr3 cr2 nef arw dng heic tif tiff psd gif bmp raw",
-    "audio": "wav flac mp3 m4a aif aiff ogg",
+    "audio": "wav flac mp3 m4a aif aiff ogg", "document": "pdf docx xlsx pptx odt txt mbox epub zip",
+    "vm": "vmdk vdi vhd vhdx qcow2", "program": "exe dll msi node pyd lib cab so",
 }
 BY_EXTENSION = {ext: name for name, group in EXTENSIONS.items() for ext in group.split()}
 
