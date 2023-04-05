@@ -130,6 +130,9 @@ class Cases(unittest.TestCase):
     def test_dotnet(self):
         self.projects("dotnet")
 
+    def test_java(self):
+        self.projects("java")
+
     def test_others(self):
         self.projects("others")
 
