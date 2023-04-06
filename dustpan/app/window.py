@@ -357,7 +357,7 @@ class Window(QMainWindow):
                 status = f"Read {texts.number(self._drive_status.folders, 'folder')}   {self._drive_status.where}"
             elif self.tree:
                 node, path = self.tree.walk(self.names)
-                status = f"{sizes.show(node.size)} in {path}"
+                status = f"{sizes.show(node.size)} in {path}. Enter opens a folder, Backspace goes back up."
         else:
             bars.set_busy(bool(self.job))
             if self.state == "scanning":
