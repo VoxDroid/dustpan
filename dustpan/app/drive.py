@@ -1,8 +1,9 @@
 """The engine's tree of the drive as lines: what each folder is mostly made of and how much of it can go."""
-from collections import Counter
+from collections import Counter, defaultdict
 
 from .. import paths, report
 from . import texts
+from .items import KINDS
 from .listing import Line
 
 EXTENSIONS = {
@@ -48,7 +49,16 @@ class Tree:
         return node, path
 
 
-def lines(tree, names, drive=None):
+def going(finds):
+    """{folder: Counter of the bytes that can go, by kind} for every find and every folder over one."""
+    out = defaultdict(Counter)
+    for find in finds:
+        for path in (find.path, *paths.above(find.path)):
+            out[paths.key(path)][KINDS[find.rule.key]] += find.measure.size
+    return out
+
+
+def lines(tree, names, can, drive=None):
     """Lines for one folder. At the top, `drive` = (total, free) adds what the tree does not hold."""
     node, path = tree.walk(names)
     least = node.size // LEAST
@@ -59,8 +69,9 @@ def lines(tree, names, drive=None):
         where = paths.join(path, child.name)
         category = tree.category(child)
         kind = category if child.folder else "file-" + category
+        amount = sum(can.get(paths.key(where), Counter()).values())
         out.append(Line(paths.key(where), report.visible(child.name) + ("\\" if child.folder else ""),
-                        texts.drive_sub(child.folder, category), child.size, kind.removeprefix("file-"),
+                        texts.drive_sub(child.folder, category, amount), child.size, kind.removeprefix("file-"),
                         node=(child, where)))
     rest = node.size - sum(child.size for child in shown)
     if rest > 0:

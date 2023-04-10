@@ -281,7 +281,8 @@ class Window(QMainWindow):
             return can_go(self.session.visible(), self._cache_pairs(), self.backend.clock())
         if not self.tree:
             return []
-        return drive.lines(self.tree, self.names, self.backend.drive_use(self.backend.drive_root))
+        finds = [find for item in self.session.items() for find in item.finds]
+        return drive.lines(self.tree, self.names, drive.going(finds), self.backend.drive_use(self.backend.drive_root))
 
     def render(self):
         """Bring the whole browse screen in step with what is known."""
@@ -358,6 +359,8 @@ class Window(QMainWindow):
             elif self.tree:
                 node, path = self.tree.walk(self.names)
                 status = f"{sizes.show(node.size)} in {path}. Enter opens a folder, Backspace goes back up."
+                if not items:
+                    status = f"{sizes.show(node.size)} in {path}. Scan under What can go to see what of it can go."
         else:
             bars.set_busy(bool(self.job))
             if self.state == "scanning":

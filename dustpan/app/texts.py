@@ -224,8 +224,9 @@ CATEGORY_NAMES = {
 }
 
 
-def drive_sub(folder, category):
-    return f"Folder, mostly {CATEGORY_NAMES[category]}" if folder else CATEGORY_NAMES[category].capitalize()
+def drive_sub(folder, category, going):
+    head = f"Folder, mostly {CATEGORY_NAMES[category]}" if folder else CATEGORY_NAMES[category].capitalize()
+    return f"{head}   {sizes.show(going)} of it can go" if going else head
 
 
 def smaller(count):

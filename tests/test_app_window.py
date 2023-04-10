@@ -53,7 +53,7 @@ def test_into_the_drive_and_out_again(qtbot, scanned):
     qtbot.waitUntil(lambda: scanned.drive_job is None and scanned.tree is not None, timeout=300000)
     view = scanned.list
     view.setFocus()
-    assert view.current_line().title == "Users\\"
+    assert view.current_line().title == "Users\\" and "can go" in view.current_line().sub
     qtbot.keyClick(view, Qt.Key.Key_Return)
     qtbot.keyClick(view, Qt.Key.Key_Return)
     assert scanned.names == ["Users", "sam"]
