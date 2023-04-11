@@ -8,7 +8,7 @@ from dustpan.clean import Cleaner
 from dustpan.examine import Examiner, Find
 from dustpan.guard import Guard
 from dustpan.pick import pick
-from dustpan.scan import scan
+from dustpan.scan import scan, scan_homes
 from dustpan.table import shorten
 from tests.fake import NOW, FakeDisk, index, places
 
@@ -135,6 +135,9 @@ class Cases(unittest.TestCase):
 
     def test_others(self):
         self.projects("others")
+
+    def test_spots(self):
+        self.check("spots", lambda words: self.found(scan_homes, words, "C:\\Users\\sam"))
 
     def test_start(self):
         def answer(words):
