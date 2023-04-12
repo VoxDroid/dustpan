@@ -3,7 +3,7 @@ from PyQt6.QtCore import QSettings, QTimer, Qt
 from PyQt6.QtGui import QKeySequence, QShortcut
 from PyQt6.QtWidgets import (QApplication, QHBoxLayout, QMainWindow, QMenu, QStackedWidget, QVBoxLayout, QWidget)
 
-from .. import sizes
+from .. import paths, sizes
 from . import drive, jobs, texts
 from .bars import Bars
 from .core import Core
@@ -281,8 +281,10 @@ class Window(QMainWindow):
             return can_go(self.session.visible(), self._cache_pairs(), self.backend.clock())
         if not self.tree:
             return []
-        finds = [find for item in self.session.items() for find in item.finds]
-        return drive.lines(self.tree, self.names, drive.going(finds), self.backend.drive_use(self.backend.drive_root))
+        items = self.session.items()
+        finds = [find for item in items for find in item.finds]
+        keys = {paths.key(item.finds[0].path): item.key for item in items if item.count == 1}
+        return drive.lines(self.tree, self.names, drive.going(finds), keys, self.backend.drive_use(self.backend.drive_root))
 
     def render(self):
         """Bring the whole browse screen in step with what is known."""

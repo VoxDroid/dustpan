@@ -58,7 +58,7 @@ def going(finds):
     return out
 
 
-def lines(tree, names, can, drive=None):
+def lines(tree, names, can, item_keys, drive=None):
     """Lines for one folder. At the top, `drive` = (total, free) adds what the tree does not hold."""
     node, path = tree.walk(names)
     least = node.size // LEAST
@@ -72,7 +72,7 @@ def lines(tree, names, can, drive=None):
         amount = sum(can.get(paths.key(where), Counter()).values())
         out.append(Line(paths.key(where), report.visible(child.name) + ("\\" if child.folder else ""),
                         texts.drive_sub(child.folder, category, amount), child.size, kind.removeprefix("file-"),
-                        node=(child, where)))
+                        pick=item_keys.get(paths.key(where), ""), node=(child, where)))
     rest = node.size - sum(child.size for child in shown)
     if rest > 0:
         out.append(Line("rest", texts.smaller(len(children) - len(shown)), "", rest, "other"))

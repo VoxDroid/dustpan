@@ -4,6 +4,7 @@ from PyQt6.QtCore import QPoint, Qt
 from dustpan import paths
 from dustpan.app import shots, texts, theme
 from dustpan.app.header import CAN, DRIVE
+from tests.conftest import item
 
 
 def test_the_title_says_it_is_a_demo(window):
@@ -71,6 +72,17 @@ def test_the_drive_shows_all_of_it(qtbot, scanned, computer):
     total, free = scanned.backend.drive_use("C:\\")
     assert sum(line.size for line in scanned.model.lines) == total
     assert scanned.model.lines[-1].title == "Free" and scanned.model.lines[-1].size == free
+
+
+def test_a_find_can_be_picked_from_the_drive(qtbot, scanned):
+    scanned.show_tab(DRIVE)
+    scanned.measure_drive()
+    qtbot.waitUntil(lambda: scanned.drive_job is None, timeout=300000)
+    for name in ("Users", "sam", "code", "kettle"):
+        scanned._go([*scanned.names, name])
+    scanned.list.choose(item(scanned, "kettle").key)
+    qtbot.keyClick(scanned.list, Qt.Key.Key_Space)
+    assert [i.title for i in scanned.session.chosen()] == ["kettle"]
 
 
 def test_controls_have_names(window):
