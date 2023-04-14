@@ -66,10 +66,13 @@ class Bars(QWidget):
         row.addWidget(self.filter, 3)
 
         self.crumbs = Crumbs()
+        self.again = button("Add it up again")
+        self.again.setToolTip("Read the drive again (F5)")
         drive = QWidget()
         row = QHBoxLayout(drive)
         row.setContentsMargins(0, 0, 0, 0)
         row.addWidget(self.crumbs, 1)
+        row.addWidget(self.again)
 
         self.tools = QStackedWidget()
         self.tools.addWidget(can)

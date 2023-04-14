@@ -53,6 +53,7 @@ class Window(QMainWindow):
         bars.scan.clicked.connect(self._scan_or_stop)
         bars.filter.textChanged.connect(self._filtered)
         bars.small.toggled.connect(self._show_small)
+        bars.again.clicked.connect(self._drive_or_stop)
         bars.crumbs.went.connect(self._up_to)
 
         picked = lambda: self.session.picked
@@ -209,6 +210,13 @@ class Window(QMainWindow):
 
     # what fills the drive
 
+    def _drive_or_stop(self):
+        if self.drive_job:
+            self.drive_job.cancel()
+            self.bars.again.setEnabled(False)
+        else:
+            self.measure_drive()
+
     def measure_drive(self):
         if self.drive_job:
             return
@@ -348,6 +356,9 @@ class Window(QMainWindow):
         bars.tools.setCurrentIndex(self.tab == DRIVE)
         bars.scan.setText("Stop" if self.state == "scanning" else "Scan")
         bars.scan.setEnabled(True)
+        bars.again.setText("Stop" if self.drive_job else "Add it up again")
+        bars.again.setEnabled(True)
+        bars.again.setVisible(bool(self.drive_job) or self.drive_state == "ready")
         bars.filter.setEnabled(bool(items))
         count, size = self.session.hidden_small()
         bars.small.setVisible(self.tab == CAN and bool(items) and (bool(count) or self.session.small))
