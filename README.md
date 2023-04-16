@@ -47,6 +47,7 @@ real disk is read or changed, so it is safe to try everything, also cleaning.
 | Ctrl+Enter | review |
 | Ctrl+F | filter |
 | Ctrl+L | to the folder field |
+| Ctrl+1, Ctrl+2 | the two views |
 | Esc | one step back |
 
 ## What it will not do

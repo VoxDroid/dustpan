@@ -22,8 +22,9 @@ class Header(QWidget):
         row.addWidget(label("wordmark", texts.APP, wrap=False))
         self.tabs = {CAN: button(texts.TAB_CAN, tab=True), DRIVE: button(texts.TAB_DRIVE, tab=True)}
         self.group = QButtonGroup(self)
-        for name, tab in self.tabs.items():
+        for number, (name, tab) in enumerate(self.tabs.items()):
             tab.setCheckable(True)
+            tab.setToolTip(f"Ctrl+{number + 1}")
             tab.clicked.connect(lambda _, n=name: self.chosen.emit(n))
             self.group.addButton(tab)
             row.addWidget(tab)

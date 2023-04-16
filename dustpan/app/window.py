@@ -123,7 +123,8 @@ class Window(QMainWindow):
     def _shortcuts(self):
         for keys, run in (("F5", self.refresh), ("Ctrl+F", self._to_filter), ("Esc", self._back),
                           ("Ctrl+Return", self.review), ("Ctrl+Enter", self.review), ("Alt+Up", self.up),
-                          ("Ctrl+L", self.bars.folder.setFocus)):
+                          ("Ctrl+L", self.bars.folder.setFocus), ("Ctrl+1", lambda: self.show_tab(CAN)),
+                          ("Ctrl+2", lambda: self.show_tab(DRIVE))):
             QShortcut(QKeySequence(keys), self).activated.connect(run)
 
     def _restore(self):
