@@ -133,6 +133,9 @@ class Cases(unittest.TestCase):
     def test_java(self):
         self.projects("java")
 
+    def test_games(self):
+        self.projects("games")
+
     def test_others(self):
         self.projects("others")
 
