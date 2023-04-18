@@ -202,7 +202,10 @@ class Core(QWidget):
                 shape.lineTo(point)
             shape.closeSubpath()
             patterns.paint(painter, shape, run.line.kind, c, scale)
-            painter.setPen(QPen(ink, 1.0 if height > 4 else .6))
+            pen = QPen(ink, 1.0 if height > 4 else .6)
+            if run.line.kind == "free":
+                pen.setStyle(Qt.PenStyle.DashLine)
+            painter.setPen(pen)
             painter.drawPath(shape)
         painter.setPen(QPen(ink, 1.6))
         # One frame for each section.
