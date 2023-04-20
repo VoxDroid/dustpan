@@ -69,10 +69,23 @@ def _boxes(p):
         p.drawRect(QRectF(x + .5, y + .5, 5, 4))
 
 
+def _waves(p):
+    for y in (3, 9):
+        p.drawPolyline(*[QPointF(x, y + (1.5 if x % 8 == 4 else 0)) for x in range(0, 17, 4)])
+
+
+def _frames(p):
+    """Sprocket holes, as along a strip of film."""
+    p.drawLine(QPointF(0, .5), QPointF(14, .5))
+    p.drawRect(QRectF(2.5, 3.5, 4, 3))
+    p.drawRect(QRectF(9.5, 3.5, 4, 3))
+
+
 TILES = {
     "rust": (_chevrons, 12, 6), "npm": (_bricks, 18, 14), "venv": (_dashes, 18, 12), "cache": (_pebbles, 18, 18),
     "temp": (_sand, 16, 16), "game": (_crosses, 18, 16), "cmake": (_slant, 15, 16), "dotnet": (_upright, 16, 16),
     "next": (_level, 12, 12), "pyc": (_dots, 12, 12), "dump": (_teeth, 18, 14), "setup": (_boxes, 16, 14),
+    "video": (_frames, 14, 10), "picture": (_crosses, 18, 16), "audio": (_waves, 16, 12),
 }
 
 
