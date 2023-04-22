@@ -74,6 +74,11 @@ def _waves(p):
         p.drawPolyline(*[QPointF(x, y + (1.5 if x % 8 == 4 else 0)) for x in range(0, 17, 4)])
 
 
+def _gaps(p):
+    for x, y in ((2, 3), (11, 12)):
+        p.drawLine(QPointF(x, y), QPointF(x + 3, y + 3))
+
+
 def _frames(p):
     """Sprocket holes, as along a strip of film."""
     p.drawLine(QPointF(0, .5), QPointF(14, .5))
@@ -86,6 +91,8 @@ TILES = {
     "temp": (_sand, 16, 16), "game": (_crosses, 18, 16), "cmake": (_slant, 15, 16), "dotnet": (_upright, 16, 16),
     "next": (_level, 12, 12), "pyc": (_dots, 12, 12), "dump": (_teeth, 18, 14), "setup": (_boxes, 16, 14),
     "video": (_frames, 14, 10), "picture": (_crosses, 18, 16), "audio": (_waves, 16, 12),
+    "document": (_dashes, 18, 12), "vm": (_upright, 16, 16), "program": (_bricks, 18, 14),
+    "other": (_gaps, 18, 18), "unseen": (_level, 12, 12),
 }
 
 
