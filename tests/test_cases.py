@@ -136,6 +136,9 @@ class Cases(unittest.TestCase):
     def test_games(self):
         self.projects("games")
 
+    def test_anyname(self):
+        self.projects("anyname")
+
     def test_others(self):
         self.projects("others")
 
