@@ -92,7 +92,7 @@ TILES = {
     "next": (_level, 12, 12), "pyc": (_dots, 12, 12), "dump": (_teeth, 18, 14), "setup": (_boxes, 16, 14),
     "video": (_frames, 14, 10), "picture": (_crosses, 18, 16), "audio": (_waves, 16, 12),
     "document": (_dashes, 18, 12), "vm": (_upright, 16, 16), "program": (_bricks, 18, 14),
-    "other": (_gaps, 18, 18), "unseen": (_level, 12, 12),
+    "code": (_dots, 12, 12), "other": (_gaps, 18, 18), "unseen": (_level, 12, 12),
 }
 
 

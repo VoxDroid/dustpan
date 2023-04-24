@@ -32,7 +32,8 @@ real disk is read or changed, so it is safe to try everything, also cleaning.
   Bin. Deleting for good is only offered for safe things and asks a second time.
 - **What fills the drive** adds up the whole drive, also what Dustpan never
   cleans, and goes down folder by folder. The free part is in the core as well.
-  A folder with things that can go says how much.
+  A folder with things that can go says how much, and is drawn as that kind
+  when it is most of it.
 - The button at the top right switches between light and dark.
 
 ## Keys

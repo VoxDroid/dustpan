@@ -69,7 +69,10 @@ def lines(tree, names, can, item_keys, drive=None):
         where = paths.join(path, child.name)
         category = tree.category(child)
         kind = category if child.folder else "file-" + category
-        amount = sum(can.get(paths.key(where), Counter()).values())
+        found = can.get(paths.key(where), Counter())
+        amount = sum(found.values())
+        if amount * 2 > child.size:     # mostly things that can go: drawn as the kind that leads them
+            category, kind = "code", found.most_common(1)[0][0]
         out.append(Line(paths.key(where), report.visible(child.name) + ("\\" if child.folder else ""),
                         texts.drive_sub(child.folder, category, amount), child.size, kind.removeprefix("file-"),
                         pick=item_keys.get(paths.key(where), ""), node=(child, where)))

@@ -219,7 +219,7 @@ DRIVE_STOPPED_BODY = "The sizes are only known once every folder has been read."
 
 CATEGORY_NAMES = {
     "video": "video", "picture": "pictures", "audio": "sound", "document": "documents", "vm": "virtual machines",
-    "program": "programs",
+    "program": "programs", "code": "projects",
     "other": "other files", "free": "nothing", "unseen": "not counted",
 }
 
