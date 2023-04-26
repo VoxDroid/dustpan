@@ -13,6 +13,12 @@ EXTENSIONS = {
 }
 BY_EXTENSION = {ext: name for name, group in EXTENSIONS.items() for ext in group.split()}
 
+# Folders whose name says more than the files in them.
+NAMED = {
+    "c:\\windows": "system", "c:\\program files": "program", "c:\\program files (x86)": "program",
+    "c:\\programdata": "program", "c:\\hiberfil.sys": "system", "c:\\pagefile.sys": "system",
+}
+
 LEAST = 500     # smaller than this part of what is shown goes into one line
 
 
@@ -35,7 +41,12 @@ class Tree:
                 count["other"] += node.size - sum(child.size for child in node.below)
             self.made_of[id(node)] = count
 
-    def category(self, node):
+    def category(self, node, path):
+        lower = path.lower()
+        if lower in NAMED:
+            return NAMED[lower]
+        if "\\appdata" in lower:
+            return "appdata"
         return self.made_of[id(node)].most_common(1)[0][0]
 
     def walk(self, names):
@@ -67,7 +78,7 @@ def lines(tree, names, can, item_keys, drive=None):
     out = []
     for child in shown:
         where = paths.join(path, child.name)
-        category = tree.category(child)
+        category = tree.category(child, where)
         kind = category if child.folder else "file-" + category
         found = can.get(paths.key(where), Counter())
         amount = sum(found.values())
