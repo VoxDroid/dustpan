@@ -139,6 +139,9 @@ class Cases(unittest.TestCase):
     def test_anyname(self):
         self.projects("anyname")
 
+    def test_nested(self):
+        self.projects("nested")
+
     def test_others(self):
         self.projects("others")
 
