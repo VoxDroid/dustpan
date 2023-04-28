@@ -248,9 +248,12 @@ class Window(QMainWindow):
     def _go(self, names):
         current = self.list.current_line()
         self._places[tuple(self.names)] = current.key if current else ""
+        came_from = paths.key(self.tree.walk(self.names)[1])
+        deeper = len(names) > len(self.names)
         self.names = list(names)
         self.render()
-        wanted = self._places.get(tuple(names), "")
+        # Going up lands on the folder that was left.
+        wanted = self._places.get(tuple(names), "") if deeper else came_from
         if not wanted or not self.list.choose(wanted, center=True):
             self.list.choose_first()
 
