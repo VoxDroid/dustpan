@@ -4,7 +4,7 @@ import os
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QApplication, QFrame, QHBoxLayout, QScrollArea, QVBoxLayout, QWidget
 
-from .. import ages, sizes
+from .. import ages, report, sizes
 from . import evidence, texts
 from .tree import EvidenceTree
 from .widgets import button, label
@@ -117,8 +117,14 @@ class Details(QFrame):
         ))
 
     def _node(self, line):
-        _, path = line.node
+        node, path = line.node
         self.path = self.copy_text = path
+        inside = sorted(node.below, key=lambda n: -n.size)[:7]
+        if inside:
+            self.knows.setText("Largest inside")
+            self.tree.show_lines([evidence.Line(0, path.rstrip("\\").rsplit("\\", 1)[-1] + "\\")] + [
+                evidence.Line(1, report.visible(child.name) + ("\\" if child.folder else ""), sizes.show(child.size))
+                for child in inside])
         self._fill(line.title, sizes.show(line.size), path, ())
 
     def _open(self):
