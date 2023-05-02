@@ -24,12 +24,14 @@ class Crumbs(QWidget):
             widget.hide()
             widget.deleteLater()
         parts = [root.rstrip("\\"), *names]
+        keep = range(len(parts)) if len(parts) <= 5 else [0, len(parts) - 3, len(parts) - 2, len(parts) - 1]
         at = 0
-        for number, part in enumerate(parts):
-            if number:
-                self.row.insertWidget(at, label("muted", "\u203a", wrap=False))
+        for place, number in enumerate(keep):
+            if place:
+                sign = label("muted", "\u203a" if number == keep[place - 1] + 1 else "\u203a \u2026 \u203a", wrap=False)
+                self.row.insertWidget(at, sign)
                 at += 1
-            crumb = button(part, quiet=True)
+            crumb = button(parts[number], quiet=True)
             here = number == len(parts) - 1
             restyle(crumb, quiet=True, here=here)
             crumb.setEnabled(not here)
