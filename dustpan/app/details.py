@@ -55,7 +55,7 @@ class Details(QFrame):
         outer.addWidget(self.area)
         self.show_line(None)
 
-    def show_line(self, line):
+    def show_line(self, line, drive_total=0):
         shown = line and (line.key, line.size, line.title)
         if shown == self._shown:
             return
@@ -70,7 +70,7 @@ class Details(QFrame):
         elif line.cache:
             self._cache(line)
         elif line.node:
-            self._node(line)
+            self._node(line, drive_total)
         else:
             self._fill(line.title, sizes.show(line.size), line.sub, ())
         self.knows.setVisible(bool(self.knows.text()))
@@ -116,7 +116,7 @@ class Details(QFrame):
             ("To empty it", line.cache.command),
         ))
 
-    def _node(self, line):
+    def _node(self, line, drive_total):
         node, path = line.node
         self.path = self.copy_text = path
         inside = sorted(node.below, key=lambda n: -n.size)[:7]
@@ -125,7 +125,7 @@ class Details(QFrame):
             self.tree.show_lines([evidence.Line(0, path.rstrip("\\").rsplit("\\", 1)[-1] + "\\")] + [
                 evidence.Line(1, report.visible(child.name) + ("\\" if child.folder else ""), sizes.show(child.size))
                 for child in inside])
-        self._fill(line.title, sizes.show(line.size), path, ())
+        self._fill(line.title, f"{sizes.show(line.size)}, {texts.share(line.size, drive_total)}", path, ())
 
     def _open(self):
         # A file is shown in its folder, never started.

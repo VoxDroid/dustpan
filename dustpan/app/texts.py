@@ -235,3 +235,8 @@ def smaller(count):
 
 def free_of(free, total):
     return f"{sizes.show(free)} free of {sizes.show(total)}"
+
+
+def share(size, total):
+    part = 100 * size / total if total else 0
+    return "under 1 % of the drive" if part < 1 else f"{part:.0f} % of the drive"

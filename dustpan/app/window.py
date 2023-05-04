@@ -393,8 +393,9 @@ class Window(QMainWindow):
         self.pan.setVisible(bool(items))
 
     def _show_current(self):
+        total, _ = self.backend.drive_use(self.backend.drive_root)
         line = self.list.current_line() if self.content.currentIndex() == 1 else None
-        self.details.show_line(line)
+        self.details.show_line(line, total)
         self.details.setVisible(self.content.currentIndex() == 1)
 
     # what the person does
