@@ -119,13 +119,16 @@ class Details(QFrame):
     def _node(self, line, drive_total):
         node, path = line.node
         self.path = self.copy_text = path
+        parts = []
         inside = sorted(node.below, key=lambda n: -n.size)[:7]
         if inside:
             self.knows.setText("Largest inside")
             self.tree.show_lines([evidence.Line(0, path.rstrip("\\").rsplit("\\", 1)[-1] + "\\")] + [
                 evidence.Line(1, report.visible(child.name) + ("\\" if child.folder else ""), sizes.show(child.size))
                 for child in inside])
-        self._fill(line.title, f"{sizes.show(line.size)}, {texts.share(line.size, drive_total)}", path, ())
+        if node.locked:
+            parts.append(("Not counted", f"{texts.number(node.locked, 'folder')} could not be read."))
+        self._fill(line.title, f"{sizes.show(line.size)}, {texts.share(line.size, drive_total)}", path, parts)
 
     def _open(self):
         # A file is shown in its folder, never started.
