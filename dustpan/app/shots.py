@@ -6,11 +6,12 @@ from PyQt6.QtWidgets import QApplication
 
 from .. import paths
 from . import backend, jobs
+from .header import DRIVE
 from .plan import Plan
 from .theme import Theme
 from .window import Window
 
-STATES = ("start", "scanning", "results", "details", "picked", "review", "done", "empty", "error")
+STATES = ("start", "scanning", "results", "details", "picked", "review", "done", "empty", "error", "drive")
 PICKS = ("kettle", "tidepool", "plotter", "hollow-lanes", "render-7f21")
 
 
@@ -77,6 +78,11 @@ def prepare(window, state):
     if state == "done":
         plan = Plan(tuple(window.session.chosen()))
         window.reviewing.finish(jobs.clean_job(window.backend, plan, lambda report: None, lambda: False))
+    if state == "drive":
+        window.show_tab(DRIVE)
+        window.measure_drive()
+        wait(window)
+        window.list.setFocus()
 
 
 def take(state, target, dark=False):
