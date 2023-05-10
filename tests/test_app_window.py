@@ -115,10 +115,10 @@ def test_light_and_dark(window):
     window.theme.set_mode("light")
     assert window.theme.colors is theme.LIGHT
     seen = []
-    for _ in range(2):
+    for _ in range(3):
         window.header.theme.click()
         seen.append(window.header.theme.text())
-    assert seen == ["Theme: dark", "Theme: light"]
+    assert seen == ["Theme: dark", "Theme: Windows", "Theme: light"]
 
 
 def test_every_kind_has_a_colour():

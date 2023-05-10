@@ -45,7 +45,7 @@ def main(argv=None):
     except Exception as error:      # no window yet, so say it in a box
         QMessageBox.critical(None, "Dustpan", f"Dustpan cannot start: {error}")
         return 1
-    theme = Theme("light" if args.demo else QSettings("Dustpan", "Dustpan 2").value("theme", "light"))
+    theme = Theme("system" if args.demo else QSettings("Dustpan", "Dustpan 2").value("theme", "system"))
     theme.apply()
     window = Window(chosen, theme)
     window.show()

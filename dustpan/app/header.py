@@ -32,6 +32,6 @@ class Header(QWidget):
         row.addStretch()
         self.drive = label("muted", wrap=False)
         self.theme = button("", quiet=True)
-        self.theme.setToolTip("Light or dark")
+        self.theme.setToolTip("Follow Windows, always light or always dark")
         row.addWidget(self.drive)
         row.addWidget(self.theme)

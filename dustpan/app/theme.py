@@ -1,7 +1,7 @@
 """Paper and ink, light and dark, and the orange of marking tape for what is picked."""
 from dataclasses import dataclass
 
-from PyQt6.QtCore import QObject, pyqtSignal
+from PyQt6.QtCore import QObject, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QFont, QPalette
 from PyQt6.QtWidgets import QApplication
 
@@ -123,14 +123,14 @@ QLabel#warning {{ color: {c.warn}; }}
 
 
 class Theme(QObject):
-    """Light or dark, whichever was chosen."""
+    """Follows Windows unless somebody chose light or dark."""
 
     changed = pyqtSignal()
-    MODES = ("light", "dark")
+    MODES = ("system", "light", "dark")
 
-    def __init__(self, mode="light"):
+    def __init__(self, mode="system"):
         super().__init__()
-        self.mode, self.colors = mode if mode in self.MODES else "light", LIGHT
+        self.mode, self.colors = mode if mode in self.MODES else "system", LIGHT
 
     def set_mode(self, mode):
         self.mode = mode
@@ -140,8 +140,9 @@ class Theme(QObject):
         self.set_mode(self.MODES[(self.MODES.index(self.mode) + 1) % len(self.MODES)])
 
     def apply(self):
-        app = QApplication.instance()
-        c = self.colors = DARK if self.mode == "dark" else LIGHT
+        app, hints = QApplication.instance(), QApplication.styleHints()
+        dark = self.mode == "dark" or self.mode == "system" and hints.colorScheme() == Qt.ColorScheme.Dark
+        c = self.colors = DARK if dark else LIGHT
         palette = QPalette()
         role = QPalette.ColorRole
         for which, value in ((role.Window, c.paper), (role.WindowText, c.ink), (role.Base, c.sheet), (role.Text, c.ink),
