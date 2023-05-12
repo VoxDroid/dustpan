@@ -131,6 +131,7 @@ class Theme(QObject):
     def __init__(self, mode="system"):
         super().__init__()
         self.mode, self.colors = mode if mode in self.MODES else "system", LIGHT
+        QApplication.styleHints().colorSchemeChanged.connect(lambda scheme: self.apply())
 
     def set_mode(self, mode):
         self.mode = mode
