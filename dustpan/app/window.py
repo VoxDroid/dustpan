@@ -453,6 +453,10 @@ class Window(QMainWindow):
             self.scan()
 
     def _to_filter(self):
+        if self.screens.currentIndex():
+            return
+        if self.tab != CAN:
+            self.show_tab(CAN)
         self.bars.filter.setFocus()
         self.bars.filter.selectAll()
 
