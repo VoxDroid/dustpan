@@ -86,7 +86,7 @@ def test_a_find_can_be_picked_from_the_drive(qtbot, scanned):
 
 
 def test_controls_have_names(window):
-    for widget in (window.bars.folder, window.bars.filter, window.list, window.details.area, window.core):
+    for widget in (window.bars.folder, window.bars.filter, window.list, window.details.area, window.core, window.pan):
         assert widget.accessibleName()
 
 

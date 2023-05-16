@@ -16,10 +16,12 @@ class Strip(QWidget):
         self.theme, self.items, self.total = theme_, [], 0
         self.setFixedHeight(14)
         self.setMinimumWidth(40)
+        self.setAccessibleName("Share of what was found that is in the pan")
         theme_.changed.connect(self.update)
 
     def show_items(self, items, total):
         self.items, self.total = list(items), total
+        self.setAccessibleDescription(f"{round(100 * sum(i.size for i in items) / total) if total else 0} percent")
         self.update()
 
     def paintEvent(self, event):
@@ -43,6 +45,7 @@ class Pan(QWidget):
         self.setObjectName("pan")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         self.setFixedHeight(76)
+        self.setAccessibleName("The pan")
         self.total_label = label("big", wrap=False)
         self.names = Elided("panMuted", Qt.TextElideMode.ElideRight)
         self.strip = Strip(theme_)

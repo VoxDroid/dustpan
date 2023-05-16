@@ -13,10 +13,12 @@ class EvidenceTree(QWidget):
         super().__init__(parent)
         self.theme, self.lines = theme_, []
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        self.setAccessibleName("What is in and around it")
         theme_.changed.connect(self.update)
 
     def show_lines(self, lines):
         self.lines = list(lines)
+        self.setAccessibleDescription(". ".join(f"{line.name} {line.note}".strip() for line in self.lines))
         self.setToolTip("")
         self.setFixedHeight(self._layout(None, self.width()))
         self.update()
