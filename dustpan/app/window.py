@@ -224,7 +224,11 @@ class Window(QMainWindow):
         self.tree, self.names = None, []
         self.drive_state, self._drive_status = "working", jobs.Status()
         backend = self.backend
-        self.drive_job = Job(lambda emit, cancelled: jobs.tree_job(backend, backend.drive_root, emit, cancelled), self)
+        def work(emit, cancelled):
+            top = jobs.tree_job(backend, backend.drive_root, emit, cancelled)
+            return drive.Tree(top) if top else None     # also sorted out here: a real drive is large
+
+        self.drive_job = Job(work, self)
         self.drive_job.report.connect(self._drive_progress)
         self.drive_job.ended.connect(self.drive_ended)
         self.drive_job.failed.connect(self._drive_failed)
@@ -236,9 +240,9 @@ class Window(QMainWindow):
         if self.tab == DRIVE:
             self._chrome()
 
-    def drive_ended(self, top):
-        self.drive_job, self.tree = None, drive.Tree(top) if top else None
-        self.drive_state = "ready" if top else "stopped"
+    def drive_ended(self, tree):
+        self.drive_job, self.tree = None, tree
+        self.drive_state = "ready" if tree else "stopped"
         self.render()
 
     def _drive_failed(self, why):
