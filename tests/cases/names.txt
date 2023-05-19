@@ -14,6 +14,14 @@ a&b/package-lock.json a&b/package.json a&b/node_modules/.package-lock.json a&b/n
 #1/package-lock.json #1/package.json #1/node_modules/.package-lock.json #1/node_modules/left-pad/index.js => #1/node_modules
 -dash/package-lock.json -dash/package.json -dash/node_modules/.package-lock.json -dash/node_modules/left-pad/index.js => -dash/node_modules
 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/package-lock.json xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/package.json xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/node_modules/.package-lock.json xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/node_modules/left-pad/index.js => xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/node_modules
+tag:ünï/.ruff_cache/CACHEDIR.TAG ünï/.ruff_cache/0.0.262/123456 => ünï/.ruff_cache
+tag:日本/.ruff_cache/CACHEDIR.TAG 日本/.ruff_cache/0.0.262/123456 => 日本/.ruff_cache
+tag:app.v2/.ruff_cache/CACHEDIR.TAG app.v2/.ruff_cache/0.0.262/123456 => app.v2/.ruff_cache
+tag:a&b/.ruff_cache/CACHEDIR.TAG a&b/.ruff_cache/0.0.262/123456 => a&b/.ruff_cache
+tag:(copy)/.ruff_cache/CACHEDIR.TAG (copy)/.ruff_cache/0.0.262/123456 => (copy)/.ruff_cache
+tag:#1/.ruff_cache/CACHEDIR.TAG #1/.ruff_cache/0.0.262/123456 => #1/.ruff_cache
+tag:-dash/.ruff_cache/CACHEDIR.TAG -dash/.ruff_cache/0.0.262/123456 => -dash/.ruff_cache
+tag:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/.ruff_cache/CACHEDIR.TAG xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/.ruff_cache/0.0.262/123456 => xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/.ruff_cache
 ünï/requirements.txt ünï/.venv/pyvenv.cfg ünï/.venv/Lib/site-packages/six.py => ünï/.venv
 日本/requirements.txt 日本/.venv/pyvenv.cfg 日本/.venv/Lib/site-packages/six.py => 日本/.venv
 app.v2/requirements.txt app.v2/.venv/pyvenv.cfg app.v2/.venv/Lib/site-packages/six.py => app.v2/.venv
