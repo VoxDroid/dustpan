@@ -506,9 +506,10 @@ class Window(QMainWindow):
             self.reviewing.job.finished.connect(self.close)
             event.ignore()
             return
-        if self.job:
-            self.job.cancel()
-            self.job.wait()             # a scan gives up at its next look at the disk
+        for job in (self.job, self.drive_job):
+            if job:
+                job.cancel()
+                job.wait()              # it gives up at its next look at the disk
         if not self.backend.demo:
             settings = QSettings("Dustpan", "Dustpan 2")
             settings.setValue("geometry", self.saveGeometry())
