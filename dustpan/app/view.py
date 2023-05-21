@@ -73,3 +73,8 @@ class StrataList(QListView):
                 and line.pick and box_rect(self.visualRect(index)).adjusted(-14, -18, 10, 18).contains(event.position().toPoint())):
             self.toggled.emit(line.pick)
         super().mouseReleaseEvent(event)
+
+    def mouseDoubleClickEvent(self, event):
+        index = self.indexAt(event.position().toPoint())
+        if index.isValid() and event.position().x() > 40:      # not a second click on the box
+            super().mouseDoubleClickEvent(event)
