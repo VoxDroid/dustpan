@@ -147,8 +147,9 @@ class Window(QMainWindow):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
-        self.details.setFixedWidth(330)
-        self.core.setFixedWidth(280)
+        side = 330 if self.width() >= 1200 else 290
+        self.details.setFixedWidth(side)
+        self.core.setFixedWidth(max(190, min(300, int((self.width() - side) * .29))))
 
     # what can go
 
