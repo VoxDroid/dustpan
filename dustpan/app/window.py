@@ -31,7 +31,7 @@ class Window(QMainWindow):
         # What fills the drive
         self.drive_state, self.drive_job, self.tree, self.names = "start", None, None, []
         self._drive_status = jobs.Status()
-        self._places = {}           # folder of the drive -> the key that was current there
+        self._places = {}           # tab or folder -> the key that was current there
         self.setWindowTitle(texts.DEMO_TITLE if backend.demo else texts.APP)
         self.setMinimumSize(980, 620)
         self.resize(1280, 800)
@@ -169,6 +169,7 @@ class Window(QMainWindow):
         self.session.clear()
         self.session.base = root
         self.caches, self.end = (), None
+        self._places.pop(CAN, None)
         if self.problem:
             self.state = "error"
             self.render()
@@ -279,11 +280,16 @@ class Window(QMainWindow):
     # what is shown
 
     def show_tab(self, name):
+        current = self.list.current_line()
+        self._places[self.tab] = (current.key if current else "", self.list.verticalScrollBar().value())
         self.tab = name
         self.header.tabs[name].setChecked(True)
         self.model.show([])
         self.list.setCurrentIndex(self.model.index(-1))
         self.render()
+        key, scroll = self._places.get(name, ("", 0))
+        if key and self.list.choose(key):
+            self.list.verticalScrollBar().setValue(scroll)
         self.list.setFocus()
 
     def _cache_pairs(self):
