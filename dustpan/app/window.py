@@ -280,6 +280,8 @@ class Window(QMainWindow):
     # what is shown
 
     def show_tab(self, name):
+        if self.screens.currentIndex():
+            return
         current = self.list.current_line()
         self._places[self.tab] = (current.key if current else "", self.list.verticalScrollBar().value())
         self.tab = name
@@ -495,10 +497,14 @@ class Window(QMainWindow):
         if self.screens.currentIndex() or not self.session.chosen() or self.state == "scanning":
             return
         self.screens.setCurrentIndex(1)
+        for tab in self.header.tabs.values():
+            tab.setEnabled(False)
         self.reviewing.open(self.session.chosen())
 
     def leave_review(self):
         self.screens.setCurrentIndex(0)
+        for tab in self.header.tabs.values():
+            tab.setEnabled(True)
         self.render()
         self.list.setFocus()
 
