@@ -63,6 +63,12 @@ class StrataList(QListView):
             self.pick_safe.emit()
         elif key == Qt.Key.Key_Backspace:
             self.up.emit()
+        elif key in (Qt.Key.Key_Home, Qt.Key.Key_End):
+            lines = [line for line in self.model().lines if not isinstance(line, Heading)]
+            if lines:
+                self.choose(lines[0 if key == Qt.Key.Key_Home else -1].key)
+                if key == Qt.Key.Key_Home:
+                    self.scrollToTop()
         else:
             super().keyPressEvent(event)
 
