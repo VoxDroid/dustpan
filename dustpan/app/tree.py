@@ -46,6 +46,8 @@ class EvidenceTree(QWidget):
             metrics = QFontMetrics(strong if line.marked else plain)
             name = metrics.elidedText(line.name, Qt.TextElideMode.ElideMiddle, max(width - x, 30))
             used = x + metrics.horizontalAdvance(name)
+            notes = QFontMetrics(small).horizontalAdvance(line.note)
+            below = bool(line.note) and used + 10 + notes > width
             rows.append(y + STEP // 2)
             if painter:
                 painter.setFont(strong if line.marked else plain)
@@ -57,9 +59,9 @@ class EvidenceTree(QWidget):
                 if line.note:
                     painter.setFont(small)
                     painter.setPen(theme.color(c.mid))
-                    painter.drawText(QRect(used + 10, y + 1, width - used - 10, STEP), int(Qt.AlignmentFlag.AlignVCenter),
-                                     line.note)
-            y += STEP
+                    place = QRect(x, y + 18, width - x, 18) if below else QRect(used + 10, y + 1, width - used - 10, STEP)
+                    painter.drawText(place, int(Qt.AlignmentFlag.AlignVCenter), line.note)
+            y += STEP + (16 if below else 0)
         if painter:
             painter.setPen(theme.color(c.edge))
             for at, line in enumerate(self.lines):
