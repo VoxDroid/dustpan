@@ -1,7 +1,7 @@
 """What a list shows, the same for every view: headings, and lines that are also layers of the column."""
 from dataclasses import dataclass
 
-from .. import ages
+from .. import ages, sizes
 from . import texts
 
 
@@ -47,3 +47,17 @@ def can_go(items, caches, now):
         out += [Line("cache|" + cache.title, cache.title, cache.command, size, "tool", layer=False, cache=cache)
                 for cache, size in caches]
     return out
+
+
+def describe(line, picked):
+    """The line as a screen reader says it."""
+    if isinstance(line, Heading):
+        return f"{line.title}, {line.note}, {sizes.show(line.size)}"
+    parts = [line.title, line.sub, sizes.show(line.size)]
+    if line.age:
+        parts.append("changed " + line.age)
+    if line.item:
+        parts.append(texts.REASONS[line.item.rule.key])
+    if line.pick:
+        parts.append("in the pan" if line.pick in picked else "not picked")
+    return ", ".join(parts)

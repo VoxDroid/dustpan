@@ -1,7 +1,7 @@
 """The lines of the list as a Qt model. Which things are picked is asked, not stored."""
 from PyQt6.QtCore import QAbstractListModel, QModelIndex, Qt
 
-from .listing import Heading
+from .listing import Heading, describe
 
 LINE = Qt.ItemDataRole.UserRole
 
@@ -41,6 +41,8 @@ class ListModel(QAbstractListModel):
             return line
         if role == Qt.ItemDataRole.DisplayRole:
             return line.title
+        if role == Qt.ItemDataRole.AccessibleTextRole:
+            return describe(line, self.picked())
         return None
 
     def picks_changed(self):

@@ -1,6 +1,7 @@
 from PyQt6.QtCore import Qt
 
 from dustpan.app.listing import Heading, Line
+from dustpan.app.model import LINE
 from tests.conftest import item
 
 
@@ -49,6 +50,14 @@ def test_filter_and_small_things(scanned):
     hidden, _ = scanned.session.hidden_small()
     scanned.bars.small.setChecked(True)
     assert hidden and len(scanned.session.visible()) == before + hidden
+
+
+def test_every_line_says_why_to_screen_readers(scanned):
+    model = scanned.model
+    for row, line in enumerate(lines(scanned)):
+        said = model.data(model.index(row), Qt.ItemDataRole.AccessibleTextRole)
+        assert line.title in said and model.data(model.index(row), LINE) is line
+    assert "not picked" in model.data(model.index(1), Qt.ItemDataRole.AccessibleTextRole)
 
 
 def test_twenty_thousand_lines(qtbot, window):
