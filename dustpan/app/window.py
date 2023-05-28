@@ -160,7 +160,7 @@ class Window(QMainWindow):
             self.scan()
 
     def scan(self):
-        if self.job:
+        if self.job or self.screens.currentIndex():
             return
         text = self.bars.folder.text().strip().strip('"')
         root = self.backend.resolve(text) if text else self.backend.home
@@ -460,6 +460,8 @@ class Window(QMainWindow):
         menu.exec(self.list.viewport().mapToGlobal(point))
 
     def refresh(self):
+        if self.screens.currentIndex():
+            return
         if self.tab == DRIVE:
             self.measure_drive()
         else:
