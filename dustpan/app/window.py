@@ -118,6 +118,11 @@ class Window(QMainWindow):
         box.addWidget(self.screens, 1)
         self.setCentralWidget(body)
 
+        order = (self.header.tabs[CAN], self.header.tabs[DRIVE], self.header.theme, bars.folder, bars.scan, bars.filter,
+                 bars.small, self.list, self.details.area, self.details.open, self.details.copy, self.pan.pick_safe,
+                 self.pan.empty, self.pan.review)
+        for first, second in zip(order, order[1:]):
+            QWidget.setTabOrder(first, second)
         bars.folder.setFocus()
 
     def _shortcuts(self):

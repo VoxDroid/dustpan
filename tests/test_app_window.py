@@ -1,5 +1,6 @@
 import pytest
 from PyQt6.QtCore import QPoint, Qt
+from PyQt6.QtWidgets import QApplication
 
 from dustpan import paths
 from dustpan.app import shots, texts, theme
@@ -83,6 +84,16 @@ def test_a_find_can_be_picked_from_the_drive(qtbot, scanned):
     scanned.list.choose(item(scanned, "kettle").key)
     qtbot.keyClick(scanned.list, Qt.Key.Key_Space)
     assert [i.title for i in scanned.session.chosen()] == ["kettle"]
+
+
+def test_tab_walks_the_window_in_order(qtbot, scanned):
+    scanned.bars.folder.setFocus()
+    seen = []
+    for _ in range(5):
+        qtbot.keyClick(QApplication.focusWidget(), Qt.Key.Key_Tab)
+        seen.append(QApplication.focusWidget())
+    bars = scanned.bars
+    assert seen == [bars.scan, bars.filter, bars.small, scanned.list, scanned.details.area]
 
 
 def test_controls_have_names(window):
