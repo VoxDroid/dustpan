@@ -289,5 +289,7 @@ class Review(QWidget):
         """Esc: one step back. While cleaning it only asks to stop."""
         if self.job:
             self.ask_stop()
+        elif self.pages.currentIndex() == SURE:
+            self._reconsider()
         else:
             self.closed.emit()
