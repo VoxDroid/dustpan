@@ -58,6 +58,16 @@ def test_deleting_for_good_needs_a_second_yes(qtbot, scanned, computer):
     assert not computer.bin and computer.free() > free and not computer.disk.look(target)
 
 
+def test_escape_at_the_second_question_goes_back_one_step(qtbot, scanned, computer):
+    view = review(scanned, "kettle")
+    view.permanent.setChecked(True)
+    view.go.click()
+    qtbot.keyClick(view.no, Qt.Key.Key_Escape)
+    assert view.pages.currentIndex() == ASK and scanned.screens.currentIndex() == 1
+    qtbot.keyClick(view.back, Qt.Key.Key_Escape)
+    assert scanned.screens.currentIndex() == 0 and not computer.bin
+
+
 def test_no_cleaning_with_administrator_rights(scanned, computer):
     scanned.backend.is_admin = lambda: True
     view = review(scanned, "kettle")
