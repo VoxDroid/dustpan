@@ -201,6 +201,8 @@ class Review(QWidget):
         self.go.setEnabled(bool(plan.items) and not admin)
 
     def _take_out(self, key):
+        if self.pages.currentIndex() != ASK:
+            return
         row = self.model.row_of(key)
         self.picked.discard(key)
         self.taken_out.emit(key)
@@ -221,10 +223,12 @@ class Review(QWidget):
             return
         self.sure_body.setText(texts.confirm_body(plan))
         self.yes.setText(texts.confirm_button(plan))
+        self.list.setEnabled(False)
         self.pages.setCurrentIndex(SURE)
         self.no.setFocus()
 
     def _reconsider(self):
+        self.list.setEnabled(True)
         self.pages.setCurrentIndex(ASK)
         self.go.setFocus()
 
