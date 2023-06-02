@@ -32,9 +32,12 @@ def plan_lines(plan, base):
 def result_lines(outcomes, base):
     """What stayed comes first. Small things taken together are one line for those that went."""
     out = []
-    stayed = [o for o in outcomes if not o.done]
-    if stayed:
-        out.append(Heading("stayed", "Stayed", "", sum(o.find.measure.size for o in stayed)))
+    for moved, key, title, note in ((True, "moved", texts.MOVED_HEADING, ""),
+                                    (False, "stayed", "Stayed", "where it was")):
+        stayed = [o for o in outcomes if not o.done and o.moved == moved]
+        if not stayed:
+            continue
+        out.append(Heading(key, title, note, sum(o.find.measure.size for o in stayed)))
         out += [Line(o.find.path, report.short(o.find.path, base), texts.stayed(o.text), o.find.measure.size,
                      o.item.kind, failed=True) for o in stayed]
     for forever, title in ((True, "Deleted"), (False, "In the Recycle Bin")):

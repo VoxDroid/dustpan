@@ -120,6 +120,7 @@ FOR_GOOD_NOTE = "cannot be restored"
 PERMANENT = "Delete the safe ones for good"
 CONFIRM_HEAD = "Delete for good?"
 NOT_TRIED = "not tried, you stopped it"
+MOVED_HEADING = "Not where it was: have a look"
 
 
 def review_head(plan):
