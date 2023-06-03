@@ -186,3 +186,17 @@ def test_stop_works_inside_a_group_and_the_progress_moves(scanned, backend, comp
     assert [r[0] for r in reports] == [0, 1, 2] and not computer.bin
     assert {(o.done, o.moved, o.text) for o in outcomes[:-1]} == {(False, False, "stopped before it")}
     assert outcomes[-1].text == texts.NOT_TRIED and not outcomes[-1].tried
+
+
+def test_what_is_not_where_it_was_is_shown_first_and_leaves_the_list(qtbot, scanned, computer):
+    scanned.backend.recycle = gone_or_refused(computer)
+    view = review(scanned, "kettle", "tidepool")
+    view.go.click()
+    done(qtbot, view)
+    assert [line.title for line in view.model.lines if not hasattr(line, "sub")] == [texts.MOVED_HEADING, "Stayed"]
+    assert "kettle" in view.model.lines[1].key
+    assert view.result_head.text() == "1 stayed, 1 to look at"
+    assert "not where it was" in view.result_body.text() and "What stayed" not in view.result_body.text()
+    assert view.note.isVisibleTo(view), "nothing went, but the history has both"
+    titles = [i.title for i in scanned.session.items()]
+    assert "kettle" not in titles and "tidepool" in titles
