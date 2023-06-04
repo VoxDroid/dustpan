@@ -5,7 +5,7 @@ from PyQt6.QtWidgets import QApplication
 from dustpan import paths
 from dustpan.app import jobs, texts
 from dustpan.app.plan import Plan, summary
-from dustpan.app.review import ASK, SURE
+from dustpan.app.review import ASK, DONE, SURE
 from tests.conftest import item
 
 
@@ -200,3 +200,27 @@ def test_what_is_not_where_it_was_is_shown_first_and_leaves_the_list(qtbot, scan
     assert view.note.isVisibleTo(view), "nothing went, but the history has both"
     titles = [i.title for i in scanned.session.items()]
     assert "kettle" not in titles and "tidepool" in titles
+
+
+@pytest.mark.parametrize("lost", [False, True])
+def test_closing_while_cleaning_stays_open_when_something_is_not_where_it_was(qtbot, scanned, computer, lost):
+    import threading
+    inside, closed = threading.Event(), threading.Event()
+
+    def held():                     # the work waits until the window has been asked to close
+        inside.set()
+        closed.wait(10)
+    recycle = gone_or_refused(computer, held) if lost else lambda path: held() or computer.recycle(path)
+    scanned.backend.recycle = recycle
+    view = review(scanned, "kettle")
+    view.go.click()
+    qtbot.waitUntil(inside.is_set)
+    scanned.close()
+    closed.set()
+    qtbot.waitUntil(lambda: view.job is None and bool(view.outcomes), timeout=30000)
+    qtbot.wait(200)
+    assert scanned.isVisible() == lost
+    if lost:
+        assert view.pages.currentIndex() == DONE
+        scanned.close()
+        assert not scanned.isVisible()

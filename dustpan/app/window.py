@@ -520,10 +520,15 @@ class Window(QMainWindow):
         self.session.forget(gone)
         self._chrome()
 
+    def _close_after_cleaning(self):
+        """Stay open when something is not where it was: that must be seen."""
+        if not any(o.moved for o in self.reviewing.outcomes):
+            self.close()
+
     def closeEvent(self, event):
         if self.reviewing.job:          # let the thing it is on finish, then close
             self.reviewing.ask_stop()
-            self.reviewing.job.finished.connect(self.close)
+            self.reviewing.job.finished.connect(self._close_after_cleaning)
             event.ignore()
             return
         for job in (self.job, self.drive_job):
