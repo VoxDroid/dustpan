@@ -1,6 +1,6 @@
 """Paints one row: the pick box, the name, what and where, age and size."""
 from PyQt6.QtCore import QRect, QRectF, QSize, Qt
-from PyQt6.QtGui import QFont, QPainter, QPainterPath, QPen
+from PyQt6.QtGui import QFont, QPainter, QPainterPath, QPen, QTextLayout, QTextOption
 from PyQt6.QtWidgets import QStyle, QStyledItemDelegate
 
 from .. import sizes
@@ -11,7 +11,7 @@ from .model import LINE
 ROW, HEADING = 54, 44
 BOX = 16
 TEXT_LEFT = 42
-STEP = 17               # the height of the second line
+MOST, STEP = 3, 17      # lines of a reason, and their height
 LEFT, RIGHT = Qt.AlignmentFlag.AlignLeft, Qt.AlignmentFlag.AlignRight
 
 
@@ -24,13 +24,49 @@ def draw_text(painter, rect, text, align=LEFT, mode=Qt.TextElideMode.ElideRight)
                      painter.fontMetrics().elidedText(text, mode, rect.width()))
 
 
+def wrapped(text, font, width):
+    """`text` in at most three lines that fit `width`; the painter cuts what is left over."""
+    text = text.replace("\\", "\\\u200b")          # a long path may break after a backslash
+    layout = QTextLayout(text, font)
+    option = QTextOption()
+    option.setWrapMode(QTextOption.WrapMode.WrapAtWordBoundaryOrAnywhere)
+    layout.setTextOption(option)
+    layout.beginLayout()
+    starts = []
+    while len(starts) < MOST:
+        line = layout.createLine()
+        if not line.isValid():
+            break
+        line.setLineWidth(width)
+        starts.append(line.textStart())
+    layout.endLayout()
+    units = text.encode("utf-16-le")            # Qt counts in these
+    return [units[2 * a:2 * b if b else None].decode("utf-16-le", "replace")
+            for a, b in zip(starts, starts[1:] + [None])]
+
+
+def reason_lines(view, text):
+    """A failed line's reason, broken to fit beside its size as if the scroll bar were there.
+
+    Rows get their height before it appears; the breaks must be the same after.
+    """
+    row_width = view.width() - 2 * view.frameWidth() - view.verticalScrollBar().sizeHint().width()
+    return wrapped(text, theme.font(13, 87), row_width - 12 - 104 - TEXT_LEFT)
+
+
 class RowDelegate(QStyledItemDelegate):
     def __init__(self, theme_, picked, parent=None):
         super().__init__(parent)
         self.theme, self.picked = theme_, picked
 
     def sizeHint(self, option, index):
-        return QSize(100, HEADING if isinstance(index.data(LINE), Heading) else ROW)
+        line = index.data(LINE)
+        if isinstance(line, Heading):
+            return QSize(100, HEADING)
+        if not line.failed:
+            return QSize(100, ROW)
+        more = len(reason_lines(self.parent(), line.sub)) - 1
+        return QSize(100, ROW + more * STEP)
 
     def paint(self, painter, option, index):
         painter.save()
@@ -88,8 +124,11 @@ class RowDelegate(QStyledItemDelegate):
                   line.title)
         painter.setFont(theme.font(13, 87))
         painter.setPen(theme.color(c.warn if line.failed else c.mid))
-        draw_text(painter, QRect(left, row.top() + 30, width, STEP), line.sub,
-                  mode=Qt.TextElideMode.ElideRight if line.failed else Qt.TextElideMode.ElideMiddle)
+        if line.failed:
+            for number, part in enumerate(reason_lines(self.parent(), line.sub)):
+                draw_text(painter, QRect(left, row.top() + 30 + number * STEP, width, STEP), part)
+        else:
+            draw_text(painter, QRect(left, row.top() + 30, width, STEP), line.sub, mode=Qt.TextElideMode.ElideMiddle)
         if current and focused:
             painter.setPen(QPen(theme.color(c.ink), 2))
             painter.drawRect(row.adjusted(1, 1, -1, -2))

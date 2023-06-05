@@ -23,6 +23,7 @@ class StrataList(QListView):
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.setMouseTracking(True)
+        self.setResizeMode(QListView.ResizeMode.Adjust)     # a failed line's height depends on the width
         self.verticalScrollBar().setSingleStep(18)
         self.doubleClicked.connect(lambda index: self.opened.emit(index.data(LINE)))
 

@@ -202,6 +202,15 @@ def test_what_is_not_where_it_was_is_shown_first_and_leaves_the_list(qtbot, scan
     assert "kettle" not in titles and "tidepool" in titles
 
 
+def test_the_whole_reason_of_a_failed_line_can_be_read(qtbot, scanned, computer):
+    scanned.backend.recycle = gone_or_refused(computer)
+    view = review(scanned, "kettle", "tidepool")
+    view.go.click()
+    done(qtbot, view)
+    index, short = view.model.index(1), view.model.index(3)
+    assert view.list.sizeHintForIndex(index).height() > view.list.sizeHintForIndex(short).height()
+
+
 @pytest.mark.parametrize("lost", [False, True])
 def test_closing_while_cleaning_stays_open_when_something_is_not_where_it_was(qtbot, scanned, computer, lost):
     import threading
