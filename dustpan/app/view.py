@@ -1,6 +1,7 @@
 """The list: smooth, thousands of rows, everything by keyboard."""
 from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtWidgets import QAbstractItemView, QListView
+from PyQt6.QtGui import QKeySequence
+from PyQt6.QtWidgets import QAbstractItemView, QApplication, QListView
 
 from .delegate import RowDelegate, box_rect
 from .listing import Heading
@@ -52,10 +53,18 @@ class StrataList(QListView):
         if line is not None and not isinstance(line, Heading) and line.pick:
             self.toggled.emit(line.pick)
 
+    def copy_failed(self):
+        """The path and the whole reason of a line that did not go."""
+        line = self.current_line()
+        if getattr(line, "failed", False):
+            QApplication.clipboard().setText(f"{line.key}\n{line.sub}")
+
     def keyPressEvent(self, event):
         key = event.key()
         ctrl = event.modifiers() & Qt.KeyboardModifier.ControlModifier
-        if key == Qt.Key.Key_Space:
+        if event.matches(QKeySequence.StandardKey.Copy) and getattr(self.current_line(), "failed", False):
+            self.copy_failed()
+        elif key == Qt.Key.Key_Space:
             self.toggle_current()
         elif key in (Qt.Key.Key_Return, Qt.Key.Key_Enter) and not ctrl:
             if self.current_line() is not None:

@@ -208,7 +208,12 @@ def test_the_whole_reason_of_a_failed_line_can_be_read(qtbot, scanned, computer)
     view.go.click()
     done(qtbot, view)
     index, short = view.model.index(1), view.model.index(3)
+    line = view.model.lines[1]
     assert view.list.sizeHintForIndex(index).height() > view.list.sizeHintForIndex(short).height()
+    view.list.setCurrentIndex(index)
+    QApplication.clipboard().clear()
+    qtbot.keyClick(view.list, Qt.Key.Key_C, Qt.KeyboardModifier.ControlModifier)
+    assert QApplication.clipboard().text() == f"{line.key}\n{line.sub}"
 
 
 @pytest.mark.parametrize("lost", [False, True])

@@ -1,12 +1,13 @@
 """The review step, inside the window: what goes where, the cleaning and what came of it."""
-from PyQt6.QtCore import pyqtSignal
-from PyQt6.QtWidgets import QCheckBox, QFrame, QHBoxLayout, QProgressBar, QStackedWidget, QVBoxLayout, QWidget
+from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtWidgets import (QCheckBox, QFrame, QHBoxLayout, QMenu, QProgressBar, QStackedWidget, QVBoxLayout,
+                             QWidget)
 
 from .. import report, sizes
 from . import jobs, texts
 from .core import Core
 from .listing import Heading, Line
-from .model import ListModel
+from .model import LINE, ListModel
 from .plan import Plan, summary
 from .view import StrataList
 from .widgets import button, label
@@ -73,6 +74,8 @@ class Review(QWidget):
         self.core = Core(self.list, theme, lambda: set())
         self.core.wanted.connect(lambda key: self.list.choose(key, center=True))
         self.list.toggled.connect(self._take_out)
+        self.list.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.list.customContextMenuRequested.connect(self._menu)
 
         side = QFrame()
         side.setObjectName("side")
@@ -92,6 +95,14 @@ class Review(QWidget):
         row.addWidget(self.list, 70)
         row.addSpacing(8)
         row.addWidget(side)
+
+    def _menu(self, point):
+        index = self.list.indexAt(point)
+        if index.isValid() and getattr(index.data(LINE), "failed", False):
+            self.list.setCurrentIndex(index)
+            menu = QMenu(self)
+            menu.addAction("Copy path", self.list.copy_failed)     # with the reason
+            menu.exec(self.list.viewport().mapToGlobal(point))
 
     def _page(self):
         page = QWidget()
