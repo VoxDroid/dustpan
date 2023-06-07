@@ -41,6 +41,8 @@ class ListModel(QAbstractListModel):
             return line
         if role == Qt.ItemDataRole.DisplayRole:
             return line.title
+        if role == Qt.ItemDataRole.ToolTipRole and getattr(line, "failed", False):
+            return f"{line.key}\n{line.sub}"
         if role == Qt.ItemDataRole.AccessibleTextRole:
             return describe(line, self.picked())
         return None
