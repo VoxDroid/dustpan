@@ -209,6 +209,8 @@ def test_the_whole_reason_of_a_failed_line_can_be_read(qtbot, scanned, computer)
     done(qtbot, view)
     index, short = view.model.index(1), view.model.index(3)
     line = view.model.lines[1]
+    tip = view.model.data(index, Qt.ItemDataRole.ToolTipRole)
+    assert line.key in tip and line.sub in tip
     assert view.list.sizeHintForIndex(index).height() > view.list.sizeHintForIndex(short).height()
     view.list.setCurrentIndex(index)
     QApplication.clipboard().clear()
