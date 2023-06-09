@@ -518,6 +518,8 @@ class Window(QMainWindow):
     def cleaned(self, outcomes):
         gone = [o.find.path for o in outcomes if o.done or o.moved]
         self.session.forget(gone)
+        if gone:        # the sizes of the drive are no longer true
+            self.tree, self.names, self.drive_state = None, [], "start"
         self._chrome()
 
     def _close_after_cleaning(self):
