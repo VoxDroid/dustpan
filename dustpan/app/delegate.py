@@ -121,7 +121,7 @@ class RowDelegate(QStyledItemDelegate):
         painter.setPen(theme.color(c.ink))
         single = not line.sub
         draw_text(painter, QRect(left, row.top() + (0 if single else 8), width, row.height() if single else 21),
-                  line.title)
+                  line.title, mode=Qt.TextElideMode.ElideMiddle)
         painter.setFont(theme.font(13, 87))
         painter.setPen(theme.color(c.warn if line.failed else c.mid))
         if line.failed:
