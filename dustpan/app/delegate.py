@@ -109,8 +109,9 @@ class RowDelegate(QStyledItemDelegate):
         painter.setFont(theme.font(22, 75))
         painter.setPen(theme.color(c.mid if line.cache or line.kind == "free" else c.ink))
         draw_text(painter, QRect(right - 92, row.top(), 92, row.height()), sizes.show(line.size), RIGHT)
+        wide_enough = row.width() >= 440
         end = right - 104
-        if line.age:
+        if line.age and wide_enough:
             painter.setFont(theme.font(13, 87))
             painter.setPen(theme.color(c.mid))
             draw_text(painter, QRect(end - 92, row.top(), 92, row.height()), line.age, RIGHT)
