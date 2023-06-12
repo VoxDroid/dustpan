@@ -267,7 +267,7 @@ class Review(QWidget):
         done, total, path, forever = report_
         self.bar.setValue(done)
         self.work_head.setText(texts.working(done, total, forever))
-        self.work_path.setText(path)
+        self.work_path.setText(path.replace("\\", "\\\u200b"))
 
     def ask_stop(self):
         if self.job:
