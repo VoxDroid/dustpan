@@ -1,8 +1,10 @@
 # Dustpan
 
-Finds what eats a Windows drive, and cleans only what you confirm. This is the
-window on top of the command line tool; both use the same engine, and only the
-engine decides what may go and removes it.
+Finds what eats a Windows drive, and cleans only what you confirm. The drive is
+drawn like a drilled core sample: every thing is a layer as thick as it is big,
+with a rock pattern for its kind and a ribbon that leads to its line.
+
+Only the engine decides what may go and removes it; the window asks it.
 
 ## Start
 
@@ -15,26 +17,24 @@ It needs Windows 10 or 11 and Python 3.9 or newer. In this folder:
 `--demo` works on a made-up computer that exists only in memory. Nothing on the
 real disk is read or changed, so it is safe to try everything, also cleaning.
 
-## The window
+## What can go
 
-- **What can go**: Scan looks through your user folder, the temp folder, crash
-  dumps, download caches and old installers, or through the one folder you give
-  it. Lines appear while it looks.
-- The list is in two parts. **Safe to clean** is what the tool that made it
-  makes again. **Look first** is what only you know about.
-- The column at the left is a core sample: every thing is a layer as thick as
-  it is big, with a rock pattern for its kind and a ribbon that leads to its
-  line.
-- The panel at the right shows what lies in and around the current thing, which
-  names told Dustpan what it is, what was checked and how to get it back.
-- Space puts a thing in the pan at the bottom. **Review before it goes** shows
-  what goes where; things can still be taken out there. They go to the Recycle
-  Bin. Deleting for good is only offered for safe things and asks a second time.
-- **What fills the drive** adds up the whole drive, also what Dustpan never
-  cleans, and goes down folder by folder. The free part is in the core as well.
-  A folder with things that can go says how much, and is drawn as that kind
-  when it is most of it.
-- The button at the top right follows Windows, or stays light or dark.
+Scan looks through your user folder, the temp folder, crash dumps, download
+caches and old installers, or through the one folder you give it. Lines appear
+while it looks. **Safe to clean** is what the tool that made it makes again,
+**Look first** is what only you know about. The panel at the right shows what
+lies in and around the current thing, which names told Dustpan what it is, what
+was checked and how to get it back.
+
+Space puts a thing in the pan at the bottom. **Review before it goes** shows
+what goes where; things can still be taken out there. They go to the Recycle
+Bin. Deleting for good is only offered for safe things and asks a second time.
+
+## What fills the drive
+
+Adds up the whole drive, also what Dustpan never cleans, and goes down folder
+by folder. The free part is in the core as well. A folder with things that can
+go says how much, and is drawn as that kind when it is most of it.
 
 ## Keys
 
@@ -50,6 +50,8 @@ real disk is read or changed, so it is safe to try everything, also cleaning.
 | Ctrl+L | to the folder field |
 | Ctrl+1, Ctrl+2 | the two views |
 | Esc | one step back |
+
+The button at the top right follows Windows, or stays light or dark.
 
 ## What it will not do
 
