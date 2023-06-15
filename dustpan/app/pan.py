@@ -34,6 +34,8 @@ class Strip(QWidget):
             shape = QPainterPath()
             shape.addRect(box)
             patterns.paint(painter, shape, item.kind, self.theme.colors, self.devicePixelRatioF())
+            if wide > 3:
+                painter.fillRect(QRectF(at + wide - 1, 1, 1, box.height()), theme.color(c.pan))
             at += wide
         painter.setPen(QPen(theme.color(c.pan_mid), 1))
         painter.drawRect(QRectF(.5, .5, self.width() - 1, self.height() - 1))
