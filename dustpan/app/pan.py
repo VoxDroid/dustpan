@@ -80,7 +80,10 @@ class Pan(QWidget):
         size = sum(item.size for item in items)
         if items:
             self.total_label.setText(f"{texts.number(len(items), 'thing')}, {sizes.show(size)}")
-            self.names.setText("in the pan:  " + ", ".join(item.title for item in items))
+            titles = [item.title for item in items]
+            # Two things of one project are told apart by their kind.
+            names = [f"{item.title} ({item.kind_name})" if titles.count(item.title) > 1 else item.title for item in items]
+            self.names.setText("in the pan:  " + ", ".join(names))
         else:
             self.total_label.setText("Nothing picked" if has_things else "The pan is empty")
             self.names.setText("Space puts the current line in the pan" if has_things else "")
