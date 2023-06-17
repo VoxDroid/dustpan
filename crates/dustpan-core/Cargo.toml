@@ -1,0 +1,7 @@
+[package]
+name = "dustpan-core"
+version = "0.9.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
