@@ -1,5 +1,10 @@
 //! Tells what on a Windows drive can go, and why.
+//!
+//! When in doubt it refuses: a folder that stays costs some space, a folder that
+//! goes by mistake costs somebody's work.
 
 #![deny(missing_debug_implementations)]
 
 pub mod sizes;
+
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
