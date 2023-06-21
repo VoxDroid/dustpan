@@ -97,6 +97,6 @@ class RuleTest(unittest.TestCase):
 
     def test_crate_cache(self):
         base = "D:\\r\\registry\\"
-        files = {base + "index\\x": 1, base + "cache\\github.com-1ecc6299db9ec823\\a.crate": 1}
+        files = {base + "index\\x": 1, base + "cache\\index.crates.io-1949cf8c6b5b557f\\a.crate": 1}
         self.assertEqual(self.why("cargo-registry-cache", base + "cache", files), "")
         self.assertTrue(self.why("cargo-registry-cache", base + "cache", {**files, base + "cache\\mine\\x": 1}))

@@ -207,7 +207,7 @@ def cmake_home():
 
 
 def registries():
-    """Only folders that cargo names after a registry, like github.com-1ecc6299db9ec823."""
+    """Only folders that cargo names after a registry, like index.crates.io-1949cf8c6b5b557f."""
     def met(look):
         return bool(look.inside) and all(
             e.folder and not e.link and re.fullmatch(r"[\w.-]+-[0-9a-f]{16}", e.name) for e in look.inside)
