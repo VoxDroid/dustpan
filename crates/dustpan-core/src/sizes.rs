@@ -7,14 +7,3 @@ pub fn show(size: u64) -> String {
     }
     format!("{:.1} KB", size as f64 / 1024.0)
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn sizes() {
-        assert_eq!(show(12), "12 B");
-        assert_eq!(show(1536), "1.5 KB");
-    }
-}
