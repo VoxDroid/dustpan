@@ -1,0 +1,14 @@
+show 0 => 0 B
+show 1 => 1 B
+show 10 => 10 B
+show 100 => 100 B
+show 999 => 999 B
+show 1000 => 1000 B
+show 1023 => 1023 B
+show 1024 => 1.0 KB
+show 1025 => 1.0 KB
+show 1536 => 1.5 KB
+show 10240 => 10.0 KB
+show 1075 => 1.0 KB
+show 1076 => 1.1 KB
+show 102348 => 99.9 KB
