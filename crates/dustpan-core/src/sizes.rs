@@ -9,7 +9,7 @@ pub fn show(size: u64) -> String {
     }
     let mut value = size as f64 / 1024.0;
     let mut power = 1;
-    while power < UNITS.len() - 1 && value >= 1024.0 {
+    while power < UNITS.len() - 1 && value >= 1023.5 {
         value /= 1024.0;
         power += 1;
     }
