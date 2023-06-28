@@ -7,15 +7,14 @@ pub fn show(size: u64) -> String {
     if size < 1024 {
         return format!("{size} B");
     }
-    let mut value = size as f64 / 1024.0;
-    let mut power = 1;
-    while power < UNITS.len() - 1 && value >= 1023.5 {
-        value /= 1024.0;
-        power += 1;
+    let size = u128::from(size);
+    let (mut unit, mut power) = (1024u128, 1);
+    while power < UNITS.len() - 1 && size * 2 >= unit * 2047 {
+        (unit, power) = (unit * 1024, power + 1);
     }
-    if value >= 99.95 {
-        format!("{value:.0} {}", UNITS[power])
-    } else {
-        format!("{value:.1} {}", UNITS[power])
+    let tenths = (size * 20 + unit) / (unit * 2);
+    if tenths >= 1000 {
+        return format!("{} {}", (size * 2 + unit) / (unit * 2), UNITS[power]);
     }
+    format!("{}.{} {}", tenths / 10, tenths % 10, UNITS[power])
 }
