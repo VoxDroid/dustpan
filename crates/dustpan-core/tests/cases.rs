@@ -14,7 +14,14 @@ fn check(name: &str, answer: impl Fn(&str) -> String) {
     }
 }
 
+fn refused(answer: Option<impl ToString>) -> String {
+    answer.map_or_else(|| "refused".into(), |a| a.to_string())
+}
+
 #[test]
 fn sizes_cases() {
-    check("sizes", |text| sizes::show(text[5..].parse().unwrap()));
+    check("sizes", |text| match text.strip_prefix("show ") {
+        Some(number) => sizes::show(number.parse().unwrap()),
+        None => refused(sizes::read(&text[5..])),
+    });
 }

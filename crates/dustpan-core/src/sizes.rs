@@ -18,3 +18,22 @@ pub fn show(size: u64) -> String {
     }
     format!("{}.{} {}", tenths / 10, tenths % 10, UNITS[power])
 }
+
+/// The digits at the start of `text`, and what follows them.
+pub(crate) fn digits(text: &str) -> (&str, &str) {
+    text.split_at(text.find(|c: char| !c.is_ascii_digit()).unwrap_or(text.len()))
+}
+
+/// '2GB' -> 2147483648. A bare number is bytes. None when it is not a size.
+pub fn read(text: &str) -> Option<u64> {
+    let (number, left) = digits(text);
+    if number.is_empty() {
+        return None;
+    }
+    let power = ["", "b", "kb", "mb", "gb", "tb", "pb"]
+        .iter()
+        .position(|unit| left.eq_ignore_ascii_case(unit))?
+        .saturating_sub(1);
+    let number = number.parse::<u64>().ok()?;
+    number.checked_mul(1 << (10 * power))
+}
