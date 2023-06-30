@@ -26,14 +26,22 @@ pub(crate) fn digits(text: &str) -> (&str, &str) {
 
 /// '2GB' -> 2147483648. A bare number is bytes. None when it is not a size.
 pub fn read(text: &str) -> Option<u64> {
-    let (number, left) = digits(text);
+    let (number, mut left) = digits(text);
     if number.is_empty() {
         return None;
     }
-    let power = ["", "b", "kb", "mb", "gb", "tb", "pb"]
-        .iter()
-        .position(|unit| left.eq_ignore_ascii_case(unit))?
-        .saturating_sub(1);
+    let mut power = 0;
+    if let Some(found) = left
+        .chars()
+        .next()
+        .and_then(|c| "kmgtp".find(c.to_ascii_lowercase()))
+    {
+        (power, left) = (found + 1, &left[1..]);
+    }
+    left = left.strip_prefix(['b', 'B']).unwrap_or(left);
+    if !left.is_empty() {
+        return None;
+    }
     let number = number.parse::<u64>().ok()?;
     number.checked_mul(1 << (10 * power))
 }
