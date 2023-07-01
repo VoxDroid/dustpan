@@ -24,11 +24,18 @@ pub(crate) fn digits(text: &str) -> (&str, &str) {
     text.split_at(text.find(|c: char| !c.is_ascii_digit()).unwrap_or(text.len()))
 }
 
-/// '2GB' -> 2147483648. A bare number is bytes. None when it is not a size.
+/// '1.5 GB' -> 1610612736. A bare number is bytes. None when it is not a size.
 pub fn read(text: &str) -> Option<u64> {
-    let (number, mut left) = digits(text);
-    if number.is_empty() {
+    let (whole, mut left) = digits(text);
+    if whole.is_empty() {
         return None;
+    }
+    let mut rest = "";
+    if let Some(after) = left.strip_prefix('.') {
+        (rest, left) = digits(after);
+        if rest.is_empty() {
+            return None;
+        }
     }
     let mut power = 0;
     if let Some(found) = left
@@ -42,6 +49,9 @@ pub fn read(text: &str) -> Option<u64> {
     if !left.is_empty() {
         return None;
     }
-    let number = number.parse::<u64>().ok()?;
-    number.checked_mul(1 << (10 * power))
+    let rest = &rest[..rest.len().min(20)];
+    let scale = 10u128.pow(rest.len() as u32);
+    let number = format!("{whole}{rest}").parse::<u128>().ok()?;
+    let bytes = number.checked_mul(1u128 << (10 * power))? / scale;
+    u64::try_from(bytes).ok()
 }
