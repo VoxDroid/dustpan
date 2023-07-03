@@ -19,6 +19,11 @@ pub fn show(size: u64) -> String {
     format!("{}.{} {}", tenths / 10, tenths % 10, UNITS[power])
 }
 
+/// White space as Python counts it.
+pub(crate) fn space(c: char) -> bool {
+    c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c)
+}
+
 /// The digits at the start of `text`, and what follows them.
 pub(crate) fn digits(text: &str) -> (&str, &str) {
     text.split_at(text.find(|c: char| !c.is_ascii_digit()).unwrap_or(text.len()))
@@ -26,7 +31,7 @@ pub(crate) fn digits(text: &str) -> (&str, &str) {
 
 /// '1.5 GB' -> 1610612736. A bare number is bytes. None when it is not a size.
 pub fn read(text: &str) -> Option<u64> {
-    let (whole, mut left) = digits(text);
+    let (whole, mut left) = digits(text.trim_start_matches(space));
     if whole.is_empty() {
         return None;
     }
@@ -37,6 +42,7 @@ pub fn read(text: &str) -> Option<u64> {
             return None;
         }
     }
+    left = left.trim_start_matches(space);
     let mut power = 0;
     if let Some(found) = left
         .chars()
@@ -45,7 +51,10 @@ pub fn read(text: &str) -> Option<u64> {
     {
         (power, left) = (found + 1, &left[1..]);
     }
-    left = left.strip_prefix(['b', 'B']).unwrap_or(left);
+    left = left
+        .strip_prefix(['b', 'B'])
+        .unwrap_or(left)
+        .trim_start_matches(space);
     if !left.is_empty() {
         return None;
     }
