@@ -60,7 +60,8 @@ pub fn read(text: &str) -> Option<u64> {
     }
     let rest = &rest[..rest.len().min(20)];
     let scale = 10u128.pow(rest.len() as u32);
-    let number = format!("{whole}{rest}").parse::<u128>().ok()?;
-    let bytes = number.checked_mul(1u128 << (10 * power))? / scale;
-    u64::try_from(bytes).ok()
+    // Absurdly large numbers become the largest there is.
+    let number = format!("{whole}{rest}").parse::<u128>().unwrap_or(u128::MAX);
+    let bytes = number.saturating_mul(1u128 << (10 * power)) / scale;
+    Some(u64::try_from(bytes).unwrap_or(u64::MAX))
 }
