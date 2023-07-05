@@ -5,6 +5,7 @@
 
 #![deny(missing_debug_implementations)]
 
+pub mod ages;
 pub mod sizes;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
