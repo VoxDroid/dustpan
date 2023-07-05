@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use dustpan_core::sizes;
+use dustpan_core::{ages, sizes};
 
 fn check(name: &str, answer: impl Fn(&str) -> String) {
     let file = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -24,4 +24,9 @@ fn sizes_cases() {
         Some(number) => sizes::show(number.parse().unwrap()),
         None => refused(sizes::read(&text[5..])),
     });
+}
+
+#[test]
+fn ages_cases() {
+    check("ages", |text| ages::show(text[5..].parse().unwrap()));
 }
