@@ -5,6 +5,9 @@ pub const DAY: u64 = 24 * HOUR;
 
 /// A rough age, rounded down: '5 hours', '3 days'.
 pub fn show(seconds: f64) -> String {
+    if seconds < HOUR as f64 {
+        return "just now".into();
+    }
     let (unit, word) = if seconds < DAY as f64 {
         (HOUR, "hour")
     } else {

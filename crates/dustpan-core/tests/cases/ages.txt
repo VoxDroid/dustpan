@@ -1,3 +1,4 @@
+show 3599 => just now
 show 7200 => 2 hours
 show 10800 => 3 hours
 show 10799 => 2 hours
@@ -14,5 +15,10 @@ show 431999 => 4 days
 show 864000 => 10 days
 show 863999 => 9 days
 show 2591999 => 29 days
+show 0 => just now
+show 1 => just now
+show 59 => just now
+show 60 => just now
+show 1800 => just now
 show 2073600 => 24 days
 show 2505600 => 29 days
