@@ -14,5 +14,5 @@ pub fn show(seconds: f64) -> String {
         (DAY, "day")
     };
     let count = (seconds / unit as f64).floor() as u64;
-    format!("{count} {word}s")
+    format!("{count} {word}{}", if count == 1 { "" } else { "s" })
 }
