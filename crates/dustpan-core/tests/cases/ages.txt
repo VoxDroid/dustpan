@@ -1,13 +1,17 @@
+show 3600 => 1 hour
 show 3599 => just now
 show 7200 => 2 hours
+show 7199 => 1 hour
 show 10800 => 3 hours
 show 10799 => 2 hours
 show 18000 => 5 hours
 show 17999 => 4 hours
 show 36000 => 10 hours
 show 35999 => 9 hours
+show 86400 => 1 day
 show 86399 => 23 hours
 show 172800 => 2 days
+show 172799 => 1 day
 show 259200 => 3 days
 show 259199 => 2 days
 show 432000 => 5 days
