@@ -28,5 +28,8 @@ fn sizes_cases() {
 
 #[test]
 fn ages_cases() {
-    check("ages", |text| ages::show(text[5..].parse().unwrap()));
+    check("ages", |text| match text.strip_prefix("show ") {
+        Some(number) => ages::show(number.parse().unwrap()),
+        None => refused(ages::read(&text[5..])),
+    });
 }
