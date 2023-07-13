@@ -23,7 +23,7 @@ pub fn show(seconds: f64) -> String {
     format!("{count} {word}{}", if count == 1 { "" } else { "s" })
 }
 
-/// '2w' -> 14 days. Takes d, w, m and y.
+/// '2w' -> 14 days. Takes d, w, m and y; a bare number is days.
 pub fn read(text: &str) -> Option<u64> {
     let (number, left) = digits(text.trim_start_matches(space));
     if number.is_empty() {
@@ -35,7 +35,7 @@ pub fn read(text: &str) -> Option<u64> {
         Some('w') => (7, &left[1..]),
         Some('m') => (30, &left[1..]),
         Some('y') => (365, &left[1..]),
-        _ => return None,
+        _ => (1, left),
     };
     if !left.trim_start_matches(space).is_empty() {
         return None;
