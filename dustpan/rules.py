@@ -243,7 +243,7 @@ RULES = [
     Rule("next-build", "Next.js build", (".next",),
          (beside("package.json"), inside("build-manifest.json", "BUILD_ID")),
          "next build",
-         "https://nextjs.org/docs/api-reference/next.config.js/setting-a-custom-build-directory"),
+         "https://nextjs.org/docs/app/api-reference/next-config-js/distDir"),
     Rule("python-venv", "Python venv", (".venv", "venv", "env"),
          (inside("pyvenv.cfg"), beside("requirements.txt", "pyproject.toml", "setup.py", "Pipfile"),
           known_folders({"lib", "lib64", "scripts", "include", "share", "etc", "bin"}),
