@@ -42,3 +42,12 @@ pub fn read(text: &str) -> Option<u64> {
     }
     Some(number.parse::<u64>().unwrap_or(u64::MAX).saturating_mul(days))
 }
+
+pub fn ago(seconds: f64) -> String {
+    let age = show(seconds);
+    if age == "just now" {
+        age
+    } else {
+        age + " ago"
+    }
+}
