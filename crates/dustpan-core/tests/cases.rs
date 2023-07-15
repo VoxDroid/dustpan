@@ -8,10 +8,28 @@ fn check(name: &str, answer: impl Fn(&str) -> String) {
     let file = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/cases")
         .join(format!("{name}.txt"));
-    for line in std::fs::read_to_string(file).unwrap().lines() {
-        let (given, wanted) = line.split_once(" => ").unwrap();
-        assert_eq!(answer(given), wanted, "{given:?}");
+    let text = std::fs::read_to_string(file).unwrap();
+    let mut wrong = Vec::new();
+    let mut count = 0;
+    for (number, line) in text.lines().enumerate() {
+        let (given, wanted) = line
+            .split_once(" => ")
+            .unwrap_or_else(|| panic!("{name}.txt:{}", number + 1));
+        let got = answer(given);
+        if got != wanted {
+            wrong.push(format!(
+                "{name}.txt:{}: {given:?} gave {got:?}, not {wanted:?}",
+                number + 1
+            ));
+        }
+        count += 1;
     }
+    assert!(
+        wrong.is_empty(),
+        "{} of {count} differ:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
 }
 
 fn refused(answer: Option<impl ToString>) -> String {
