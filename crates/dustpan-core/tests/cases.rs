@@ -4,7 +4,8 @@ use std::path::Path;
 
 use dustpan_core::{ages, sizes};
 
-fn check(name: &str, answer: impl Fn(&str) -> String) {
+/// Returns how many cases there were.
+fn check(name: &str, answer: impl Fn(&str) -> String) -> usize {
     let file = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/cases")
         .join(format!("{name}.txt"));
@@ -30,6 +31,7 @@ fn check(name: &str, answer: impl Fn(&str) -> String) {
         wrong.len(),
         wrong.join("\n")
     );
+    count
 }
 
 fn refused(answer: Option<impl ToString>) -> String {
@@ -50,4 +52,19 @@ fn ages_cases() {
         Some(number) => ages::show(number.parse().unwrap()),
         None => refused(ages::read(&text[5..])),
     });
+}
+
+#[test]
+fn every_case_is_run() {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/cases");
+    let lines: usize = std::fs::read_dir(folder)
+        .unwrap()
+        .map(|f| {
+            std::fs::read_to_string(f.unwrap().path())
+                .unwrap()
+                .lines()
+                .count()
+        })
+        .sum();
+    assert_eq!(lines, 301);
 }
