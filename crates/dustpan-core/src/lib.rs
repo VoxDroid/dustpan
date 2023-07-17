@@ -7,5 +7,6 @@
 
 pub mod ages;
 pub mod sizes;
+pub mod table;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
