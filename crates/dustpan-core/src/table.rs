@@ -1,13 +1,10 @@
 //! Plain text tables.
 
 /// Line up rows of text.
-pub fn columns(rows: &[Vec<String>]) -> Vec<String> {
-    let mut widths = vec![0; rows[0].len()];
-    for row in rows {
-        for (width, cell) in widths.iter_mut().zip(row) {
-            *width = (*width).max(cell.chars().count());
-        }
-    }
+pub fn columns<const N: usize>(rows: &[[String; N]]) -> Vec<String> {
+    let widths: Vec<usize> = (0..N)
+        .map(|i| rows.iter().map(|row| row[i].chars().count()).max().unwrap_or(0))
+        .collect();
     rows.iter()
         .map(|row| {
             let cells: Vec<String> = row
