@@ -1,5 +1,7 @@
 //! Plain text tables.
 
+use crate::sizes::space;
+
 /// Line up rows of text.
 pub fn columns<const N: usize>(rows: &[[String; N]]) -> Vec<String> {
     let widths: Vec<usize> = (0..N)
@@ -12,7 +14,7 @@ pub fn columns<const N: usize>(rows: &[[String; N]]) -> Vec<String> {
                 .zip(&widths)
                 .map(|(cell, &width)| cell.clone() + &" ".repeat(width - cell.chars().count()))
                 .collect();
-            cells.join("  ")
+            cells.join("  ").trim_end_matches(space).to_string()
         })
         .collect()
 }
