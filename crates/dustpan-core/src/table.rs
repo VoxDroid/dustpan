@@ -2,6 +2,19 @@
 
 use crate::sizes::space;
 
+/// Cut the middle out of a long path, keeping its end readable.
+pub fn shorten(path: &str, width: usize) -> String {
+    let chars: Vec<char> = path.chars().collect();
+    if chars.len() <= width {
+        return path.to_string();
+    }
+    let head = 3.max((width - 3) / 3);
+    let tail = width - 3 - head;
+    let start: String = chars[..head].iter().collect();
+    let end: String = chars[chars.len() - tail..].iter().collect();
+    format!("{start}...{end}")
+}
+
 /// Line up rows of text. Columns in `right` are pushed to the right.
 pub fn columns<const N: usize>(rows: &[[String; N]], right: &[usize]) -> Vec<String> {
     let widths: Vec<usize> = (0..N)
