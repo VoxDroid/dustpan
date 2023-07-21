@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use dustpan_core::{ages, sizes};
+use dustpan_core::{ages, sizes, table::shorten};
 
 /// Returns how many cases there were.
 fn check(name: &str, answer: impl Fn(&str) -> String) -> usize {
@@ -55,6 +55,15 @@ fn ages_cases() {
 }
 
 #[test]
+fn paths_cases() {
+    check("paths", |text| {
+        let (_, rest) = text.split_once(' ').unwrap();
+        let (width, path) = rest.split_once(' ').unwrap();
+        shorten(path, width.parse().unwrap())
+    });
+}
+
+#[test]
 fn every_case_is_run() {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/cases");
     let lines: usize = std::fs::read_dir(folder)
@@ -66,5 +75,5 @@ fn every_case_is_run() {
                 .count()
         })
         .sum();
-    assert_eq!(lines, 301);
+    assert_eq!(lines, 318);
 }

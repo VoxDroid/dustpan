@@ -1,0 +1,17 @@
+shorten 16 D:\work\projects\kettle\packages\server\target\debug\deps => D:\w...ebug\deps
+shorten 19 D:\work\projects\kettle\packages\server\target\debug\deps => D:\wo...\debug\deps
+shorten 22 D:\work\projects\kettle\packages\server\target\debug\deps => D:\wor...et\debug\deps
+shorten 25 D:\work\projects\kettle\packages\server\target\debug\deps => D:\work...rget\debug\deps
+shorten 28 D:\work\projects\kettle\packages\server\target\debug\deps => D:\work\...target\debug\deps
+shorten 31 D:\work\projects\kettle\packages\server\target\debug\deps => D:\work\p...r\target\debug\deps
+shorten 34 D:\work\projects\kettle\packages\server\target\debug\deps => D:\work\pr...ver\target\debug\deps
+shorten 37 D:\work\projects\kettle\packages\server\target\debug\deps => D:\work\pro...erver\target\debug\deps
+shorten 40 D:\work\projects\kettle\packages\server\target\debug\deps => D:\work\proj...\server\target\debug\deps
+shorten 43 D:\work\projects\kettle\packages\server\target\debug\deps => D:\work\proje...es\server\target\debug\deps
+shorten 46 D:\work\projects\kettle\packages\server\target\debug\deps => D:\work\projec...ages\server\target\debug\deps
+shorten 49 D:\work\projects\kettle\packages\server\target\debug\deps => D:\work\project...ckages\server\target\debug\deps
+shorten 52 D:\work\projects\kettle\packages\server\target\debug\deps => D:\work\projects...packages\server\target\debug\deps
+shorten 55 D:\work\projects\kettle\packages\server\target\debug\deps => D:\work\projects\...e\packages\server\target\debug\deps
+shorten 57 D:\work\projects\kettle\packages\server\target\debug\deps => D:\work\projects\kettle\packages\server\target\debug\deps
+shorten 58 D:\work\projects\kettle\packages\server\target\debug\deps => D:\work\projects\kettle\packages\server\target\debug\deps
+shorten 100 D:\work\projects\kettle\packages\server\target\debug\deps => D:\work\projects\kettle\packages\server\target\debug\deps
