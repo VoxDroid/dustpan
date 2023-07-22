@@ -8,10 +8,10 @@ pub fn shorten(path: &str, width: usize) -> String {
     if chars.len() <= width {
         return path.to_string();
     }
-    let head = 3.max((width - 3) / 3);
-    let tail = width - 3 - head;
-    let start: String = chars[..head].iter().collect();
-    let end: String = chars[chars.len() - tail..].iter().collect();
+    let head = 3.max(width.saturating_sub(3) / 3);
+    let tail = width.saturating_sub(3 + head);
+    let start: String = chars[..head.min(chars.len())].iter().collect();
+    let end: String = chars[chars.len() - tail.min(chars.len())..].iter().collect();
     format!("{start}...{end}")
 }
 
