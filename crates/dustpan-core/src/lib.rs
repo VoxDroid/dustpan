@@ -6,6 +6,7 @@
 #![deny(missing_debug_implementations)]
 
 pub mod ages;
+pub mod paths;
 pub mod sizes;
 pub mod table;
 
