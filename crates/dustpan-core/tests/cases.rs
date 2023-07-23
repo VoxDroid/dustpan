@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use dustpan_core::{ages, sizes, table::shorten};
+use dustpan_core::{ages, paths, sizes, table::shorten};
 
 /// Returns how many cases there were.
 fn check(name: &str, answer: impl Fn(&str) -> String) -> usize {
@@ -57,9 +57,14 @@ fn ages_cases() {
 #[test]
 fn paths_cases() {
     check("paths", |text| {
-        let (_, rest) = text.split_once(' ').unwrap();
-        let (width, path) = rest.split_once(' ').unwrap();
-        shorten(path, width.parse().unwrap())
+        let (word, rest) = text.split_once(' ').unwrap();
+        match word {
+            "shorten" => {
+                let (width, path) = rest.split_once(' ').unwrap();
+                shorten(path, width.parse().unwrap())
+            }
+            _ => paths::tidy(rest),
+        }
     });
 }
 
@@ -75,5 +80,5 @@ fn every_case_is_run() {
                 .count()
         })
         .sum();
-    assert_eq!(lines, 318);
+    assert_eq!(lines, 326);
 }

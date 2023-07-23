@@ -1,3 +1,11 @@
+tidy D:/work/app => D:\work\app
+tidy D:\work\ => D:\work
+tidy D:/a\b/c => D:\a\b\c
+tidy D:\ => D:\
+tidy D:\...\a => D:\...\a
+tidy D:\A\b => D:\A\b
+tidy D:\a b\c => D:\a b\c
+tidy D:\.hidden => D:\.hidden
 shorten 16 D:\work\projects\kettle\packages\server\target\debug\deps => D:\w...ebug\deps
 shorten 19 D:\work\projects\kettle\packages\server\target\debug\deps => D:\wo...\debug\deps
 shorten 22 D:\work\projects\kettle\packages\server\target\debug\deps => D:\wor...et\debug\deps
