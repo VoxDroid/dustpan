@@ -11,6 +11,11 @@ pub fn tidy(path: &str) -> String {
     path
 }
 
+/// True when `path` is `folder` itself or somewhere below it.
+pub fn within(path: &str, folder: &str) -> bool {
+    path == folder || path.starts_with(&format!("{folder}\\"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -18,5 +23,7 @@ mod tests {
     #[test]
     fn paths_as_python_has_them() {
         assert_eq!(tidy("D:/work/b/"), "D:\\work\\b");
+        assert!(within("D:\\a\\b", "D:\\a") && within("D:\\a", "D:\\a"));
+        assert!(!within("D:\\ab", "D:\\a") && !within("D:\\", "D:\\a"));
     }
 }
