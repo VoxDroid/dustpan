@@ -38,6 +38,10 @@ fn refused(answer: Option<impl ToString>) -> String {
     answer.map_or_else(|| "refused".into(), |a| a.to_string())
 }
 
+fn yes(value: bool) -> String {
+    if value { "yes" } else { "no" }.into()
+}
+
 #[test]
 fn sizes_cases() {
     check("sizes", |text| match text.strip_prefix("show ") {
@@ -59,6 +63,10 @@ fn paths_cases() {
     check("paths", |text| {
         let (word, rest) = text.split_once(' ').unwrap();
         match word {
+            "within" => {
+                let (path, folder) = rest.split_once(" | ").unwrap();
+                yes(paths::within(path, folder))
+            }
             "shorten" => {
                 let (width, path) = rest.split_once(' ').unwrap();
                 shorten(path, width.parse().unwrap())
@@ -80,5 +88,5 @@ fn every_case_is_run() {
                 .count()
         })
         .sum();
-    assert_eq!(lines, 326);
+    assert_eq!(lines, 337);
 }
