@@ -12,6 +12,7 @@ within D:\a | D:\a\b => no
 within D:\ab | D:\a => no
 within D:\a-old\b | D:\a => no
 within C:\a\b | D:\a => no
+within D:\a | D:\ => yes
 within D:\ | D:\a => no
 within D:\a\b\c\d\e | D:\a => yes
 within D:\a.b | D:\a => no
