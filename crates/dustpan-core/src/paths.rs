@@ -11,8 +11,14 @@ pub fn tidy(path: &str) -> String {
     path
 }
 
+/// What two spellings of the same path have in common.
+pub fn key(path: &str) -> String {
+    tidy(path).to_lowercase()
+}
+
 /// True when `path` is `folder` itself or somewhere below it.
 pub fn within(path: &str, folder: &str) -> bool {
+    let (path, folder) = (key(path), key(folder));
     path == folder || path.starts_with(&format!("{}\\", folder.trim_end_matches('\\')))
 }
 
@@ -23,7 +29,8 @@ mod tests {
     #[test]
     fn paths_as_python_has_them() {
         assert_eq!(tidy("D:/work/b/"), "D:\\work\\b");
-        assert!(within("D:\\a\\b", "D:\\a") && within("D:\\a", "D:\\a") && within("D:\\a", "D:\\"));
+        assert_eq!(key("D:\\Work"), key("d:/work"));
+        assert!(within("D:\\a\\b", "d:\\A") && within("D:\\a", "D:\\a") && within("D:\\a", "D:\\"));
         assert!(!within("D:\\ab", "D:\\a") && !within("D:\\", "D:\\a"));
     }
 }
