@@ -1,11 +1,14 @@
 tidy D:/work/app => D:\work\app
+tidy d:\work => D:\work
 tidy D:\work\ => D:\work
 tidy D:/a\b/c => D:\a\b\c
 tidy D:\ => D:\
+tidy d:/ => D:\
 tidy D:\...\a => D:\...\a
 tidy D:\A\b => D:\A\b
 tidy D:\a b\c => D:\a b\c
 tidy D:\.hidden => D:\.hidden
+tidy d:\ä\ö => D:\ä\ö
 within D:\a\b | D:\a => yes
 within D:\a | D:\a => yes
 within D:\a | D:\a\b => no
