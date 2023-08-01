@@ -2,13 +2,44 @@
 //!
 //! These follow Python's `ntpath`, which the case files were written against.
 
+/// `(drive, root, the rest)`, as `ntpath.splitroot` gives them.
+fn split_root(path: &str) -> (&str, &str, &str) {
+    let normal = path.replace('/', "\\");
+    let at = |end: usize| (&path[..end], &path[end..]);
+    if normal.starts_with('\\') {
+        if !normal.starts_with("\\\\") {
+            return ("", &path[..1], &path[1..]);
+        }
+        let start = if normal
+            .get(..8)
+            .is_some_and(|p| p.eq_ignore_ascii_case("\\\\?\\UNC\\"))
+        {
+            8
+        } else {
+            2
+        };
+        let Some(first) = normal[start..].find('\\').map(|i| i + start) else {
+            return (path, "", "");
+        };
+        let Some(second) = normal[first + 1..].find('\\').map(|i| i + first + 1) else {
+            return (path, "", "");
+        };
+        return (&path[..second], &path[second..second + 1], &path[second + 1..]);
+    }
+    let mut chars = normal.char_indices();
+    if let (Some(_), Some((colon, ':'))) = (chars.next(), chars.next()) {
+        let (drive, rest) = at(colon + 1);
+        return match rest.chars().next() {
+            Some('\\' | '/') => (drive, &rest[..1], &rest[1..]),
+            _ => (drive, "", rest),
+        };
+    }
+    ("", "", path)
+}
+
 fn normalize(path: &str) -> String {
     let path = path.replace('/', "\\");
-    let (drive, rest) = match path.get(1..2) {
-        Some(":") => path.split_at(2),
-        _ => ("", path.as_str()),
-    };
-    let root = if rest.starts_with('\\') { "\\" } else { "" };
+    let (drive, root, rest) = split_root(&path);
     let mut parts: Vec<&str> = Vec::new();
     for part in rest.split('\\') {
         match part {
