@@ -75,6 +75,14 @@ pub fn key(path: &str) -> String {
     tidy(path).to_lowercase()
 }
 
+pub fn join(folder: &str, name: &str) -> String {
+    if folder.is_empty() || folder.ends_with(['\\', '/', ':']) {
+        format!("{folder}{name}")
+    } else {
+        format!("{folder}\\{name}")
+    }
+}
+
 /// True when `path` is `folder` itself or somewhere below it.
 pub fn within(path: &str, folder: &str) -> bool {
     let (path, folder) = (key(path), key(folder));
