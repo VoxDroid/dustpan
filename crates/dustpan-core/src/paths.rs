@@ -76,11 +76,32 @@ pub fn key(path: &str) -> String {
 }
 
 pub fn join(folder: &str, name: &str) -> String {
-    if folder.is_empty() || folder.ends_with(['\\', '/', ':']) {
-        format!("{folder}{name}")
+    let (mut drive, mut root, rest) = split_root(folder);
+    let mut rest = rest.to_string();
+    let (to_drive, to_root, to_rest) = split_root(name);
+    let other = !to_drive.is_empty() && to_drive != drive;
+    if !to_root.is_empty() {
+        if !to_drive.is_empty() || drive.is_empty() {
+            drive = to_drive;
+        }
+        root = to_root;
+        rest = to_rest.to_string();
+    } else if other && to_drive.to_lowercase() != drive.to_lowercase() {
+        drive = to_drive;
+        root = to_root;
+        rest = to_rest.to_string();
     } else {
-        format!("{folder}\\{name}")
+        if other {
+            drive = to_drive;
+        }
+        if !rest.is_empty() && !rest.ends_with(['\\', '/']) {
+            rest.push('\\');
+        }
+        rest.push_str(to_rest);
     }
+    let needs_root =
+        !rest.is_empty() && root.is_empty() && !drive.is_empty() && !drive.ends_with([':', '\\', '/']);
+    format!("{drive}{}{rest}", if needs_root { "\\" } else { root })
 }
 
 /// True when `path` is `folder` itself or somewhere below it.
