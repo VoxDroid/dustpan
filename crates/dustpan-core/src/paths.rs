@@ -104,6 +104,25 @@ pub fn join(folder: &str, name: &str) -> String {
     format!("{drive}{}{rest}", if needs_root { "\\" } else { root })
 }
 
+/// `(everything before the last name, the last name)`.
+fn split(path: &str) -> (String, &str) {
+    let (drive, root, rest) = split_root(path);
+    let cut = rest.rfind(['\\', '/']).map_or(0, |i| i + 1);
+    let (head, tail) = rest.split_at(cut);
+    (
+        format!("{drive}{root}{}", head.trim_end_matches(['\\', '/'])),
+        tail,
+    )
+}
+
+pub fn name(path: &str) -> &str {
+    split(path).1
+}
+
+pub fn parent(path: &str) -> String {
+    split(path).0
+}
+
 /// True when `path` is `folder` itself or somewhere below it.
 pub fn within(path: &str, folder: &str) -> bool {
     let (path, folder) = (key(path), key(folder));
