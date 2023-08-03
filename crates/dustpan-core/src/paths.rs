@@ -129,6 +129,19 @@ pub fn within(path: &str, folder: &str) -> bool {
     path == folder || path.starts_with(&format!("{}\\", folder.trim_end_matches('\\')))
 }
 
+/// The folders over a path, nearest first, ending at the drive.
+pub fn above(path: &str) -> impl Iterator<Item = String> {
+    let mut path = tidy(path);
+    std::iter::from_fn(move || {
+        let up = parent(&path);
+        if up == path {
+            return None;
+        }
+        path = up;
+        Some(path.clone())
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -139,5 +152,9 @@ mod tests {
         assert_eq!(key("D:\\Work"), key("d:/work"));
         assert!(within("D:\\a\\b", "d:\\A") && within("D:\\a", "D:\\a") && within("D:\\a", "D:\\"));
         assert!(!within("D:\\ab", "D:\\a") && !within("D:\\", "D:\\a"));
+        assert_eq!(
+            above("D:\\a\\b\\c").collect::<Vec<_>>(),
+            ["D:\\a\\b", "D:\\a", "D:\\"]
+        );
     }
 }
