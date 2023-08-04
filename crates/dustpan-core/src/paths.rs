@@ -142,6 +142,12 @@ pub fn above(path: &str) -> impl Iterator<Item = String> {
     })
 }
 
+/// True for full paths on a drive letter, not for shares or devices.
+pub fn lettered(path: &str) -> bool {
+    let bytes = path.as_bytes();
+    bytes.len() > 2 && bytes[0].is_ascii_alphabetic() && &bytes[1..3] == b":\\"
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -156,5 +162,9 @@ mod tests {
             above("D:\\a\\b\\c").collect::<Vec<_>>(),
             ["D:\\a\\b", "D:\\a", "D:\\"]
         );
+        assert!(lettered("C:\\x"));
+        for path in ["C:x", "\\\\server\\share\\x", "\\\\?\\C:\\x", "x", "", "1:\\x"] {
+            assert!(!lettered(path), "{path}");
+        }
     }
 }
