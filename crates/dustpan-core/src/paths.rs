@@ -148,6 +148,18 @@ pub fn lettered(path: &str) -> bool {
     bytes.len() > 2 && bytes[0].is_ascii_alphabetic() && &bytes[1..3] == b":\\"
 }
 
+fn after_drive(path: &str) -> &str {
+    path.char_indices().nth(3).map_or("", |(at, _)| &path[at..])
+}
+
+/// How many names follow the drive letter.
+pub fn depth(path: &str) -> usize {
+    after_drive(&tidy(path))
+        .split('\\')
+        .filter(|part| !part.is_empty())
+        .count()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -166,5 +178,6 @@ mod tests {
         for path in ["C:x", "\\\\server\\share\\x", "\\\\?\\C:\\x", "x", "", "1:\\x"] {
             assert!(!lettered(path), "{path}");
         }
+        assert_eq!([depth("C:\\"), depth("C:\\a"), depth("C:\\a\\b")], [0, 1, 2]);
     }
 }
