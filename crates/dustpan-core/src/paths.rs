@@ -160,6 +160,13 @@ pub fn depth(path: &str) -> usize {
         .count()
 }
 
+/// True when Windows could read a name in this path as something else.
+pub fn odd(path: &str) -> bool {
+    after_drive(path)
+        .split('\\')
+        .any(|part| part != part.trim_end_matches(['.', ' ']))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -179,5 +186,9 @@ mod tests {
             assert!(!lettered(path), "{path}");
         }
         assert_eq!([depth("C:\\"), depth("C:\\a"), depth("C:\\a\\b")], [0, 1, 2]);
+        for path in ["C:\\a.\\b", "C:\\a \\b"] {
+            assert!(odd(path), "{path}");
+        }
+        assert!(!odd("C:\\a.b\\.cache\\common"));
     }
 }
