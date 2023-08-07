@@ -71,7 +71,8 @@ fn paths_cases() {
                 let (width, path) = rest.split_once(' ').unwrap();
                 shorten(path, width.parse().unwrap())
             }
-            _ => paths::tidy(rest),
+            "tidy" => paths::tidy(rest),
+            _ => if paths::odd(rest) { "odd" } else { "fine" }.into(),
         }
     });
 }
@@ -88,5 +89,5 @@ fn every_case_is_run() {
                 .count()
         })
         .sum();
-    assert_eq!(lines, 354);
+    assert_eq!(lines, 372);
 }
