@@ -163,8 +163,16 @@ pub fn depth(path: &str) -> usize {
 /// True when Windows could read a name in this path as something else.
 pub fn odd(path: &str) -> bool {
     after_drive(path).split('\\').any(|part| {
-        part != part.trim_end_matches(['.', ' ']) || part.chars().any(|c| "<>:\"|?*".contains(c) || c < ' ')
+        part != part.trim_end_matches(['.', ' '])
+            || part.chars().any(|c| "<>:\"|?*".contains(c) || c < ' ')
+            || device(part)
     })
+}
+
+/// `con`, `nul` and the like, with or without an ending.
+fn device(part: &str) -> bool {
+    let stem = part.split('.').next().unwrap_or("").to_ascii_lowercase();
+    matches!(stem.as_str(), "con" | "prn" | "aux" | "nul")
 }
 
 #[cfg(test)]
@@ -186,7 +194,7 @@ mod tests {
             assert!(!lettered(path), "{path}");
         }
         assert_eq!([depth("C:\\"), depth("C:\\a"), depth("C:\\a\\b")], [0, 1, 2]);
-        for path in ["C:\\a.\\b", "C:\\a \\b", "C:\\a\\b:c", "C:\\a\tb"] {
+        for path in ["C:\\a.\\b", "C:\\a \\b", "C:\\a\\b:c", "C:\\nul\\b", "C:\\a\tb"] {
             assert!(odd(path), "{path}");
         }
         assert!(!odd("C:\\a.b\\.cache\\common"));
