@@ -169,10 +169,19 @@ pub fn odd(path: &str) -> bool {
     })
 }
 
-/// `con`, `nul` and the like, with or without an ending.
+/// `con`, `nul`, `com1` and the like, with or without an ending.
 fn device(part: &str) -> bool {
     let stem = part.split('.').next().unwrap_or("").to_ascii_lowercase();
-    matches!(stem.as_str(), "con" | "prn" | "aux" | "nul")
+    let mut chars = stem.chars();
+    let (head, rest) = (
+        chars.by_ref().take(3).collect::<String>(),
+        chars.collect::<Vec<_>>(),
+    );
+    match head.as_str() {
+        "con" | "prn" | "aux" | "nul" => rest.is_empty(),
+        "com" | "lpt" => rest.len() == 1 && rest[0].is_numeric(),
+        _ => false,
+    }
 }
 
 #[cfg(test)]
@@ -194,7 +203,14 @@ mod tests {
             assert!(!lettered(path), "{path}");
         }
         assert_eq!([depth("C:\\"), depth("C:\\a"), depth("C:\\a\\b")], [0, 1, 2]);
-        for path in ["C:\\a.\\b", "C:\\a \\b", "C:\\a\\b:c", "C:\\nul\\b", "C:\\a\tb"] {
+        for path in [
+            "C:\\a.\\b",
+            "C:\\a \\b",
+            "C:\\a\\b:c",
+            "C:\\nul\\b",
+            "C:\\a\\com1.txt",
+            "C:\\a\tb",
+        ] {
             assert!(odd(path), "{path}");
         }
         assert!(!odd("C:\\a.b\\.cache\\common"));
