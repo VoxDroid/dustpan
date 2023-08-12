@@ -6,8 +6,11 @@
 #![deny(missing_debug_implementations)]
 
 pub mod ages;
+pub mod disk;
 pub mod paths;
 pub mod sizes;
 pub mod table;
+
+pub use disk::{list, Entry};
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
