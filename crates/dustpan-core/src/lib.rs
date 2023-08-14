@@ -11,6 +11,6 @@ pub mod paths;
 pub mod sizes;
 pub mod table;
 
-pub use disk::{list, Entry};
+pub use disk::{Disk, Entry, RealDisk};
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
