@@ -8,6 +8,8 @@ pub struct Entry {
     pub path: String,
     pub folder: bool,
     pub size: u64,
+    /// Last written, in seconds since 1970.
+    pub changed: f64,
 }
 
 pub trait Disk: Send + Sync {
@@ -34,11 +36,17 @@ impl Default for RealDisk {
 
 /// An Entry of what the standard library read.
 fn from_metadata(name: String, path: String, meta: &std::fs::Metadata) -> Entry {
+    let changed = meta
+        .modified()
+        .ok()
+        .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
+        .map_or(0.0, |since| since.as_secs_f64());
     Entry {
         name,
         path,
         folder: meta.is_dir(),
         size: if meta.is_dir() { 0 } else { meta.len() },
+        changed,
     }
 }
 
