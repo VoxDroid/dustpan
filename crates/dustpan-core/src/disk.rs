@@ -2,6 +2,8 @@
 
 use std::io;
 
+use crate::paths;
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Entry {
     pub name: String,
@@ -15,6 +17,8 @@ pub struct Entry {
 pub trait Disk: Send + Sync {
     /// Entries of a folder. Fails when it cannot be read.
     fn list(&self, folder: &str) -> io::Result<Vec<Entry>>;
+    /// The Entry for one path, or None when nothing is there.
+    fn look(&self, path: &str) -> io::Result<Option<Entry>>;
 }
 
 /// The computer's own disks.
@@ -61,5 +65,17 @@ impl Disk for RealDisk {
                 Ok(from_metadata(name, path, &found.metadata()?))
             })
             .collect()
+    }
+
+    fn look(&self, path: &str) -> io::Result<Option<Entry>> {
+        match std::fs::metadata(path) {
+            Ok(meta) => Ok(Some(from_metadata(
+                paths::name(path).to_string(),
+                path.to_string(),
+                &meta,
+            ))),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
+            Err(error) => Err(error),
+        }
     }
 }
