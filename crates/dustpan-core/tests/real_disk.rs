@@ -16,6 +16,8 @@ fn listing_look_and_read() {
     let get = |name: &str| found.iter().find(|e| e.name == name).unwrap();
     assert_eq!((get("a.txt").size, get("a.txt").folder), (6, false));
     assert!(get("sub").folder);
+    assert_eq!(disk.look(&a).unwrap().as_ref(), Some(get("a.txt")));
+    assert_eq!(disk.look(&top.path("no\\such")).unwrap(), None);
     assert!(disk.list(&a).is_err());
     assert!(disk.list(&top.path("nothing")).is_err());
 }
