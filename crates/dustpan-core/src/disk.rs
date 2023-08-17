@@ -56,7 +56,7 @@ fn from_metadata(name: String, path: String, meta: &std::fs::Metadata) -> Entry 
 
 impl Disk for RealDisk {
     fn list(&self, folder: &str) -> io::Result<Vec<Entry>> {
-        let base = format!("{folder}\\");
+        let base = format!("{}\\", folder.trim_end_matches('\\'));
         std::fs::read_dir(folder)?
             .map(|found| {
                 let found = found?;
