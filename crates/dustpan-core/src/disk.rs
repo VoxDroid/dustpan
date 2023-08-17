@@ -74,7 +74,8 @@ impl Disk for RealDisk {
                 path.to_string(),
                 &meta,
             ))),
-            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
+            // Nothing there, or a file where a folder was meant.
+            Err(error) if matches!(error.raw_os_error(), Some(2 | 3 | 267)) => Ok(None),
             Err(error) => Err(error),
         }
     }
