@@ -18,6 +18,7 @@ fn listing_look_and_read() {
     assert!(get("sub").folder);
     assert_eq!(disk.look(&a).unwrap().as_ref(), Some(get("a.txt")));
     assert_eq!(disk.look(&top.path("no\\such")).unwrap(), None);
+    assert_eq!(disk.look(&format!("{a}\\below")).unwrap(), None);
     assert!(disk.list(&a).is_err());
     assert!(disk.list(&top.path("nothing")).is_err());
 }
