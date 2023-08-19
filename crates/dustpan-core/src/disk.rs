@@ -4,6 +4,8 @@ use std::io;
 
 use crate::paths;
 
+const FOLDER: u32 = 0x10;
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Entry {
     pub name: String,
@@ -38,20 +40,34 @@ impl Default for RealDisk {
     }
 }
 
-/// An Entry of what the standard library read.
-fn from_metadata(name: String, path: String, meta: &std::fs::Metadata) -> Entry {
-    let changed = meta
-        .modified()
-        .ok()
-        .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
-        .map_or(0.0, |since| since.as_secs_f64());
+fn seconds(ticks: u64) -> f64 {
+    let since = i128::from(ticks) - 116_444_736_000_000_000;
+    since.div_euclid(10_000_000) as f64 + since.rem_euclid(10_000_000) as f64 * 1e-7
+}
+
+/// An Entry from what Windows says about a file.
+fn entry(name: String, path: String, attributes: u32, size: u64, written: u64) -> Entry {
+    let folder = attributes & FOLDER != 0;
+    let size = if folder { 0 } else { size };
     Entry {
         name,
         path,
-        folder: meta.is_dir(),
-        size: if meta.is_dir() { 0 } else { meta.len() },
-        changed,
+        folder,
+        size,
+        changed: seconds(written),
     }
+}
+
+/// The Entry of what the standard library read.
+fn from_metadata(name: String, path: String, meta: &std::fs::Metadata) -> Entry {
+    use std::os::windows::fs::MetadataExt;
+    entry(
+        name,
+        path,
+        meta.file_attributes(),
+        meta.file_size(),
+        meta.last_write_time(),
+    )
 }
 
 impl Disk for RealDisk {
