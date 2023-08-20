@@ -5,12 +5,22 @@ use std::io;
 use crate::paths;
 
 const FOLDER: u32 = 0x10;
+const REPARSE: u32 = 0x400;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Link {
+    /// A plain file or folder.
+    Plain,
+    /// A symbolic link or a junction.
+    Link,
+}
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Entry {
     pub name: String,
     pub path: String,
     pub folder: bool,
+    pub link: Link,
     pub size: u64,
     /// Last written, in seconds since 1970.
     pub changed: f64,
@@ -23,7 +33,7 @@ pub trait Disk: Send + Sync {
     fn look(&self, path: &str) -> io::Result<Option<Entry>>;
 }
 
-/// The computer's own disks.
+/// The computer's own disks. Links are never followed.
 #[derive(Debug, Clone, Copy)]
 pub struct RealDisk(());
 
@@ -45,14 +55,20 @@ fn seconds(ticks: u64) -> f64 {
     since.div_euclid(10_000_000) as f64 + since.rem_euclid(10_000_000) as f64 * 1e-7
 }
 
-/// An Entry from what Windows says about a file.
+/// An Entry from what Windows says about a file, without following links.
 fn entry(name: String, path: String, attributes: u32, size: u64, written: u64) -> Entry {
+    let link = if attributes & REPARSE != 0 {
+        Link::Link
+    } else {
+        Link::Plain
+    };
     let folder = attributes & FOLDER != 0;
-    let size = if folder { 0 } else { size };
+    let size = if folder || link != Link::Plain { 0 } else { size };
     Entry {
         name,
         path,
         folder,
+        link,
         size,
         changed: seconds(written),
     }
@@ -84,7 +100,7 @@ impl Disk for RealDisk {
     }
 
     fn look(&self, path: &str) -> io::Result<Option<Entry>> {
-        match std::fs::metadata(path) {
+        match std::fs::symlink_metadata(path) {
             Ok(meta) => Ok(Some(from_metadata(
                 paths::name(path).to_string(),
                 path.to_string(),
