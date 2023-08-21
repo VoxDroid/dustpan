@@ -2,6 +2,7 @@
 #![allow(dead_code)]
 
 use std::path::PathBuf;
+use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicU32, Ordering};
 
 pub struct Temp(pub String);
@@ -34,6 +35,27 @@ impl Temp {
         std::fs::write(&path, data).unwrap();
         path
     }
+
+    pub fn folder(&self, name: &str) -> String {
+        let path = self.path(name);
+        std::fs::create_dir_all(&path).unwrap();
+        path
+    }
+
+    /// Names directly in a folder below, sorted.
+    pub fn names(&self, name: &str) -> Vec<String> {
+        let path = if name.is_empty() {
+            self.0.clone()
+        } else {
+            self.path(name)
+        };
+        let mut names: Vec<String> = std::fs::read_dir(path)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().into_string().unwrap())
+            .collect();
+        names.sort();
+        names
+    }
 }
 
 impl Drop for Temp {
@@ -41,4 +63,18 @@ impl Drop for Temp {
         // Links are removed as links, so nothing outside is reached.
         let _ = std::fs::remove_dir_all(format!("\\\\?\\{}", self.0));
     }
+}
+
+pub fn exists(path: &str) -> bool {
+    std::fs::symlink_metadata(path).is_ok()
+}
+
+/// A junction at `door` that leads to `target`.
+pub fn junction(target: &str, door: &str) {
+    let status = Command::new("cmd")
+        .args(["/c", "mklink", "/J", door, target])
+        .stdout(Stdio::null())
+        .status()
+        .unwrap();
+    assert!(status.success(), "mklink failed");
 }

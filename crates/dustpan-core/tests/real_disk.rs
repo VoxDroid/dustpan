@@ -3,8 +3,8 @@
 #[path = "common/temp.rs"]
 mod temp;
 
-use dustpan_core::{Disk, RealDisk};
-use temp::Temp;
+use dustpan_core::{Disk, Link, RealDisk};
+use temp::{junction, Temp};
 
 #[test]
 fn listing_look_and_read() {
@@ -21,4 +21,17 @@ fn listing_look_and_read() {
     assert_eq!(disk.look(&format!("{a}\\below")).unwrap(), None);
     assert!(disk.list(&a).is_err());
     assert!(disk.list(&top.path("nothing")).is_err());
+}
+
+#[test]
+fn a_junction_is_a_link() {
+    let top = Temp::new();
+    top.write("outside\\big", &[b'x'; 5000]);
+    top.write("inside\\small", &[b'x'; 7]);
+    junction(&top.path("outside"), &top.path("inside\\door"));
+    let disk = RealDisk::new();
+    assert_eq!(
+        disk.look(&top.path("inside\\door")).unwrap().unwrap().link,
+        Link::Link
+    );
 }
