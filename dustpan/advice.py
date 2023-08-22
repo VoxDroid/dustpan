@@ -33,6 +33,8 @@ CACHES = [
     Cache("Go builds", "local", ("go-build",), "go clean -cache", "https://pkg.go.dev/cmd/go"),
     Cache("Go modules", "profile", ("go", "pkg", "mod"), "go clean -modcache", "https://pkg.go.dev/cmd/go"),
     Cache("pnpm store", "local", ("pnpm", "store"), "pnpm store prune", "https://pnpm.io/cli/store"),
+    Cache("Playwright browsers", "local", ("ms-playwright",), "npx playwright uninstall --all",
+          "https://playwright.dev/docs/browsers"),
 ]
 
 
