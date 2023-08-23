@@ -1,4 +1,4 @@
-//! How the engine reads a disk.
+//! How the engine reads a disk. `RealDisk` is the computer's, `MemoryDisk` a made-up one.
 
 use std::io;
 
