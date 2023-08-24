@@ -2,19 +2,25 @@
 
 use std::collections::BTreeMap;
 use std::io;
+use std::sync::{PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
 use crate::disk::{Disk, Entry, Link};
 use crate::paths;
 
-#[derive(Debug)]
-pub struct MemoryDisk {
+#[derive(Debug, Default)]
+struct State {
     /// Everything there is, by the key of its path.
     nodes: BTreeMap<String, Entry>,
+}
+
+#[derive(Debug)]
+pub struct MemoryDisk {
+    state: RwLock<State>,
     now: f64,
 }
 
-impl MemoryDisk {
-    fn add(&mut self, path: &str, folder: bool, link: Link, size: u64) {
+impl State {
+    fn add(&mut self, now: f64, path: &str, folder: bool, link: Link, size: u64) {
         let key = paths::key(path);
         if self.nodes.contains_key(&key) {
             return;
@@ -25,12 +31,12 @@ impl MemoryDisk {
             folder,
             link,
             size,
-            changed: self.now,
+            changed: now,
         };
         self.nodes.insert(key, entry);
         let up = paths::parent(path);
         if up != path {
-            self.add(&up, true, Link::Plain, 0);
+            self.add(now, &up, true, Link::Plain, 0);
         }
     }
 }
@@ -43,36 +49,49 @@ impl MemoryDisk {
     /// `now` is the moment ages are counted back from.
     pub fn new(now: f64) -> Self {
         MemoryDisk {
-            nodes: BTreeMap::new(),
+            state: RwLock::default(),
             now,
         }
     }
 
+    fn read_state(&self) -> RwLockReadGuard<'_, State> {
+        self.state.read().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn write(&self) -> RwLockWriteGuard<'_, State> {
+        self.state.write().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn add(&self, path: &str, folder: bool, link: Link, size: u64) {
+        self.write().add(self.now, path, folder, link, size);
+    }
+
     /// A file of this size, without contents.
-    pub fn file(&mut self, path: &str, size: u64) {
+    pub fn file(&self, path: &str, size: u64) {
         self.add(path, false, Link::Plain, size);
     }
 
-    pub fn folder(&mut self, path: &str) {
+    pub fn folder(&self, path: &str) {
         self.add(path, true, Link::Plain, 0);
     }
 
-    pub fn link(&mut self, path: &str) {
+    pub fn link(&self, path: &str) {
         self.add(path, true, Link::Link, 0);
     }
 }
 
 impl Disk for MemoryDisk {
     fn list(&self, folder: &str) -> io::Result<Vec<Entry>> {
+        let state = self.read_state();
         let key = paths::key(folder);
-        if !self
+        if !state
             .nodes
             .get(&key)
             .is_some_and(|e| e.folder && e.link == Link::Plain)
         {
             return Err(missing());
         }
-        Ok(self
+        Ok(state
             .nodes
             .iter()
             .filter(|(k, e)| **k != key && paths::key(&paths::parent(&e.path)) == key)
@@ -81,6 +100,6 @@ impl Disk for MemoryDisk {
     }
 
     fn look(&self, path: &str) -> io::Result<Option<Entry>> {
-        Ok(self.nodes.get(&paths::key(path)).cloned())
+        Ok(self.read_state().nodes.get(&paths::key(path)).cloned())
     }
 }
