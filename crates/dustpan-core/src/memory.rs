@@ -1,6 +1,6 @@
 //! A disk that only exists in memory: the tests use it, and a demo can run on it.
 
-use std::collections::BTreeMap;
+use std::collections::HashMap;
 use std::io;
 use std::sync::{PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
@@ -9,8 +9,9 @@ use crate::paths;
 
 #[derive(Debug, Default)]
 struct State {
-    /// Everything there is, by the key of its path.
-    nodes: BTreeMap<String, Entry>,
+    nodes: HashMap<String, Entry>,
+    /// The keys of what is directly in each folder, in the order it was added.
+    below: HashMap<String, Vec<String>>,
 }
 
 #[derive(Debug)]
@@ -33,10 +34,14 @@ impl State {
             size,
             changed: now,
         };
-        self.nodes.insert(key, entry);
+        self.nodes.insert(key.clone(), entry);
+        if folder && link == Link::Plain {
+            self.below.entry(key.clone()).or_default();
+        }
         let up = paths::parent(path);
         if up != path {
             self.add(now, &up, true, Link::Plain, 0);
+            self.below.entry(paths::key(&up)).or_default().push(key);
         }
     }
 }
@@ -84,18 +89,11 @@ impl Disk for MemoryDisk {
     fn list(&self, folder: &str) -> io::Result<Vec<Entry>> {
         let state = self.read_state();
         let key = paths::key(folder);
-        if !state
-            .nodes
-            .get(&key)
-            .is_some_and(|e| e.folder && e.link == Link::Plain)
-        {
-            return Err(missing());
-        }
-        Ok(state
-            .nodes
+        let inside = state.below.get(&key).ok_or_else(missing)?;
+        Ok(inside
             .iter()
-            .filter(|(k, e)| **k != key && paths::key(&paths::parent(&e.path)) == key)
-            .map(|(_, e)| e.clone())
+            .filter_map(|k| state.nodes.get(k))
+            .cloned()
             .collect())
     }
 
