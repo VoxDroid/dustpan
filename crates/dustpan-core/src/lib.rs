@@ -7,12 +7,14 @@
 
 pub mod ages;
 pub mod disk;
+pub mod measure;
 pub mod memory;
 pub mod paths;
 pub mod sizes;
 pub mod table;
 
 pub use disk::{Disk, Entry, Link, RealDisk};
+pub use measure::measure;
 pub use memory::MemoryDisk;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

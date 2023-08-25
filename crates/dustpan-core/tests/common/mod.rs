@@ -1,0 +1,21 @@
+//! A made-up computer to go with `MemoryDisk`, as in the reference tests.
+#![allow(dead_code)]
+
+use dustpan_core::MemoryDisk;
+
+pub const NOW: f64 = 1_600_000_000.0;
+
+pub enum What {
+    Size(u64),
+}
+
+/// A disk with these files; folders follow from them.
+pub fn disk<S: AsRef<str>>(files: &[(S, What)]) -> MemoryDisk {
+    let disk = MemoryDisk::new(NOW);
+    for (path, what) in files {
+        match what {
+            What::Size(size) => disk.file(path.as_ref(), *size),
+        }
+    }
+    disk
+}
