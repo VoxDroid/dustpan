@@ -14,7 +14,7 @@ pub mod sizes;
 pub mod table;
 
 pub use disk::{Disk, Entry, Link, RealDisk};
-pub use measure::measure;
+pub use measure::{measure, Measure};
 pub use memory::MemoryDisk;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
