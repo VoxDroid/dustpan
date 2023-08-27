@@ -4,10 +4,13 @@ mod common;
 
 use common::disk;
 use common::What::Size;
-use dustpan_core::measure;
+use dustpan_core::{measure, Disk, MemoryDisk};
 
 #[test]
 fn measuring() {
     let build = || disk(&[("D:\\a\\1", Size(10)), ("D:\\a\\b\\2", Size(20))]);
-    assert_eq!(measure(&build(), "D:\\a").unwrap(), 30);
+    let of = |disk: &MemoryDisk, path: &str| measure(disk, &disk.look(path).unwrap().unwrap()).unwrap();
+    let d = build();
+    let total = of(&d, "D:\\a");
+    assert_eq!((total.size, total.files), (30, 2));
 }
