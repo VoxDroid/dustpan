@@ -1,6 +1,6 @@
 //! How the engine reads a disk. `RealDisk` is the computer's, `MemoryDisk` a made-up one.
 
-use std::io;
+use std::io::{self, Read};
 
 use crate::paths;
 
@@ -31,6 +31,8 @@ pub trait Disk: Send + Sync {
     fn list(&self, folder: &str) -> io::Result<Vec<Entry>>;
     /// The Entry for one path, or None when nothing is there.
     fn look(&self, path: &str) -> io::Result<Option<Entry>>;
+    /// The first `limit` bytes of a file.
+    fn read(&self, path: &str, limit: usize) -> io::Result<Vec<u8>>;
 }
 
 /// The computer's own disks. Links are never followed.
@@ -110,5 +112,12 @@ impl Disk for RealDisk {
             Err(error) if matches!(error.raw_os_error(), Some(2 | 3 | 267)) => Ok(None),
             Err(error) => Err(error),
         }
+    }
+
+    fn read(&self, path: &str, limit: usize) -> io::Result<Vec<u8>> {
+        let file = std::fs::File::open(path)?;
+        let mut data = Vec::with_capacity(limit);
+        file.take(limit as u64).read_to_end(&mut data)?;
+        Ok(data)
     }
 }

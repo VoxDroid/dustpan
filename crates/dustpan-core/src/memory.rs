@@ -7,9 +7,15 @@ use std::sync::{PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 use crate::disk::{Disk, Entry, Link};
 use crate::paths;
 
+#[derive(Debug, Clone)]
+struct Node {
+    entry: Entry,
+    data: std::sync::Arc<[u8]>,
+}
+
 #[derive(Debug, Default)]
 struct State {
-    nodes: HashMap<String, Entry>,
+    nodes: HashMap<String, Node>,
     /// The keys of what is directly in each folder, in the order it was added.
     below: HashMap<String, Vec<String>>,
 }
@@ -21,7 +27,7 @@ pub struct MemoryDisk {
 }
 
 impl State {
-    fn add(&mut self, now: f64, path: &str, folder: bool, link: Link, size: u64) {
+    fn add(&mut self, now: f64, path: &str, folder: bool, link: Link, size: u64, data: &[u8]) {
         let key = paths::key(path);
         if self.nodes.contains_key(&key) {
             return;
@@ -34,13 +40,19 @@ impl State {
             size,
             changed: now,
         };
-        self.nodes.insert(key.clone(), entry);
+        self.nodes.insert(
+            key.clone(),
+            Node {
+                entry,
+                data: data.into(),
+            },
+        );
         if folder && link == Link::Plain {
             self.below.entry(key.clone()).or_default();
         }
         let up = paths::parent(path);
         if up != path {
-            self.add(now, &up, true, Link::Plain, 0);
+            self.add(now, &up, true, Link::Plain, 0, &[]);
             self.below.entry(paths::key(&up)).or_default().push(key);
         }
     }
@@ -67,21 +79,26 @@ impl MemoryDisk {
         self.state.write().unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn add(&self, path: &str, folder: bool, link: Link, size: u64) {
-        self.write().add(self.now, path, folder, link, size);
+    fn add(&self, path: &str, folder: bool, link: Link, size: u64, data: &[u8]) {
+        self.write().add(self.now, path, folder, link, size, data);
     }
 
     /// A file of this size, without contents.
     pub fn file(&self, path: &str, size: u64) {
-        self.add(path, false, Link::Plain, size);
+        self.add(path, false, Link::Plain, size, &[]);
+    }
+
+    /// A file with these contents.
+    pub fn file_with(&self, path: &str, data: &[u8]) {
+        self.add(path, false, Link::Plain, data.len() as u64, data);
     }
 
     pub fn folder(&self, path: &str) {
-        self.add(path, true, Link::Plain, 0);
+        self.add(path, true, Link::Plain, 0, &[]);
     }
 
     pub fn link(&self, path: &str) {
-        self.add(path, true, Link::Link, 0);
+        self.add(path, true, Link::Link, 0, &[]);
     }
 }
 
@@ -93,11 +110,25 @@ impl Disk for MemoryDisk {
         Ok(inside
             .iter()
             .filter_map(|k| state.nodes.get(k))
-            .cloned()
+            .map(|n| n.entry.clone())
             .collect())
     }
 
     fn look(&self, path: &str) -> io::Result<Option<Entry>> {
-        Ok(self.read_state().nodes.get(&paths::key(path)).cloned())
+        Ok(self
+            .read_state()
+            .nodes
+            .get(&paths::key(path))
+            .map(|n| n.entry.clone()))
+    }
+
+    fn read(&self, path: &str, limit: usize) -> io::Result<Vec<u8>> {
+        let state = self.read_state();
+        let node = state
+            .nodes
+            .get(&paths::key(path))
+            .filter(|n| !n.entry.folder)
+            .ok_or_else(missing)?;
+        Ok(node.data[..node.data.len().min(limit)].to_vec())
     }
 }
