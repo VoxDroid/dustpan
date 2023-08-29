@@ -5,8 +5,9 @@ use dustpan_core::MemoryDisk;
 
 pub const NOW: f64 = 1_600_000_000.0;
 
-pub enum What {
+pub enum What<'a> {
     Size(u64),
+    Text(&'a str),
 }
 
 /// A disk with these files; folders follow from them.
@@ -15,6 +16,7 @@ pub fn disk<S: AsRef<str>>(files: &[(S, What)]) -> MemoryDisk {
     for (path, what) in files {
         match what {
             What::Size(size) => disk.file(path.as_ref(), *size),
+            What::Text(text) => disk.file_with(path.as_ref(), text.as_bytes()),
         }
     }
     disk
