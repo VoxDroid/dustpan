@@ -12,5 +12,5 @@ fn measuring() {
     let of = |disk: &MemoryDisk, path: &str| measure(disk, &disk.look(path).unwrap().unwrap()).unwrap();
     let d = build();
     let total = of(&d, "D:\\a");
-    assert_eq!((total.size, total.files), (30, 2));
+    assert_eq!((total.size, total.files, total.folders), (30, 2, 1));
 }
