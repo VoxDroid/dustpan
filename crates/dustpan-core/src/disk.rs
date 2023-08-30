@@ -4,6 +4,8 @@ use std::io::{self, Read};
 
 use crate::paths;
 
+/// Offline, or fetched as soon as somebody opens or reads it.
+const CLOUD: u32 = 0x1000;
 const FOLDER: u32 = 0x10;
 const REPARSE: u32 = 0x400;
 
@@ -13,6 +15,8 @@ pub enum Link {
     Plain,
     /// A symbolic link or a junction.
     Link,
+    /// Cloud files and other things that only look like files.
+    Special,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -59,11 +63,13 @@ fn seconds(ticks: u64) -> f64 {
 
 /// An Entry from what Windows says about a file, without following links.
 fn entry(name: String, path: String, attributes: u32, size: u64, written: u64) -> Entry {
-    let link = if attributes & REPARSE != 0 {
-        Link::Link
-    } else {
-        Link::Plain
-    };
+    let mut link = Link::Plain;
+    if attributes & REPARSE != 0 {
+        link = Link::Link;
+    }
+    if attributes & CLOUD != 0 && link == Link::Plain {
+        link = Link::Special;
+    }
     let folder = attributes & FOLDER != 0;
     let size = if folder || link != Link::Plain { 0 } else { size };
     Entry {
@@ -119,5 +125,18 @@ impl Disk for RealDisk {
         let mut data = Vec::with_capacity(limit);
         file.take(limit as u64).read_to_end(&mut data)?;
         Ok(data)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cloud_files_are_special() {
+        assert_eq!(
+            entry("x".into(), "D:\\x".into(), 0x1020, 5, 0).link,
+            Link::Special
+        );
     }
 }

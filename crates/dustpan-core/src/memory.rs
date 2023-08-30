@@ -100,6 +100,11 @@ impl MemoryDisk {
     pub fn link(&self, path: &str) {
         self.add(path, true, Link::Link, 0, &[]);
     }
+
+    /// A cloud file, or something else that only looks like a file.
+    pub fn special(&self, path: &str) {
+        self.add(path, false, Link::Special, 0, &[]);
+    }
 }
 
 impl Disk for MemoryDisk {
