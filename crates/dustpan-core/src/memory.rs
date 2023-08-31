@@ -4,6 +4,7 @@ use std::collections::HashMap;
 use std::io;
 use std::sync::{PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
+use crate::ages::DAY;
 use crate::disk::{Disk, Entry, Link};
 use crate::paths;
 
@@ -26,6 +27,14 @@ pub struct MemoryDisk {
     now: f64,
 }
 
+/// How old things are, in days, when nothing else is said.
+const AGE: f64 = 100.0;
+
+/// The moment this many days before `now`.
+fn before(now: f64, days: f64) -> f64 {
+    now - days * DAY as f64
+}
+
 impl State {
     fn add(&mut self, now: f64, path: &str, folder: bool, link: Link, size: u64, data: &[u8]) {
         let key = paths::key(path);
@@ -38,7 +47,7 @@ impl State {
             folder,
             link,
             size,
-            changed: now,
+            changed: before(now, AGE),
         };
         self.nodes.insert(
             key.clone(),
@@ -104,6 +113,13 @@ impl MemoryDisk {
     /// A cloud file, or something else that only looks like a file.
     pub fn special(&self, path: &str) {
         self.add(path, false, Link::Special, 0, &[]);
+    }
+
+    pub fn set_age(&self, path: &str, days: f64) {
+        let changed = before(self.now, days);
+        if let Some(node) = self.write().nodes.get_mut(&paths::key(path)) {
+            node.entry.changed = changed;
+        }
     }
 }
 
