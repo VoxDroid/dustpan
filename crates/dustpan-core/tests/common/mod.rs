@@ -4,6 +4,7 @@
 use dustpan_core::MemoryDisk;
 
 pub const NOW: f64 = 1_600_000_000.0;
+pub const DAY: f64 = 86400.0;
 
 pub enum What<'a> {
     Size(u64),
