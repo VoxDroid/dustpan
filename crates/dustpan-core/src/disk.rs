@@ -5,7 +5,7 @@ use std::io::{self, Read};
 use crate::paths;
 
 /// Offline, or fetched as soon as somebody opens or reads it.
-const CLOUD: u32 = 0x1000;
+const CLOUD: u32 = 0x1000 | 0x0004_0000 | 0x0040_0000;
 const FOLDER: u32 = 0x10;
 const REPARSE: u32 = 0x400;
 
@@ -135,7 +135,7 @@ mod tests {
     #[test]
     fn cloud_files_are_special() {
         assert_eq!(
-            entry("x".into(), "D:\\x".into(), 0x1020, 5, 0).link,
+            entry("x".into(), "D:\\x".into(), 0x0040_0020, 5, 0).link,
             Link::Special
         );
     }
