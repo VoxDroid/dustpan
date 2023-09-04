@@ -2,15 +2,20 @@
 
 mod common;
 
-use common::disk;
 use common::What::Size;
+use common::{disk, DAY, NOW};
 use dustpan_core::{measure, Disk, MemoryDisk};
 
 #[test]
 fn measuring() {
-    let build = || disk(&[("D:\\a\\1", Size(10)), ("D:\\a\\b\\2", Size(20))]);
+    let build = || {
+        let disk = disk(&[("D:\\a\\1", Size(10)), ("D:\\a\\b\\2", Size(20))]);
+        disk.set_age("D:\\a\\b\\2", 3.0);
+        disk
+    };
     let of = |disk: &MemoryDisk, path: &str| measure(disk, &disk.look(path).unwrap().unwrap()).unwrap();
     let d = build();
     let total = of(&d, "D:\\a");
     assert_eq!((total.size, total.files, total.folders), (30, 2, 1));
+    assert_eq!(total.changed, NOW - 3.0 * DAY);
 }
