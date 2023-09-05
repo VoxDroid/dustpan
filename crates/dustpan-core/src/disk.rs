@@ -26,8 +26,9 @@ pub struct Entry {
     pub folder: bool,
     pub link: Link,
     pub size: u64,
-    /// Last written, in seconds since 1970.
+    /// Written or created, whichever is later, in seconds since 1970.
     pub changed: f64,
+    pub born: f64,
 }
 
 pub trait Disk: Send + Sync {
@@ -62,7 +63,7 @@ fn seconds(ticks: u64) -> f64 {
 }
 
 /// An Entry from what Windows says about a file, without following links.
-fn entry(name: String, path: String, attributes: u32, size: u64, written: u64) -> Entry {
+fn entry(name: String, path: String, attributes: u32, size: u64, written: u64, created: u64) -> Entry {
     let mut link = Link::Plain;
     if attributes & REPARSE != 0 {
         link = Link::Link;
@@ -71,6 +72,7 @@ fn entry(name: String, path: String, attributes: u32, size: u64, written: u64) -
         link = Link::Special;
     }
     let folder = attributes & FOLDER != 0;
+    let born = seconds(created);
     let size = if folder || link != Link::Plain { 0 } else { size };
     Entry {
         name,
@@ -78,7 +80,8 @@ fn entry(name: String, path: String, attributes: u32, size: u64, written: u64) -
         folder,
         link,
         size,
-        changed: seconds(written),
+        changed: seconds(written).max(born),
+        born,
     }
 }
 
@@ -91,6 +94,7 @@ fn from_metadata(name: String, path: String, meta: &std::fs::Metadata) -> Entry 
         meta.file_attributes(),
         meta.file_size(),
         meta.last_write_time(),
+        meta.creation_time(),
     )
 }
 
@@ -135,7 +139,7 @@ mod tests {
     #[test]
     fn cloud_files_are_special() {
         assert_eq!(
-            entry("x".into(), "D:\\x".into(), 0x0040_0020, 5, 0).link,
+            entry("x".into(), "D:\\x".into(), 0x0040_0020, 5, 0, 0).link,
             Link::Special
         );
     }

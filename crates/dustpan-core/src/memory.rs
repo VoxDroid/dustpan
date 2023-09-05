@@ -48,6 +48,7 @@ impl State {
             link,
             size,
             changed: before(now, AGE),
+            born: 0.0,
         };
         self.nodes.insert(
             key.clone(),
@@ -119,6 +120,12 @@ impl MemoryDisk {
         let changed = before(self.now, days);
         if let Some(node) = self.write().nodes.get_mut(&paths::key(path)) {
             node.entry.changed = changed;
+        }
+    }
+
+    pub fn set_born(&self, path: &str, born: f64) {
+        if let Some(node) = self.write().nodes.get_mut(&paths::key(path)) {
+            node.entry.born = born;
         }
     }
 }
