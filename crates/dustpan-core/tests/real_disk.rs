@@ -3,7 +3,7 @@
 #[path = "common/temp.rs"]
 mod temp;
 
-use dustpan_core::{Disk, Link, RealDisk};
+use dustpan_core::{measure, Disk, Link, RealDisk};
 use temp::{junction, Temp};
 
 #[test]
@@ -36,4 +36,7 @@ fn a_junction_is_a_link() {
         disk.look(&top.path("inside\\door")).unwrap().unwrap().link,
         Link::Link
     );
+    let inside = disk.look(&top.path("inside")).unwrap().unwrap();
+    let total = measure(&disk, &inside).unwrap();
+    assert_eq!((total.size, total.files, total.links), (7, 1, 1));
 }

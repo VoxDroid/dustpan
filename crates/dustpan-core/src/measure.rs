@@ -2,7 +2,7 @@
 
 use std::io;
 
-use crate::disk::{Disk, Entry};
+use crate::disk::{Disk, Entry, Link};
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Measure {
@@ -10,18 +10,26 @@ pub struct Measure {
     pub files: u64,
     pub folders: u64,
     pub changed: f64,
+    /// Links and junctions, counted but never followed.
+    pub links: u64,
 }
 
 impl Measure {
     /// Count one thing. True when its folder has to be opened.
     fn count(&mut self, item: &Entry, top: bool) -> bool {
         self.changed = self.changed.max(item.changed);
-        if item.folder {
-            self.folders += u64::from(!top);
-            return true;
+        match item.link {
+            Link::Link => self.links += 1,
+            Link::Special => {}
+            Link::Plain if !item.folder => {
+                self.files += 1;
+                self.size = self.size.saturating_add(item.size);
+            }
+            Link::Plain => {
+                self.folders += u64::from(!top);
+                return true;
+            }
         }
-        self.files += 1;
-        self.size = self.size.saturating_add(item.size);
         false
     }
 }
