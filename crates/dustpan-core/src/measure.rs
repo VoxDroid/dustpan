@@ -12,6 +12,8 @@ pub struct Measure {
     pub changed: f64,
     /// Links and junctions, counted but never followed.
     pub links: u64,
+    /// Cloud files and other things that only look like files.
+    pub special: u64,
 }
 
 impl Measure {
@@ -20,7 +22,7 @@ impl Measure {
         self.changed = self.changed.max(item.changed);
         match item.link {
             Link::Link => self.links += 1,
-            Link::Special => {}
+            Link::Special => self.special += 1,
             Link::Plain if !item.folder => {
                 self.files += 1;
                 self.size = self.size.saturating_add(item.size);
