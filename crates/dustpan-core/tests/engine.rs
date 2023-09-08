@@ -13,7 +13,7 @@ fn measuring() {
         disk.set_age("D:\\a\\b\\2", 3.0);
         disk
     };
-    let of = |disk: &MemoryDisk, path: &str| measure(disk, &disk.look(path).unwrap().unwrap()).unwrap();
+    let of = |disk: &MemoryDisk, path: &str| measure(disk, &disk.look(path).unwrap().unwrap());
     let d = build();
     let total = of(&d, "D:\\a");
     assert_eq!((total.size, total.files, total.folders), (30, 2, 1));
@@ -22,4 +22,7 @@ fn measuring() {
     d.special("D:\\a\\cloud");
     let total = of(&d, "D:\\a");
     assert_eq!((total.size, total.links, total.special), (30, 1, 1));
+    d.lock("D:\\a\\b");
+    let total = of(&d, "D:\\a");
+    assert_eq!((total.size, total.locked), (10, 1));
 }

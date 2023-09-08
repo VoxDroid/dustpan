@@ -37,6 +37,6 @@ fn a_junction_is_a_link() {
         Link::Link
     );
     let inside = disk.look(&top.path("inside")).unwrap().unwrap();
-    let total = measure(&disk, &inside).unwrap();
+    let total = measure(&disk, &inside);
     assert_eq!((total.size, total.files, total.links), (7, 1, 1));
 }

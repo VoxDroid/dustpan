@@ -1,6 +1,6 @@
 //! A disk that only exists in memory: the tests use it, and a demo can run on it.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io;
 use std::sync::{PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
@@ -19,6 +19,7 @@ struct State {
     nodes: HashMap<String, Node>,
     /// The keys of what is directly in each folder, in the order it was added.
     below: HashMap<String, Vec<String>>,
+    locked: HashSet<String>,
 }
 
 #[derive(Debug)]
@@ -116,6 +117,11 @@ impl MemoryDisk {
         self.add(path, false, Link::Special, 0, &[]);
     }
 
+    /// A folder that cannot be read.
+    pub fn lock(&self, path: &str) {
+        self.write().locked.insert(paths::key(path));
+    }
+
     pub fn set_age(&self, path: &str, days: f64) {
         let changed = before(self.now, days);
         if let Some(node) = self.write().nodes.get_mut(&paths::key(path)) {
@@ -134,6 +140,12 @@ impl Disk for MemoryDisk {
     fn list(&self, folder: &str) -> io::Result<Vec<Entry>> {
         let state = self.read_state();
         let key = paths::key(folder);
+        if state.locked.contains(&key) {
+            return Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "Access is denied",
+            ));
+        }
         let inside = state.below.get(&key).ok_or_else(missing)?;
         Ok(inside
             .iter()

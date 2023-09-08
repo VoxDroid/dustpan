@@ -1,7 +1,5 @@
 //! Add up what is inside a folder.
 
-use std::io;
-
 use crate::disk::{Disk, Entry, Link};
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -14,6 +12,8 @@ pub struct Measure {
     pub links: u64,
     /// Cloud files and other things that only look like files.
     pub special: u64,
+    /// Folders that could not be read.
+    pub locked: u64,
 }
 
 impl Measure {
@@ -37,22 +37,26 @@ impl Measure {
 }
 
 /// Measure one Entry with everything below it. Links are never followed.
-pub fn measure(disk: &dyn Disk, top: &Entry) -> io::Result<Measure> {
+pub fn measure(disk: &dyn Disk, top: &Entry) -> Measure {
     let mut total = Measure {
         changed: top.changed,
         ..Measure::default()
     };
     if total.count(top, true) {
-        walk(disk, &top.path, &mut total)?;
+        walk(disk, &top.path, &mut total);
     }
-    Ok(total)
+    total
 }
 
-fn walk(disk: &dyn Disk, folder: &str, total: &mut Measure) -> io::Result<()> {
-    for item in disk.list(folder)? {
-        if total.count(&item, false) {
-            walk(disk, &item.path, total)?;
+fn walk(disk: &dyn Disk, folder: &str, total: &mut Measure) {
+    match disk.list(folder) {
+        Err(_) => total.locked += 1,
+        Ok(inside) => {
+            for item in inside {
+                if total.count(&item, false) {
+                    walk(disk, &item.path, total);
+                }
+            }
         }
     }
-    Ok(())
 }
