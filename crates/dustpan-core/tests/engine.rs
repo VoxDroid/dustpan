@@ -19,6 +19,7 @@ fn measuring() {
     assert_eq!((total.size, total.files, total.folders), (30, 2, 1));
     assert_eq!(total.changed, NOW - 3.0 * DAY);
     d.link("D:\\a\\door");
+    d.special("D:\\a\\cloud");
     let total = of(&d, "D:\\a");
-    assert_eq!((total.size, total.links), (30, 1));
+    assert_eq!((total.size, total.links, total.special), (30, 1, 1));
 }
