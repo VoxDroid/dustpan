@@ -42,21 +42,25 @@ pub fn measure(disk: &dyn Disk, top: &Entry) -> Measure {
         changed: top.changed,
         ..Measure::default()
     };
-    if total.count(top, true) {
-        walk(disk, &top.path, &mut total);
+    if !total.count(top, true) {
+        return total;
     }
-    total
-}
-
-fn walk(disk: &dyn Disk, folder: &str, total: &mut Measure) {
-    match disk.list(folder) {
-        Err(_) => total.locked += 1,
-        Ok(inside) => {
-            for item in inside {
-                if total.count(&item, false) {
-                    walk(disk, &item.path, total);
+    let mut todo = vec![];
+    let mut next = Some(top.clone());
+    loop {
+        if let Some(folder) = next.take() {
+            match disk.list(&folder.path) {
+                Err(_) => total.locked += 1,
+                Ok(inside) => {
+                    todo.extend(inside);
                 }
             }
+        }
+        let Some(item) = todo.pop() else {
+            return total;
+        };
+        if total.count(&item, false) {
+            next = Some(item);
         }
     }
 }
