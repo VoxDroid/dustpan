@@ -14,12 +14,18 @@ pub struct Measure {
     pub special: u64,
     /// Folders that could not be read.
     pub locked: u64,
+    /// Stopped early, so the rest means nothing.
+    pub cut: bool,
 }
 
 impl Measure {
     /// Count one thing. True when its folder has to be opened.
-    fn count(&mut self, item: &Entry, top: bool) -> bool {
+    fn count(&mut self, item: &Entry, newest: f64, top: bool) -> bool {
         self.changed = self.changed.max(item.changed);
+        if item.changed > newest {
+            self.cut = true;
+            return false;
+        }
         match item.link {
             Link::Link => self.links += 1,
             Link::Special => self.special += 1,
@@ -37,12 +43,15 @@ impl Measure {
 }
 
 /// Measure one Entry with everything below it. Links are never followed.
-pub fn measure(disk: &dyn Disk, top: &Entry) -> Measure {
+///
+/// Stops at the first thing that changed after `newest`: then the answer is no
+/// already, and only `changed` is of use.
+pub fn measure(disk: &dyn Disk, top: &Entry, newest: f64) -> Measure {
     let mut total = Measure {
         changed: top.changed,
         ..Measure::default()
     };
-    if !total.count(top, true) {
+    if !total.count(top, newest, true) {
         return total;
     }
     let mut todo = vec![];
@@ -59,8 +68,11 @@ pub fn measure(disk: &dyn Disk, top: &Entry) -> Measure {
         let Some(item) = todo.pop() else {
             return total;
         };
-        if total.count(&item, false) {
+        if total.count(&item, newest, false) {
             next = Some(item);
+        }
+        if total.cut {
+            return total;
         }
     }
 }
