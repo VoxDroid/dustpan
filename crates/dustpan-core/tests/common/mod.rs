@@ -22,3 +22,12 @@ pub fn disk<S: AsRef<str>>(files: &[(S, What)]) -> MemoryDisk {
     }
     disk
 }
+
+/// Files of one byte each.
+pub fn small<S: AsRef<str>>(paths: &[S]) -> MemoryDisk {
+    let disk = MemoryDisk::new(NOW);
+    for path in paths {
+        disk.file(path.as_ref(), 1);
+    }
+    disk
+}

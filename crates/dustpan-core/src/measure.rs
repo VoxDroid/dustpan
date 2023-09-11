@@ -14,6 +14,8 @@ pub struct Measure {
     pub special: u64,
     /// Folders that could not be read.
     pub locked: u64,
+    /// Git repositories.
+    pub repos: u64,
     /// Stopped early, so the rest means nothing.
     pub cut: bool,
 }
@@ -22,6 +24,10 @@ impl Measure {
     /// Count one thing. True when its folder has to be opened.
     fn count(&mut self, item: &Entry, newest: f64, top: bool) -> bool {
         self.changed = self.changed.max(item.changed);
+        let name = item.name.to_lowercase();
+        if name == ".git" {
+            self.repos += 1;
+        }
         if item.changed > newest {
             self.cut = true;
             return false;

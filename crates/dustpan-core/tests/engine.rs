@@ -3,7 +3,7 @@
 mod common;
 
 use common::What::Size;
-use common::{disk, DAY, NOW};
+use common::{disk, small, DAY, NOW};
 use dustpan_core::{measure, Disk, MemoryDisk};
 
 #[test]
@@ -27,6 +27,8 @@ fn measuring() {
     let total = of(&d, "D:\\a", f64::INFINITY);
     assert_eq!((total.size, total.locked), (10, 1));
 
+    let d = small(&["D:\\a\\x\\.git\\HEAD", "D:\\a\\y\\.git"]);
+    assert_eq!(of(&d, "D:\\a", f64::INFINITY).repos, 2);
     let d = build();
     d.set_age("D:\\a\\1", 1.0);
     assert!(of(&d, "D:\\a", NOW - 7.0 * DAY).changed > NOW - 7.0 * DAY);
