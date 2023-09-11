@@ -13,16 +13,22 @@ fn measuring() {
         disk.set_age("D:\\a\\b\\2", 3.0);
         disk
     };
-    let of = |disk: &MemoryDisk, path: &str| measure(disk, &disk.look(path).unwrap().unwrap());
+    let of =
+        |disk: &MemoryDisk, path: &str, newest| measure(disk, &disk.look(path).unwrap().unwrap(), newest);
     let d = build();
-    let total = of(&d, "D:\\a");
+    let total = of(&d, "D:\\a", f64::INFINITY);
     assert_eq!((total.size, total.files, total.folders), (30, 2, 1));
     assert_eq!(total.changed, NOW - 3.0 * DAY);
     d.link("D:\\a\\door");
     d.special("D:\\a\\cloud");
-    let total = of(&d, "D:\\a");
+    let total = of(&d, "D:\\a", f64::INFINITY);
     assert_eq!((total.size, total.links, total.special), (30, 1, 1));
     d.lock("D:\\a\\b");
-    let total = of(&d, "D:\\a");
+    let total = of(&d, "D:\\a", f64::INFINITY);
     assert_eq!((total.size, total.locked), (10, 1));
+
+    let d = build();
+    d.set_age("D:\\a\\1", 1.0);
+    assert!(of(&d, "D:\\a", NOW - 7.0 * DAY).changed > NOW - 7.0 * DAY);
+    assert_eq!(of(&d, "D:\\a\\b", NOW - 2.0 * DAY).size, 20);
 }
