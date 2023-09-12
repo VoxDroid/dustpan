@@ -2,6 +2,9 @@
 
 use crate::disk::{Disk, Entry, Link};
 
+/// A file of this name protects the folder it is in.
+pub const KEEP: &str = ".dustpan-keep";
+
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Measure {
     pub size: u64,
@@ -16,6 +19,8 @@ pub struct Measure {
     pub locked: u64,
     /// Git repositories.
     pub repos: u64,
+    /// .dustpan-keep files.
+    pub keeps: u64,
     /// Stopped early, so the rest means nothing.
     pub cut: bool,
 }
@@ -31,6 +36,9 @@ impl Measure {
         if item.changed > newest {
             self.cut = true;
             return false;
+        }
+        if name == KEEP {
+            self.keeps += 1;
         }
         match item.link {
             Link::Link => self.links += 1,
