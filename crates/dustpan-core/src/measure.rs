@@ -2,8 +2,8 @@
 
 use crate::disk::{Disk, Entry, Link};
 
-/// A file of this name protects the folder it is in.
-pub const KEEP: &str = ".dustpan-keep";
+/// Explorer likes to add the .txt
+pub const KEEP: [&str; 2] = [".dustpan-keep", ".dustpan-keep.txt"];
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Measure {
@@ -37,7 +37,7 @@ impl Measure {
             self.cut = true;
             return false;
         }
-        if name == KEEP {
+        if KEEP.contains(&name.as_str()) {
             self.keeps += 1;
         }
         match item.link {
