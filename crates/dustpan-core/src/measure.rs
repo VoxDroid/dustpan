@@ -56,6 +56,12 @@ impl Measure {
     }
 }
 
+/// A folder with `head`, `objects` and `refs` is a repository without a work tree.
+fn bare(folder: &Entry, inside: &[Entry]) -> u64 {
+    let has = |wanted: &str| inside.iter().any(|e| e.name.to_lowercase() == wanted);
+    u64::from(has("head") && has("objects") && has("refs") && folder.name.to_lowercase() != ".git")
+}
+
 /// Measure one Entry with everything below it. Links are never followed.
 ///
 /// Stops at the first thing that changed after `newest`: then the answer is no
@@ -75,6 +81,7 @@ pub fn measure(disk: &dyn Disk, top: &Entry, newest: f64) -> Measure {
             match disk.list(&folder.path) {
                 Err(_) => total.locked += 1,
                 Ok(inside) => {
+                    total.repos += bare(&folder, &inside);
                     todo.extend(inside);
                 }
             }
