@@ -29,6 +29,14 @@ fn measuring() {
 
     let d = small(&["D:\\a\\x\\.git\\HEAD", "D:\\a\\y\\.git"]);
     assert_eq!(of(&d, "D:\\a", f64::INFINITY).repos, 2);
+    let d = small(&[
+        "D:\\a\\b.git\\HEAD",
+        "D:\\a\\b.git\\objects\\x",
+        "D:\\a\\b.git\\refs\\y",
+    ]);
+    d.link("D:\\a\\c\\.git");
+    assert_eq!(of(&d, "D:\\a", f64::INFINITY).repos, 2);
+
     let d = build();
     d.set_age("D:\\a\\1", 1.0);
     assert!(of(&d, "D:\\a", NOW - 7.0 * DAY).changed > NOW - 7.0 * DAY);
