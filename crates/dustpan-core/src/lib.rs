@@ -7,6 +7,7 @@
 
 pub mod ages;
 pub mod disk;
+pub mod guard;
 pub mod measure;
 pub mod memory;
 pub mod paths;
