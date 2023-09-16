@@ -4,7 +4,7 @@ mod common;
 
 use common::What::Size;
 use common::{disk, small, DAY, NOW};
-use dustpan_core::{measure, Disk, MemoryDisk};
+use dustpan_core::{guard, measure, Disk, MemoryDisk};
 
 #[test]
 fn measuring() {
@@ -41,4 +41,22 @@ fn measuring() {
     d.set_age("D:\\a\\1", 1.0);
     assert!(of(&d, "D:\\a", NOW - 7.0 * DAY).changed > NOW - 7.0 * DAY);
     assert_eq!(of(&d, "D:\\a\\b", NOW - 2.0 * DAY).size, 20);
+}
+
+#[test]
+fn the_guard() {
+    let refused = |paths: &[&str]| {
+        for path in paths {
+            assert!(guard::refuse(path).is_some(), "{path}");
+        }
+    };
+    refused(&[
+        "target",
+        "D:target",
+        "\\\\server\\share\\x\\target",
+        "\\\\?\\D:\\a\\b",
+        "D:/a/b",
+        "d:\\a\\b",
+        "",
+    ]);
 }
