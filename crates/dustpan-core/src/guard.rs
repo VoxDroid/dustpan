@@ -11,5 +11,8 @@ pub fn refuse(path: &str) -> Option<&'static str> {
     if !paths::lettered(path) || paths::tidy(path) != path {
         return Some("not a full path on a drive");
     }
+    if paths::odd(path) {
+        return Some("a name Windows may read differently");
+    }
     None
 }
