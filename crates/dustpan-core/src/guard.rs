@@ -14,5 +14,8 @@ pub fn refuse(path: &str) -> Option<&'static str> {
     if paths::odd(path) {
         return Some("a name Windows may read differently");
     }
+    if paths::depth(path) < 2 {
+        return Some("too close to the top of the drive");
+    }
     None
 }
