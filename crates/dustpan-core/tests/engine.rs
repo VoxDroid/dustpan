@@ -59,4 +59,5 @@ fn the_guard() {
         "d:\\a\\b",
         "",
     ]);
+    refused(&["C:\\", "D:\\", "D:\\target", "C:\\Users"]);
 }

@@ -1,6 +1,14 @@
+C:\ => stays
+C:\target => stays
 C:\work\target => goes
+D:\ => stays
+D:\target => stays
 D:\work\target => goes
+E:\ => stays
+E:\target => stays
 E:\work\target => goes
+C:\Users => stays
+D:\Pictures => stays
 target => stays
 a\target => stays
 D:a\target => stays
