@@ -6,6 +6,17 @@
 
 use crate::paths;
 
+/// Folders that Windows keeps at the top of a drive.
+const TOP: [&str; 7] = [
+    "$recycle.bin",
+    "system volume information",
+    "windows",
+    "windows.old",
+    "program files",
+    "program files (x86)",
+    "programdata",
+];
+
 /// Why the path must be left alone.
 pub fn refuse(path: &str) -> Option<&'static str> {
     if !paths::lettered(path) || paths::tidy(path) != path {
@@ -16,6 +27,16 @@ pub fn refuse(path: &str) -> Option<&'static str> {
     }
     if paths::depth(path) < 2 {
         return Some("too close to the top of the drive");
+    }
+    shut(path)
+}
+
+/// Places that no rule may ever touch.
+fn shut(path: &str) -> Option<&'static str> {
+    let after: String = path.chars().skip(3).collect();
+    let first = after.split('\\').next().unwrap_or("").to_lowercase();
+    if TOP.contains(&first.as_str()) {
+        return Some("belongs to Windows or to installed programs");
     }
     None
 }
