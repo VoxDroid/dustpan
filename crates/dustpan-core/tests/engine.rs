@@ -60,4 +60,5 @@ fn the_guard() {
         "",
     ]);
     refused(&["C:\\", "D:\\", "D:\\target", "C:\\Users"]);
+    refused(&["C:\\Windows\\Temp\\x", "D:\\$Recycle.Bin\\x\\y"]);
 }
