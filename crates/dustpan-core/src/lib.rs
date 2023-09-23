@@ -11,11 +11,13 @@ pub mod guard;
 pub mod measure;
 pub mod memory;
 pub mod paths;
+pub mod places;
 pub mod sizes;
 pub mod table;
 
 pub use disk::{Disk, Entry, Link, RealDisk};
 pub use measure::{measure, Measure};
 pub use memory::MemoryDisk;
+pub use places::Places;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
