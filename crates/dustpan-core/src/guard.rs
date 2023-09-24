@@ -4,7 +4,7 @@
 //! When in doubt it refuses: a folder that stays costs some space, a folder that
 //! goes by mistake costs somebody's work.
 
-use crate::paths;
+use crate::{paths, places::Places};
 
 /// Folders that Windows keeps at the top of a drive.
 const TOP: [&str; 7] = [
@@ -17,26 +17,37 @@ const TOP: [&str; 7] = [
     "programdata",
 ];
 
-/// Why the path must be left alone.
-pub fn refuse(path: &str) -> Option<&'static str> {
-    if !paths::lettered(path) || paths::tidy(path) != path {
-        return Some("not a full path on a drive");
-    }
-    if paths::odd(path) {
-        return Some("a name Windows may read differently");
-    }
-    if paths::depth(path) < 2 {
-        return Some("too close to the top of the drive");
-    }
-    shut(path)
+#[derive(Debug, Clone)]
+pub struct Guard {
+    pub places: Places,
 }
 
-/// Places that no rule may ever touch.
-fn shut(path: &str) -> Option<&'static str> {
-    let after: String = path.chars().skip(3).collect();
-    let first = after.split('\\').next().unwrap_or("").to_lowercase();
-    if TOP.contains(&first.as_str()) {
-        return Some("belongs to Windows or to installed programs");
+impl Guard {
+    pub fn new(places: Places) -> Self {
+        Guard { places }
     }
-    None
+
+    /// Why the path must be left alone.
+    pub fn refuse(&self, path: &str) -> Option<String> {
+        if !paths::lettered(path) || paths::tidy(path) != path {
+            return Some("not a full path on a drive".into());
+        }
+        if paths::odd(path) {
+            return Some("a name Windows may read differently".into());
+        }
+        if paths::depth(path) < 2 {
+            return Some("too close to the top of the drive".into());
+        }
+        self.shut(path).map(Into::into)
+    }
+
+    /// Places that no rule may ever touch.
+    fn shut(&self, path: &str) -> Option<&'static str> {
+        let after: String = path.chars().skip(3).collect();
+        let first = after.split('\\').next().unwrap_or("").to_lowercase();
+        if TOP.contains(&first.as_str()) {
+            return Some("belongs to Windows or to installed programs");
+        }
+        None
+    }
 }

@@ -16,6 +16,7 @@ pub mod sizes;
 pub mod table;
 
 pub use disk::{Disk, Entry, Link, RealDisk};
+pub use guard::Guard;
 pub use measure::{measure, Measure};
 pub use memory::MemoryDisk;
 pub use places::Places;
