@@ -1,8 +1,11 @@
 //! Many small cases from tests/cases: one on each line, `what there is => what must come out`.
 
+mod common;
+
 use std::path::Path;
 
-use dustpan_core::{ages, guard, paths, sizes, table::shorten};
+use common::places;
+use dustpan_core::{ages, paths, sizes, table::shorten, Guard};
 
 /// Returns how many cases there were.
 fn check(name: &str, answer: impl Fn(&str) -> String) -> usize {
@@ -79,8 +82,9 @@ fn paths_cases() {
 
 #[test]
 fn guard_cases() {
+    let guard = Guard::new(places());
     check("guard", |path| {
-        if guard::refuse(path).is_some() {
+        if guard.refuse(path).is_some() {
             "stays"
         } else {
             "goes"

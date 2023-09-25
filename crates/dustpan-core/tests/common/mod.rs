@@ -1,10 +1,28 @@
 //! A made-up computer to go with `MemoryDisk`, as in the reference tests.
 #![allow(dead_code)]
 
-use dustpan_core::MemoryDisk;
+use dustpan_core::{MemoryDisk, Places};
 
 pub const NOW: f64 = 1_600_000_000.0;
 pub const DAY: f64 = 86400.0;
+pub const HOME: &str = "C:\\Users\\sam";
+
+/// The computer of somebody called Sam.
+pub fn places() -> Places {
+    let home = HOME.to_string();
+    let keep = [
+        ("profile", home.clone()),
+        ("documents", format!("{home}\\Documents")),
+        ("downloads", format!("{home}\\Downloads")),
+        ("desktop", format!("{home}\\Desktop")),
+        ("pictures", "D:\\Pictures".into()),
+        ("local", format!("{home}\\AppData\\Local")),
+    ];
+    Places {
+        profile: home.clone(),
+        keep: keep.into_iter().map(|(n, p)| (n.to_string(), p)).collect(),
+    }
+}
 
 pub enum What<'a> {
     Size(u64),

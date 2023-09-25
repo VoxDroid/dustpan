@@ -3,8 +3,8 @@
 mod common;
 
 use common::What::Size;
-use common::{disk, small, DAY, NOW};
-use dustpan_core::{guard, measure, Disk, MemoryDisk};
+use common::{disk, places, small, DAY, NOW};
+use dustpan_core::{measure, Disk, Guard, MemoryDisk};
 
 #[test]
 fn measuring() {
@@ -45,9 +45,10 @@ fn measuring() {
 
 #[test]
 fn the_guard() {
+    let guard = Guard::new(places());
     let refused = |paths: &[&str]| {
         for path in paths {
-            assert!(guard::refuse(path).is_some(), "{path}");
+            assert!(guard.refuse(path).is_some(), "{path}");
         }
     };
     refused(&[
