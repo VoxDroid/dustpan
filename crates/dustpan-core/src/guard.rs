@@ -38,6 +38,14 @@ impl Guard {
         if paths::depth(path) < 2 {
             return Some("too close to the top of the drive".into());
         }
+        if let Some((name, _)) = self
+            .places
+            .keep
+            .iter()
+            .find(|(_, place)| paths::within(place, path))
+        {
+            return Some(format!("holds {name}"));
+        }
         self.shut(path).map(Into::into)
     }
 
