@@ -3,7 +3,7 @@
 mod common;
 
 use common::What::Size;
-use common::{disk, places, small, DAY, NOW};
+use common::{disk, places, small, DAY, HOME, NOW};
 use dustpan_core::{measure, Disk, Guard, MemoryDisk};
 
 #[test]
@@ -60,6 +60,6 @@ fn the_guard() {
         "d:\\a\\b",
         "",
     ]);
-    refused(&["C:\\", "D:\\", "D:\\target", "C:\\Users"]);
+    refused(&["C:\\", "D:\\", "D:\\target", "C:\\Users", HOME, "D:\\Pictures"]);
     refused(&["C:\\Windows\\Temp\\x", "D:\\$Recycle.Bin\\x\\y"]);
 }
