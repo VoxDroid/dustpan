@@ -7,14 +7,25 @@
 use crate::{paths, places::Places};
 
 /// Folders that Windows keeps at the top of a drive.
-const TOP: [&str; 7] = [
+const TOP: [&str; 18] = [
     "$recycle.bin",
     "system volume information",
+    "recovery",
+    "boot",
+    "efi",
     "windows",
     "windows.old",
+    "windowsapps",
     "program files",
     "program files (x86)",
     "programdata",
+    "perflogs",
+    "$windows.~bt",
+    "$windows.~ws",
+    "$winreagent",
+    "msocache",
+    "documents and settings",
+    "config.msi",
 ];
 
 #[derive(Debug, Clone)]
