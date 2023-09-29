@@ -7,6 +7,8 @@ pub struct Places {
     pub profile: String,
     /// `(name, folder that must never go)`, in the order they are asked.
     pub keep: Vec<(String, String)>,
+    /// Nothing inside these is ours.
+    pub system: Vec<String>,
 }
 
 impl Places {
@@ -19,6 +21,17 @@ impl Places {
             keep.push((name.to_lowercase(), paths::join(&profile, name)));
         }
         keep.push(("local".to_string(), var("LOCALAPPDATA")));
-        Places { keep, profile }
+        let system = [
+            "SystemRoot",
+            "ProgramFiles",
+            "ProgramFiles(x86)",
+            "ProgramData",
+            "PUBLIC",
+        ];
+        Places {
+            system: system.into_iter().map(var).filter(|p| !p.is_empty()).collect(),
+            keep,
+            profile,
+        }
     }
 }

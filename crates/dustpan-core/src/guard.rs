@@ -64,7 +64,8 @@ impl Guard {
     fn shut(&self, path: &str) -> Option<&'static str> {
         let after: String = path.chars().skip(3).collect();
         let first = after.split('\\').next().unwrap_or("").to_lowercase();
-        if TOP.contains(&first.as_str()) {
+        let inside = |places: &[String]| places.iter().any(|place| paths::within(path, place));
+        if TOP.contains(&first.as_str()) || inside(&self.places.system) {
             return Some("belongs to Windows or to installed programs");
         }
         None
