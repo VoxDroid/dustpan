@@ -21,6 +21,15 @@ pub fn places() -> Places {
     Places {
         profile: home.clone(),
         keep: keep.into_iter().map(|(n, p)| (n.to_string(), p)).collect(),
+        system: [
+            "C:\\Windows",
+            "C:\\Program Files",
+            "C:\\Program Files (x86)",
+            "C:\\ProgramData",
+            "C:\\Users\\Public",
+        ]
+        .map(String::from)
+        .to_vec(),
     }
 }
 

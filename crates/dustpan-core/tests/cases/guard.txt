@@ -100,6 +100,7 @@ C:\Users\sam\Saved Games\app\target => goes
 C:\Users\sam\3D Objects\app\target => goes
 C:\Users\sam\Contacts\app\target => goes
 C:\Users\sam\Links\app\target => goes
+C:\Users\Public\app\target => stays
 target => stays
 a\target => stays
 D:a\target => stays
