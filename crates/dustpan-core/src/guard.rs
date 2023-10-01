@@ -68,6 +68,9 @@ impl Guard {
         if TOP.contains(&first.as_str()) || inside(&self.places.system) {
             return Some("belongs to Windows or to installed programs");
         }
+        if inside(&self.places.cloud) {
+            return Some("in a synced folder");
+        }
         None
     }
 }

@@ -9,6 +9,8 @@ pub struct Places {
     pub keep: Vec<(String, String)>,
     /// Nothing inside these is ours.
     pub system: Vec<String>,
+    /// Synced folders.
+    pub cloud: Vec<String>,
 }
 
 impl Places {
@@ -30,6 +32,10 @@ impl Places {
         ];
         Places {
             system: system.into_iter().map(var).filter(|p| !p.is_empty()).collect(),
+            cloud: Some(var("OneDrive"))
+                .into_iter()
+                .filter(|p| !p.is_empty())
+                .collect(),
             keep,
             profile,
         }
