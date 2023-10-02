@@ -101,6 +101,11 @@ C:\Users\sam\3D Objects\app\target => goes
 C:\Users\sam\Contacts\app\target => goes
 C:\Users\sam\Links\app\target => goes
 C:\Users\Public\app\target => stays
+C:\Users\sam\OneDrive\app\target => stays
+C:\Users\sam\OneDrive\Documents\app\obj => stays
+C:\Users\sam\OneDrive\a\b\c\d\node_modules => stays
+C:\Users\sam\OneDrive\Desktop\x => stays
+C:\Users\sam\OneDrive\Pictures\y => stays
 target => stays
 a\target => stays
 D:a\target => stays
@@ -133,3 +138,4 @@ D:\a\xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 D:\a\b\c\d\e\f\g\h\i\j\k\l\m\n\o\p\q\r\s\t\u\v\w\x\y\z => goes
 Z:\a\b => goes
 A:\a\b => goes
+D:\onedrive\a => goes

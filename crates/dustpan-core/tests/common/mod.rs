@@ -30,6 +30,7 @@ pub fn places() -> Places {
         ]
         .map(String::from)
         .to_vec(),
+        cloud: vec![format!("{home}\\OneDrive")],
     }
 }
 
