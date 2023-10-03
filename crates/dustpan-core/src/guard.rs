@@ -71,6 +71,13 @@ impl Guard {
         if inside(&self.places.cloud) {
             return Some("in a synced folder");
         }
+        let users = paths::parent(&self.places.profile);
+        if paths::within(path, &users)
+            && paths::key(path) != paths::key(&users)
+            && !paths::within(path, &self.places.profile)
+        {
+            return Some("belongs to another user");
+        }
         None
     }
 }
