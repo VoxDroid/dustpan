@@ -57,7 +57,10 @@ impl Guard {
         {
             return Some(format!("holds {name}"));
         }
-        self.shut(path).map(Into::into)
+        if let Some(shut) = self.shut(path) {
+            return Some(shut.into());
+        }
+        self.private(path).map(Into::into)
     }
 
     /// Places that no rule may ever touch.
@@ -77,6 +80,14 @@ impl Guard {
             && !paths::within(path, &self.places.profile)
         {
             return Some("belongs to another user");
+        }
+        None
+    }
+
+    /// Places where programs keep their own things.
+    fn private(&self, path: &str) -> Option<&'static str> {
+        if self.places.data.iter().any(|place| paths::within(path, place)) {
+            return Some("application data");
         }
         None
     }
