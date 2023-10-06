@@ -10,16 +10,18 @@ pub const HOME: &str = "C:\\Users\\sam";
 /// The computer of somebody called Sam.
 pub fn places() -> Places {
     let home = HOME.to_string();
+    let local = format!("{home}\\AppData\\Local");
     let keep = [
         ("profile", home.clone()),
         ("documents", format!("{home}\\Documents")),
         ("downloads", format!("{home}\\Downloads")),
         ("desktop", format!("{home}\\Desktop")),
         ("pictures", "D:\\Pictures".into()),
-        ("local", format!("{home}\\AppData\\Local")),
+        ("local", local.clone()),
     ];
     Places {
         profile: home.clone(),
+        local,
         keep: keep.into_iter().map(|(n, p)| (n.to_string(), p)).collect(),
         system: [
             "C:\\Windows",
@@ -30,6 +32,7 @@ pub fn places() -> Places {
         ]
         .map(String::from)
         .to_vec(),
+        data: vec![format!("{home}\\AppData")],
         cloud: vec![format!("{home}\\OneDrive")],
     }
 }
