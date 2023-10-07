@@ -89,6 +89,12 @@ impl Guard {
         if self.places.data.iter().any(|place| paths::within(path, place)) {
             return Some("application data");
         }
-        None
+        let profile = paths::key(&self.places.profile);
+        std::iter::once(path.to_string())
+            .chain(paths::above(path))
+            .any(|folder| {
+                paths::key(&paths::parent(&folder)) == profile && paths::name(&folder).starts_with('.')
+            })
+            .then_some("settings of a program")
     }
 }
