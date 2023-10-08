@@ -4,6 +4,9 @@
 //! When in doubt it refuses: a folder that stays costs some space, a folder that
 //! goes by mistake costs somebody's work.
 
+use std::io;
+
+use crate::disk::{Disk, Link};
 use crate::{paths, places::Places};
 
 /// Folders that Windows keeps at the top of a drive.
@@ -96,5 +99,16 @@ impl Guard {
                 paths::key(&paths::parent(&folder)) == profile && paths::name(&folder).starts_with('.')
             })
             .then_some("settings of a program")
+    }
+
+    /// The reason a path is not what it seems on the disk.
+    pub fn linked(&self, disk: &dyn Disk, path: &str) -> io::Result<Option<&'static str>> {
+        let Some(found) = disk.look(path)? else {
+            return Ok(Some("gone"));
+        };
+        if found.link != Link::Plain {
+            return Ok(Some("a link"));
+        }
+        Ok(None)
     }
 }

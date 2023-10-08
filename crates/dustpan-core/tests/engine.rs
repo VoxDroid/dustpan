@@ -67,3 +67,14 @@ fn the_guard() {
         "C:\\Users\\kim\\app\\target",
     ]);
 }
+
+#[test]
+fn links() {
+    let guard = Guard::new(places());
+    let disk = small(&["D:\\a\\b\\c"]);
+    disk.link("D:\\a\\door");
+    let linked = |path: &str| guard.linked(&disk, path).unwrap();
+    assert_eq!(linked("D:\\a\\b"), None);
+    assert_eq!(linked("D:\\a\\door"), Some("a link"));
+    assert_eq!(linked("D:\\a\\nothing"), Some("gone"));
+}
