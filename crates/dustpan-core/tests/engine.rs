@@ -77,4 +77,11 @@ fn links() {
     assert_eq!(linked("D:\\a\\b"), None);
     assert_eq!(linked("D:\\a\\door"), Some("a link"));
     assert_eq!(linked("D:\\a\\nothing"), Some("gone"));
+    let disk = MemoryDisk::new(NOW);
+    disk.link("D:\\door");
+    disk.file("D:\\door\\b\\c", 1);
+    assert_eq!(
+        guard.linked(&disk, "D:\\door\\b").unwrap(),
+        Some("reached through a link")
+    );
 }
