@@ -41,8 +41,8 @@ impl Guard {
         Guard { places }
     }
 
-    /// Why the path must be left alone.
-    pub fn refuse(&self, path: &str) -> Option<String> {
+    /// `home` is the one folder a rule is about.
+    pub fn refuse(&self, path: &str, home: Option<&str>) -> Option<String> {
         if !paths::lettered(path) || paths::tidy(path) != path {
             return Some("not a full path on a drive".into());
         }
@@ -62,6 +62,10 @@ impl Guard {
         }
         if let Some(shut) = self.shut(path) {
             return Some(shut.into());
+        }
+        if let Some(home) = home {
+            // Application data is only ever touched where a rule points at it.
+            return (paths::key(path) != paths::key(home)).then(|| "not where the rule says".into());
         }
         self.private(path).map(Into::into)
     }
