@@ -11,6 +11,6 @@ fn this_computer() {
     let kept = here.keep.iter().map(|(_, path)| path);
     for path in kept.chain(&here.system).chain(&here.data).chain([&here.profile]) {
         // No path in the message: the test output should not name folders of this computer.
-        assert!(guard.refuse(path).is_some());
+        assert!(guard.refuse(path, None).is_some());
     }
 }
