@@ -41,8 +41,8 @@ impl Guard {
         Guard { places }
     }
 
-    /// `home` is the one folder a rule is about.
-    pub fn refuse(&self, path: &str, home: Option<&str>) -> Option<String> {
+    /// `home` is the one folder a rule is about; with `each`, the things directly in it.
+    pub fn refuse(&self, path: &str, home: Option<&str>, each: bool) -> Option<String> {
         if !paths::lettered(path) || paths::tidy(path) != path {
             return Some("not a full path on a drive".into());
         }
@@ -65,7 +65,12 @@ impl Guard {
         }
         if let Some(home) = home {
             // Application data is only ever touched where a rule points at it.
-            return (paths::key(path) != paths::key(home)).then(|| "not where the rule says".into());
+            let there = if each {
+                paths::parent(path)
+            } else {
+                path.to_string()
+            };
+            return (paths::key(&there) != paths::key(home)).then(|| "not where the rule says".into());
         }
         self.private(path).map(Into::into)
     }
