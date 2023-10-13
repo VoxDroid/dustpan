@@ -75,6 +75,11 @@ impl Guard {
         self.private(path).map(Into::into)
     }
 
+    /// The reason not to look below this path at all.
+    pub fn closed(&self, path: &str) -> Option<&'static str> {
+        self.shut(path).or_else(|| self.private(path))
+    }
+
     /// Places that no rule may ever touch.
     fn shut(&self, path: &str) -> Option<&'static str> {
         let after: String = path.chars().skip(3).collect();
