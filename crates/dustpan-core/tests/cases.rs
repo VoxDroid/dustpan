@@ -84,7 +84,7 @@ fn paths_cases() {
 fn guard_cases() {
     let guard = Guard::new(places());
     check("guard", |path| {
-        if guard.refuse(path, None).is_some() {
+        if guard.refuse(path, None, false).is_some() {
             "stays"
         } else {
             "goes"

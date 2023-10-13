@@ -48,7 +48,7 @@ fn the_guard() {
     let guard = Guard::new(places());
     let refused = |paths: &[&str]| {
         for path in paths {
-            assert!(guard.refuse(path, None).is_some(), "{path}");
+            assert!(guard.refuse(path, None, false).is_some(), "{path}");
         }
     };
     refused(&[
@@ -66,11 +66,15 @@ fn the_guard() {
         "D:\\$Recycle.Bin\\x\\y",
         "C:\\Users\\kim\\app\\target",
     ]);
+    let temp = format!("{HOME}\\AppData\\Local\\Temp");
     let cache = format!("{HOME}\\AppData\\Local\\npm-cache\\_cacache");
-    let at = |path: &str, home: &str| guard.refuse(path, Some(home));
-    assert_eq!(at(&cache, &cache), None);
-    assert!(at(&format!("{cache}\\tmp"), &cache).is_some());
-    assert!(at("C:\\Windows\\Temp", "C:\\Windows\\Temp").is_some());
+    let at = |path: &str, home: &str, each| guard.refuse(path, Some(home), each);
+    assert_eq!(at(&format!("{temp}\\x"), &temp, true), None);
+    assert!(at(&format!("{temp}\\x\\y"), &temp, true).is_some());
+    assert!(at(&temp, &temp, true).is_some());
+    assert_eq!(at(&cache, &cache, false), None);
+    assert!(at(&format!("{cache}\\tmp"), &cache, false).is_some());
+    assert!(at("C:\\Windows\\Temp\\x", "C:\\Windows\\Temp", true).is_some());
 }
 
 #[test]
