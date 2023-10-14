@@ -3,7 +3,8 @@
 //! When in doubt it refuses: a folder that stays costs some space, a folder that
 //! goes by mistake costs somebody's work.
 
-#![deny(missing_debug_implementations)]
+#![deny(unsafe_op_in_unsafe_fn, missing_debug_implementations)]
+#![deny(clippy::undocumented_unsafe_blocks)]
 
 pub mod ages;
 pub mod disk;
@@ -14,6 +15,8 @@ pub mod paths;
 pub mod places;
 pub mod sizes;
 pub mod table;
+#[allow(unsafe_code)]
+mod win;
 
 pub use disk::{Disk, Entry, Link, RealDisk};
 pub use guard::Guard;

@@ -23,6 +23,7 @@ fn listing_look_and_read() {
     assert_eq!(disk.read(&a, 100).unwrap(), b"abcdef");
     assert!(disk.list(&a).is_err());
     assert!(disk.list(&top.path("nothing")).is_err());
+    assert!(disk.is_local(&top.0));
 }
 
 #[test]

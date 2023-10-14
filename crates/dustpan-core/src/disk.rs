@@ -2,12 +2,13 @@
 
 use std::io::{self, Read};
 
-use crate::paths;
+use crate::{paths, win};
 
 /// Offline, or fetched as soon as somebody opens or reads it.
 const CLOUD: u32 = 0x1000 | 0x0004_0000 | 0x0040_0000;
 const FOLDER: u32 = 0x10;
 const REPARSE: u32 = 0x400;
+const FIXED: u32 = 3;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Link {
@@ -38,6 +39,8 @@ pub trait Disk: Send + Sync {
     fn look(&self, path: &str) -> io::Result<Option<Entry>>;
     /// The first `limit` bytes of a file.
     fn read(&self, path: &str, limit: usize) -> io::Result<Vec<u8>>;
+    /// True on a drive that is built in, not a stick or a share.
+    fn is_local(&self, path: &str) -> bool;
 }
 
 /// The computer's own disks. Links are never followed.
@@ -129,6 +132,11 @@ impl Disk for RealDisk {
         let mut data = Vec::with_capacity(limit);
         file.take(limit as u64).read_to_end(&mut data)?;
         Ok(data)
+    }
+
+    fn is_local(&self, path: &str) -> bool {
+        let root: String = path.chars().take(3).collect();
+        win::drive_type(&root) == FIXED
     }
 }
 

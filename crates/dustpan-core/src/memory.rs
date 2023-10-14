@@ -171,4 +171,9 @@ impl Disk for MemoryDisk {
             .ok_or_else(missing)?;
         Ok(node.data[..node.data.len().min(limit)].to_vec())
     }
+
+    /// X, Y and Z are sticks and shares.
+    fn is_local(&self, path: &str) -> bool {
+        !path.starts_with(['X', 'Y', 'Z'])
+    }
 }
