@@ -78,14 +78,15 @@ fn the_guard() {
 }
 
 #[test]
-fn links() {
+fn links_and_sticks() {
     let guard = Guard::new(places());
-    let disk = small(&["D:\\a\\b\\c"]);
+    let disk = small(&["D:\\a\\b\\c", "X:\\a\\b\\c"]);
     disk.link("D:\\a\\door");
     let linked = |path: &str| guard.linked(&disk, path).unwrap();
     assert_eq!(linked("D:\\a\\b"), None);
     assert_eq!(linked("D:\\a\\door"), Some("a link"));
     assert_eq!(linked("D:\\a\\nothing"), Some("gone"));
+    assert_eq!(linked("X:\\a\\b"), Some("not on a built-in drive"));
     let disk = MemoryDisk::new(NOW);
     disk.link("D:\\door");
     disk.file("D:\\door\\b\\c", 1);

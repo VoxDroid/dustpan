@@ -128,6 +128,9 @@ impl Guard {
                 return Ok(Some("reached through a link"));
             }
         }
+        if !disk.is_local(path) {
+            return Ok(Some("not on a built-in drive"));
+        }
         Ok(None)
     }
 }
