@@ -41,6 +41,8 @@ pub trait Disk: Send + Sync {
     fn read(&self, path: &str, limit: usize) -> io::Result<Vec<u8>>;
     /// True on a drive that is built in, not a stick or a share.
     fn is_local(&self, path: &str) -> bool;
+    /// The path Windows itself uses for this. Another one means a second name.
+    fn real(&self, path: &str) -> io::Result<String>;
 }
 
 /// The computer's own disks. Links are never followed.
@@ -137,6 +139,10 @@ impl Disk for RealDisk {
     fn is_local(&self, path: &str) -> bool {
         let root: String = path.chars().take(3).collect();
         win::drive_type(&root) == FIXED
+    }
+
+    fn real(&self, path: &str) -> io::Result<String> {
+        win::final_path(path)
     }
 }
 

@@ -20,6 +20,7 @@ struct State {
     /// The keys of what is directly in each folder, in the order it was added.
     below: HashMap<String, Vec<String>>,
     locked: HashSet<String>,
+    aliases: HashMap<String, String>,
 }
 
 #[derive(Debug)]
@@ -122,6 +123,11 @@ impl MemoryDisk {
         self.write().locked.insert(paths::key(path));
     }
 
+    /// Windows calls this path something else.
+    pub fn alias(&self, path: &str, real: &str) {
+        self.write().aliases.insert(paths::key(path), real.to_string());
+    }
+
     pub fn set_age(&self, path: &str, days: f64) {
         let changed = before(self.now, days);
         if let Some(node) = self.write().nodes.get_mut(&paths::key(path)) {
@@ -175,5 +181,14 @@ impl Disk for MemoryDisk {
     /// X, Y and Z are sticks and shares.
     fn is_local(&self, path: &str) -> bool {
         !path.starts_with(['X', 'Y', 'Z'])
+    }
+
+    fn real(&self, path: &str) -> io::Result<String> {
+        Ok(self
+            .read_state()
+            .aliases
+            .get(&paths::key(path))
+            .cloned()
+            .unwrap_or_else(|| path.to_string()))
     }
 }
