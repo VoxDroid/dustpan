@@ -131,6 +131,10 @@ impl Guard {
         if !disk.is_local(path) {
             return Ok(Some("not on a built-in drive"));
         }
+        // Short names like PROGRA~1 and drives made with subst end here.
+        if paths::key(&disk.real(path)?) != paths::key(path) {
+            return Ok(Some("only another name for something else"));
+        }
         Ok(None)
     }
 }
