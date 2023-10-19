@@ -78,15 +78,18 @@ fn the_guard() {
 }
 
 #[test]
-fn links_and_sticks() {
+fn links_sticks_and_second_names() {
     let guard = Guard::new(places());
-    let disk = small(&["D:\\a\\b\\c", "X:\\a\\b\\c"]);
+    let disk = small(&["D:\\a\\b\\c", "X:\\a\\b\\c", "C:\\PROGRA~1\\app\\target\\x"]);
     disk.link("D:\\a\\door");
     let linked = |path: &str| guard.linked(&disk, path).unwrap();
     assert_eq!(linked("D:\\a\\b"), None);
     assert_eq!(linked("D:\\a\\door"), Some("a link"));
     assert_eq!(linked("D:\\a\\nothing"), Some("gone"));
     assert_eq!(linked("X:\\a\\b"), Some("not on a built-in drive"));
+    assert_eq!(linked("C:\\PROGRA~1\\app\\target"), None);
+    disk.alias("C:\\PROGRA~1\\app\\target", "C:\\Program Files\\app\\target");
+    assert!(linked("C:\\PROGRA~1\\app\\target").is_some());
     let disk = MemoryDisk::new(NOW);
     disk.link("D:\\door");
     disk.file("D:\\door\\b\\c", 1);
