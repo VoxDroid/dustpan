@@ -3,7 +3,7 @@
 #[path = "common/temp.rs"]
 mod temp;
 
-use dustpan_core::{measure, Disk, Link, RealDisk};
+use dustpan_core::{measure, paths, Disk, Link, RealDisk};
 use temp::{junction, Temp};
 
 #[test]
@@ -40,4 +40,27 @@ fn a_junction_is_a_link() {
     let inside = disk.look(&top.path("inside")).unwrap().unwrap();
     let total = measure(&disk, &inside, f64::INFINITY);
     assert_eq!((total.size, total.files, total.links), (7, 1, 1));
+}
+
+#[test]
+fn short_names_lead_to_the_long_one() {
+    let top = Temp::new();
+    let path = top.write("a folder with a long name\\file", b"x");
+    let folder = paths::parent(&path);
+    let disk = RealDisk::new();
+    assert_eq!(disk.real(&path).unwrap().to_lowercase(), path.to_lowercase());
+    let asked = std::process::Command::new("cmd")
+        .args(["/c", "for", "%I", "in", "(.)", "do", "@echo", "%~sI"])
+        .current_dir(&folder)
+        .output()
+        .unwrap();
+    let short = String::from_utf8_lossy(&asked.stdout).trim().to_string();
+    if short.to_lowercase() == folder.to_lowercase() || !short.contains('~') {
+        eprintln!("skipped: this drive makes no short names");
+        return;
+    }
+    assert_eq!(
+        disk.real(&format!("{short}\\file")).unwrap().to_lowercase(),
+        path.to_lowercase()
+    );
 }
