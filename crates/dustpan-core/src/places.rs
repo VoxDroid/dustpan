@@ -1,6 +1,6 @@
 //! Where things are on this computer.
 
-use crate::paths;
+use crate::{paths, win};
 
 #[derive(Debug, Clone, Default)]
 pub struct Places {
@@ -22,8 +22,11 @@ impl Places {
         let var = |name: &str| std::env::var(name).map_or_else(|_| String::new(), |v| paths::tidy(&v));
         let profile = var("USERPROFILE");
         let mut keep = vec![("profile".to_string(), profile.clone())];
-        for name in ["Desktop", "Documents", "Downloads", "Pictures", "Music", "Videos"] {
-            keep.push((name.to_lowercase(), paths::join(&profile, name)));
+        // These are often moved to another drive, so Windows is asked where they are.
+        for (name, id) in MOVABLE {
+            if let Some(path) = win::known_folder(id).filter(|p| !p.is_empty()) {
+                keep.push((name.to_string(), paths::tidy(&path)));
+            }
         }
         let local = var("LOCALAPPDATA");
         keep.push(("local".to_string(), local.clone()));
@@ -47,3 +50,12 @@ impl Places {
         }
     }
 }
+
+const MOVABLE: [(&str, u128); 6] = [
+    ("desktop", 0xB4BFCC3A_DB2C_424C_B029_7FE99A87C641),
+    ("documents", 0xFDD39AD0_238F_46AF_ADB4_6C85480369C7),
+    ("downloads", 0x374DE290_123F_4565_9164_39C4925E467B),
+    ("pictures", 0x33E28130_4E1E_4676_835A_98395C3BC3BB),
+    ("music", 0x4BD8D571_6D19_48D3_BE97_422220080E43),
+    ("videos", 0x18989B1D_99B5_455B_841C_AB7C74E4DDFC),
+];
