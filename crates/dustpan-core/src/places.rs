@@ -17,45 +17,63 @@ pub struct Places {
 }
 
 impl Places {
-    /// Read them from the environment.
+    /// Ask Windows.
     pub fn from_system() -> Places {
-        let var = |name: &str| std::env::var(name).map_or_else(|_| String::new(), |v| paths::tidy(&v));
-        let profile = var("USERPROFILE");
-        let mut keep = vec![("profile".to_string(), profile.clone())];
-        // These are often moved to another drive, so Windows is asked where they are.
-        for (name, id) in MOVABLE {
-            if let Some(path) = win::known_folder(id).filter(|p| !p.is_empty()) {
-                keep.push((name.to_string(), paths::tidy(&path)));
-            }
-        }
-        let local = var("LOCALAPPDATA");
-        keep.push(("local".to_string(), local.clone()));
-        let system = [
-            "SystemRoot",
-            "ProgramFiles",
-            "ProgramFiles(x86)",
-            "ProgramData",
-            "PUBLIC",
-        ];
-        Places {
-            system: system.into_iter().map(var).filter(|p| !p.is_empty()).collect(),
-            data: vec![local.clone(), var("APPDATA"), paths::join(&profile, "AppData")],
-            cloud: Some(var("OneDrive"))
-                .into_iter()
-                .filter(|p| !p.is_empty())
-                .collect(),
-            local,
-            keep,
-            profile,
-        }
+        from(win::known_folder)
     }
 }
 
-const MOVABLE: [(&str, u128); 6] = [
+const KNOWN: [(&str, u128); 11] = [
+    ("profile", 0x5E6C858F_0E22_4760_9AFE_EA3317B67173),
     ("desktop", 0xB4BFCC3A_DB2C_424C_B029_7FE99A87C641),
     ("documents", 0xFDD39AD0_238F_46AF_ADB4_6C85480369C7),
     ("downloads", 0x374DE290_123F_4565_9164_39C4925E467B),
     ("pictures", 0x33E28130_4E1E_4676_835A_98395C3BC3BB),
     ("music", 0x4BD8D571_6D19_48D3_BE97_422220080E43),
     ("videos", 0x18989B1D_99B5_455B_841C_AB7C74E4DDFC),
+    ("local", 0xF1B32785_6FBA_4FCF_9D55_7B8E7F157091),
+    ("roaming", 0x3EB685DB_65F9_4CF6_A03A_E3EF65729F3D),
+    ("locallow", 0xA520A1A4_1780_4FF6_BD18_167343C5AF16),
+    ("onedrive", 0xA52BBA46_E9E1_435F_B3D9_28DAA648C0F6),
 ];
+
+fn from(ask: impl Fn(u128) -> Option<String>) -> Places {
+    let known: Vec<(&str, String)> = KNOWN
+        .iter()
+        .filter_map(|&(name, id)| Some((name, ask(id).filter(|p| !p.is_empty())?)))
+        .map(|(name, path)| (name, paths::tidy(&path)))
+        .collect();
+    let get = |wanted: &str| {
+        known
+            .iter()
+            .find(|(name, _)| *name == wanted)
+            .map(|(_, path)| path.clone())
+    };
+    let keep: Vec<(String, String)> = known.iter().map(|(n, p)| ((*n).to_string(), p.clone())).collect();
+    let cloud: Vec<String> = get("onedrive").into_iter().collect();
+    let profile = get("profile").unwrap_or_default();
+    let var = |name: &str| std::env::var(name).map_or_else(|_| String::new(), |v| paths::tidy(&v));
+    let mut data: Vec<String> = ["local", "roaming", "locallow"]
+        .into_iter()
+        .filter_map(get)
+        .collect();
+    data.push(paths::join(&profile, "AppData"));
+    Places {
+        local: get("local").unwrap_or_default(),
+        system: [
+            "SystemRoot",
+            "ProgramFiles",
+            "ProgramFiles(x86)",
+            "ProgramData",
+            "PUBLIC",
+        ]
+        .into_iter()
+        .map(var)
+        .filter(|p| !p.is_empty())
+        .collect(),
+        keep,
+        data,
+        cloud,
+        profile,
+    }
+}
