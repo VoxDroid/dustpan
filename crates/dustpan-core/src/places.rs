@@ -23,7 +23,7 @@ impl Places {
     }
 }
 
-const KNOWN: [(&str, u128); 11] = [
+const KNOWN: [(&str, u128); 16] = [
     ("profile", 0x5E6C858F_0E22_4760_9AFE_EA3317B67173),
     ("desktop", 0xB4BFCC3A_DB2C_424C_B029_7FE99A87C641),
     ("documents", 0xFDD39AD0_238F_46AF_ADB4_6C85480369C7),
@@ -34,6 +34,11 @@ const KNOWN: [(&str, u128); 11] = [
     ("local", 0xF1B32785_6FBA_4FCF_9D55_7B8E7F157091),
     ("roaming", 0x3EB685DB_65F9_4CF6_A03A_E3EF65729F3D),
     ("locallow", 0xA520A1A4_1780_4FF6_BD18_167343C5AF16),
+    ("programdata", 0x62AB5D82_FDC1_4DC3_A9DD_070D1D495D97),
+    ("programs", 0x905E63B6_C1BF_494E_B29C_65B732D3D21A),
+    ("programs86", 0x7C5A40EF_A0FB_4BFC_874A_C0F2E0B9FA8E),
+    ("windows", 0xF38BF404_1D43_42F2_9305_67DE0B28FC23),
+    ("public", 0xDFDF76A2_C82A_4D63_906A_5644AC457385),
     ("onedrive", 0xA52BBA46_E9E1_435F_B3D9_28DAA648C0F6),
 ];
 
@@ -52,7 +57,6 @@ fn from(ask: impl Fn(u128) -> Option<String>) -> Places {
     let keep: Vec<(String, String)> = known.iter().map(|(n, p)| ((*n).to_string(), p.clone())).collect();
     let cloud: Vec<String> = get("onedrive").into_iter().collect();
     let profile = get("profile").unwrap_or_default();
-    let var = |name: &str| std::env::var(name).map_or_else(|_| String::new(), |v| paths::tidy(&v));
     let mut data: Vec<String> = ["local", "roaming", "locallow"]
         .into_iter()
         .filter_map(get)
@@ -60,17 +64,10 @@ fn from(ask: impl Fn(u128) -> Option<String>) -> Places {
     data.push(paths::join(&profile, "AppData"));
     Places {
         local: get("local").unwrap_or_default(),
-        system: [
-            "SystemRoot",
-            "ProgramFiles",
-            "ProgramFiles(x86)",
-            "ProgramData",
-            "PUBLIC",
-        ]
-        .into_iter()
-        .map(var)
-        .filter(|p| !p.is_empty())
-        .collect(),
+        system: ["windows", "programs", "programs86", "programdata", "public"]
+            .into_iter()
+            .filter_map(get)
+            .collect(),
         keep,
         data,
         cloud,
