@@ -22,6 +22,6 @@ pub use disk::{Disk, Entry, Link, RealDisk};
 pub use guard::Guard;
 pub use measure::{measure, Measure};
 pub use memory::MemoryDisk;
-pub use places::Places;
+pub use places::{NoPlaces, Places};
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

@@ -18,10 +18,22 @@ pub struct Places {
 
 impl Places {
     /// Ask Windows.
-    pub fn from_system() -> Places {
+    pub fn from_system() -> Result<Places, NoPlaces> {
         from(win::known_folder)
     }
 }
+
+/// Windows did not say where the important folders are.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NoPlaces(pub String);
+
+impl std::fmt::Display for NoPlaces {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Windows does not say where these are: {}", self.0)
+    }
+}
+
+impl std::error::Error for NoPlaces {}
 
 const KNOWN: [(&str, u128); 16] = [
     ("profile", 0x5E6C858F_0E22_4760_9AFE_EA3317B67173),
@@ -42,7 +54,7 @@ const KNOWN: [(&str, u128); 16] = [
     ("onedrive", 0xA52BBA46_E9E1_435F_B3D9_28DAA648C0F6),
 ];
 
-fn from(ask: impl Fn(u128) -> Option<String>) -> Places {
+fn from(ask: impl Fn(u128) -> Option<String>) -> Result<Places, NoPlaces> {
     let known: Vec<(&str, String)> = KNOWN
         .iter()
         .filter_map(|&(name, id)| Some((name, ask(id).filter(|p| !p.is_empty())?)))
@@ -54,6 +66,21 @@ fn from(ask: impl Fn(u128) -> Option<String>) -> Places {
             .find(|(name, _)| *name == wanted)
             .map(|(_, path)| path.clone())
     };
+    let mut missing: Vec<&str> = [
+        "profile",
+        "local",
+        "roaming",
+        "windows",
+        "programs",
+        "programdata",
+    ]
+    .into_iter()
+    .filter(|name| get(name).is_none())
+    .collect();
+    if !missing.is_empty() {
+        missing.sort_unstable();
+        return Err(NoPlaces(missing.join(", ")));
+    }
     let keep: Vec<(String, String)> = known.iter().map(|(n, p)| ((*n).to_string(), p.clone())).collect();
     let cloud: Vec<String> = get("onedrive").into_iter().collect();
     let profile = get("profile").unwrap_or_default();
@@ -62,7 +89,7 @@ fn from(ask: impl Fn(u128) -> Option<String>) -> Places {
         .filter_map(get)
         .collect();
     data.push(paths::join(&profile, "AppData"));
-    Places {
+    Ok(Places {
         local: get("local").unwrap_or_default(),
         system: ["windows", "programs", "programs86", "programdata", "public"]
             .into_iter()
@@ -72,5 +99,13 @@ fn from(ask: impl Fn(u128) -> Option<String>) -> Places {
         data,
         cloud,
         profile,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn no_answer_is_an_error() {
+        assert!(super::from(|_| None).is_err());
     }
 }
