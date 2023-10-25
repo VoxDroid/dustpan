@@ -4,7 +4,7 @@ use dustpan_core::{Guard, Places};
 
 #[test]
 fn this_computer() {
-    let here = Places::from_system();
+    let here = Places::from_system().unwrap();
     assert!(std::path::Path::new(&here.profile).is_dir());
     assert!(std::path::Path::new(&here.local).is_dir());
     let guard = Guard::new(here.clone());
