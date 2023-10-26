@@ -82,7 +82,12 @@ fn from(ask: impl Fn(u128) -> Option<String>) -> Result<Places, NoPlaces> {
         return Err(NoPlaces(missing.join(", ")));
     }
     let keep: Vec<(String, String)> = known.iter().map(|(n, p)| ((*n).to_string(), p.clone())).collect();
-    let cloud: Vec<String> = get("onedrive").into_iter().collect();
+    let mut cloud: Vec<String> = get("onedrive").into_iter().collect();
+    for variable in ["OneDrive", "OneDriveConsumer", "OneDriveCommercial"] {
+        if let Some(value) = std::env::var_os(variable).filter(|v| !v.is_empty()) {
+            cloud.push(paths::tidy(&value.to_string_lossy()));
+        }
+    }
     let profile = get("profile").unwrap_or_default();
     let mut data: Vec<String> = ["local", "roaming", "locallow"]
         .into_iter()
