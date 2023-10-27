@@ -18,6 +18,7 @@ pub fn places() -> Places {
         ("desktop", format!("{home}\\Desktop")),
         ("pictures", "D:\\Pictures".into()),
         ("local", local.clone()),
+        ("the folder you are in", format!("{home}\\Documents\\here")),
     ];
     Places {
         profile: home.clone(),

@@ -81,7 +81,15 @@ fn from(ask: impl Fn(u128) -> Option<String>) -> Result<Places, NoPlaces> {
         missing.sort_unstable();
         return Err(NoPlaces(missing.join(", ")));
     }
-    let keep: Vec<(String, String)> = known.iter().map(|(n, p)| ((*n).to_string(), p.clone())).collect();
+    let mut keep: Vec<(String, String)> = known.iter().map(|(n, p)| ((*n).to_string(), p.clone())).collect();
+    let here = std::env::current_dir().map(|p| paths::tidy(&p.to_string_lossy()));
+    let own = std::env::current_exe().map(|p| paths::parent(&paths::tidy(&p.to_string_lossy())));
+    if let Ok(here) = here {
+        keep.push(("the folder you are in".into(), here));
+    }
+    if let Ok(own) = own {
+        keep.push(("dustpan itself".into(), own));
+    }
     let mut cloud: Vec<String> = get("onedrive").into_iter().collect();
     for variable in ["OneDrive", "OneDriveConsumer", "OneDriveCommercial"] {
         if let Some(value) = std::env::var_os(variable).filter(|v| !v.is_empty()) {
