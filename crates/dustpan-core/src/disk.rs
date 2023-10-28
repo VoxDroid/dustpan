@@ -146,6 +146,33 @@ impl Disk for RealDisk {
     }
 }
 
+/// Where a path really leads, as far as it exists; like Python's `os.path.realpath`.
+pub fn real_path(path: &str) -> String {
+    let mut full = paths::tidy(path);
+    if !paths::lettered(&full) && !full.starts_with("\\\\") {
+        if let Ok(here) = std::env::current_dir() {
+            full = paths::tidy(&paths::join(&here.to_string_lossy(), &full));
+        }
+    }
+    let mut tail: Vec<String> = Vec::new();
+    loop {
+        if let Ok(real) = win::final_path(&full) {
+            full = real;
+            break;
+        }
+        let up = paths::parent(&full);
+        if up == full {
+            break;
+        }
+        tail.push(paths::name(&full).to_string());
+        full = up;
+    }
+    for name in tail.iter().rev() {
+        full = paths::join(&full, name);
+    }
+    paths::tidy(&full)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -1,6 +1,6 @@
 //! Where things are on this computer.
 
-use crate::{paths, win};
+use crate::{disk::real_path, paths, win};
 
 #[derive(Debug, Clone, Default)]
 pub struct Places {
@@ -58,7 +58,7 @@ fn from(ask: impl Fn(u128) -> Option<String>) -> Result<Places, NoPlaces> {
     let known: Vec<(&str, String)> = KNOWN
         .iter()
         .filter_map(|&(name, id)| Some((name, ask(id).filter(|p| !p.is_empty())?)))
-        .map(|(name, path)| (name, paths::tidy(&path)))
+        .map(|(name, path)| (name, real_path(&path)))
         .collect();
     let get = |wanted: &str| {
         known
@@ -82,8 +82,8 @@ fn from(ask: impl Fn(u128) -> Option<String>) -> Result<Places, NoPlaces> {
         return Err(NoPlaces(missing.join(", ")));
     }
     let mut keep: Vec<(String, String)> = known.iter().map(|(n, p)| ((*n).to_string(), p.clone())).collect();
-    let here = std::env::current_dir().map(|p| paths::tidy(&p.to_string_lossy()));
-    let own = std::env::current_exe().map(|p| paths::parent(&paths::tidy(&p.to_string_lossy())));
+    let here = std::env::current_dir().map(|p| real_path(&p.to_string_lossy()));
+    let own = std::env::current_exe().map(|p| paths::parent(&real_path(&p.to_string_lossy())));
     // Without knowing where it runs, it cannot keep clear of it.
     let (Ok(here), Ok(own)) = (here, own) else {
         return Err(NoPlaces("the folder you are in".into()));
@@ -93,7 +93,7 @@ fn from(ask: impl Fn(u128) -> Option<String>) -> Result<Places, NoPlaces> {
     let mut cloud: Vec<String> = get("onedrive").into_iter().collect();
     for variable in ["OneDrive", "OneDriveConsumer", "OneDriveCommercial"] {
         if let Some(value) = std::env::var_os(variable).filter(|v| !v.is_empty()) {
-            cloud.push(paths::tidy(&value.to_string_lossy()));
+            cloud.push(real_path(&value.to_string_lossy()));
         }
     }
     let profile = get("profile").unwrap_or_default();
