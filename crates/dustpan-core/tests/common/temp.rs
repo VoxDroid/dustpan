@@ -5,6 +5,8 @@ use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicU32, Ordering};
 
+use dustpan_core::disk::real_path;
+
 pub struct Temp(pub String);
 
 impl Temp {
@@ -21,7 +23,7 @@ impl Temp {
         );
         let path: PathBuf = std::env::temp_dir().join(name);
         std::fs::create_dir(&path).unwrap();
-        Temp(path.to_str().unwrap().to_string())
+        Temp(real_path(path.to_str().unwrap()))
     }
 
     pub fn path(&self, name: &str) -> String {
