@@ -14,9 +14,15 @@ pub struct Places {
     pub data: Vec<String>,
     /// Synced folders.
     pub cloud: Vec<String>,
+    pub downloads: String,
 }
 
 impl Places {
+    /// The user's own temp folder. A TEMP that points elsewhere is ignored.
+    pub fn temp(&self) -> String {
+        paths::join(&self.local, "Temp")
+    }
+
     /// Ask Windows.
     pub fn from_system() -> Result<Places, NoPlaces> {
         from(win::known_folder)
@@ -108,6 +114,7 @@ fn from(ask: impl Fn(u128) -> Option<String>) -> Result<Places, NoPlaces> {
             .into_iter()
             .filter_map(get)
             .collect(),
+        downloads: get("downloads").unwrap_or_default(),
         keep,
         data,
         cloud,
