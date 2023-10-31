@@ -35,6 +35,7 @@ pub fn places() -> Places {
         .to_vec(),
         data: vec![format!("{home}\\AppData")],
         cloud: vec![format!("{home}\\OneDrive")],
+        downloads: format!("{home}\\Downloads"),
     }
 }
 
