@@ -6,11 +6,23 @@ use std::io;
 use windows::core::{GUID, PCWSTR};
 use windows::Win32::Foundation::{CloseHandle, HANDLE};
 use windows::Win32::Storage::FileSystem::{
-    CreateFileW, GetDriveTypeW, GetFinalPathNameByHandleW, FILE_FLAG_BACKUP_SEMANTICS, FILE_SHARE_DELETE,
-    FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING,
+    CreateFileW, GetDriveTypeW, GetFileInformationByHandle, GetFinalPathNameByHandleW,
+    BY_HANDLE_FILE_INFORMATION, FILE_FLAGS_AND_ATTRIBUTES, FILE_FLAG_BACKUP_SEMANTICS,
+    FILE_FLAG_OPEN_REPARSE_POINT, FILE_READ_ATTRIBUTES, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE,
+    OPEN_EXISTING,
 };
 use windows::Win32::System::Com::CoTaskMemFree;
 use windows::Win32::UI::Shell::{SHGetKnownFolderPath, KF_FLAG_DEFAULT};
+
+/// What a folder listing or a handle says about one thing, links not followed.
+#[derive(Debug, Clone)]
+pub struct Raw {
+    pub attributes: u32,
+    pub size: u64,
+    /// Both in 100 ns since 1601.
+    pub written: u64,
+    pub created: u64,
+}
 
 fn failed(error: windows::core::Error) -> io::Error {
     let code = error.code().0 as u32;
@@ -26,6 +38,10 @@ pub(crate) fn terminated(path: &str) -> Vec<u16> {
     path.encode_utf16().chain([0]).collect()
 }
 
+fn ticks(high: u32, low: u32) -> u64 {
+    u64::from(high) << 32 | u64::from(low)
+}
+
 /// An open handle that is closed again when dropped.
 struct Handle(HANDLE);
 
@@ -37,22 +53,44 @@ impl Drop for Handle {
 }
 
 /// Shares everything and opens folders too.
-fn open(path: &str) -> io::Result<Handle> {
+fn open(path: &str, access: u32, more: FILE_FLAGS_AND_ATTRIBUTES) -> io::Result<Handle> {
     let path = terminated(path);
     // SAFETY: `path` is a terminated string that lives until the call returns.
     unsafe {
         CreateFileW(
             PCWSTR(path.as_ptr()),
-            0,
+            access,
             FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
             None,
             OPEN_EXISTING,
-            FILE_FLAG_BACKUP_SEMANTICS,
+            FILE_FLAG_BACKUP_SEMANTICS | more,
             None,
         )
     }
     .map(Handle)
     .map_err(failed)
+}
+
+/// Like `lstat`: what is at this path, a link itself and not what it points to.
+pub fn stat(path: &str) -> io::Result<Raw> {
+    let handle = open(path, FILE_READ_ATTRIBUTES.0, FILE_FLAG_OPEN_REPARSE_POINT)?;
+    let mut info = BY_HANDLE_FILE_INFORMATION::default();
+    // SAFETY: the handle is open and `info` is valid for writes.
+    unsafe { GetFileInformationByHandle(handle.0, &mut info) }
+        .ok()
+        .map_err(failed)?;
+    Ok(Raw {
+        attributes: info.dwFileAttributes,
+        size: ticks(info.nFileSizeHigh, info.nFileSizeLow),
+        written: ticks(
+            info.ftLastWriteTime.dwHighDateTime,
+            info.ftLastWriteTime.dwLowDateTime,
+        ),
+        created: ticks(
+            info.ftCreationTime.dwHighDateTime,
+            info.ftCreationTime.dwLowDateTime,
+        ),
+    })
 }
 
 pub fn drive_type(root: &str) -> u32 {
@@ -63,7 +101,7 @@ pub fn drive_type(root: &str) -> u32 {
 
 /// The one real path of what `path` opens, past links, short names and made-up drives.
 pub fn final_path(path: &str) -> io::Result<String> {
-    let handle = open(path)?;
+    let handle = open(path, 0, FILE_FLAGS_AND_ATTRIBUTES(0))?;
     let mut text = vec![0u16; 32768];
     // SAFETY: the handle is open and the slice carries its own length.
     let length = unsafe { GetFinalPathNameByHandleW(handle.0, &mut text, Default::default()) } as usize;

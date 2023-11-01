@@ -117,11 +117,14 @@ impl Disk for RealDisk {
     }
 
     fn look(&self, path: &str) -> io::Result<Option<Entry>> {
-        match std::fs::symlink_metadata(path) {
-            Ok(meta) => Ok(Some(from_metadata(
+        match win::stat(path) {
+            Ok(raw) => Ok(Some(entry(
                 paths::name(path).to_string(),
                 path.to_string(),
-                &meta,
+                raw.attributes,
+                raw.size,
+                raw.written,
+                raw.created,
             ))),
             // Nothing there, or a file where a folder was meant.
             Err(error) if matches!(error.raw_os_error(), Some(2 | 3 | 267)) => Ok(None),
