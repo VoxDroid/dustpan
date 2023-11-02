@@ -68,39 +68,41 @@ fn seconds(ticks: u64) -> f64 {
 }
 
 /// An Entry from what Windows says about a file, without following links.
-fn entry(name: String, path: String, attributes: u32, size: u64, written: u64, created: u64) -> Entry {
+fn entry(name: String, path: String, raw: &win::Raw) -> Entry {
     let mut link = Link::Plain;
-    if attributes & REPARSE != 0 {
+    if raw.attributes & REPARSE != 0 {
         link = Link::Link;
     }
-    if attributes & CLOUD != 0 && link == Link::Plain {
+    if raw.attributes & CLOUD != 0 && link == Link::Plain {
         link = Link::Special;
     }
-    let folder = attributes & FOLDER != 0;
-    let born = seconds(created);
-    let size = if folder || link != Link::Plain { 0 } else { size };
+    let folder = raw.attributes & FOLDER != 0;
+    let born = seconds(raw.created);
+    let size = if folder || link != Link::Plain {
+        0
+    } else {
+        raw.size
+    };
     Entry {
         name,
         path,
         folder,
         link,
         size,
-        changed: seconds(written).max(born),
+        changed: seconds(raw.written).max(born),
         born,
     }
 }
 
-/// The Entry of what the standard library read.
-fn from_metadata(name: String, path: String, meta: &std::fs::Metadata) -> Entry {
+/// The same facts from what the standard library read.
+fn facts(meta: &std::fs::Metadata) -> win::Raw {
     use std::os::windows::fs::MetadataExt;
-    entry(
-        name,
-        path,
-        meta.file_attributes(),
-        meta.file_size(),
-        meta.last_write_time(),
-        meta.creation_time(),
-    )
+    win::Raw {
+        attributes: meta.file_attributes(),
+        size: meta.file_size(),
+        written: meta.last_write_time(),
+        created: meta.creation_time(),
+    }
 }
 
 impl Disk for RealDisk {
@@ -111,21 +113,14 @@ impl Disk for RealDisk {
                 let found = found?;
                 let name = found.file_name().to_string_lossy().into_owned();
                 let path = format!("{base}{name}");
-                Ok(from_metadata(name, path, &found.metadata()?))
+                Ok(entry(name, path, &facts(&found.metadata()?)))
             })
             .collect()
     }
 
     fn look(&self, path: &str) -> io::Result<Option<Entry>> {
         match win::stat(path) {
-            Ok(raw) => Ok(Some(entry(
-                paths::name(path).to_string(),
-                path.to_string(),
-                raw.attributes,
-                raw.size,
-                raw.written,
-                raw.created,
-            ))),
+            Ok(raw) => Ok(Some(entry(paths::name(path).to_string(), path.to_string(), &raw))),
             // Nothing there, or a file where a folder was meant.
             Err(error) if matches!(error.raw_os_error(), Some(2 | 3 | 267)) => Ok(None),
             Err(error) => Err(error),
@@ -182,9 +177,12 @@ mod tests {
 
     #[test]
     fn cloud_files_are_special() {
-        assert_eq!(
-            entry("x".into(), "D:\\x".into(), 0x0040_0020, 5, 0, 0).link,
-            Link::Special
-        );
+        let raw = win::Raw {
+            attributes: 0x0040_0020,
+            size: 5,
+            written: 0,
+            created: 0,
+        };
+        assert_eq!(entry("x".into(), "D:\\x".into(), &raw).link, Link::Special);
     }
 }
