@@ -6,10 +6,11 @@ use std::io;
 use windows::core::{GUID, PCWSTR};
 use windows::Win32::Foundation::{CloseHandle, HANDLE};
 use windows::Win32::Storage::FileSystem::{
-    CreateFileW, GetDriveTypeW, GetFileInformationByHandle, GetFinalPathNameByHandleW,
-    BY_HANDLE_FILE_INFORMATION, FILE_FLAGS_AND_ATTRIBUTES, FILE_FLAG_BACKUP_SEMANTICS,
-    FILE_FLAG_OPEN_REPARSE_POINT, FILE_READ_ATTRIBUTES, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE,
-    OPEN_EXISTING,
+    CreateFileW, FindClose, FindFileHandle, FindFirstFileW, FindNextFileW, GetDriveTypeW,
+    GetFileInformationByHandle, GetFinalPathNameByHandleW, BY_HANDLE_FILE_INFORMATION,
+    FILE_FLAGS_AND_ATTRIBUTES, FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT,
+    FILE_READ_ATTRIBUTES, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING,
+    WIN32_FIND_DATAW,
 };
 use windows::Win32::System::Com::CoTaskMemFree;
 use windows::Win32::UI::Shell::{SHGetKnownFolderPath, KF_FLAG_DEFAULT};
@@ -17,6 +18,7 @@ use windows::Win32::UI::Shell::{SHGetKnownFolderPath, KF_FLAG_DEFAULT};
 /// What a folder listing or a handle says about one thing, links not followed.
 #[derive(Debug, Clone)]
 pub struct Raw {
+    pub name: Vec<u16>,
     pub attributes: u32,
     pub size: u64,
     /// Both in 100 ns since 1601.
@@ -71,6 +73,62 @@ fn open(path: &str, access: u32, more: FILE_FLAGS_AND_ATTRIBUTES) -> io::Result<
     .map_err(failed)
 }
 
+fn raw(data: &WIN32_FIND_DATAW) -> Raw {
+    let length = data
+        .cFileName
+        .iter()
+        .position(|&c| c == 0)
+        .unwrap_or(data.cFileName.len());
+    Raw {
+        name: data.cFileName[..length].to_vec(),
+        attributes: data.dwFileAttributes,
+        size: ticks(data.nFileSizeHigh, data.nFileSizeLow),
+        written: ticks(
+            data.ftLastWriteTime.dwHighDateTime,
+            data.ftLastWriteTime.dwLowDateTime,
+        ),
+        created: ticks(
+            data.ftCreationTime.dwHighDateTime,
+            data.ftCreationTime.dwLowDateTime,
+        ),
+    }
+}
+
+/// A search that is closed again when dropped.
+struct Search(FindFileHandle);
+
+impl Drop for Search {
+    fn drop(&mut self) {
+        // SAFETY: the handle came from a successful FindFirstFileW and is closed only here.
+        let _ = unsafe { FindClose(self.0) };
+    }
+}
+
+/// Everything a search pattern such as `C:\x\*` matches, without `.` and `..`.
+pub fn search(pattern: &str) -> io::Result<Vec<Raw>> {
+    let pattern = terminated(pattern);
+    let mut data = WIN32_FIND_DATAW::default();
+    // SAFETY: `pattern` is terminated, and `data` is valid for writes.
+    let search = unsafe { FindFirstFileW(PCWSTR(pattern.as_ptr()), &mut data) }
+        .map(Search)
+        .map_err(failed)?;
+    let mut out = Vec::new();
+    loop {
+        let found = raw(&data);
+        if found.name != [46] && found.name != [46, 46] {
+            out.push(found);
+        }
+        // SAFETY: the search is open and `data` is valid for writes.
+        if !unsafe { FindNextFileW(search.0, &mut data) }.as_bool() {
+            let error = io::Error::last_os_error();
+            return match error.raw_os_error() {
+                Some(18) => Ok(out), // no more files
+                _ => Err(error),
+            };
+        }
+    }
+}
+
 /// Like `lstat`: what is at this path, a link itself and not what it points to.
 pub fn stat(path: &str) -> io::Result<Raw> {
     let handle = open(path, FILE_READ_ATTRIBUTES.0, FILE_FLAG_OPEN_REPARSE_POINT)?;
@@ -80,6 +138,7 @@ pub fn stat(path: &str) -> io::Result<Raw> {
         .ok()
         .map_err(failed)?;
     Ok(Raw {
+        name: Vec::new(),
         attributes: info.dwFileAttributes,
         size: ticks(info.nFileSizeHigh, info.nFileSizeLow),
         written: ticks(

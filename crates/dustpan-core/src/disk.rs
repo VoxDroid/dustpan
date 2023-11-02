@@ -94,28 +94,17 @@ fn entry(name: String, path: String, raw: &win::Raw) -> Entry {
     }
 }
 
-/// The same facts from what the standard library read.
-fn facts(meta: &std::fs::Metadata) -> win::Raw {
-    use std::os::windows::fs::MetadataExt;
-    win::Raw {
-        attributes: meta.file_attributes(),
-        size: meta.file_size(),
-        written: meta.last_write_time(),
-        created: meta.creation_time(),
-    }
-}
-
 impl Disk for RealDisk {
     fn list(&self, folder: &str) -> io::Result<Vec<Entry>> {
         let base = format!("{}\\", folder.trim_end_matches('\\'));
-        std::fs::read_dir(folder)?
-            .map(|found| {
-                let found = found?;
-                let name = found.file_name().to_string_lossy().into_owned();
-                let path = format!("{base}{name}");
-                Ok(entry(name, path, &facts(&found.metadata()?)))
+        let pattern = format!("{}\\*", folder.trim_end_matches('\\'));
+        Ok(win::search(&pattern)?
+            .iter()
+            .map(|raw| {
+                let name = String::from_utf16_lossy(&raw.name);
+                entry(name.clone(), format!("{base}{name}"), raw)
             })
-            .collect()
+            .collect())
     }
 
     fn look(&self, path: &str) -> io::Result<Option<Entry>> {
@@ -178,6 +167,7 @@ mod tests {
     #[test]
     fn cloud_files_are_special() {
         let raw = win::Raw {
+            name: Vec::new(),
             attributes: 0x0040_0020,
             size: 5,
             written: 0,
