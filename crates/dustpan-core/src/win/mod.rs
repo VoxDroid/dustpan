@@ -6,11 +6,11 @@ use std::io;
 use windows::core::{GUID, PCWSTR};
 use windows::Win32::Foundation::{CloseHandle, HANDLE};
 use windows::Win32::Storage::FileSystem::{
-    CreateFileW, FindClose, FindFileHandle, FindFirstFileW, FindNextFileW, GetDriveTypeW,
-    GetFileInformationByHandle, GetFinalPathNameByHandleW, BY_HANDLE_FILE_INFORMATION,
-    FILE_FLAGS_AND_ATTRIBUTES, FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT,
-    FILE_READ_ATTRIBUTES, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING,
-    WIN32_FIND_DATAW,
+    CreateFileW, FindClose, FindExInfoBasic, FindExSearchNameMatch, FindFileHandle, FindFirstFileExW,
+    FindNextFileW, GetDriveTypeW, GetFileInformationByHandle, GetFinalPathNameByHandleW,
+    BY_HANDLE_FILE_INFORMATION, FILE_FLAGS_AND_ATTRIBUTES, FILE_FLAG_BACKUP_SEMANTICS,
+    FILE_FLAG_OPEN_REPARSE_POINT, FILE_READ_ATTRIBUTES, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE,
+    FIND_FIRST_EX_LARGE_FETCH, OPEN_EXISTING, WIN32_FIND_DATAW,
 };
 use windows::Win32::System::Com::CoTaskMemFree;
 use windows::Win32::UI::Shell::{SHGetKnownFolderPath, KF_FLAG_DEFAULT};
@@ -99,7 +99,7 @@ struct Search(FindFileHandle);
 
 impl Drop for Search {
     fn drop(&mut self) {
-        // SAFETY: the handle came from a successful FindFirstFileW and is closed only here.
+        // SAFETY: the handle came from a successful FindFirstFileExW and is closed only here.
         let _ = unsafe { FindClose(self.0) };
     }
 }
@@ -108,10 +108,19 @@ impl Drop for Search {
 pub fn search(pattern: &str) -> io::Result<Vec<Raw>> {
     let pattern = terminated(pattern);
     let mut data = WIN32_FIND_DATAW::default();
-    // SAFETY: `pattern` is terminated, and `data` is valid for writes.
-    let search = unsafe { FindFirstFileW(PCWSTR(pattern.as_ptr()), &mut data) }
-        .map(Search)
-        .map_err(failed)?;
+    // SAFETY: `pattern` is terminated, and `data` is the structure FindExInfoBasic fills.
+    let search = unsafe {
+        FindFirstFileExW(
+            PCWSTR(pattern.as_ptr()),
+            FindExInfoBasic,
+            std::ptr::addr_of_mut!(data).cast::<c_void>(),
+            FindExSearchNameMatch,
+            None,
+            FIND_FIRST_EX_LARGE_FETCH,
+        )
+    }
+    .map(Search)
+    .map_err(failed)?;
     let mut out = Vec::new();
     loop {
         let found = raw(&data);
