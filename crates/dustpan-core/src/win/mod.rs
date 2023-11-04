@@ -6,9 +6,10 @@ use std::io;
 use windows::core::{GUID, PCWSTR};
 use windows::Win32::Foundation::{CloseHandle, HANDLE};
 use windows::Win32::Storage::FileSystem::{
-    CreateFileW, FindClose, FindExInfoBasic, FindExSearchNameMatch, FindFileHandle, FindFirstFileExW,
-    FindNextFileW, GetDriveTypeW, GetFileInformationByHandle, GetFinalPathNameByHandleW,
-    BY_HANDLE_FILE_INFORMATION, FILE_FLAGS_AND_ATTRIBUTES, FILE_FLAG_BACKUP_SEMANTICS,
+    CreateFileW, FileAttributeTagInfo, FindClose, FindExInfoBasic, FindExSearchNameMatch, FindFileHandle,
+    FindFirstFileExW, FindNextFileW, GetDriveTypeW, GetFileInformationByHandle, GetFileInformationByHandleEx,
+    GetFinalPathNameByHandleW, BY_HANDLE_FILE_INFORMATION, FILE_ATTRIBUTE_REPARSE_POINT,
+    FILE_ATTRIBUTE_TAG_INFO, FILE_FLAGS_AND_ATTRIBUTES, FILE_FLAG_BACKUP_SEMANTICS,
     FILE_FLAG_OPEN_REPARSE_POINT, FILE_READ_ATTRIBUTES, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE,
     FIND_FIRST_EX_LARGE_FETCH, OPEN_EXISTING, WIN32_FIND_DATAW,
 };
@@ -20,6 +21,8 @@ use windows::Win32::UI::Shell::{SHGetKnownFolderPath, KF_FLAG_DEFAULT};
 pub struct Raw {
     pub name: Vec<u16>,
     pub attributes: u32,
+    /// The reparse tag, or 0 when it is no reparse point.
+    pub tag: u32,
     pub size: u64,
     /// Both in 100 ns since 1601.
     pub written: u64,
@@ -79,9 +82,11 @@ fn raw(data: &WIN32_FIND_DATAW) -> Raw {
         .iter()
         .position(|&c| c == 0)
         .unwrap_or(data.cFileName.len());
+    let reparse = data.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT.0 != 0;
     Raw {
         name: data.cFileName[..length].to_vec(),
         attributes: data.dwFileAttributes,
+        tag: if reparse { data.dwReserved0 } else { 0 },
         size: ticks(data.nFileSizeHigh, data.nFileSizeLow),
         written: ticks(
             data.ftLastWriteTime.dwHighDateTime,
@@ -146,9 +151,26 @@ pub fn stat(path: &str) -> io::Result<Raw> {
     unsafe { GetFileInformationByHandle(handle.0, &mut info) }
         .ok()
         .map_err(failed)?;
+    let mut tag = 0;
+    if info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT.0 != 0 {
+        let mut about = FILE_ATTRIBUTE_TAG_INFO::default();
+        // SAFETY: the buffer is the structure this class fills, with its true size.
+        unsafe {
+            GetFileInformationByHandleEx(
+                handle.0,
+                FileAttributeTagInfo,
+                std::ptr::addr_of_mut!(about).cast::<c_void>(),
+                std::mem::size_of::<FILE_ATTRIBUTE_TAG_INFO>() as u32,
+            )
+        }
+        .ok()
+        .map_err(failed)?;
+        tag = about.ReparseTag;
+    }
     Ok(Raw {
         name: Vec::new(),
         attributes: info.dwFileAttributes,
+        tag,
         size: ticks(info.nFileSizeHigh, info.nFileSizeLow),
         written: ticks(
             info.ftLastWriteTime.dwHighDateTime,

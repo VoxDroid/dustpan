@@ -8,6 +8,8 @@ use crate::{paths, win};
 const CLOUD: u32 = 0x1000 | 0x0004_0000 | 0x0040_0000;
 const FOLDER: u32 = 0x10;
 const REPARSE: u32 = 0x400;
+const SYMLINK: u32 = 0xA000_000C;
+const MOUNT_POINT: u32 = 0xA000_0003;
 const FIXED: u32 = 3;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -71,7 +73,11 @@ fn seconds(ticks: u64) -> f64 {
 fn entry(name: String, path: String, raw: &win::Raw) -> Entry {
     let mut link = Link::Plain;
     if raw.attributes & REPARSE != 0 {
-        link = Link::Link;
+        link = if raw.tag == SYMLINK || raw.tag == MOUNT_POINT {
+            Link::Link
+        } else {
+            Link::Special
+        };
     }
     if raw.attributes & CLOUD != 0 && link == Link::Plain {
         link = Link::Special;
@@ -169,10 +175,32 @@ mod tests {
         let raw = win::Raw {
             name: Vec::new(),
             attributes: 0x0040_0020,
+            tag: 0,
             size: 5,
             written: 0,
             created: 0,
         };
         assert_eq!(entry("x".into(), "D:\\x".into(), &raw).link, Link::Special);
+    }
+
+    #[test]
+    fn links_and_other_reparse_points() {
+        let raw = |tag| win::Raw {
+            name: Vec::new(),
+            attributes: 0x410,
+            tag,
+            size: 0,
+            written: 0,
+            created: 0,
+        };
+        assert_eq!(
+            entry("x".into(), "D:\\x".into(), &raw(MOUNT_POINT)).link,
+            Link::Link
+        );
+        assert_eq!(entry("x".into(), "D:\\x".into(), &raw(SYMLINK)).link, Link::Link);
+        assert_eq!(
+            entry("x".into(), "D:\\x".into(), &raw(0x8000_001B)).link,
+            Link::Special
+        );
     }
 }
