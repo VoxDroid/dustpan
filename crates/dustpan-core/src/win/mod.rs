@@ -214,3 +214,13 @@ pub fn known_folder(id: u128) -> Option<String> {
         text
     }
 }
+
+#[link(name = "ntdll")]
+extern "system" {
+    fn RtlSetProcessPlaceholderCompatibilityMode(mode: i8) -> i8;
+}
+
+pub fn show_cloud_files() {
+    // SAFETY: takes a number and changes nothing but how this process is shown files.
+    unsafe { RtlSetProcessPlaceholderCompatibilityMode(2) };
+}

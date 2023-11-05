@@ -25,3 +25,9 @@ pub use memory::MemoryDisk;
 pub use places::{NoPlaces, Places};
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// Ask Windows not to pass off cloud files as plain ones. Call this first thing;
+/// `RealDisk::new` does it too.
+pub fn show_cloud_files() {
+    win::show_cloud_files();
+}

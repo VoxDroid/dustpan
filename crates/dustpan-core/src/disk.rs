@@ -54,6 +54,7 @@ pub struct RealDisk(());
 impl RealDisk {
     #[must_use]
     pub fn new() -> Self {
+        win::show_cloud_files();
         RealDisk(())
     }
 }
