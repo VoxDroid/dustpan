@@ -104,7 +104,7 @@ fn entry(name: String, path: String, raw: &win::Raw) -> Entry {
 impl Disk for RealDisk {
     fn list(&self, folder: &str) -> io::Result<Vec<Entry>> {
         let base = format!("{}\\", folder.trim_end_matches('\\'));
-        let pattern = format!("{}\\*", folder.trim_end_matches('\\'));
+        let pattern = format!("{}\\*", paths::wide(folder).trim_end_matches('\\'));
         Ok(win::search(&pattern)?
             .iter()
             .map(|raw| {
@@ -115,7 +115,7 @@ impl Disk for RealDisk {
     }
 
     fn look(&self, path: &str) -> io::Result<Option<Entry>> {
-        match win::stat(path) {
+        match win::stat(&paths::wide(path)) {
             Ok(raw) => Ok(Some(entry(paths::name(path).to_string(), path.to_string(), &raw))),
             // Nothing there, or a file where a folder was meant.
             Err(error) if matches!(error.raw_os_error(), Some(2 | 3 | 267)) => Ok(None),
@@ -124,7 +124,7 @@ impl Disk for RealDisk {
     }
 
     fn read(&self, path: &str, limit: usize) -> io::Result<Vec<u8>> {
-        let file = std::fs::File::open(path)?;
+        let file = std::fs::File::open(paths::wide(path))?;
         let mut data = Vec::with_capacity(limit);
         file.take(limit as u64).read_to_end(&mut data)?;
         Ok(data)
@@ -136,7 +136,7 @@ impl Disk for RealDisk {
     }
 
     fn real(&self, path: &str) -> io::Result<String> {
-        win::final_path(path)
+        win::final_path(&paths::wide(path))
     }
 }
 

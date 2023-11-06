@@ -184,6 +184,20 @@ fn device(part: &str) -> bool {
     }
 }
 
+/// The spelling that also works past 260 characters.
+pub fn wide(path: &str) -> String {
+    if lettered(path) {
+        format!("\\\\?\\{path}")
+    } else {
+        path.to_string()
+    }
+}
+
+/// The spelling people know.
+pub fn narrow(path: &str) -> &str {
+    path.strip_prefix("\\\\?\\").unwrap_or(path)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -203,6 +217,8 @@ mod tests {
             assert!(!lettered(path), "{path}");
         }
         assert_eq!([depth("C:\\"), depth("C:\\a"), depth("C:\\a\\b")], [0, 1, 2]);
+        assert_eq!(wide("C:\\a"), "\\\\?\\C:\\a");
+        assert_eq!(narrow(&wide("C:\\a")), "C:\\a");
         for path in [
             "C:\\a.\\b",
             "C:\\a \\b",
