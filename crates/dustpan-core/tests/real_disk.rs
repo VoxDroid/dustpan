@@ -43,6 +43,25 @@ fn a_junction_is_a_link() {
 }
 
 #[test]
+fn long_paths() {
+    let top = Temp::new();
+    let deep = format!("{}\\{}", top.0, ["folder-with-a-long-name"; 14].join("\\"));
+    std::fs::create_dir_all(paths::wide(&deep)).unwrap();
+    std::fs::write(paths::wide(&format!("{deep}\\file")), b"abc").unwrap();
+    assert!(deep.len() > 300);
+    let disk = RealDisk::new();
+    assert_eq!(
+        disk.list(&deep)
+            .unwrap()
+            .iter()
+            .map(|e| e.size)
+            .collect::<Vec<_>>(),
+        [3]
+    );
+    assert_eq!(disk.look(&format!("{deep}\\file")).unwrap().unwrap().size, 3);
+}
+
+#[test]
 fn short_names_lead_to_the_long_one() {
     let top = Temp::new();
     let path = top.write("a folder with a long name\\file", b"x");
