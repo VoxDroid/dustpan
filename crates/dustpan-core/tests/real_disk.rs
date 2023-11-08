@@ -59,6 +59,31 @@ fn long_paths() {
         [3]
     );
     assert_eq!(disk.look(&format!("{deep}\\file")).unwrap().unwrap().size, 3);
+    disk.identity(&deep).unwrap();
+}
+
+#[test]
+fn identity_stays_when_renamed() {
+    let top = Temp::new();
+    let path = top.write("a", b"x");
+    let disk = RealDisk::new();
+    let before = disk.identity(&path).unwrap();
+    std::fs::rename(&path, format!("{path}2")).unwrap();
+    assert_eq!(disk.identity(&format!("{path}2")).unwrap(), before);
+    top.write("a", b"x");
+    assert_ne!(disk.identity(&path).unwrap(), before);
+}
+
+#[test]
+fn a_hard_link_is_the_same_file() {
+    let top = Temp::new();
+    let path = top.write("a", b"x");
+    std::fs::hard_link(&path, top.path("b")).unwrap();
+    let disk = RealDisk::new();
+    assert_eq!(
+        disk.identity(&path).unwrap(),
+        disk.identity(&top.path("b")).unwrap()
+    );
 }
 
 #[test]

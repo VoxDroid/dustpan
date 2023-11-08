@@ -18,7 +18,7 @@ pub mod table;
 #[allow(unsafe_code)]
 mod win;
 
-pub use disk::{Disk, Entry, Link, RealDisk};
+pub use disk::{Disk, Entry, Identity, Link, RealDisk};
 pub use guard::Guard;
 pub use measure::{measure, Measure};
 pub use memory::MemoryDisk;

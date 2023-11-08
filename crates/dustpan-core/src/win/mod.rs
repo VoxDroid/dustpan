@@ -183,6 +183,18 @@ pub fn stat(path: &str) -> io::Result<Raw> {
     })
 }
 
+/// Which volume and which file on it, whatever it is called.
+pub fn identity(path: &str) -> io::Result<(u64, u64)> {
+    let handle = open(path, FILE_READ_ATTRIBUTES.0, FILE_FLAG_OPEN_REPARSE_POINT)?;
+    let mut info = BY_HANDLE_FILE_INFORMATION::default();
+    // SAFETY: the handle is open and `info` is valid for writes.
+    unsafe { GetFileInformationByHandle(handle.0, &mut info) }
+        .ok()
+        .map_err(failed)?;
+    let index = ticks(info.nFileIndexHigh, info.nFileIndexLow);
+    Ok((u64::from(info.dwVolumeSerialNumber), index))
+}
+
 pub fn drive_type(root: &str) -> u32 {
     let root = terminated(root);
     // SAFETY: `root` is a terminated string.

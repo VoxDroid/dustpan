@@ -5,12 +5,13 @@ use std::io;
 use std::sync::{PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
 use crate::ages::DAY;
-use crate::disk::{Disk, Entry, Link};
+use crate::disk::{Disk, Entry, Identity, Link};
 use crate::paths;
 
 #[derive(Debug, Clone)]
 struct Node {
     entry: Entry,
+    id: u64,
     data: std::sync::Arc<[u8]>,
 }
 
@@ -21,6 +22,7 @@ struct State {
     below: HashMap<String, Vec<String>>,
     locked: HashSet<String>,
     aliases: HashMap<String, String>,
+    next: u64,
 }
 
 #[derive(Debug)]
@@ -43,6 +45,7 @@ impl State {
         if self.nodes.contains_key(&key) {
             return;
         }
+        self.next += 1;
         let entry = Entry {
             name: paths::name(path).to_string(),
             path: path.to_string(),
@@ -56,6 +59,7 @@ impl State {
             key.clone(),
             Node {
                 entry,
+                id: self.next,
                 data: data.into(),
             },
         );
@@ -176,6 +180,12 @@ impl Disk for MemoryDisk {
             .filter(|n| !n.entry.folder)
             .ok_or_else(missing)?;
         Ok(node.data[..node.data.len().min(limit)].to_vec())
+    }
+
+    fn identity(&self, path: &str) -> io::Result<Identity> {
+        let state = self.read_state();
+        let node = state.nodes.get(&paths::key(path)).ok_or_else(missing)?;
+        Ok(Identity(0, node.id))
     }
 
     /// X, Y and Z are sticks and shares.

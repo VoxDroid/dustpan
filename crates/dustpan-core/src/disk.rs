@@ -34,6 +34,10 @@ pub struct Entry {
     pub born: f64,
 }
 
+/// Which file or folder something is, whatever it is called.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub struct Identity(pub u64, pub u64);
+
 pub trait Disk: Send + Sync {
     /// Entries of a folder. Fails when it cannot be read.
     fn list(&self, folder: &str) -> io::Result<Vec<Entry>>;
@@ -41,6 +45,7 @@ pub trait Disk: Send + Sync {
     fn look(&self, path: &str) -> io::Result<Option<Entry>>;
     /// The first `limit` bytes of a file.
     fn read(&self, path: &str, limit: usize) -> io::Result<Vec<u8>>;
+    fn identity(&self, path: &str) -> io::Result<Identity>;
     /// True on a drive that is built in, not a stick or a share.
     fn is_local(&self, path: &str) -> bool;
     /// The path Windows itself uses for this. Another one means a second name.
@@ -128,6 +133,11 @@ impl Disk for RealDisk {
         let mut data = Vec::with_capacity(limit);
         file.take(limit as u64).read_to_end(&mut data)?;
         Ok(data)
+    }
+
+    fn identity(&self, path: &str) -> io::Result<Identity> {
+        let (volume, file) = win::identity(&paths::wide(path))?;
+        Ok(Identity(volume, file))
     }
 
     fn is_local(&self, path: &str) -> bool {
