@@ -6,8 +6,8 @@ use std::io;
 use windows::core::{GUID, PCWSTR};
 use windows::Win32::Foundation::{CloseHandle, HANDLE};
 use windows::Win32::Storage::FileSystem::{
-    CreateFileW, FileAttributeTagInfo, FindClose, FindExInfoBasic, FindExSearchNameMatch, FindFileHandle,
-    FindFirstFileExW, FindNextFileW, GetDriveTypeW, GetFileInformationByHandle, GetFileInformationByHandleEx,
+    CreateFileW, FileAttributeTagInfo, FindClose, FindExInfoBasic, FindExSearchNameMatch, FindFirstFileExW,
+    FindNextFileW, GetDriveTypeW, GetFileInformationByHandle, GetFileInformationByHandleEx,
     GetFinalPathNameByHandleW, BY_HANDLE_FILE_INFORMATION, FILE_ATTRIBUTE_REPARSE_POINT,
     FILE_ATTRIBUTE_TAG_INFO, FILE_FLAGS_AND_ATTRIBUTES, FILE_FLAG_BACKUP_SEMANTICS,
     FILE_FLAG_OPEN_REPARSE_POINT, FILE_READ_ATTRIBUTES, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE,
@@ -100,7 +100,7 @@ fn raw(data: &WIN32_FIND_DATAW) -> Raw {
 }
 
 /// A search that is closed again when dropped.
-struct Search(FindFileHandle);
+struct Search(HANDLE);
 
 impl Drop for Search {
     fn drop(&mut self) {
@@ -133,8 +133,8 @@ pub fn search(pattern: &str) -> io::Result<Vec<Raw>> {
             out.push(found);
         }
         // SAFETY: the search is open and `data` is valid for writes.
-        if !unsafe { FindNextFileW(search.0, &mut data) }.as_bool() {
-            let error = io::Error::last_os_error();
+        if let Err(error) = unsafe { FindNextFileW(search.0, &mut data) } {
+            let error = failed(error);
             return match error.raw_os_error() {
                 Some(18) => Ok(out), // no more files
                 _ => Err(error),
@@ -148,9 +148,7 @@ pub fn stat(path: &str) -> io::Result<Raw> {
     let handle = open(path, FILE_READ_ATTRIBUTES.0, FILE_FLAG_OPEN_REPARSE_POINT)?;
     let mut info = BY_HANDLE_FILE_INFORMATION::default();
     // SAFETY: the handle is open and `info` is valid for writes.
-    unsafe { GetFileInformationByHandle(handle.0, &mut info) }
-        .ok()
-        .map_err(failed)?;
+    unsafe { GetFileInformationByHandle(handle.0, &mut info) }.map_err(failed)?;
     let mut tag = 0;
     if info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT.0 != 0 {
         let mut about = FILE_ATTRIBUTE_TAG_INFO::default();
@@ -163,7 +161,6 @@ pub fn stat(path: &str) -> io::Result<Raw> {
                 std::mem::size_of::<FILE_ATTRIBUTE_TAG_INFO>() as u32,
             )
         }
-        .ok()
         .map_err(failed)?;
         tag = about.ReparseTag;
     }
@@ -188,9 +185,7 @@ pub fn identity(path: &str) -> io::Result<(u64, u64)> {
     let handle = open(path, FILE_READ_ATTRIBUTES.0, FILE_FLAG_OPEN_REPARSE_POINT)?;
     let mut info = BY_HANDLE_FILE_INFORMATION::default();
     // SAFETY: the handle is open and `info` is valid for writes.
-    unsafe { GetFileInformationByHandle(handle.0, &mut info) }
-        .ok()
-        .map_err(failed)?;
+    unsafe { GetFileInformationByHandle(handle.0, &mut info) }.map_err(failed)?;
     let index = ticks(info.nFileIndexHigh, info.nFileIndexLow);
     Ok((u64::from(info.dwVolumeSerialNumber), index))
 }

@@ -9,4 +9,4 @@ license = "MIT"
 publish = false
 
 [workspace.dependencies]
-windows = "0.48"
+windows = "0.51"
