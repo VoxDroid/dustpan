@@ -130,8 +130,10 @@ impl Disk for RealDisk {
 
     fn read(&self, path: &str, limit: usize) -> io::Result<Vec<u8>> {
         let file = std::fs::File::open(paths::wide(path))?;
-        let mut data = Vec::with_capacity(limit);
-        file.take(limit as u64).read_to_end(&mut data)?;
+        // Asking for more than there is would reserve memory for all of it.
+        let length = file.metadata()?.len().min(limit as u64);
+        let mut data = Vec::with_capacity(length as usize);
+        file.take(length).read_to_end(&mut data)?;
         Ok(data)
     }
 
