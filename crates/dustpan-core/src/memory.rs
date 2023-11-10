@@ -2,6 +2,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::io;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
 use crate::ages::DAY;
@@ -28,9 +29,11 @@ struct State {
 #[derive(Debug)]
 pub struct MemoryDisk {
     state: RwLock<State>,
+    number: u64,
     now: f64,
 }
 
+static DISKS: AtomicU64 = AtomicU64::new(1);
 /// How old things are, in days, when nothing else is said.
 const AGE: f64 = 100.0;
 
@@ -83,6 +86,7 @@ impl MemoryDisk {
     pub fn new(now: f64) -> Self {
         MemoryDisk {
             state: RwLock::default(),
+            number: DISKS.fetch_add(1, Ordering::Relaxed),
             now,
         }
     }
@@ -185,7 +189,7 @@ impl Disk for MemoryDisk {
     fn identity(&self, path: &str) -> io::Result<Identity> {
         let state = self.read_state();
         let node = state.nodes.get(&paths::key(path)).ok_or_else(missing)?;
-        Ok(Identity(0, node.id))
+        Ok(Identity(self.number, node.id))
     }
 
     /// X, Y and Z are sticks and shares.
