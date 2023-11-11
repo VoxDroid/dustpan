@@ -109,23 +109,27 @@ impl Drop for Search {
     }
 }
 
-/// Everything a search pattern such as `C:\x\*` matches, without `.` and `..`.
-pub fn search(pattern: &str) -> io::Result<Vec<Raw>> {
-    let pattern = terminated(pattern);
-    let mut data = WIN32_FIND_DATAW::default();
+fn first(pattern: &[u16], data: &mut WIN32_FIND_DATAW) -> io::Result<Search> {
     // SAFETY: `pattern` is terminated, and `data` is the structure FindExInfoBasic fills.
-    let search = unsafe {
+    unsafe {
         FindFirstFileExW(
             PCWSTR(pattern.as_ptr()),
             FindExInfoBasic,
-            std::ptr::addr_of_mut!(data).cast::<c_void>(),
+            (data as *mut WIN32_FIND_DATAW).cast::<c_void>(),
             FindExSearchNameMatch,
             None,
             FIND_FIRST_EX_LARGE_FETCH,
         )
     }
     .map(Search)
-    .map_err(failed)?;
+    .map_err(failed)
+}
+
+/// Everything a search pattern such as `C:\x\*` matches, without `.` and `..`.
+pub fn search(pattern: &str) -> io::Result<Vec<Raw>> {
+    let pattern = terminated(pattern);
+    let mut data = WIN32_FIND_DATAW::default();
+    let search = first(&pattern, &mut data)?;
     let mut out = Vec::new();
     loop {
         let found = raw(&data);
@@ -143,9 +147,22 @@ pub fn search(pattern: &str) -> io::Result<Vec<Raw>> {
     }
 }
 
+/// What the folder says about exactly this one path. The path must hold no wildcards.
+fn found(path: &str) -> io::Result<Raw> {
+    let pattern = terminated(path);
+    let mut data = WIN32_FIND_DATAW::default();
+    first(&pattern, &mut data)?;
+    Ok(raw(&data))
+}
+
 /// Like `lstat`: what is at this path, a link itself and not what it points to.
 pub fn stat(path: &str) -> io::Result<Raw> {
-    let handle = open(path, FILE_READ_ATTRIBUTES.0, FILE_FLAG_OPEN_REPARSE_POINT)?;
+    let handle = match open(path, FILE_READ_ATTRIBUTES.0, FILE_FLAG_OPEN_REPARSE_POINT) {
+        Ok(handle) => handle,
+        // Some files cannot be opened at all; their folder still knows them.
+        Err(error) if matches!(error.raw_os_error(), Some(5 | 32)) => return found(path).map_err(|_| error),
+        Err(error) => return Err(error),
+    };
     let mut info = BY_HANDLE_FILE_INFORMATION::default();
     // SAFETY: the handle is open and `info` is valid for writes.
     unsafe { GetFileInformationByHandle(handle.0, &mut info) }.map_err(failed)?;
