@@ -36,7 +36,7 @@ pub struct Entry {
 
 /// Which file or folder something is, whatever it is called.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
-pub struct Identity(pub u64, pub u64);
+pub struct Identity(pub u64, pub u128);
 
 pub trait Disk: Send + Sync {
     /// Entries of a folder. Fails when it cannot be read.

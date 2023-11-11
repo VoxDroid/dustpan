@@ -6,12 +6,12 @@ use std::io;
 use windows::core::{GUID, PCWSTR};
 use windows::Win32::Foundation::{CloseHandle, HANDLE};
 use windows::Win32::Storage::FileSystem::{
-    CreateFileW, FileAttributeTagInfo, FindClose, FindExInfoBasic, FindExSearchNameMatch, FindFirstFileExW,
-    FindNextFileW, GetDriveTypeW, GetFileInformationByHandle, GetFileInformationByHandleEx,
+    CreateFileW, FileAttributeTagInfo, FileIdInfo, FindClose, FindExInfoBasic, FindExSearchNameMatch,
+    FindFirstFileExW, FindNextFileW, GetDriveTypeW, GetFileInformationByHandle, GetFileInformationByHandleEx,
     GetFinalPathNameByHandleW, BY_HANDLE_FILE_INFORMATION, FILE_ATTRIBUTE_REPARSE_POINT,
     FILE_ATTRIBUTE_TAG_INFO, FILE_FLAGS_AND_ATTRIBUTES, FILE_FLAG_BACKUP_SEMANTICS,
-    FILE_FLAG_OPEN_REPARSE_POINT, FILE_READ_ATTRIBUTES, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE,
-    FIND_FIRST_EX_LARGE_FETCH, OPEN_EXISTING, WIN32_FIND_DATAW,
+    FILE_FLAG_OPEN_REPARSE_POINT, FILE_ID_INFO, FILE_READ_ATTRIBUTES, FILE_SHARE_DELETE, FILE_SHARE_READ,
+    FILE_SHARE_WRITE, FIND_FIRST_EX_LARGE_FETCH, OPEN_EXISTING, WIN32_FIND_DATAW,
 };
 use windows::Win32::System::Com::CoTaskMemFree;
 use windows::Win32::UI::Shell::{SHGetKnownFolderPath, KF_FLAG_DEFAULT};
@@ -181,13 +181,26 @@ pub fn stat(path: &str) -> io::Result<Raw> {
 }
 
 /// Which volume and which file on it, whatever it is called.
-pub fn identity(path: &str) -> io::Result<(u64, u64)> {
+pub fn identity(path: &str) -> io::Result<(u64, u128)> {
     let handle = open(path, FILE_READ_ATTRIBUTES.0, FILE_FLAG_OPEN_REPARSE_POINT)?;
+    let mut id = FILE_ID_INFO::default();
+    // SAFETY: the buffer is the structure this class fills, with its true size.
+    let modern = unsafe {
+        GetFileInformationByHandleEx(
+            handle.0,
+            FileIdInfo,
+            std::ptr::addr_of_mut!(id).cast::<c_void>(),
+            std::mem::size_of::<FILE_ID_INFO>() as u32,
+        )
+    };
+    if modern.is_ok() {
+        return Ok((id.VolumeSerialNumber, u128::from_le_bytes(id.FileId.Identifier)));
+    }
     let mut info = BY_HANDLE_FILE_INFORMATION::default();
     // SAFETY: the handle is open and `info` is valid for writes.
     unsafe { GetFileInformationByHandle(handle.0, &mut info) }.map_err(failed)?;
     let index = ticks(info.nFileIndexHigh, info.nFileIndexLow);
-    Ok((u64::from(info.dwVolumeSerialNumber), index))
+    Ok((u64::from(info.dwVolumeSerialNumber), u128::from(index)))
 }
 
 pub fn drive_type(root: &str) -> u32 {

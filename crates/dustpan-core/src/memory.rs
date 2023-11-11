@@ -12,7 +12,7 @@ use crate::paths;
 #[derive(Debug, Clone)]
 struct Node {
     entry: Entry,
-    id: u64,
+    id: u128,
     data: std::sync::Arc<[u8]>,
 }
 
@@ -23,7 +23,7 @@ struct State {
     below: HashMap<String, Vec<String>>,
     locked: HashSet<String>,
     aliases: HashMap<String, String>,
-    next: u64,
+    next: u128,
 }
 
 #[derive(Debug)]
