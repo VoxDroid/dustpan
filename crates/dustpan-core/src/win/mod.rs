@@ -38,9 +38,15 @@ fn failed(error: windows::core::Error) -> io::Error {
     }
 }
 
-/// A path as Windows takes it.
-pub(crate) fn terminated(path: &str) -> Vec<u16> {
-    path.encode_utf16().chain([0]).collect()
+/// A path as Windows takes it. A zero inside would cut it short and name something else.
+pub(crate) fn terminated(path: &str) -> io::Result<Vec<u16>> {
+    if path.contains('\0') {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "embedded null character",
+        ));
+    }
+    Ok(path.encode_utf16().chain([0]).collect())
 }
 
 fn ticks(high: u32, low: u32) -> u64 {
@@ -59,7 +65,7 @@ impl Drop for Handle {
 
 /// Shares everything and opens folders too.
 fn open(path: &str, access: u32, more: FILE_FLAGS_AND_ATTRIBUTES) -> io::Result<Handle> {
-    let path = terminated(path);
+    let path = terminated(path)?;
     // SAFETY: `path` is a terminated string that lives until the call returns.
     unsafe {
         CreateFileW(
@@ -127,7 +133,7 @@ fn first(pattern: &[u16], data: &mut WIN32_FIND_DATAW) -> io::Result<Search> {
 
 /// Everything a search pattern such as `C:\x\*` matches, without `.` and `..`.
 pub fn search(pattern: &str) -> io::Result<Vec<Raw>> {
-    let pattern = terminated(pattern);
+    let pattern = terminated(pattern)?;
     let mut data = WIN32_FIND_DATAW::default();
     let search = first(&pattern, &mut data)?;
     let mut out = Vec::new();
@@ -149,7 +155,7 @@ pub fn search(pattern: &str) -> io::Result<Vec<Raw>> {
 
 /// What the folder says about exactly this one path. The path must hold no wildcards.
 fn found(path: &str) -> io::Result<Raw> {
-    let pattern = terminated(path);
+    let pattern = terminated(path)?;
     let mut data = WIN32_FIND_DATAW::default();
     first(&pattern, &mut data)?;
     Ok(raw(&data))
@@ -221,7 +227,7 @@ pub fn identity(path: &str) -> io::Result<(u64, u128)> {
 }
 
 pub fn drive_type(root: &str) -> u32 {
-    let root = terminated(root);
+    let Ok(root) = terminated(root) else { return 0 };
     // SAFETY: `root` is a terminated string.
     unsafe { GetDriveTypeW(PCWSTR(root.as_ptr())) }
 }
