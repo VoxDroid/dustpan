@@ -162,8 +162,15 @@ pub fn real_path(path: &str) -> String {
     }
     let mut tail: Vec<String> = Vec::new();
     loop {
-        if let Ok(real) = win::final_path(&full) {
-            full = real;
+        let spelled = if full.len() < 248 {
+            full.clone()
+        } else {
+            paths::wide(&full)
+        };
+        if let Ok(real) = win::final_path(&spelled) {
+            full = real
+                .strip_prefix("UNC\\")
+                .map_or_else(|| real.clone(), |share| format!("\\\\{share}"));
             break;
         }
         let up = paths::parent(&full);
