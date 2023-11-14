@@ -112,9 +112,15 @@ impl Disk for RealDisk {
         let pattern = format!("{}\\*", paths::wide(folder).trim_end_matches('\\'));
         Ok(win::search(&pattern)?
             .iter()
-            .map(|raw| {
-                let name = String::from_utf16_lossy(&raw.name);
-                entry(name.clone(), format!("{base}{name}"), raw)
+            .map(|raw| match String::from_utf16(&raw.name) {
+                Ok(name) => entry(name.clone(), format!("{base}{name}"), raw),
+                // A name that is not valid text: whatever holds it is left alone.
+                Err(_) => {
+                    let name = String::from_utf16_lossy(&raw.name);
+                    let mut odd = entry(name.clone(), format!("{base}{name}"), raw);
+                    (odd.link, odd.size) = (Link::Special, 0);
+                    odd
+                }
             })
             .collect())
     }
