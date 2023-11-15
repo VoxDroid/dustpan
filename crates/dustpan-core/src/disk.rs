@@ -106,8 +106,16 @@ fn entry(name: String, path: String, raw: &win::Raw) -> Entry {
     }
 }
 
+/// Names with these cannot exist, and a search would read them as patterns.
+fn pattern_like(path: &str) -> bool {
+    paths::narrow(path).chars().any(|c| "*?<>\"".contains(c))
+}
+
 impl Disk for RealDisk {
     fn list(&self, folder: &str) -> io::Result<Vec<Entry>> {
+        if pattern_like(folder) {
+            return Err(io::Error::from_raw_os_error(123));
+        }
         let base = format!("{}\\", folder.trim_end_matches('\\'));
         let pattern = format!("{}\\*", paths::wide(folder).trim_end_matches('\\'));
         Ok(win::search(&pattern)?
