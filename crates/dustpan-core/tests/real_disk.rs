@@ -19,6 +19,7 @@ fn listing_look_and_read() {
     assert_eq!(disk.look(&a).unwrap().as_ref(), Some(get("a.txt")));
     assert_eq!(disk.look(&top.path("no\\such")).unwrap(), None);
     assert_eq!(disk.look(&format!("{a}\\below")).unwrap(), None);
+    assert_eq!(disk.look(&top.path("a*")).ok().flatten(), None);
     assert_eq!(disk.read(&a, 3).unwrap(), b"abc");
     assert_eq!(disk.read(&a, 100).unwrap(), b"abcdef");
     assert!(disk.list(&a).is_err());
