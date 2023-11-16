@@ -135,7 +135,11 @@ fn first(pattern: &[u16], data: &mut WIN32_FIND_DATAW) -> io::Result<Search> {
 pub fn search(pattern: &str) -> io::Result<Vec<Raw>> {
     let pattern = terminated(pattern)?;
     let mut data = WIN32_FIND_DATAW::default();
-    let search = first(&pattern, &mut data)?;
+    let search = match first(&pattern, &mut data) {
+        Ok(search) => search,
+        Err(error) if error.raw_os_error() == Some(2) => return Ok(Vec::new()), // an empty drive
+        Err(error) => return Err(error),
+    };
     let mut out = Vec::new();
     loop {
         let found = raw(&data);
