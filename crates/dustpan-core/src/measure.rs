@@ -1,6 +1,9 @@
 //! Add up what is inside a folder.
 
+use std::sync::atomic::AtomicBool;
+
 use crate::disk::{Disk, Entry, Link};
+use crate::watch::Watch;
 
 /// Explorer likes to add the .txt
 pub const KEEP: [&str; 2] = [".dustpan-keep", ".dustpan-keep.txt"];
@@ -67,6 +70,16 @@ fn bare(folder: &Entry, inside: &[Entry]) -> u64 {
 /// Stops at the first thing that changed after `newest`: then the answer is no
 /// already, and only `changed` is of use.
 pub fn measure(disk: &dyn Disk, top: &Entry, newest: f64) -> Measure {
+    let never = AtomicBool::new(false);
+    watched(disk, top, newest, &Watch::new(&never))
+}
+
+/// Like `measure` with nothing to stop at, for a job that can be cancelled.
+pub fn measure_until(disk: &dyn Disk, top: &Entry, cancel: &AtomicBool) -> Measure {
+    watched(disk, top, f64::INFINITY, &Watch::new(cancel))
+}
+
+fn watched(disk: &dyn Disk, top: &Entry, newest: f64, watch: &Watch) -> Measure {
     let mut total = Measure {
         changed: top.changed,
         ..Measure::default()
@@ -77,6 +90,10 @@ pub fn measure(disk: &dyn Disk, top: &Entry, newest: f64) -> Measure {
     let mut todo = vec![];
     let mut next = Some(top.clone());
     loop {
+        if watch.cancelled() {
+            total.cut = true;
+            return total;
+        }
         if let Some(folder) = next.take() {
             match disk.list(&folder.path) {
                 Err(_) => total.locked += 1,

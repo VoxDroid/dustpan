@@ -15,12 +15,13 @@ pub mod paths;
 pub mod places;
 pub mod sizes;
 pub mod table;
+mod watch;
 #[allow(unsafe_code)]
 mod win;
 
 pub use disk::{Disk, Entry, Identity, Link, RealDisk};
 pub use guard::Guard;
-pub use measure::{measure, Measure};
+pub use measure::{measure, measure_until, Measure};
 pub use memory::MemoryDisk;
 pub use places::{NoPlaces, Places};
 
