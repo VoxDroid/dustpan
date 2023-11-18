@@ -3,7 +3,7 @@
 use std::sync::atomic::AtomicBool;
 
 use crate::disk::{Disk, Entry, Link};
-use crate::watch::Watch;
+use crate::watch::{Cancelled, Watch};
 
 /// Explorer likes to add the .txt
 pub const KEEP: [&str; 2] = [".dustpan-keep", ".dustpan-keep.txt"];
@@ -71,28 +71,28 @@ fn bare(folder: &Entry, inside: &[Entry]) -> u64 {
 /// already, and only `changed` is of use.
 pub fn measure(disk: &dyn Disk, top: &Entry, newest: f64) -> Measure {
     let never = AtomicBool::new(false);
-    watched(disk, top, newest, &Watch::new(&never))
+    watched(disk, top, newest, &Watch::new(&never)).unwrap_or_default()
 }
 
 /// Like `measure` with nothing to stop at, for a job that can be cancelled.
-pub fn measure_until(disk: &dyn Disk, top: &Entry, cancel: &AtomicBool) -> Measure {
-    watched(disk, top, f64::INFINITY, &Watch::new(cancel))
+pub fn measure_until(disk: &dyn Disk, top: &Entry, cancel: &AtomicBool) -> Result<Measure, Cancelled> {
+    watched(disk, top, f64::INFINITY, &Watch::new(cancel)).ok_or(Cancelled)
 }
 
-fn watched(disk: &dyn Disk, top: &Entry, newest: f64, watch: &Watch) -> Measure {
+/// None when cancelled: half a measure would pass checks it should not.
+pub(crate) fn watched(disk: &dyn Disk, top: &Entry, newest: f64, watch: &Watch) -> Option<Measure> {
     let mut total = Measure {
         changed: top.changed,
         ..Measure::default()
     };
     if !total.count(top, newest, true) {
-        return total;
+        return Some(total);
     }
     let mut todo = vec![];
     let mut next = Some(top.clone());
     loop {
         if watch.cancelled() {
-            total.cut = true;
-            return total;
+            return None;
         }
         if let Some(folder) = next.take() {
             match disk.list(&folder.path) {
@@ -104,13 +104,13 @@ fn watched(disk: &dyn Disk, top: &Entry, newest: f64, watch: &Watch) -> Measure 
             }
         }
         let Some(item) = todo.pop() else {
-            return total;
+            return Some(total);
         };
         if total.count(&item, newest, false) {
             next = Some(item);
         }
         if total.cut {
-            return total;
+            return Some(total);
         }
     }
 }
