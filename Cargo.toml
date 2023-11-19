@@ -9,4 +9,5 @@ license = "MIT"
 publish = false
 
 [workspace.dependencies]
+rayon = "1.7"
 windows = "0.51"

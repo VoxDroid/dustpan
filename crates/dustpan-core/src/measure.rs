@@ -1,6 +1,7 @@
 //! Add up what is inside a folder.
 
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, PoisonError};
 
 use crate::disk::{Disk, Entry, Link};
 use crate::watch::{Cancelled, Watch};
@@ -88,6 +89,17 @@ pub(crate) fn watched(disk: &dyn Disk, top: &Entry, newest: f64, watch: &Watch) 
     if !total.count(top, newest, true) {
         return Some(total);
     }
+    if newest == f64::INFINITY {
+        // Nothing stops early, and sums do not care about the order.
+        let shared = Mutex::new(total);
+        let stopped = AtomicBool::new(false);
+        rayon::scope(|scope| open(scope, disk, top.clone(), &shared, &stopped, watch));
+        if stopped.load(Ordering::SeqCst) {
+            return None;
+        }
+        return Some(shared.into_inner().unwrap_or_else(PoisonError::into_inner));
+    }
+    // Which new thing is met first is part of the answer, so this goes one by one.
     let mut todo = vec![];
     let mut next = Some(top.clone());
     loop {
@@ -111,6 +123,32 @@ pub(crate) fn watched(disk: &dyn Disk, top: &Entry, newest: f64, watch: &Watch) 
         }
         if total.cut {
             return Some(total);
+        }
+    }
+}
+
+fn open<'s>(
+    scope: &rayon::Scope<'s>,
+    disk: &'s dyn Disk,
+    folder: Entry,
+    total: &'s Mutex<Measure>,
+    stopped: &'s AtomicBool,
+    watch: &'s Watch,
+) {
+    if watch.cancelled() {
+        stopped.store(true, Ordering::SeqCst);
+        return;
+    }
+    let sum = || total.lock().unwrap_or_else(PoisonError::into_inner);
+    match disk.list(&folder.path) {
+        Err(_) => sum().locked += 1,
+        Ok(inside) => {
+            sum().repos += bare(&folder, &inside);
+            for item in inside {
+                if sum().count(&item, f64::INFINITY, false) {
+                    scope.spawn(move |scope| open(scope, disk, item, total, stopped, watch));
+                }
+            }
         }
     }
 }
