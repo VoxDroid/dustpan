@@ -39,8 +39,10 @@ fn a_junction_is_a_link() {
         Link::Link
     );
     let inside = disk.look(&top.path("inside")).unwrap().unwrap();
-    let total = measure(&disk, &inside, f64::INFINITY);
-    assert_eq!((total.size, total.files, total.links), (7, 1, 1));
+    for newest in [f64::INFINITY, f64::MAX] {
+        let total = measure(&disk, &inside, newest);
+        assert_eq!((total.size, total.files, total.links), (7, 1, 1));
+    }
 }
 
 #[test]
