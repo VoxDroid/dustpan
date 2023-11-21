@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
 
 use crate::disk::{Disk, Entry, Link};
-use crate::watch::{Cancelled, Watch};
+use crate::watch::{pool, Cancelled, Watch};
 
 /// Explorer likes to add the .txt
 pub const KEEP: [&str; 2] = [".dustpan-keep", ".dustpan-keep.txt"];
@@ -93,7 +93,7 @@ pub(crate) fn watched(disk: &dyn Disk, top: &Entry, newest: f64, watch: &Watch) 
         // Nothing stops early, and sums do not care about the order.
         let shared = Mutex::new(total);
         let stopped = AtomicBool::new(false);
-        rayon::scope(|scope| open(scope, disk, top.clone(), &shared, &stopped, watch));
+        pool().scope(|scope| open(scope, disk, top.clone(), &shared, &stopped, watch));
         if stopped.load(Ordering::SeqCst) {
             return None;
         }
