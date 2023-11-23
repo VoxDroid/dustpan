@@ -30,6 +30,18 @@ pub struct Measure {
 }
 
 impl Measure {
+    fn add(&mut self, other: &Measure) {
+        self.size = self.size.saturating_add(other.size);
+        self.files += other.files;
+        self.folders += other.folders;
+        self.changed = self.changed.max(other.changed);
+        self.links += other.links;
+        self.special += other.special;
+        self.locked += other.locked;
+        self.repos += other.repos;
+        self.keeps += other.keeps;
+    }
+
     /// Count one thing. True when its folder has to be opened.
     fn count(&mut self, item: &Entry, newest: f64, top: bool) -> bool {
         self.changed = self.changed.max(item.changed);
@@ -139,16 +151,17 @@ fn open<'s>(
         stopped.store(true, Ordering::SeqCst);
         return;
     }
-    let sum = || total.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut here = Measure::default();
     match disk.list(&folder.path) {
-        Err(_) => sum().locked += 1,
+        Err(_) => here.locked += 1,
         Ok(inside) => {
-            sum().repos += bare(&folder, &inside);
+            here.repos += bare(&folder, &inside);
             for item in inside {
-                if sum().count(&item, f64::INFINITY, false) {
+                if here.count(&item, f64::INFINITY, false) {
                     scope.spawn(move |scope| open(scope, disk, item, total, stopped, watch));
                 }
             }
         }
     }
+    total.lock().unwrap_or_else(PoisonError::into_inner).add(&here);
 }
