@@ -2,6 +2,8 @@
 
 use std::io::{self, Read};
 
+use serde::Serialize;
+
 use crate::{paths, win};
 
 /// Offline, or fetched as soon as somebody opens or reads it.
@@ -12,7 +14,8 @@ const SYMLINK: u32 = 0xA000_000C;
 const MOUNT_POINT: u32 = 0xA000_0003;
 const FIXED: u32 = 3;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub enum Link {
     /// A plain file or folder.
     Plain,
@@ -22,7 +25,8 @@ pub enum Link {
     Special,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Entry {
     pub name: String,
     pub path: String,

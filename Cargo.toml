@@ -10,4 +10,5 @@ publish = false
 
 [workspace.dependencies]
 rayon = "1.8"
+serde = { version = "1", features = ["derive"] }
 windows = "0.51"

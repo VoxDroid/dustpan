@@ -3,13 +3,16 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
 
+use serde::Serialize;
+
 use crate::disk::{Disk, Entry, Link};
 use crate::watch::{pool, Cancelled, Watch};
 
 /// Explorer likes to add the .txt
 pub const KEEP: [&str; 2] = [".dustpan-keep", ".dustpan-keep.txt"];
 
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Measure {
     pub size: u64,
     pub files: u64,
