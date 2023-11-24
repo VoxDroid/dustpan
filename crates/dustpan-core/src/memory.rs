@@ -113,6 +113,11 @@ impl MemoryDisk {
         self.add(path, false, Link::Plain, data.len() as u64, data);
     }
 
+    /// A file that says it has this size, whatever the length of its contents.
+    pub fn file_sized(&self, path: &str, size: u64, data: &[u8]) {
+        self.add(path, false, Link::Plain, size, data);
+    }
+
     pub fn folder(&self, path: &str) {
         self.add(path, true, Link::Plain, 0, &[]);
     }
