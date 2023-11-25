@@ -6,6 +6,8 @@ use common::What::Size;
 use common::{disk, places, small, DAY, HOME, NOW};
 use dustpan_core::{measure, Disk, Guard, MemoryDisk};
 
+const MB: u64 = 1 << 20;
+
 #[test]
 fn measuring() {
     let build = || {
@@ -97,4 +99,20 @@ fn links_sticks_and_second_names() {
         guard.linked(&disk, "D:\\door\\b").unwrap(),
         Some("reached through a link")
     );
+}
+
+#[test]
+fn a_demo_disk_with_shown_sizes() {
+    let disk = MemoryDisk::new(NOW);
+    disk.file_sized("D:\\w\\a\\target\\.rustc_info.json", 5 * MB, b"{}");
+    disk.file("D:\\w\\a\\Cargo.toml", 1);
+    disk.link("D:\\w\\door");
+    let entry = |path: &str| disk.look(path).unwrap().unwrap();
+    assert_eq!(entry("D:\\w\\a\\target\\.rustc_info.json").size, 5 * MB);
+    assert_eq!(
+        disk.read("D:\\w\\a\\target\\.rustc_info.json", 100).unwrap(),
+        b"{}"
+    );
+    assert_eq!(entry("D:\\w\\door").changed, NOW - 100.0 * DAY);
+    assert_eq!(entry("D:\\w\\a\\Cargo.toml").changed, NOW - 100.0 * DAY);
 }
