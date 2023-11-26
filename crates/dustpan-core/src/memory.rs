@@ -14,6 +14,8 @@ struct Node {
     entry: Entry,
     id: u128,
     data: std::sync::Arc<[u8]>,
+    /// Somebody said how old this one is.
+    aged: bool,
 }
 
 #[derive(Debug, Default)]
@@ -24,6 +26,8 @@ struct State {
     locked: HashSet<String>,
     aliases: HashMap<String, String>,
     next: u128,
+    /// The age in days of folders that nobody gave one.
+    folder_age: Option<f64>,
 }
 
 #[derive(Debug)]
@@ -49,13 +53,17 @@ impl State {
             return;
         }
         self.next += 1;
+        let age = self
+            .folder_age
+            .filter(|_| folder && link == Link::Plain)
+            .unwrap_or(AGE);
         let entry = Entry {
             name: paths::name(path).to_string(),
             path: path.to_string(),
             folder,
             link,
             size,
-            changed: before(now, AGE),
+            changed: before(now, age),
             born: 0.0,
         };
         self.nodes.insert(
@@ -64,6 +72,7 @@ impl State {
                 entry,
                 id: self.next,
                 data: data.into(),
+                aged: false,
             },
         );
         if folder && link == Link::Plain {
@@ -145,6 +154,20 @@ impl MemoryDisk {
         let changed = before(self.now, days);
         if let Some(node) = self.write().nodes.get_mut(&paths::key(path)) {
             node.entry.changed = changed;
+            node.aged = true;
+        }
+    }
+
+    /// The age of every folder that `set_age` was not called for, there already or
+    /// made later. Links keep theirs.
+    pub fn set_folder_age(&self, days: f64) {
+        let changed = before(self.now, days);
+        let mut state = self.write();
+        state.folder_age = Some(days);
+        for node in state.nodes.values_mut() {
+            if node.entry.folder && node.entry.link == Link::Plain && !node.aged {
+                node.entry.changed = changed;
+            }
         }
     }
 
