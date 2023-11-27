@@ -102,17 +102,24 @@ fn links_sticks_and_second_names() {
 }
 
 #[test]
-fn a_demo_disk_with_shown_sizes() {
+fn a_demo_disk_with_shown_sizes_and_old_folders() {
     let disk = MemoryDisk::new(NOW);
     disk.file_sized("D:\\w\\a\\target\\.rustc_info.json", 5 * MB, b"{}");
     disk.file("D:\\w\\a\\Cargo.toml", 1);
     disk.link("D:\\w\\door");
+    disk.set_age("D:\\w\\a", 2.5);
+    disk.set_folder_age(3000.0);
+    disk.folder("D:\\later");
     let entry = |path: &str| disk.look(path).unwrap().unwrap();
     assert_eq!(entry("D:\\w\\a\\target\\.rustc_info.json").size, 5 * MB);
     assert_eq!(
         disk.read("D:\\w\\a\\target\\.rustc_info.json", 100).unwrap(),
         b"{}"
     );
+    for folder in ["D:\\", "D:\\w", "D:\\w\\a\\target", "D:\\later"] {
+        assert_eq!(entry(folder).changed, NOW - 3000.0 * DAY, "{folder}");
+    }
+    assert_eq!(entry("D:\\w\\a").changed, NOW - 2.5 * DAY);
     assert_eq!(entry("D:\\w\\door").changed, NOW - 100.0 * DAY);
     assert_eq!(entry("D:\\w\\a\\Cargo.toml").changed, NOW - 100.0 * DAY);
 }
