@@ -33,3 +33,15 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub fn show_cloud_files() {
     win::show_cloud_files();
 }
+
+/// What Windows says about an error, without the number.
+pub fn strerror(error: &std::io::Error) -> String {
+    let mut text = error.to_string();
+    if let Some(code) = error.raw_os_error() {
+        let end = format!(" (os error {code})");
+        if let Some(cut) = text.strip_suffix(&end) {
+            text = cut.trim_end_matches(|c: char| c <= ' ' || c == '.').to_string();
+        }
+    }
+    text
+}
