@@ -176,6 +176,11 @@ impl MemoryDisk {
             node.entry.born = born;
         }
     }
+
+    /// A git index in `repo` that holds these names.
+    pub fn git_index(&self, repo: &str, names: &[&str]) {
+        self.file_with(&paths::join(&paths::join(repo, ".git"), "index"), &index(names));
+    }
 }
 
 impl Disk for MemoryDisk {
@@ -233,4 +238,26 @@ impl Disk for MemoryDisk {
             .cloned()
             .unwrap_or_else(|| path.to_string()))
     }
+}
+
+/// The bytes of a git index of version 2 that holds these names.
+pub fn index(names: &[&str]) -> Vec<u8> {
+    let mut names: Vec<&[u8]> = names.iter().map(|n| n.as_bytes()).collect();
+    names.sort_unstable();
+    let mut data = b"DIRC".to_vec();
+    data.extend(2u32.to_be_bytes());
+    data.extend((names.len() as u32).to_be_bytes());
+    for name in names {
+        let start = data.len();
+        data.extend([0; 24]);
+        data.extend(0o100644u32.to_be_bytes());
+        data.extend([0; 32]);
+        data.extend((name.len().min(0xFFF) as u16).to_be_bytes());
+        let size = (data.len() - start + name.len() + 8) / 8 * 8;
+        data.extend(name);
+        data.resize(start + size, 0);
+    }
+    // The checksum at the end is not looked at.
+    data.extend([0; 20]);
+    data
 }
