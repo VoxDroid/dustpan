@@ -84,6 +84,23 @@ impl State {
             self.below.entry(paths::key(&up)).or_default().push(key);
         }
     }
+
+    /// Take one thing and all below it out, and give it back.
+    fn take(&mut self, path: &str) -> Vec<(String, Node)> {
+        let key = paths::key(path);
+        let mut out = Vec::new();
+        let mut todo = vec![key.clone()];
+        while let Some(key) = todo.pop() {
+            todo.extend(self.below.remove(&key).unwrap_or_default());
+            if let Some(node) = self.nodes.remove(&key) {
+                out.push((key, node));
+            }
+        }
+        if let Some(inside) = self.below.get_mut(&paths::key(&paths::parent(path))) {
+            inside.retain(|k| *k != key);
+        }
+        out
+    }
 }
 
 fn missing() -> io::Error {
@@ -183,6 +200,11 @@ impl MemoryDisk {
             &paths::join(&paths::join(repo, ".git"), "index"),
             &index(names, 2, &[]),
         );
+    }
+
+    /// Take one thing and everything below it away. False when nothing was there.
+    pub fn delete_all(&self, path: &str) -> bool {
+        !self.write().take(path).is_empty()
     }
 }
 
