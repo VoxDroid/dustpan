@@ -179,7 +179,10 @@ impl MemoryDisk {
 
     /// A git index in `repo` that holds these names.
     pub fn git_index(&self, repo: &str, names: &[&str]) {
-        self.file_with(&paths::join(&paths::join(repo, ".git"), "index"), &index(names));
+        self.file_with(
+            &paths::join(&paths::join(repo, ".git"), "index"),
+            &index(names, 2, &[]),
+        );
     }
 }
 
@@ -240,24 +243,46 @@ impl Disk for MemoryDisk {
     }
 }
 
-/// The bytes of a git index of version 2 that holds these names.
-pub fn index(names: &[&str]) -> Vec<u8> {
+/// The bytes of a git index of version 2, 3 or 4 that holds these names.
+pub fn index(names: &[&str], version: u32, extra: &[u8]) -> Vec<u8> {
     let mut names: Vec<&[u8]> = names.iter().map(|n| n.as_bytes()).collect();
     names.sort_unstable();
     let mut data = b"DIRC".to_vec();
-    data.extend(2u32.to_be_bytes());
+    data.extend(version.to_be_bytes());
     data.extend((names.len() as u32).to_be_bytes());
+    let mut last: &[u8] = b"";
     for name in names {
         let start = data.len();
         data.extend([0; 24]);
         data.extend(0o100644u32.to_be_bytes());
         data.extend([0; 32]);
         data.extend((name.len().min(0xFFF) as u16).to_be_bytes());
-        let size = (data.len() - start + name.len() + 8) / 8 * 8;
-        data.extend(name);
-        data.resize(start + size, 0);
+        if version == 4 {
+            let same = last.iter().zip(name).take_while(|(a, b)| a == b).count();
+            data.extend(number(last.len() - same));
+            data.extend(&name[same..]);
+            data.push(0);
+            last = name;
+        } else {
+            let size = (data.len() - start + name.len() + 8) / 8 * 8;
+            data.extend(name);
+            data.resize(start + size, 0);
+        }
     }
+    data.extend(extra);
     // The checksum at the end is not looked at.
     data.extend([0; 20]);
     data
+}
+
+fn number(mut value: usize) -> Vec<u8> {
+    let mut out = vec![(value & 127) as u8];
+    value >>= 7;
+    while value > 0 {
+        value -= 1;
+        out.push((value & 127) as u8 | 128);
+        value >>= 7;
+    }
+    out.reverse();
+    out
 }
