@@ -4,7 +4,6 @@
 //! goes by mistake costs somebody's work.
 
 #![deny(unsafe_op_in_unsafe_fn, missing_debug_implementations)]
-#![deny(clippy::undocumented_unsafe_blocks)]
 
 pub mod ages;
 pub mod disk;

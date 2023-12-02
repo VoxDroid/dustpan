@@ -13,6 +13,13 @@ rayon = "1.8"
 serde = { version = "1", features = ["derive"] }
 windows = "0.51"
 
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+missing_debug_implementations = "deny"
+
+[workspace.lints.clippy]
+undocumented_unsafe_blocks = "deny"
+
 [profile.release]
 lto = "thin"
 codegen-units = 4
