@@ -11,7 +11,7 @@ publish = false
 [workspace.dependencies]
 rayon = "1.8"
 serde = { version = "1", features = ["derive"] }
-windows = "0.51"
+windows = "0.52"
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
