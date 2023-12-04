@@ -8,6 +8,7 @@ publish.workspace = true
 [dependencies]
 rayon.workspace = true
 serde.workspace = true
+windows-core.workspace = true
 
 [dependencies.windows]
 workspace = true
@@ -16,8 +17,14 @@ features = [
     "Win32_Security",
     "Win32_Storage_FileSystem",
     "Win32_System_Com",
+    "Win32_System_Console",
+    "Win32_System_IO",
+    "Win32_System_SystemInformation",
     "Win32_UI_Shell",
 ]
+
+[dev-dependencies]
+serde_json.workspace = true
 
 [lints]
 workspace = true

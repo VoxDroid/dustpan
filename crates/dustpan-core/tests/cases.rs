@@ -1,4 +1,11 @@
 //! Many small cases from tests/cases: one on each line, `what there is => what must come out`.
+//!
+//! In the words of a case, in front of a name can stand: link (a junction), cloud (a
+//! cloud file), locked (a folder that cannot be read), git (a file that git has), tag
+//! and cargo-tag (a real CACHEDIR.TAG), cmake, cmake-in and cmake-gone (a
+//! CMakeCache.txt whose sources are next to its folder, in it, or gone), mz, msi, mdmp
+//! and head (how the file starts), and an age such as 7d. A name with a slash at the
+//! end is an empty folder.
 
 mod common;
 
