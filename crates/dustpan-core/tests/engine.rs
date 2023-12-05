@@ -4,9 +4,27 @@ mod common;
 
 use common::What::Size;
 use common::{disk, places, small, DAY, HOME, NOW};
+use dustpan_core::rules::rust_build;
 use dustpan_core::{measure, Disk, Guard, MemoryDisk};
 
 const MB: u64 = 1 << 20;
+
+fn rust() -> MemoryDisk {
+    disk(&[
+        ("D:\\w\\a\\Cargo.toml", Size(1)),
+        ("D:\\w\\a\\target\\.rustc_info.json", Size(10)),
+        ("D:\\w\\a\\target\\debug\\a.exe", Size(500)),
+    ])
+}
+
+const TARGET: &str = "D:\\w\\a\\target";
+
+#[test]
+fn what_marks_a_rust_build() {
+    assert!(rust_build(&rust(), TARGET).unwrap());
+    let alone = small(&["D:\\w\\a\\target\\.rustc_info.json"]);
+    assert!(!rust_build(&alone, TARGET).unwrap());
+}
 
 #[test]
 fn measuring() {
