@@ -8,12 +8,19 @@ use std::io;
 use crate::disk::Disk;
 use crate::paths;
 
-/// True for a Rust build: a folder called target, with a Cargo.toml next to it and
-/// the note cargo leaves inside.
-pub fn rust_build(disk: &dyn Disk, path: &str) -> io::Result<bool> {
-    Ok(paths::name(path) == "target"
-        && has(disk, &paths::parent(path), "Cargo.toml")?
-        && has(disk, path, ".rustc_info.json")?)
+/// What shows that `path` is a Rust build, or why it is not taken for one: the name
+/// target, a Cargo.toml next to it and the note cargo leaves inside.
+pub fn rust_build(disk: &dyn Disk, path: &str) -> io::Result<Result<Vec<&'static str>, String>> {
+    if paths::name(path) != "target" {
+        return Ok(Err("another name".into()));
+    }
+    if !has(disk, &paths::parent(path), "Cargo.toml")? {
+        return Ok(Err("no Cargo.toml next to it".into()));
+    }
+    if !has(disk, path, ".rustc_info.json")? {
+        return Ok(Err("no .rustc_info.json in it".into()));
+    }
+    Ok(Ok(vec!["Cargo.toml next to it", ".rustc_info.json in it"]))
 }
 
 /// Is there a file of this name directly in the folder?
