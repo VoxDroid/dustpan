@@ -21,9 +21,15 @@ const TARGET: &str = "D:\\w\\a\\target";
 
 #[test]
 fn what_marks_a_rust_build() {
-    assert!(rust_build(&rust(), TARGET).unwrap());
+    assert_eq!(
+        rust_build(&rust(), TARGET).unwrap(),
+        Ok(vec!["Cargo.toml next to it", ".rustc_info.json in it"])
+    );
     let alone = small(&["D:\\w\\a\\target\\.rustc_info.json"]);
-    assert!(!rust_build(&alone, TARGET).unwrap());
+    assert_eq!(
+        rust_build(&alone, TARGET).unwrap(),
+        Err("no Cargo.toml next to it".into())
+    );
 }
 
 #[test]
