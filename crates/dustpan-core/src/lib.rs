@@ -7,6 +7,7 @@
 
 pub mod ages;
 pub mod disk;
+pub mod examine;
 pub mod guard;
 pub mod measure;
 pub mod memory;
@@ -20,6 +21,7 @@ mod watch;
 mod win;
 
 pub use disk::{Disk, Entry, Identity, Link, RealDisk};
+pub use examine::Evidence;
 pub use guard::Guard;
 pub use measure::{measure, measure_until, Measure};
 pub use memory::MemoryDisk;
