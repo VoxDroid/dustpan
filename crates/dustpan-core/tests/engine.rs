@@ -21,9 +21,17 @@ const TARGET: &str = "D:\\w\\a\\target";
 
 #[test]
 fn what_marks_a_rust_build() {
+    let seen = rust_build(&rust(), TARGET).unwrap().unwrap();
+    let shown: Vec<_> = seen
+        .iter()
+        .map(|e| (e.text.as_str(), e.file.as_deref()))
+        .collect();
     assert_eq!(
-        rust_build(&rust(), TARGET).unwrap(),
-        Ok(vec!["Cargo.toml next to it", ".rustc_info.json in it"])
+        shown,
+        [
+            ("Cargo.toml next to it", Some("Cargo.toml")),
+            (".rustc_info.json in it", Some(".rustc_info.json")),
+        ]
     );
     let alone = small(&["D:\\w\\a\\target\\.rustc_info.json"]);
     assert_eq!(
