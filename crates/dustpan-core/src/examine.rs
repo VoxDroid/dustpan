@@ -1,8 +1,41 @@
-//! What speaks for a find.
+//! Decide about one path: may it go, and if not, why not.
+
+use std::sync::Arc;
+
+use crate::disk::Disk;
+use crate::rules::rust_build;
+use crate::{guard::Guard, strerror};
 
 /// One thing that speaks for a find, and the file it was seen in.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Evidence {
     pub text: String,
     pub file: Option<String>,
+}
+
+#[derive(Clone)]
+pub struct Examiner {
+    pub disk: Arc<dyn Disk>,
+    pub guard: Guard,
+}
+
+impl std::fmt::Debug for Examiner {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Examiner").finish_non_exhaustive()
+    }
+}
+
+impl Examiner {
+    pub fn new(disk: Arc<dyn Disk>, guard: Guard) -> Self {
+        Examiner { disk, guard }
+    }
+
+    /// The evidence that a folder may go, or why it stays. What cannot be read stays.
+    pub fn examine(&self, path: &str) -> Result<Vec<Evidence>, String> {
+        if let Some(why) = self.guard.refuse(path, None, false) {
+            return Err(why);
+        }
+        rust_build(&*self.disk, path)
+            .unwrap_or_else(|error| Err(format!("cannot be read: {}", strerror(&error))))
+    }
 }
