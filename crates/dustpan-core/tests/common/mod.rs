@@ -1,7 +1,9 @@
 //! A made-up computer to go with `MemoryDisk`, as in the reference tests.
 #![allow(dead_code)]
 
-use dustpan_core::{MemoryDisk, Places};
+use std::sync::Arc;
+
+use dustpan_core::{Disk, Examiner, Guard, MemoryDisk, Places};
 
 pub const NOW: f64 = 1_600_000_000.0;
 pub const DAY: f64 = 86400.0;
@@ -63,4 +65,8 @@ pub fn small<S: AsRef<str>>(paths: &[S]) -> MemoryDisk {
         disk.file(path.as_ref(), 1);
     }
     disk
+}
+
+pub fn examiner(disk: Arc<dyn Disk>) -> Examiner {
+    Examiner::new(disk, Guard::new(places()))
 }

@@ -1,11 +1,12 @@
-//! Measuring and guarding: on a made-up disk.
+//! Examining, scanning, cleaning, reporting: on a made-up disk.
 
 mod common;
 
+use std::sync::Arc;
+
 use common::What::Size;
-use common::{disk, places, small, DAY, HOME, NOW};
-use dustpan_core::rules::rust_build;
-use dustpan_core::{measure, Disk, Guard, MemoryDisk};
+use common::{disk, examiner, places, small, DAY, HOME, NOW};
+use dustpan_core::{measure, Disk, Evidence, Guard, MemoryDisk};
 
 const MB: u64 = 1 << 20;
 
@@ -17,12 +18,16 @@ fn rust() -> MemoryDisk {
     ])
 }
 
+fn ask(disk: MemoryDisk, path: &str) -> Result<Vec<Evidence>, String> {
+    examiner(Arc::new(disk)).examine(path)
+}
+
 const TARGET: &str = "D:\\w\\a\\target";
 
 #[test]
-fn what_marks_a_rust_build() {
-    let seen = rust_build(&rust(), TARGET).unwrap().unwrap();
-    let shown: Vec<_> = seen
+fn found_with_its_evidence() {
+    let evidence = ask(rust(), TARGET).unwrap();
+    let shown: Vec<_> = evidence
         .iter()
         .map(|e| (e.text.as_str(), e.file.as_deref()))
         .collect();
@@ -33,11 +38,16 @@ fn what_marks_a_rust_build() {
             (".rustc_info.json in it", Some(".rustc_info.json")),
         ]
     );
-    let alone = small(&["D:\\w\\a\\target\\.rustc_info.json"]);
-    assert_eq!(
-        rust_build(&alone, TARGET).unwrap(),
-        Err("no Cargo.toml next to it".into())
-    );
+}
+
+#[test]
+fn reasons_to_leave() {
+    let locked = rust();
+    locked.lock(TARGET);
+    assert!(ask(locked, TARGET).unwrap_err().contains("read"));
+    let disk = rust();
+    disk.file("D:\\w\\a\\out\\x", 1);
+    assert_eq!(ask(disk, "D:\\w\\a\\out"), Err("another name".into()));
 }
 
 #[test]
