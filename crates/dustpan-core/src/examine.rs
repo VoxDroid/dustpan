@@ -13,6 +13,13 @@ pub struct Evidence {
     pub file: Option<String>,
 }
 
+/// Something that may go.
+#[derive(Debug, Clone)]
+pub struct Find {
+    pub path: String,
+    pub evidence: Vec<Evidence>,
+}
+
 #[derive(Clone)]
 pub struct Examiner {
     pub disk: Arc<dyn Disk>,
@@ -30,12 +37,18 @@ impl Examiner {
         Examiner { disk, guard }
     }
 
-    /// The evidence that a folder may go, or why it stays. What cannot be read stays.
-    pub fn examine(&self, path: &str) -> Result<Vec<Evidence>, String> {
+    /// A find, or why the folder stays. What cannot be read stays.
+    pub fn examine(&self, path: &str) -> Result<Find, String> {
         if let Some(why) = self.guard.refuse(path, None, false) {
             return Err(why);
         }
-        rust_build(&*self.disk, path)
-            .unwrap_or_else(|error| Err(format!("cannot be read: {}", strerror(&error))))
+        match rust_build(&*self.disk, path) {
+            Ok(Ok(evidence)) => Ok(Find {
+                path: path.to_string(),
+                evidence,
+            }),
+            Ok(Err(why)) => Err(why),
+            Err(error) => Err(format!("cannot be read: {}", strerror(&error))),
+        }
     }
 }
