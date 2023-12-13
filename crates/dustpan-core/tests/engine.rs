@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use common::What::Size;
 use common::{disk, examiner, places, small, DAY, HOME, NOW};
-use dustpan_core::{measure, Disk, Evidence, Guard, MemoryDisk};
+use dustpan_core::{measure, Disk, Find, Guard, MemoryDisk};
 
 const MB: u64 = 1 << 20;
 
@@ -18,7 +18,7 @@ fn rust() -> MemoryDisk {
     ])
 }
 
-fn ask(disk: MemoryDisk, path: &str) -> Result<Vec<Evidence>, String> {
+fn ask(disk: MemoryDisk, path: &str) -> Result<Find, String> {
     examiner(Arc::new(disk)).examine(path)
 }
 
@@ -26,8 +26,9 @@ const TARGET: &str = "D:\\w\\a\\target";
 
 #[test]
 fn found_with_its_evidence() {
-    let evidence = ask(rust(), TARGET).unwrap();
-    let shown: Vec<_> = evidence
+    let find = ask(rust(), TARGET).unwrap();
+    let shown: Vec<_> = find
+        .evidence
         .iter()
         .map(|e| (e.text.as_str(), e.file.as_deref()))
         .collect();
@@ -47,7 +48,7 @@ fn reasons_to_leave() {
     assert!(ask(locked, TARGET).unwrap_err().contains("read"));
     let disk = rust();
     disk.file("D:\\w\\a\\out\\x", 1);
-    assert_eq!(ask(disk, "D:\\w\\a\\out"), Err("another name".into()));
+    assert_eq!(ask(disk, "D:\\w\\a\\out").unwrap_err(), "another name");
 }
 
 #[test]
