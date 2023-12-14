@@ -21,7 +21,7 @@ mod watch;
 mod win;
 
 pub use disk::{Disk, Entry, Identity, Link, RealDisk};
-pub use examine::{Evidence, Examiner, Find};
+pub use examine::{Answer, Evidence, Examiner, Find, Left};
 pub use guard::Guard;
 pub use measure::{measure, measure_until, Measure};
 pub use memory::MemoryDisk;

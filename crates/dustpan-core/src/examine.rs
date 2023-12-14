@@ -1,5 +1,6 @@
 //! Decide about one path: may it go, and if not, why not.
 
+use std::io;
 use std::sync::Arc;
 
 use crate::disk::Disk;
@@ -20,6 +21,19 @@ pub struct Find {
     pub evidence: Vec<Evidence>,
 }
 
+/// Something that looked like it, and the reason it stays.
+#[derive(Debug, Clone)]
+pub struct Left {
+    pub path: String,
+    pub why: String,
+}
+
+#[derive(Debug, Clone)]
+pub enum Answer {
+    Find(Find),
+    Left(Left),
+}
+
 #[derive(Clone)]
 pub struct Examiner {
     pub disk: Arc<dyn Disk>,
@@ -37,18 +51,31 @@ impl Examiner {
         Examiner { disk, guard }
     }
 
-    /// A find, or why the folder stays. What cannot be read stays.
-    pub fn examine(&self, path: &str) -> Result<Find, String> {
+    /// A Find or a Left. Anything that cannot be read is left.
+    pub fn examine(&self, path: &str) -> Answer {
+        let why = match self.judge(path) {
+            Ok(Ok(find)) => return Answer::Find(find),
+            Ok(Err(why)) => why,
+            Err(error) => format!("cannot be read: {}", strerror(&error)),
+        };
+        Answer::Left(Left {
+            path: path.to_string(),
+            why,
+        })
+    }
+
+    fn judge(&self, path: &str) -> io::Result<Result<Find, String>> {
         if let Some(why) = self.guard.refuse(path, None, false) {
-            return Err(why);
+            return Ok(Err(why));
         }
-        match rust_build(&*self.disk, path) {
-            Ok(Ok(evidence)) => Ok(Find {
-                path: path.to_string(),
-                evidence,
-            }),
-            Ok(Err(why)) => Err(why),
-            Err(error) => Err(format!("cannot be read: {}", strerror(&error))),
-        }
+        let evidence = match rust_build(&*self.disk, path)? {
+            Ok(evidence) => evidence,
+            Err(why) => return Ok(Err(why)),
+        };
+        Ok(Ok(Find {
+            path: path.to_string(),
+
+            evidence,
+        }))
     }
 }
