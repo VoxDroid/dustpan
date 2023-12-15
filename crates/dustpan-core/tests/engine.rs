@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use common::What::Size;
 use common::{disk, examiner, places, small, DAY, HOME, NOW};
-use dustpan_core::{measure, Disk, Find, Guard, MemoryDisk};
+use dustpan_core::{measure, Answer, Disk, Find, Guard, MemoryDisk};
 
 const MB: u64 = 1 << 20;
 
@@ -18,15 +18,29 @@ fn rust() -> MemoryDisk {
     ])
 }
 
-fn ask(disk: MemoryDisk, path: &str) -> Result<Find, String> {
+fn ask(disk: MemoryDisk, path: &str) -> Answer {
     examiner(Arc::new(disk)).examine(path)
+}
+
+fn found(answer: Answer) -> Find {
+    match answer {
+        Answer::Find(find) => find,
+        Answer::Left(left) => panic!("{}: {}", left.path, left.why),
+    }
+}
+
+fn why(answer: &Answer) -> &str {
+    match answer {
+        Answer::Left(left) => &left.why,
+        Answer::Find(find) => panic!("{} was found", find.path),
+    }
 }
 
 const TARGET: &str = "D:\\w\\a\\target";
 
 #[test]
 fn found_with_its_evidence() {
-    let find = ask(rust(), TARGET).unwrap();
+    let find = found(ask(rust(), TARGET));
     let shown: Vec<_> = find
         .evidence
         .iter()
@@ -43,12 +57,15 @@ fn found_with_its_evidence() {
 
 #[test]
 fn reasons_to_leave() {
-    let locked = rust();
-    locked.lock(TARGET);
-    assert!(ask(locked, TARGET).unwrap_err().contains("read"));
+    let with = |change: &dyn Fn(&MemoryDisk)| {
+        let disk = rust();
+        change(&disk);
+        ask(disk, TARGET)
+    };
+    assert!(why(&with(&|d| d.lock(TARGET))).contains("read"));
     let disk = rust();
     disk.file("D:\\w\\a\\out\\x", 1);
-    assert_eq!(ask(disk, "D:\\w\\a\\out").unwrap_err(), "another name");
+    assert_eq!(why(&ask(disk, "D:\\w\\a\\out")), "another name");
 }
 
 #[test]
