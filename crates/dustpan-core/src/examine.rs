@@ -68,6 +68,9 @@ impl Examiner {
         if let Some(why) = self.guard.refuse(path, None, false) {
             return Ok(Err(why));
         }
+        if let Some(why) = self.guard.linked(&*self.disk, path)? {
+            return Ok(Err(why.into()));
+        }
         let evidence = match rust_build(&*self.disk, path)? {
             Ok(evidence) => evidence,
             Err(why) => return Ok(Err(why)),
