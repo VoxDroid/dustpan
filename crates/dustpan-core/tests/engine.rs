@@ -63,9 +63,13 @@ fn reasons_to_leave() {
         ask(disk, TARGET)
     };
     assert!(why(&with(&|d| d.lock(TARGET))).contains("read"));
+    assert_eq!(why(&ask(rust(), "D:\\w\\a\\debug")), "gone");
     let disk = rust();
     disk.file("D:\\w\\a\\out\\x", 1);
     assert_eq!(why(&ask(disk, "D:\\w\\a\\out")), "another name");
+    let disk = small(&["D:\\w\\a\\Cargo.toml"]);
+    disk.link(TARGET);
+    assert_eq!(why(&ask(disk, TARGET)), "a link");
 }
 
 #[test]
