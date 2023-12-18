@@ -4,6 +4,7 @@ use std::io;
 use std::sync::Arc;
 
 use crate::disk::Disk;
+use crate::measure::{measure, Measure};
 use crate::rules::rust_build;
 use crate::{guard::Guard, strerror};
 
@@ -18,6 +19,7 @@ pub struct Evidence {
 #[derive(Debug, Clone)]
 pub struct Find {
     pub path: String,
+    pub measure: Measure,
     pub evidence: Vec<Evidence>,
 }
 
@@ -75,9 +77,13 @@ impl Examiner {
             Ok(evidence) => evidence,
             Err(why) => return Ok(Err(why)),
         };
+        let Some(top) = self.disk.look(path)? else {
+            return Ok(Err("gone".into()));
+        };
+        let total = measure(&*self.disk, &top, f64::INFINITY);
         Ok(Ok(Find {
             path: path.to_string(),
-
+            measure: total,
             evidence,
         }))
     }
