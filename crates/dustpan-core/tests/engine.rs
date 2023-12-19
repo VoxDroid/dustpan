@@ -41,6 +41,7 @@ const TARGET: &str = "D:\\w\\a\\target";
 #[test]
 fn found_with_its_evidence() {
     let find = found(ask(rust(), TARGET));
+    assert_eq!(find.measure.size, 510);
     let shown: Vec<_> = find
         .evidence
         .iter()
