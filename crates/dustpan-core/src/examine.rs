@@ -81,6 +81,9 @@ impl Examiner {
             return Ok(Err("gone".into()));
         };
         let total = measure(&*self.disk, &top, f64::INFINITY);
+        if total.locked > 0 {
+            return Ok(Err("some of it cannot be read".into()));
+        }
         Ok(Ok(Find {
             path: path.to_string(),
             measure: total,
