@@ -58,11 +58,13 @@ fn found_with_its_evidence() {
 
 #[test]
 fn reasons_to_leave() {
+    let inside = "D:\\w\\a\\target\\";
     let with = |change: &dyn Fn(&MemoryDisk)| {
         let disk = rust();
         change(&disk);
         ask(disk, TARGET)
     };
+    assert!(why(&with(&|d| d.lock(&format!("{inside}debug")))).contains("read"));
     assert!(why(&with(&|d| d.lock(TARGET))).contains("read"));
     assert_eq!(why(&ask(rust(), "D:\\w\\a\\debug")), "gone");
     let disk = rust();
