@@ -84,6 +84,9 @@ impl Examiner {
         if total.locked > 0 {
             return Ok(Err("some of it cannot be read".into()));
         }
+        if total.special > 0 {
+            return Ok(Err("holds cloud or special files".into()));
+        }
         Ok(Ok(Find {
             path: path.to_string(),
             measure: total,
