@@ -64,6 +64,7 @@ fn reasons_to_leave() {
         change(&disk);
         ask(disk, TARGET)
     };
+    assert!(why(&with(&|d| d.file(&format!("{inside}x\\.git\\HEAD"), 1))).contains("git repository"));
     assert!(why(&with(&|d| d.special(&format!("{inside}cloud")))).contains("special"));
     assert!(why(&with(&|d| d.lock(&format!("{inside}debug")))).contains("read"));
     assert!(why(&with(&|d| d.lock(TARGET))).contains("read"));
