@@ -90,6 +90,9 @@ impl Examiner {
         if total.repos > 0 {
             return Ok(Err("holds a git repository".into()));
         }
+        if total.keeps > 0 {
+            return Ok(Err("a .dustpan-keep file says so".into()));
+        }
         Ok(Ok(Find {
             path: path.to_string(),
             measure: total,
