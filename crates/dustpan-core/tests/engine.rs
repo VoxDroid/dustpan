@@ -75,6 +75,9 @@ fn reasons_to_leave() {
     let disk = small(&["D:\\w\\a\\Cargo.toml"]);
     disk.link(TARGET);
     assert_eq!(why(&ask(disk, TARGET)), "a link");
+    for path in ["D:\\w\\a\\target\\mine\\.dustpan-keep.txt"] {
+        assert!(why(&with(&|d| d.file(path, 0))).contains("keep"));
+    }
 }
 
 #[test]
