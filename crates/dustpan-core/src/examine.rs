@@ -4,9 +4,9 @@ use std::io;
 use std::sync::Arc;
 
 use crate::disk::Disk;
-use crate::measure::{measure, Measure};
+use crate::measure::{measure, Measure, KEEP};
 use crate::rules::rust_build;
-use crate::{guard::Guard, strerror};
+use crate::{guard::Guard, paths, strerror};
 
 /// One thing that speaks for a find, and the file it was seen in.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -90,7 +90,7 @@ impl Examiner {
         if total.repos > 0 {
             return Ok(Err("holds a git repository".into()));
         }
-        if total.keeps > 0 {
+        if total.keeps > 0 || self.kept(path)? {
             return Ok(Err("a .dustpan-keep file says so".into()));
         }
         Ok(Ok(Find {
@@ -98,5 +98,17 @@ impl Examiner {
             measure: total,
             evidence,
         }))
+    }
+
+    /// A file called .dustpan-keep protects its folder and all below.
+    fn kept(&self, path: &str) -> io::Result<bool> {
+        for folder in paths::above(path) {
+            for name in KEEP {
+                if self.disk.look(&paths::join(&folder, name))?.is_some() {
+                    return Ok(true);
+                }
+            }
+        }
+        Ok(false)
     }
 }
