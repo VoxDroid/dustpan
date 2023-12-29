@@ -6,7 +6,7 @@ use std::sync::Arc;
 use crate::disk::Disk;
 use crate::measure::{measure, Measure, KEEP};
 use crate::rules::rust_build;
-use crate::{guard::Guard, paths, strerror};
+use crate::{ages, guard::Guard, paths, strerror};
 
 /// One thing that speaks for a find, and the file it was seen in.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -36,21 +36,34 @@ pub enum Answer {
     Left(Left),
 }
 
+/// Make a new one for every scan: `now` is the moment ages are counted from.
 #[derive(Clone)]
 pub struct Examiner {
     pub disk: Arc<dyn Disk>,
     pub guard: Guard,
+    /// Seconds since 1970.
+    pub now: f64,
+    /// Only what is unchanged for this many days.
+    pub days: u64,
 }
 
 impl std::fmt::Debug for Examiner {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Examiner").finish_non_exhaustive()
+        f.debug_struct("Examiner")
+            .field("now", &self.now)
+            .field("days", &self.days)
+            .finish_non_exhaustive()
     }
 }
 
 impl Examiner {
-    pub fn new(disk: Arc<dyn Disk>, guard: Guard) -> Self {
-        Examiner { disk, guard }
+    pub fn new(disk: Arc<dyn Disk>, guard: Guard, now: f64) -> Self {
+        Examiner {
+            disk,
+            guard,
+            now,
+            days: 0,
+        }
     }
 
     /// A Find or a Left. Anything that cannot be read is left.
@@ -77,6 +90,8 @@ impl Examiner {
             Ok(evidence) => evidence,
             Err(why) => return Ok(Err(why)),
         };
+        let days = self.days;
+        let long = days.saturating_mul(ages::DAY) as f64;
         let Some(top) = self.disk.look(path)? else {
             return Ok(Err("gone".into()));
         };
@@ -92,6 +107,10 @@ impl Examiner {
         }
         if total.keeps > 0 || self.kept(path)? {
             return Ok(Err("a .dustpan-keep file says so".into()));
+        }
+        let age = self.now - total.changed;
+        if days > 0 && age < long {
+            return Ok(Err(format!("changed {} ago", ages::show(age))));
         }
         Ok(Ok(Find {
             path: path.to_string(),
