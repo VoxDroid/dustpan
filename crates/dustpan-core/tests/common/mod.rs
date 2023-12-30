@@ -68,5 +68,5 @@ pub fn small<S: AsRef<str>>(paths: &[S]) -> MemoryDisk {
 }
 
 pub fn examiner(disk: Arc<dyn Disk>) -> Examiner {
-    Examiner::new(disk, Guard::new(places()))
+    Examiner::new(disk, Guard::new(places()), NOW)
 }
