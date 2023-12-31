@@ -92,10 +92,11 @@ impl Examiner {
         };
         let days = self.days;
         let long = days.saturating_mul(ages::DAY) as f64;
+        let newest = if days > 0 { self.now - long } else { f64::INFINITY };
         let Some(top) = self.disk.look(path)? else {
             return Ok(Err("gone".into()));
         };
-        let total = measure(&*self.disk, &top, f64::INFINITY);
+        let total = measure(&*self.disk, &top, newest);
         if total.locked > 0 {
             return Ok(Err("some of it cannot be read".into()));
         }
@@ -109,7 +110,7 @@ impl Examiner {
             return Ok(Err("a .dustpan-keep file says so".into()));
         }
         let age = self.now - total.changed;
-        if days > 0 && age < long {
+        if total.cut || days > 0 && age < long {
             return Ok(Err(format!("changed {} ago", ages::show(age))));
         }
         Ok(Ok(Find {
