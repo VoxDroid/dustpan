@@ -86,7 +86,7 @@ impl Examiner {
         if let Some(why) = self.guard.linked(&*self.disk, path)? {
             return Ok(Err(why.into()));
         }
-        let evidence = match rust_build(&*self.disk, path)? {
+        let mut evidence = match rust_build(&*self.disk, path)? {
             Ok(evidence) => evidence,
             Err(why) => return Ok(Err(why)),
         };
@@ -118,6 +118,14 @@ impl Examiner {
             };
             return Ok(Err(format!("changed {when}")));
         }
+        let mut passed = vec!["no repository inside", "no cloud files"]
+            .into_iter()
+            .map(str::to_string)
+            .collect::<Vec<_>>();
+        if days > 0 {
+            passed.push(format!("unchanged for {days} days"));
+        }
+        evidence.extend(passed.into_iter().map(|text| Evidence { text, file: None }));
         Ok(Ok(Find {
             path: path.to_string(),
             measure: total,
