@@ -52,6 +52,8 @@ fn found_with_its_evidence() {
         [
             ("Cargo.toml next to it", Some("Cargo.toml")),
             (".rustc_info.json in it", Some(".rustc_info.json")),
+            ("no repository inside", None),
+            ("no cloud files", None),
         ]
     );
 }
