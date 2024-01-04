@@ -56,6 +56,21 @@ impl std::fmt::Debug for Examiner {
     }
 }
 
+enum Stays {
+    Because(String),
+    Broken(io::Error),
+}
+
+impl From<io::Error> for Stays {
+    fn from(error: io::Error) -> Self {
+        Stays::Broken(error)
+    }
+}
+
+fn stays<T>(why: impl Into<String>) -> Result<T, Stays> {
+    Err(Stays::Because(why.into()))
+}
+
 impl Examiner {
     pub fn new(disk: Arc<dyn Disk>, guard: Guard, now: f64) -> Self {
         Examiner {
@@ -68,46 +83,39 @@ impl Examiner {
 
     /// A Find or a Left. Anything that cannot be read is left.
     pub fn examine(&self, path: &str) -> Answer {
-        let why = match self.judge(path) {
-            Ok(Ok(find)) => return Answer::Find(find),
-            Ok(Err(why)) => why,
-            Err(error) => format!("cannot be read: {}", strerror(&error)),
-        };
-        Answer::Left(Left {
-            path: path.to_string(),
-            why,
-        })
+        match self.judge(path) {
+            Ok(find) => Answer::Find(find),
+            Err(Stays::Because(why)) => left(path, &why),
+            Err(Stays::Broken(error)) => left(path, &format!("cannot be read: {}", strerror(&error))),
+        }
     }
 
-    fn judge(&self, path: &str) -> io::Result<Result<Find, String>> {
+    fn judge(&self, path: &str) -> Result<Find, Stays> {
         if let Some(why) = self.guard.refuse(path, None, false) {
-            return Ok(Err(why));
+            return stays(why);
         }
         if let Some(why) = self.guard.linked(&*self.disk, path)? {
-            return Ok(Err(why.into()));
+            return stays(why);
         }
-        let mut evidence = match rust_build(&*self.disk, path)? {
-            Ok(evidence) => evidence,
-            Err(why) => return Ok(Err(why)),
-        };
+        let mut evidence = rust_build(&*self.disk, path)?.or_else(stays)?;
         let days = self.days;
         let long = days.saturating_mul(ages::DAY) as f64;
         let newest = if days > 0 { self.now - long } else { f64::INFINITY };
         let Some(top) = self.disk.look(path)? else {
-            return Ok(Err("gone".into()));
+            return stays("gone");
         };
         let total = measure(&*self.disk, &top, newest);
         if total.locked > 0 {
-            return Ok(Err("some of it cannot be read".into()));
+            return stays("some of it cannot be read");
         }
         if total.special > 0 {
-            return Ok(Err("holds cloud or special files".into()));
+            return stays("holds cloud or special files");
         }
         if total.repos > 0 {
-            return Ok(Err("holds a git repository".into()));
+            return stays("holds a git repository");
         }
         if total.keeps > 0 || self.kept(path)? {
-            return Ok(Err("a .dustpan-keep file says so".into()));
+            return stays("a .dustpan-keep file says so");
         }
         let age = self.now - total.changed;
         if total.cut || days > 0 && age < long {
@@ -116,7 +124,7 @@ impl Examiner {
             } else {
                 ages::show(age) + " ago"
             };
-            return Ok(Err(format!("changed {when}")));
+            return stays(format!("changed {when}"));
         }
         let mut passed = vec!["no repository inside", "no cloud files"]
             .into_iter()
@@ -126,11 +134,11 @@ impl Examiner {
             passed.push(format!("unchanged for {days} days"));
         }
         evidence.extend(passed.into_iter().map(|text| Evidence { text, file: None }));
-        Ok(Ok(Find {
+        Ok(Find {
             path: path.to_string(),
             measure: total,
             evidence,
-        }))
+        })
     }
 
     /// A file called .dustpan-keep protects its folder and all below.
@@ -144,4 +152,11 @@ impl Examiner {
         }
         Ok(false)
     }
+}
+
+fn left(path: &str, why: &str) -> Answer {
+    Answer::Left(Left {
+        path: path.to_string(),
+        why: why.to_string(),
+    })
 }
