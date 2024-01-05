@@ -8,6 +8,7 @@
 pub mod ages;
 pub mod disk;
 pub mod examine;
+pub mod gitindex;
 pub mod guard;
 pub mod measure;
 pub mod memory;
