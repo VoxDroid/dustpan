@@ -18,7 +18,11 @@ fn number32(data: &[u8], at: usize) -> u32 {
     u32::from_be_bytes([data[at], data[at + 1], data[at + 2], data[at + 3]])
 }
 
-/// All paths in an index file of version 2.
+fn zero(data: &[u8], at: usize, end: usize) -> Option<usize> {
+    data.get(at..end)?.iter().position(|&b| b == 0).map(|i| i + at)
+}
+
+/// All paths in an index file.
 pub fn names(data: &[u8]) -> io::Result<Vec<String>> {
     if data.len() < 12 + HASH || &data[..4] != b"DIRC" {
         return unreadable("not an index");
@@ -27,17 +31,20 @@ pub fn names(data: &[u8]) -> io::Result<Vec<String>> {
     if version != 2 {
         return unreadable(format!("index version {version}"));
     }
-    let mut out = Vec::new();
-    let mut at = 12;
+    let end = data.len() - HASH;
+    let mut out: Vec<String> = Vec::new();
+    let mut at = 12usize;
     for _ in 0..count {
-        // What git knows about the file, its hash and two bytes of flags come first.
-        let name = at + 40 + HASH + 2;
-        let Some(length) = data[name..].iter().position(|&b| b == 0) else {
+        let start = at;
+        at += 40 + HASH + 2;
+        if at > end {
+            return unreadable("cut short");
+        }
+        let Some(stop) = zero(data, at, end).filter(|&stop| stop > at) else {
             return unreadable("a broken name");
         };
-        out.push(String::from_utf8_lossy(&data[name..name + length]).into_owned());
-        // Each entry is filled up with zeros to a multiple of eight.
-        at += (name + length - at + 8) / 8 * 8;
+        out.push(String::from_utf8_lossy(&data[at..stop]).into_owned());
+        at = start + (stop - start + 8) / 8 * 8;
     }
     Ok(out)
 }
