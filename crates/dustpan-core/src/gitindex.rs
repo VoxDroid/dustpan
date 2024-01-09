@@ -46,5 +46,21 @@ pub fn names(data: &[u8]) -> io::Result<Vec<String>> {
         out.push(String::from_utf8_lossy(&data[at..stop]).into_owned());
         at = start + (stop - start + 8) / 8 * 8;
     }
+    while at < end {
+        // Extensions: four letters and a length. Small letters must be understood.
+        if at + 8 > end {
+            return unreadable("a broken extension");
+        }
+        let kind = &data[at..at + 4];
+        if !kind[0].is_ascii_uppercase() {
+            return unreadable("an extension that must be understood");
+        }
+        at = at
+            .saturating_add(8)
+            .saturating_add(number32(data, at + 4) as usize);
+    }
+    if at != end {
+        return unreadable("cut short");
+    }
     Ok(out)
 }
