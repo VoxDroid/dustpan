@@ -21,7 +21,20 @@ fn damaged() {
     other[0] = b'X';
     let mut version = good.clone();
     version[7] = 9;
-    for data in [&b""[..], b"DIRC", &good[..40], &other, &version] {
+    for data in [
+        &b""[..],
+        b"DIRC",
+        &good[..good.len() - 3],
+        &good[..40],
+        &other,
+        &version,
+    ] {
         assert!(names(data).is_err(), "{data:?}");
     }
+}
+
+#[test]
+fn extensions() {
+    assert_eq!(names(&index(&["a"], 2, b"TREE\0\0\0\x02xx")).unwrap(), ["a"]);
+    assert!(names(&index(&["a"], 2, b"link\0\0\0\x02xx")).is_err());
 }
