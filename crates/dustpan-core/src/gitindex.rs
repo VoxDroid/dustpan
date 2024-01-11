@@ -6,6 +6,9 @@
 
 use std::io;
 
+use crate::disk::Disk;
+use crate::paths;
+
 /// The length of a SHA-1 hash.
 const HASH: usize = 20;
 
@@ -63,4 +66,18 @@ pub fn names(data: &[u8]) -> io::Result<Vec<String>> {
         return unreadable("cut short");
     }
     Ok(out)
+}
+
+/// `(top of the work tree, index file)` of the repository around `path`.
+pub fn find(disk: &dyn Disk, path: &str) -> io::Result<Option<(String, String)>> {
+    for folder in paths::above(path) {
+        let Some(dot) = disk.look(&paths::join(&folder, ".git"))? else {
+            continue;
+        };
+        if !dot.folder {
+            return unreadable("a .git that is a file");
+        }
+        return Ok(Some((folder, paths::join(&dot.path, "index"))));
+    }
+    Ok(None)
 }
