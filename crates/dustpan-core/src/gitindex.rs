@@ -81,3 +81,20 @@ pub fn find(disk: &dyn Disk, path: &str) -> io::Result<Option<(String, String)>>
     }
     Ok(None)
 }
+
+/// True when git keeps `path`, or anything below it, in its index.
+pub fn tracked(disk: &dyn Disk, path: &str) -> io::Result<bool> {
+    let Some((top, index)) = find(disk, path)? else {
+        return Ok(false);
+    };
+    if disk.look(&index)?.is_none() {
+        return unreadable("its index is missing");
+    }
+    let data = disk.read(&index, usize::MAX)?;
+    let known = names(&data)?;
+    let below: String = path.chars().skip(top.chars().count()).collect();
+    let here = below.trim_matches('\\').replace('\\', "/");
+    let inside = format!("{here}/");
+    let has = |name: &String| *name == here || name.starts_with(&inside);
+    Ok(known.iter().any(has))
+}
