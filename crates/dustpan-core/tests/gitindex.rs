@@ -1,7 +1,8 @@
 //! The index reader, on made-up indexes.
 
-use dustpan_core::gitindex::names;
+use dustpan_core::gitindex::{names, tracked};
 use dustpan_core::memory::index;
+use dustpan_core::MemoryDisk;
 
 const LONG: &str = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\
                     xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";
@@ -37,4 +38,39 @@ fn damaged() {
 fn extensions() {
     assert_eq!(names(&index(&["a"], 2, b"TREE\0\0\0\x02xx")).unwrap(), ["a"]);
     assert!(names(&index(&["a"], 2, b"link\0\0\0\x02xx")).is_err());
+}
+
+fn repo(tracked: &[&str]) -> MemoryDisk {
+    let disk = MemoryDisk::new(0.0);
+    disk.git_index("D:\\r", tracked);
+    disk.file("D:\\r\\bin\\x", 1);
+    disk.file("D:\\r\\binary\\x", 1);
+    disk
+}
+
+#[test]
+fn what_is_tracked() {
+    let disk = repo(&["bin/x", "readme"]);
+    assert!(tracked(&disk, "D:\\r\\bin").unwrap());
+    assert!(!tracked(&disk, "D:\\r\\binary").unwrap());
+    assert!(!tracked(&disk, "D:\\elsewhere\\bin").unwrap());
+}
+
+#[test]
+fn a_missing_index() {
+    let fresh = |commit: bool| {
+        let disk = MemoryDisk::new(0.0);
+        disk.file_with("D:\\r\\.git\\HEAD", b"ref: refs/heads/main\n");
+        disk.file("D:\\r\\bin\\x", 1);
+        if commit {
+            disk.file("D:\\r\\.git\\objects\\ab\\cdef", 8);
+        }
+        disk
+    };
+    let gone = MemoryDisk::new(0.0);
+    gone.file_with("D:\\r\\.git", b"gitdir: D:/gone\n");
+    gone.file("D:\\r\\bin\\x", 1);
+    for lost in [fresh(true), fresh(false), gone] {
+        assert!(tracked(&lost, "D:\\r\\bin").is_err());
+    }
 }
