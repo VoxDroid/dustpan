@@ -11,8 +11,9 @@ mod common;
 
 use std::path::Path;
 
-use common::places;
-use dustpan_core::{ages, paths, sizes, table::shorten, Guard};
+use common::{places, NOW};
+use dustpan_core::memory::index;
+use dustpan_core::{ages, gitindex, paths, sizes, table::shorten, Guard, MemoryDisk};
 
 /// Returns how many cases there were.
 fn check(name: &str, answer: impl Fn(&str) -> String) -> usize {
@@ -101,6 +102,18 @@ fn guard_cases() {
 }
 
 #[test]
+fn git_cases() {
+    check("git", |text| {
+        let (names, path) = text[3..].split_once(" ? ").unwrap();
+        let names: Vec<&str> = names.split(", ").collect();
+        let version = text[1..2].parse().unwrap();
+        let disk = MemoryDisk::new(NOW);
+        disk.file_with("D:\\r\\.git\\index", &index(&names, version, &[]));
+        yes(gitindex::tracked(&disk, &format!("D:\\r\\{}", path.replace('/', "\\"))).unwrap())
+    });
+}
+
+#[test]
 fn every_case_is_run() {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/cases");
     let lines: usize = std::fs::read_dir(folder)
@@ -112,5 +125,5 @@ fn every_case_is_run() {
                 .count()
         })
         .sum();
-    assert_eq!(lines, 680);
+    assert_eq!(lines, 696);
 }
