@@ -6,7 +6,7 @@ use std::sync::Arc;
 use crate::disk::Disk;
 use crate::measure::{measure, Measure, KEEP};
 use crate::rules::rust_build;
-use crate::{ages, guard::Guard, paths, strerror};
+use crate::{ages, gitindex, guard::Guard, paths, strerror};
 
 /// One thing that speaks for a find, and the file it was seen in.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -98,6 +98,9 @@ impl Examiner {
             return stays(why);
         }
         let mut evidence = rust_build(&*self.disk, path)?.or_else(stays)?;
+        if gitindex::tracked(&*self.disk, path)? {
+            return stays("git has files of it");
+        }
         let days = self.days;
         let long = days.saturating_mul(ages::DAY) as f64;
         let newest = if days > 0 { self.now - long } else { f64::INFINITY };
@@ -126,7 +129,7 @@ impl Examiner {
             };
             return stays(format!("changed {when}"));
         }
-        let mut passed = vec!["no repository inside", "no cloud files"]
+        let mut passed = vec!["git has no files of it", "no repository inside", "no cloud files"]
             .into_iter()
             .map(str::to_string)
             .collect::<Vec<_>>();
