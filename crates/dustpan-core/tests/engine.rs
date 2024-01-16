@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use common::What::Size;
 use common::{disk, examiner, places, small, DAY, HOME, NOW};
+use dustpan_core::memory::index;
 use dustpan_core::{measure, Answer, Disk, Find, Guard, MemoryDisk};
 
 const MB: u64 = 1 << 20;
@@ -52,6 +53,7 @@ fn found_with_its_evidence() {
         [
             ("Cargo.toml next to it", Some("Cargo.toml")),
             (".rustc_info.json in it", Some(".rustc_info.json")),
+            ("git has no files of it", None),
             ("no repository inside", None),
             ("no cloud files", None),
         ]
@@ -83,6 +85,18 @@ fn reasons_to_leave() {
     ] {
         assert!(why(&with(&|d| d.file(path, 0))).contains("keep"));
     }
+}
+
+#[test]
+fn what_git_has() {
+    let with = |data: &[u8]| {
+        let disk = rust();
+        disk.file_with("D:\\w\\.git\\index", data);
+        ask(disk, TARGET)
+    };
+    assert_eq!(why(&with(&index(&["a/target/x"], 2, &[]))), "git has files of it");
+    found(with(&index(&["a/src/x"], 2, &[])));
+    assert!(why(&with(b"damaged")).contains("not an index"));
 }
 
 #[test]
