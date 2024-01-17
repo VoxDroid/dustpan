@@ -98,8 +98,13 @@ impl Examiner {
             return stays(why);
         }
         let mut evidence = rust_build(&*self.disk, path)?.or_else(stays)?;
-        if gitindex::tracked(&*self.disk, path)? {
-            return stays("git has files of it");
+        match gitindex::tracked(&*self.disk, path) {
+            Ok(false) => {}
+            Ok(true) => return stays("git has files of it"),
+            Err(gitindex::Error::Unreadable(why)) => {
+                return stays(format!("cannot tell what git has: {why}"));
+            }
+            Err(gitindex::Error::Io(error)) => return Err(Stays::Broken(error)),
         }
         let days = self.days;
         let long = days.saturating_mul(ages::DAY) as f64;

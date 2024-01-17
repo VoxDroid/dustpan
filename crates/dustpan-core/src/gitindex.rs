@@ -12,9 +12,22 @@ use crate::paths;
 /// The length of a SHA-1 hash.
 const HASH: usize = 20;
 
-/// An index or a `.git` that cannot be understood counts as one that cannot be read.
-fn unreadable<T>(why: impl Into<String>) -> io::Result<T> {
-    Err(io::Error::new(io::ErrorKind::InvalidData, why.into()))
+/// Why nothing can be said about what git has.
+#[derive(Debug)]
+pub enum Error {
+    /// An index or a `.git` that cannot be understood.
+    Unreadable(String),
+    Io(io::Error),
+}
+
+impl From<io::Error> for Error {
+    fn from(error: io::Error) -> Self {
+        Error::Io(error)
+    }
+}
+
+fn unreadable<T>(why: &str) -> Result<T, Error> {
+    Err(Error::Unreadable(why.into()))
 }
 
 fn number32(data: &[u8], at: usize) -> u32 {
@@ -26,13 +39,13 @@ fn zero(data: &[u8], at: usize, end: usize) -> Option<usize> {
 }
 
 /// All paths in an index file.
-pub fn names(data: &[u8]) -> io::Result<Vec<String>> {
+pub fn names(data: &[u8]) -> Result<Vec<String>, Error> {
     if data.len() < 12 + HASH || &data[..4] != b"DIRC" {
         return unreadable("not an index");
     }
     let (version, count) = (number32(data, 4), number32(data, 8));
     if version != 2 {
-        return unreadable(format!("index version {version}"));
+        return Err(Error::Unreadable(format!("index version {version}")));
     }
     let end = data.len() - HASH;
     let mut out: Vec<String> = Vec::new();
@@ -69,7 +82,7 @@ pub fn names(data: &[u8]) -> io::Result<Vec<String>> {
 }
 
 /// `(top of the work tree, index file)` of the repository around `path`.
-pub fn find(disk: &dyn Disk, path: &str) -> io::Result<Option<(String, String)>> {
+pub fn find(disk: &dyn Disk, path: &str) -> Result<Option<(String, String)>, Error> {
     for folder in paths::above(path) {
         let Some(dot) = disk.look(&paths::join(&folder, ".git"))? else {
             continue;
@@ -83,7 +96,7 @@ pub fn find(disk: &dyn Disk, path: &str) -> io::Result<Option<(String, String)>>
 }
 
 /// True when git keeps `path`, or anything below it, in its index.
-pub fn tracked(disk: &dyn Disk, path: &str) -> io::Result<bool> {
+pub fn tracked(disk: &dyn Disk, path: &str) -> Result<bool, Error> {
     let Some((top, index)) = find(disk, path)? else {
         return Ok(false);
     };
@@ -93,8 +106,8 @@ pub fn tracked(disk: &dyn Disk, path: &str) -> io::Result<bool> {
     let data = disk.read(&index, usize::MAX)?;
     let known = names(&data)?;
     let below: String = path.chars().skip(top.chars().count()).collect();
-    let here = below.trim_matches('\\').replace('\\', "/");
+    let here = below.trim_matches('\\').replace('\\', "/").to_lowercase();
     let inside = format!("{here}/");
-    let has = |name: &String| *name == here || name.starts_with(&inside);
-    Ok(known.iter().any(has))
+    let has = |name: String| name == here || name.starts_with(&inside);
+    Ok(known.iter().any(|name| has(name.to_lowercase())))
 }
