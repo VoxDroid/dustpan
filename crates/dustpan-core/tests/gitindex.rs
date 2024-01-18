@@ -1,6 +1,6 @@
 //! The index reader, on made-up indexes.
 
-use dustpan_core::gitindex::{names, tracked};
+use dustpan_core::gitindex::{names, tracked, Error};
 use dustpan_core::memory::index;
 use dustpan_core::MemoryDisk;
 
@@ -71,6 +71,6 @@ fn a_missing_index() {
     gone.file_with("D:\\r\\.git", b"gitdir: D:/gone\n");
     gone.file("D:\\r\\bin\\x", 1);
     for lost in [fresh(true), fresh(false), gone] {
-        assert!(tracked(&lost, "D:\\r\\bin").is_err());
+        assert!(matches!(tracked(&lost, "D:\\r\\bin"), Err(Error::Unreadable(_))));
     }
 }

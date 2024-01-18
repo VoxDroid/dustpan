@@ -96,7 +96,7 @@ fn what_git_has() {
     };
     assert_eq!(why(&with(&index(&["a/target/x"], 2, &[]))), "git has files of it");
     found(with(&index(&["a/src/x"], 2, &[])));
-    assert!(why(&with(b"damaged")).contains("not an index"));
+    assert!(why(&with(b"damaged")).contains("cannot tell"));
 }
 
 #[test]
