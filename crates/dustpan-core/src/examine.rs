@@ -98,14 +98,6 @@ impl Examiner {
             return stays(why);
         }
         let mut evidence = rust_build(&*self.disk, path)?.or_else(stays)?;
-        match gitindex::tracked(&*self.disk, path) {
-            Ok(false) => {}
-            Ok(true) => return stays("git has files of it"),
-            Err(gitindex::Error::Unreadable(why)) => {
-                return stays(format!("cannot tell what git has: {why}"));
-            }
-            Err(gitindex::Error::Io(error)) => return Err(Stays::Broken(error)),
-        }
         let days = self.days;
         let long = days.saturating_mul(ages::DAY) as f64;
         let newest = if days > 0 { self.now - long } else { f64::INFINITY };
@@ -133,6 +125,14 @@ impl Examiner {
                 ages::show(age) + " ago"
             };
             return stays(format!("changed {when}"));
+        }
+        match gitindex::tracked(&*self.disk, path) {
+            Ok(false) => {}
+            Ok(true) => return stays("git has files of it"),
+            Err(gitindex::Error::Unreadable(why)) => {
+                return stays(format!("cannot tell what git has: {why}"));
+            }
+            Err(gitindex::Error::Io(error)) => return Err(Stays::Broken(error)),
         }
         let mut passed = vec!["git has no files of it", "no repository inside", "no cloud files"]
             .into_iter()
