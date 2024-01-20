@@ -56,6 +56,10 @@ pub fn names(data: &[u8]) -> Result<Vec<String>, Error> {
         if at > end {
             return unreadable("cut short");
         }
+        let mode = number32(data, start + 24);
+        if ![0o4, 0o10, 0o12, 0o16].contains(&(mode >> 12)) {
+            return unreadable("a strange file mode");
+        }
         let Some(stop) = zero(data, at, end).filter(|&stop| stop > at) else {
             return unreadable("a broken name");
         };
