@@ -9,6 +9,7 @@ use std::io;
 use crate::disk::Disk;
 use crate::paths;
 
+const LIMIT: usize = 256 << 20;
 /// The length of a SHA-1 hash.
 const HASH: usize = 20;
 
@@ -107,7 +108,7 @@ pub fn tracked(disk: &dyn Disk, path: &str) -> Result<bool, Error> {
     if disk.look(&index)?.is_none() {
         return unreadable("its index is missing");
     }
-    let data = disk.read(&index, usize::MAX)?;
+    let data = disk.read(&index, LIMIT)?;
     let known = names(&data)?;
     let below: String = path.chars().skip(top.chars().count()).collect();
     let here = below.trim_matches('\\').replace('\\', "/").to_lowercase();
