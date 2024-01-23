@@ -24,6 +24,32 @@ pub struct Need {
     test: Test,
 }
 
+#[derive(Debug)]
+pub struct Rule {
+    pub key: &'static str,
+    /// Folder names it can apply to; empty means any.
+    pub names: &'static [&'static str],
+    pub needs: &'static [Need],
+}
+
+impl Rule {
+    pub fn fits(&self, name: &str) -> bool {
+        self.names.is_empty() || self.names.contains(&name)
+    }
+
+    /// The evidence, or the reason of the first piece that is not there.
+    pub fn check(&self, disk: &dyn Disk, path: &str) -> io::Result<Result<Vec<Evidence>, String>> {
+        let mut found = Vec::new();
+        for need in self.needs {
+            match need.met(disk, path)? {
+                Some(evidence) => found.push(evidence),
+                None => return Ok(Err(need.lacking.to_string())),
+            }
+        }
+        Ok(Ok(found))
+    }
+}
+
 fn files(entries: &[Entry]) -> impl Iterator<Item = &Entry> + Clone {
     entries.iter().filter(|e| !e.folder)
 }
@@ -54,30 +80,27 @@ impl Need {
     }
 }
 
-const RUST_BUILD: [Need; 2] = [
-    Need {
-        text: "Cargo.toml next to it",
-        lacking: "no Cargo.toml next to it",
-        test: Test::Beside(&["Cargo.toml"]),
-    },
-    Need {
-        text: ".rustc_info.json in it",
-        lacking: "no .rustc_info.json in it",
-        test: Test::Inside(&[".rustc_info.json"]),
-    },
-];
-
 /// The evidence that `path` is a Rust build, or why it is not taken for one.
 pub fn rust_build(disk: &dyn Disk, path: &str) -> io::Result<Result<Vec<Evidence>, String>> {
-    if paths::name(path) != "target" {
+    if !RUST_TARGET.fits(paths::name(path)) {
         return Ok(Err("another name".into()));
     }
-    let mut found = Vec::new();
-    for need in &RUST_BUILD {
-        match need.met(disk, path)? {
-            Some(evidence) => found.push(evidence),
-            None => return Ok(Err(need.lacking.to_string())),
-        }
-    }
-    Ok(Ok(found))
+    RUST_TARGET.check(disk, path)
 }
+
+static RUST_TARGET: Rule = Rule {
+    key: "rust-target",
+    names: &["target"],
+    needs: &[
+        Need {
+            text: "Cargo.toml next to it",
+            lacking: "no Cargo.toml next to it",
+            test: Test::Beside(&["Cargo.toml"]),
+        },
+        Need {
+            text: ".rustc_info.json in it",
+            lacking: "no .rustc_info.json in it",
+            test: Test::Inside(&[".rustc_info.json"]),
+        },
+    ],
+};
