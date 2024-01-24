@@ -80,15 +80,7 @@ impl Need {
     }
 }
 
-/// The evidence that `path` is a Rust build, or why it is not taken for one.
-pub fn rust_build(disk: &dyn Disk, path: &str) -> io::Result<Result<Vec<Evidence>, String>> {
-    if !RUST_TARGET.fits(paths::name(path)) {
-        return Ok(Err("another name".into()));
-    }
-    RUST_TARGET.check(disk, path)
-}
-
-static RUST_TARGET: Rule = Rule {
+pub static RUST_TARGET: Rule = Rule {
     key: "rust-target",
     names: &["target"],
     needs: &[

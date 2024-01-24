@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use crate::disk::Disk;
 use crate::measure::{measure, Measure, KEEP};
-use crate::rules::rust_build;
+use crate::rules::Rule;
 use crate::{ages, gitindex, guard::Guard, paths, strerror};
 
 /// One thing that speaks for a find, and the file it was seen in.
@@ -18,6 +18,7 @@ pub struct Evidence {
 /// Something that may go.
 #[derive(Debug, Clone)]
 pub struct Find {
+    pub rule: &'static Rule,
     pub path: String,
     pub measure: Measure,
     pub evidence: Vec<Evidence>,
@@ -26,6 +27,7 @@ pub struct Find {
 /// Something that looked like it, and the reason it stays.
 #[derive(Debug, Clone)]
 pub struct Left {
+    pub rule: &'static Rule,
     pub path: String,
     pub why: String,
 }
@@ -82,22 +84,25 @@ impl Examiner {
     }
 
     /// A Find or a Left. Anything that cannot be read is left.
-    pub fn examine(&self, path: &str) -> Answer {
-        match self.judge(path) {
+    pub fn examine(&self, rule: &'static Rule, path: &str) -> Answer {
+        match self.judge(rule, path) {
             Ok(find) => Answer::Find(find),
-            Err(Stays::Because(why)) => left(path, &why),
-            Err(Stays::Broken(error)) => left(path, &format!("cannot be read: {}", strerror(&error))),
+            Err(Stays::Because(why)) => left(rule, path, &why),
+            Err(Stays::Broken(error)) => left(rule, path, &format!("cannot be read: {}", strerror(&error))),
         }
     }
 
-    fn judge(&self, path: &str) -> Result<Find, Stays> {
+    fn judge(&self, rule: &'static Rule, path: &str) -> Result<Find, Stays> {
         if let Some(why) = self.guard.refuse(path, None, false) {
             return stays(why);
         }
         if let Some(why) = self.guard.linked(&*self.disk, path)? {
             return stays(why);
         }
-        let mut evidence = rust_build(&*self.disk, path)?.or_else(stays)?;
+        if !rule.fits(paths::name(path)) {
+            return stays("another name");
+        }
+        let mut evidence = rule.check(&*self.disk, path)?.or_else(stays)?;
         let days = self.days;
         let long = days.saturating_mul(ages::DAY) as f64;
         let newest = if days > 0 { self.now - long } else { f64::INFINITY };
@@ -143,6 +148,7 @@ impl Examiner {
         }
         evidence.extend(passed.into_iter().map(|text| Evidence { text, file: None }));
         Ok(Find {
+            rule,
             path: path.to_string(),
             measure: total,
             evidence,
@@ -162,8 +168,9 @@ impl Examiner {
     }
 }
 
-fn left(path: &str, why: &str) -> Answer {
+fn left(rule: &'static Rule, path: &str, why: &str) -> Answer {
     Answer::Left(Left {
+        rule,
         path: path.to_string(),
         why: why.to_string(),
     })
