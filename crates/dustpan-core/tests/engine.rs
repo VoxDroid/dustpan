@@ -7,6 +7,7 @@ use std::sync::Arc;
 use common::What::Size;
 use common::{disk, examiner, places, small, DAY, HOME, NOW};
 use dustpan_core::memory::index;
+use dustpan_core::rules::RUST_TARGET;
 use dustpan_core::{measure, Answer, Disk, Find, Guard, MemoryDisk};
 
 const MB: u64 = 1 << 20;
@@ -20,7 +21,7 @@ fn rust() -> MemoryDisk {
 }
 
 fn ask(disk: MemoryDisk, path: &str) -> Answer {
-    examiner(Arc::new(disk)).examine(path)
+    examiner(Arc::new(disk)).examine(&RUST_TARGET, path)
 }
 
 fn found(answer: Answer) -> Find {
