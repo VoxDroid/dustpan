@@ -27,9 +27,11 @@ pub struct Need {
 #[derive(Debug)]
 pub struct Rule {
     pub key: &'static str,
+    pub title: &'static str,
     /// Folder names it can apply to; empty means any.
     pub names: &'static [&'static str],
     pub needs: &'static [Need],
+    pub rebuild: &'static str,
 }
 
 impl Rule {
@@ -82,6 +84,7 @@ impl Need {
 
 pub static RUST_TARGET: Rule = Rule {
     key: "rust-target",
+    title: "Rust build",
     names: &["target"],
     needs: &[
         Need {
@@ -95,4 +98,5 @@ pub static RUST_TARGET: Rule = Rule {
             test: Test::Inside(&[".rustc_info.json"]),
         },
     ],
+    rebuild: "cargo build",
 };
