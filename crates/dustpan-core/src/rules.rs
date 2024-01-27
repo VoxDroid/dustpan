@@ -1,7 +1,7 @@
 //! What can go, and the evidence each kind needs.
 //!
 //! A name alone is never enough: every rule also asks for evidence in or next to
-//! the folder.
+//! the folder. Each rule names the page or the source it rests on.
 
 use std::io;
 
@@ -32,6 +32,7 @@ pub struct Rule {
     pub names: &'static [&'static str],
     pub needs: &'static [Need],
     pub rebuild: &'static str,
+    pub source: &'static str,
 }
 
 impl Rule {
@@ -82,6 +83,8 @@ impl Need {
     }
 }
 
+const CARGO_CLEAN: &str = "https://doc.rust-lang.org/cargo/commands/cargo-clean.html";
+
 pub static RUST_TARGET: Rule = Rule {
     key: "rust-target",
     title: "Rust build",
@@ -99,4 +102,5 @@ pub static RUST_TARGET: Rule = Rule {
         },
     ],
     rebuild: "cargo build",
+    source: CARGO_CLEAN,
 };
