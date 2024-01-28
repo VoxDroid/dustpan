@@ -85,7 +85,7 @@ impl Need {
 
 const CARGO_CLEAN: &str = "https://doc.rust-lang.org/cargo/commands/cargo-clean.html";
 
-pub static RUST_TARGET: Rule = Rule {
+static RULES: [Rule; 1] = [Rule {
     key: "rust-target",
     title: "Rust build",
     names: &["target"],
@@ -103,4 +103,13 @@ pub static RUST_TARGET: Rule = Rule {
     ],
     rebuild: "cargo build",
     source: CARGO_CLEAN,
-};
+}];
+
+/// Every rule there is, in the order they are asked.
+pub fn rules() -> &'static [Rule] {
+    &RULES
+}
+
+pub fn by_key(key: &str) -> Option<&'static Rule> {
+    rules().iter().find(|rule| rule.key == key)
+}
