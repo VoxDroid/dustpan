@@ -7,7 +7,7 @@ use std::sync::Arc;
 use common::What::Size;
 use common::{disk, examiner, places, small, DAY, HOME, NOW};
 use dustpan_core::memory::index;
-use dustpan_core::rules::RUST_TARGET;
+use dustpan_core::rules::by_key;
 use dustpan_core::{measure, Answer, Disk, Find, Guard, MemoryDisk};
 
 const MB: u64 = 1 << 20;
@@ -20,8 +20,8 @@ fn rust() -> MemoryDisk {
     ])
 }
 
-fn ask(disk: MemoryDisk, path: &str) -> Answer {
-    examiner(Arc::new(disk)).examine(&RUST_TARGET, path)
+fn ask(disk: MemoryDisk, path: &str, key: &str) -> Answer {
+    examiner(Arc::new(disk)).examine(by_key(key).unwrap(), path)
 }
 
 fn found(answer: Answer) -> Find {
@@ -42,7 +42,7 @@ const TARGET: &str = "D:\\w\\a\\target";
 
 #[test]
 fn found_with_its_evidence() {
-    let find = found(ask(rust(), TARGET));
+    let find = found(ask(rust(), TARGET, "rust-target"));
     assert_eq!(find.measure.size, 510);
     let shown: Vec<_> = find
         .evidence
@@ -67,19 +67,19 @@ fn reasons_to_leave() {
     let with = |change: &dyn Fn(&MemoryDisk)| {
         let disk = rust();
         change(&disk);
-        ask(disk, TARGET)
+        ask(disk, TARGET, "rust-target")
     };
     assert!(why(&with(&|d| d.file(&format!("{inside}x\\.git\\HEAD"), 1))).contains("git repository"));
     assert!(why(&with(&|d| d.special(&format!("{inside}cloud")))).contains("special"));
     assert!(why(&with(&|d| d.lock(&format!("{inside}debug")))).contains("read"));
     assert!(why(&with(&|d| d.lock(TARGET))).contains("read"));
-    assert_eq!(why(&ask(rust(), "D:\\w\\a\\debug")), "gone");
+    assert_eq!(why(&ask(rust(), "D:\\w\\a\\debug", "rust-target")), "gone");
     let disk = rust();
     disk.file("D:\\w\\a\\out\\x", 1);
-    assert_eq!(why(&ask(disk, "D:\\w\\a\\out")), "another name");
+    assert_eq!(why(&ask(disk, "D:\\w\\a\\out", "rust-target")), "another name");
     let disk = small(&["D:\\w\\a\\Cargo.toml"]);
     disk.link(TARGET);
-    assert_eq!(why(&ask(disk, TARGET)), "a link");
+    assert_eq!(why(&ask(disk, TARGET, "rust-target")), "a link");
     for path in [
         "D:\\w\\.dustpan-keep",
         "D:\\w\\a\\target\\mine\\.dustpan-keep.txt",
@@ -93,7 +93,7 @@ fn what_git_has() {
     let with = |data: &[u8]| {
         let disk = rust();
         disk.file_with("D:\\w\\.git\\index", data);
-        ask(disk, TARGET)
+        ask(disk, TARGET, "rust-target")
     };
     assert_eq!(why(&with(&index(&["a/target/x"], 2, &[]))), "git has files of it");
     found(with(&index(&["a/src/x"], 2, &[])));
