@@ -51,6 +51,11 @@ impl Rule {
         }
         Ok(Ok(found))
     }
+
+    /// The first piece of evidence that is not there.
+    pub fn missing(&self, disk: &dyn Disk, path: &str) -> io::Result<Option<String>> {
+        Ok(self.check(disk, path)?.err())
+    }
 }
 
 fn files(entries: &[Entry]) -> impl Iterator<Item = &Entry> + Clone {
