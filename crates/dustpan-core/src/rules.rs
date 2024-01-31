@@ -41,10 +41,10 @@ impl Rule {
     }
 
     /// The evidence, or the reason of the first piece that is not there.
-    pub fn check(&self, disk: &dyn Disk, path: &str) -> io::Result<Result<Vec<Evidence>, String>> {
+    pub fn check(&self, look: &Look) -> io::Result<Result<Vec<Evidence>, String>> {
         let mut found = Vec::new();
         for need in self.needs {
-            match need.met(disk, path)? {
+            match need.met(look)? {
                 Some(evidence) => found.push(evidence),
                 None => return Ok(Err(need.lacking.to_string())),
             }
@@ -53,8 +53,39 @@ impl Rule {
     }
 
     /// The first piece of evidence that is not there.
-    pub fn missing(&self, disk: &dyn Disk, path: &str) -> io::Result<Option<String>> {
-        Ok(self.check(disk, path)?.err())
+    pub fn missing(&self, look: &Look) -> io::Result<Option<String>> {
+        Ok(self.check(look)?.err())
+    }
+}
+
+/// What there is to see around one path.
+pub struct Look<'a> {
+    pub disk: &'a dyn Disk,
+    pub path: String,
+}
+
+impl std::fmt::Debug for Look<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Look")
+            .field("path", &self.path)
+            .finish_non_exhaustive()
+    }
+}
+
+impl<'a> Look<'a> {
+    pub fn new(disk: &'a dyn Disk, path: &str) -> Self {
+        Look {
+            disk,
+            path: path.to_string(),
+        }
+    }
+
+    pub fn inside(&self) -> io::Result<Vec<Entry>> {
+        self.disk.list(&self.path)
+    }
+
+    pub fn beside(&self) -> io::Result<Vec<Entry>> {
+        self.disk.list(&paths::parent(&self.path))
     }
 }
 
@@ -77,13 +108,11 @@ fn seen(text: &str, file: Option<&Entry>) -> Option<Evidence> {
 }
 
 impl Need {
-    fn met(&self, disk: &dyn Disk, path: &str) -> io::Result<Option<Evidence>> {
+    fn met(&self, look: &Look) -> io::Result<Option<Evidence>> {
         let text = self.text;
         Ok(match self.test {
-            Test::Beside(names) => {
-                named(files(&disk.list(&paths::parent(path))?), names).and_then(|e| seen(text, Some(e)))
-            }
-            Test::Inside(names) => named(files(&disk.list(path)?), names).and_then(|e| seen(text, Some(e))),
+            Test::Beside(names) => named(files(&look.beside()?), names).and_then(|e| seen(text, Some(e))),
+            Test::Inside(names) => named(files(&look.inside()?), names).and_then(|e| seen(text, Some(e))),
         })
     }
 }
