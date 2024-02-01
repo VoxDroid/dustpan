@@ -3,6 +3,7 @@
 //! A name alone is never enough: every rule also asks for evidence in or next to
 //! the folder. Each rule names the page or the source it rests on.
 
+use std::cell::OnceCell;
 use std::io;
 
 use crate::disk::{Disk, Entry};
@@ -58,10 +59,12 @@ impl Rule {
     }
 }
 
-/// What there is to see around one path.
+/// What there is to see around one path. Reads only what is asked for.
 pub struct Look<'a> {
     pub disk: &'a dyn Disk,
     pub path: String,
+    inside: OnceCell<Vec<Entry>>,
+    beside: OnceCell<std::sync::Arc<Vec<Entry>>>,
 }
 
 impl std::fmt::Debug for Look<'_> {
@@ -77,15 +80,25 @@ impl<'a> Look<'a> {
         Look {
             disk,
             path: path.to_string(),
+            inside: OnceCell::new(),
+            beside: OnceCell::new(),
         }
     }
 
-    pub fn inside(&self) -> io::Result<Vec<Entry>> {
-        self.disk.list(&self.path)
+    pub fn inside(&self) -> io::Result<&[Entry]> {
+        if self.inside.get().is_none() {
+            let found = self.disk.list(&self.path)?;
+            let _ = self.inside.set(found);
+        }
+        Ok(self.inside.get().map_or(&[], Vec::as_slice))
     }
 
-    pub fn beside(&self) -> io::Result<Vec<Entry>> {
-        self.disk.list(&paths::parent(&self.path))
+    pub fn beside(&self) -> io::Result<&[Entry]> {
+        if self.beside.get().is_none() {
+            let found = self.disk.list(&paths::parent(&self.path))?;
+            let _ = self.beside.set(found.into());
+        }
+        Ok(self.beside.get().map_or(&[], |v| v.as_slice()))
     }
 }
 
@@ -111,8 +124,8 @@ impl Need {
     fn met(&self, look: &Look) -> io::Result<Option<Evidence>> {
         let text = self.text;
         Ok(match self.test {
-            Test::Beside(names) => named(files(&look.beside()?), names).and_then(|e| seen(text, Some(e))),
-            Test::Inside(names) => named(files(&look.inside()?), names).and_then(|e| seen(text, Some(e))),
+            Test::Beside(names) => named(files(look.beside()?), names).and_then(|e| seen(text, Some(e))),
+            Test::Inside(names) => named(files(look.inside()?), names).and_then(|e| seen(text, Some(e))),
         })
     }
 }
