@@ -6,7 +6,7 @@
 
 use std::io;
 
-use crate::disk::Disk;
+use crate::disk::{Disk, Link};
 use crate::paths;
 
 const LIMIT: usize = 256 << 20;
@@ -100,13 +100,41 @@ pub fn find(disk: &dyn Disk, path: &str) -> Result<Option<(String, String)>, Err
     Ok(None)
 }
 
+/// True for a repository without a single commit, which has no index yet.
+fn new(disk: &dyn Disk, folder: &str) -> Result<bool, Error> {
+    let Some(head) = disk.look(&paths::join(folder, "HEAD"))? else {
+        return Ok(false);
+    };
+    if !disk.read(&head.path, 100)?.starts_with(b"ref: ") {
+        return Ok(false);
+    }
+    // Anything ever added or fetched is in `objects`; a new one has two empty folders there.
+    let objects = paths::join(folder, "objects");
+    if disk.look(&paths::join(folder, "commondir"))?.is_some() || disk.look(&objects)?.is_none() {
+        return Ok(false);
+    }
+    for e in disk.list(&objects)? {
+        let empty = e.folder
+            && e.link == Link::Plain
+            && (e.name == "info" || e.name == "pack")
+            && disk.list(&e.path)?.is_empty();
+        if !empty {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
 /// True when git keeps `path`, or anything below it, in its index.
 pub fn tracked(disk: &dyn Disk, path: &str) -> Result<bool, Error> {
     let Some((top, index)) = find(disk, path)? else {
         return Ok(false);
     };
     if disk.look(&index)?.is_none() {
-        return unreadable("its index is missing");
+        if !new(disk, &paths::parent(&index))? {
+            return unreadable("its index is missing");
+        }
+        return Ok(false);
     }
     let data = disk.read(&index, LIMIT)?;
     let known = names(&data)?;
