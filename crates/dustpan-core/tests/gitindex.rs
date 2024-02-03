@@ -73,4 +73,9 @@ fn a_missing_index() {
     for lost in [fresh(true), fresh(false), gone] {
         assert!(matches!(tracked(&lost, "D:\\r\\bin"), Err(Error::Unreadable(_))));
     }
+    // A repository that never had a commit has two empty folders.
+    let new = fresh(false);
+    new.folder("D:\\r\\.git\\objects\\info");
+    new.folder("D:\\r\\.git\\objects\\pack");
+    assert!(!tracked(&new, "D:\\r\\bin").unwrap());
 }
