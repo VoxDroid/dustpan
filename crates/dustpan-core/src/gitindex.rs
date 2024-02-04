@@ -126,21 +126,29 @@ fn new(disk: &dyn Disk, folder: &str) -> Result<bool, Error> {
 }
 
 /// True when git keeps `path`, or anything below it, in its index.
+///
+/// Every repository on the way up is asked, not only the nearest one.
 pub fn tracked(disk: &dyn Disk, path: &str) -> Result<bool, Error> {
-    let Some((top, index)) = find(disk, path)? else {
-        return Ok(false);
-    };
-    if disk.look(&index)?.is_none() {
-        if !new(disk, &paths::parent(&index))? {
-            return unreadable("its index is missing");
+    let mut path = path.to_string();
+    loop {
+        let Some((top, index)) = find(disk, &path)? else {
+            return Ok(false);
+        };
+        if disk.look(&index)?.is_none() {
+            if !new(disk, &paths::parent(&index))? {
+                return unreadable("its index is missing");
+            }
+        } else {
+            let data = disk.read(&index, LIMIT)?;
+            let known = names(&data)?;
+            let below: String = path.chars().skip(top.chars().count()).collect();
+            let here = below.trim_matches('\\').replace('\\', "/");
+            let inside = format!("{here}/");
+            let has = |name: &String| *name == here || name.starts_with(&inside);
+            if known.iter().any(has) {
+                return Ok(true);
+            }
         }
-        return Ok(false);
+        path = top;
     }
-    let data = disk.read(&index, LIMIT)?;
-    let known = names(&data)?;
-    let below: String = path.chars().skip(top.chars().count()).collect();
-    let here = below.trim_matches('\\').replace('\\', "/").to_lowercase();
-    let inside = format!("{here}/");
-    let has = |name: String| name == here || name.starts_with(&inside);
-    Ok(known.iter().any(|name| has(name.to_lowercase())))
 }
