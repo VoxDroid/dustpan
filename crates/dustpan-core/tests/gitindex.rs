@@ -57,6 +57,13 @@ fn what_is_tracked() {
 }
 
 #[test]
+fn the_outer_repository_counts_too() {
+    let disk = repo(&["bin/sub/x"]);
+    disk.git_index("D:\\r\\bin", &["other"]);
+    assert!(tracked(&disk, "D:\\r\\bin\\sub").unwrap());
+}
+
+#[test]
 fn a_missing_index() {
     let fresh = |commit: bool| {
         let disk = MemoryDisk::new(0.0);
