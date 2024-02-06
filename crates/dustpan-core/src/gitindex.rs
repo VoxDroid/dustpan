@@ -142,10 +142,10 @@ pub fn tracked(disk: &dyn Disk, path: &str) -> Result<bool, Error> {
             let data = disk.read(&index, LIMIT)?;
             let known = names(&data)?;
             let below: String = path.chars().skip(top.chars().count()).collect();
-            let here = below.trim_matches('\\').replace('\\', "/");
+            let here = below.trim_matches('\\').replace('\\', "/").to_lowercase();
             let inside = format!("{here}/");
-            let has = |name: &String| *name == here || name.starts_with(&inside);
-            if known.iter().any(has) {
+            let has = |name: String| name == here || name.starts_with(&inside);
+            if known.iter().any(|name| has(name.to_lowercase())) {
                 return Ok(true);
             }
         }
