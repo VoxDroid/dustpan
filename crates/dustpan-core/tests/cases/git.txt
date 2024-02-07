@@ -4,6 +4,7 @@ v2 src/a ? target => no
 v2 targets/a ? target => no
 v2 target.txt ? target => no
 v2 target ? target => yes
+v2 TARGET/a ? target => yes
 v2 a/target/b ? target => no
 v2 a/target/b ? a/target => yes
 v2 a/target/b ? b/target => no

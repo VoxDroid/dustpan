@@ -50,7 +50,7 @@ fn repo(tracked: &[&str]) -> MemoryDisk {
 
 #[test]
 fn what_is_tracked() {
-    let disk = repo(&["bin/x", "readme"]);
+    let disk = repo(&["Bin/x", "readme"]);
     assert!(tracked(&disk, "D:\\r\\bin").unwrap());
     assert!(!tracked(&disk, "D:\\r\\binary").unwrap());
     assert!(!tracked(&disk, "D:\\elsewhere\\bin").unwrap());
