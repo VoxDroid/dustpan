@@ -20,8 +20,6 @@ enum Test {
 pub struct Need {
     /// What must be there.
     pub text: &'static str,
-    /// What to say when it is not.
-    pub lacking: &'static str,
     test: Test,
 }
 
@@ -47,7 +45,7 @@ impl Rule {
         for need in self.needs {
             match need.met(look)? {
                 Some(evidence) => found.push(evidence),
-                None => return Ok(Err(need.lacking.to_string())),
+                None => return Ok(Err(format!("no {}", need.text))),
             }
         }
         Ok(Ok(found))
@@ -139,12 +137,10 @@ static RULES: [Rule; 1] = [Rule {
     needs: &[
         Need {
             text: "Cargo.toml next to it",
-            lacking: "no Cargo.toml next to it",
             test: Test::Beside(&["Cargo.toml"]),
         },
         Need {
             text: ".rustc_info.json in it",
-            lacking: "no .rustc_info.json in it",
             test: Test::Inside(&[".rustc_info.json"]),
         },
     ],
