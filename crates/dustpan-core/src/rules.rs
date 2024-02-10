@@ -5,6 +5,7 @@
 
 use std::cell::OnceCell;
 use std::io;
+use std::sync::OnceLock;
 
 use crate::disk::{Disk, Entry};
 use crate::examine::Evidence;
@@ -29,7 +30,7 @@ pub struct Rule {
     pub title: &'static str,
     /// Folder names it can apply to; empty means any.
     pub names: &'static [&'static str],
-    pub needs: &'static [Need],
+    pub needs: Vec<Need>,
     pub rebuild: &'static str,
     pub source: &'static str,
 }
@@ -42,7 +43,7 @@ impl Rule {
     /// The evidence, or the reason of the first piece that is not there.
     pub fn check(&self, look: &Look) -> io::Result<Result<Vec<Evidence>, String>> {
         let mut found = Vec::new();
-        for need in self.needs {
+        for need in &self.needs {
             match need.met(look)? {
                 Some(evidence) => found.push(evidence),
                 None => return Ok(Err(format!("no {}", need.text))),
@@ -130,27 +131,30 @@ impl Need {
 
 const CARGO_CLEAN: &str = "https://doc.rust-lang.org/cargo/commands/cargo-clean.html";
 
-static RULES: [Rule; 1] = [Rule {
-    key: "rust-target",
-    title: "Rust build",
-    names: &["target"],
-    needs: &[
-        Need {
-            text: "Cargo.toml next to it",
-            test: Test::Beside(&["Cargo.toml"]),
-        },
-        Need {
-            text: ".rustc_info.json in it",
-            test: Test::Inside(&[".rustc_info.json"]),
-        },
-    ],
-    rebuild: "cargo build",
-    source: CARGO_CLEAN,
-}];
+fn all() -> Vec<Rule> {
+    vec![Rule {
+        key: "rust-target",
+        title: "Rust build",
+        names: &["target"],
+        needs: vec![
+            Need {
+                text: "Cargo.toml next to it",
+                test: Test::Beside(&["Cargo.toml"]),
+            },
+            Need {
+                text: ".rustc_info.json in it",
+                test: Test::Inside(&[".rustc_info.json"]),
+            },
+        ],
+        rebuild: "cargo build",
+        source: CARGO_CLEAN,
+    }]
+}
 
 /// Every rule there is, in the order they are asked.
 pub fn rules() -> &'static [Rule] {
-    &RULES
+    static RULES: OnceLock<Vec<Rule>> = OnceLock::new();
+    RULES.get_or_init(all)
 }
 
 pub fn by_key(key: &str) -> Option<&'static Rule> {
