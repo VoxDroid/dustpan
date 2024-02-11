@@ -20,7 +20,9 @@ enum Test {
 #[derive(Debug)]
 pub struct Need {
     /// What must be there.
-    pub text: &'static str,
+    pub text: String,
+    /// What to say when it is not.
+    pub lacking: String,
     test: Test,
 }
 
@@ -46,7 +48,7 @@ impl Rule {
         for need in &self.needs {
             match need.met(look)? {
                 Some(evidence) => found.push(evidence),
-                None => return Ok(Err(format!("no {}", need.text))),
+                None => return Ok(Err(need.lacking.clone())),
             }
         }
         Ok(Ok(found))
@@ -121,7 +123,7 @@ fn seen(text: &str, file: Option<&Entry>) -> Option<Evidence> {
 
 impl Need {
     fn met(&self, look: &Look) -> io::Result<Option<Evidence>> {
-        let text = self.text;
+        let text = self.text.as_str();
         Ok(match self.test {
             Test::Beside(names) => named(files(look.beside()?), names).and_then(|e| seen(text, Some(e))),
             Test::Inside(names) => named(files(look.inside()?), names).and_then(|e| seen(text, Some(e))),
@@ -129,26 +131,57 @@ impl Need {
     }
 }
 
+fn need(text: impl Into<String>, lacking: &str, test: Test) -> Need {
+    let text = text.into();
+    let lacking = if lacking.is_empty() {
+        format!("no {text}")
+    } else {
+        lacking.to_string()
+    };
+    Need { text, lacking, test }
+}
+
+fn beside(names: &'static [&'static str]) -> Need {
+    need(
+        format!("{} next to it", names.join(" or ")),
+        "",
+        Test::Beside(names),
+    )
+}
+
+fn inside(names: &'static [&'static str]) -> Need {
+    need(format!("{} in it", names.join(" or ")), "", Test::Inside(names))
+}
+
+fn rule(
+    key: &'static str,
+    title: &'static str,
+    names: &'static [&'static str],
+    needs: Vec<Need>,
+    rebuild: &'static str,
+    source: &'static str,
+) -> Rule {
+    Rule {
+        key,
+        title,
+        names,
+        needs,
+        rebuild,
+        source,
+    }
+}
+
 const CARGO_CLEAN: &str = "https://doc.rust-lang.org/cargo/commands/cargo-clean.html";
 
 fn all() -> Vec<Rule> {
-    vec![Rule {
-        key: "rust-target",
-        title: "Rust build",
-        names: &["target"],
-        needs: vec![
-            Need {
-                text: "Cargo.toml next to it",
-                test: Test::Beside(&["Cargo.toml"]),
-            },
-            Need {
-                text: ".rustc_info.json in it",
-                test: Test::Inside(&[".rustc_info.json"]),
-            },
-        ],
-        rebuild: "cargo build",
-        source: CARGO_CLEAN,
-    }]
+    vec![rule(
+        "rust-target",
+        "Rust build",
+        &["target"],
+        vec![beside(&["Cargo.toml"]), inside(&[".rustc_info.json"])],
+        "cargo build",
+        CARGO_CLEAN,
+    )]
 }
 
 /// Every rule there is, in the order they are asked.
