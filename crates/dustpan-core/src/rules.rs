@@ -171,17 +171,32 @@ fn rule(
     }
 }
 
+const NPM_LOCK: &str = "https://docs.npmjs.com/cli/v10/configuring-npm/package-lock-json";
 const CARGO_CLEAN: &str = "https://doc.rust-lang.org/cargo/commands/cargo-clean.html";
 
 fn all() -> Vec<Rule> {
-    vec![rule(
-        "rust-target",
-        "Rust build",
-        &["target"],
-        vec![beside(&["Cargo.toml"]), inside(&[".rustc_info.json"])],
-        "cargo build",
-        CARGO_CLEAN,
-    )]
+    vec![
+        rule(
+            "rust-target",
+            "Rust build",
+            &["target"],
+            vec![beside(&["Cargo.toml"]), inside(&[".rustc_info.json"])],
+            "cargo build",
+            CARGO_CLEAN,
+        ),
+        rule(
+            "node-modules",
+            "npm packages",
+            &["node_modules"],
+            vec![
+                beside(&["package.json"]),
+                beside(&["package-lock.json", "npm-shrinkwrap.json"]),
+                inside(&[".package-lock.json"]),
+            ],
+            "npm ci",
+            NPM_LOCK,
+        ),
+    ]
 }
 
 /// Every rule there is, in the order they are asked.
