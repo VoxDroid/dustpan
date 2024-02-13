@@ -15,6 +15,7 @@ use crate::paths;
 enum Test {
     Beside(&'static [&'static str]),
     Inside(&'static [&'static str]),
+    NotPackaged,
 }
 
 #[derive(Debug)]
@@ -124,9 +125,16 @@ fn seen(text: &str, file: Option<&Entry>) -> Option<Evidence> {
 impl Need {
     fn met(&self, look: &Look) -> io::Result<Option<Evidence>> {
         let text = self.text.as_str();
+        let plain = |yes: bool| {
+            yes.then(|| Evidence {
+                text: text.to_string(),
+                file: None,
+            })
+        };
         Ok(match self.test {
             Test::Beside(names) => named(files(look.beside()?), names).and_then(|e| seen(text, Some(e))),
             Test::Inside(names) => named(files(look.inside()?), names).and_then(|e| seen(text, Some(e))),
+            Test::NotPackaged => plain(!paths::key(&paths::parent(&look.path)).ends_with("\\resources\\app")),
         })
     }
 }
@@ -151,6 +159,14 @@ fn beside(names: &'static [&'static str]) -> Need {
 
 fn inside(names: &'static [&'static str]) -> Need {
     need(format!("{} in it", names.join(" or ")), "", Test::Inside(names))
+}
+
+fn not_packaged() -> Need {
+    need(
+        "a project around it",
+        "part of an installed program",
+        Test::NotPackaged,
+    )
 }
 
 fn rule(
@@ -192,6 +208,7 @@ fn all() -> Vec<Rule> {
                 beside(&["package.json"]),
                 beside(&["package-lock.json", "npm-shrinkwrap.json"]),
                 inside(&[".package-lock.json"]),
+                not_packaged(),
             ],
             "npm ci",
             NPM_LOCK,
