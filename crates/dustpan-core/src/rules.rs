@@ -40,7 +40,7 @@ pub struct Rule {
 
 impl Rule {
     pub fn fits(&self, name: &str) -> bool {
-        self.names.is_empty() || self.names.contains(&name)
+        self.names.is_empty() || self.names.contains(&name.to_lowercase().as_str())
     }
 
     /// The evidence, or the reason of the first piece that is not there.
@@ -108,11 +108,12 @@ fn files(entries: &[Entry]) -> impl Iterator<Item = &Entry> + Clone {
     entries.iter().filter(|e| !e.folder)
 }
 
-/// The first of the wanted names that is among these.
+/// The first of the wanted names that is among these, as it is spelled there.
 fn named<'e>(among: impl Iterator<Item = &'e Entry> + Clone, wanted: &[&str]) -> Option<&'e Entry> {
-    wanted
-        .iter()
-        .find_map(|&name| among.clone().find(|e| e.name == name))
+    wanted.iter().find_map(|name| {
+        let name = name.to_lowercase();
+        among.clone().find(|e| e.name.to_lowercase() == name)
+    })
 }
 
 fn seen(text: &str, file: Option<&Entry>) -> Option<Evidence> {
