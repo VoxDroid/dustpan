@@ -7,7 +7,7 @@ use std::cell::OnceCell;
 use std::io;
 use std::sync::OnceLock;
 
-use crate::disk::{Disk, Entry};
+use crate::disk::{Disk, Entry, Link};
 use crate::examine::Evidence;
 use crate::paths;
 
@@ -105,7 +105,7 @@ impl<'a> Look<'a> {
 }
 
 fn files(entries: &[Entry]) -> impl Iterator<Item = &Entry> + Clone {
-    entries.iter().filter(|e| !e.folder)
+    entries.iter().filter(|e| !e.folder && e.link == Link::Plain)
 }
 
 /// The first of the wanted names that is among these, as it is spelled there.
