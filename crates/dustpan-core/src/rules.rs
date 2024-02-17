@@ -207,11 +207,16 @@ fn all() -> Vec<Rule> {
             &["node_modules"],
             vec![
                 beside(&["package.json"]),
-                beside(&["package-lock.json", "npm-shrinkwrap.json"]),
-                inside(&[".package-lock.json"]),
+                beside(&[
+                    "package-lock.json",
+                    "npm-shrinkwrap.json",
+                    "yarn.lock",
+                    "pnpm-lock.yaml",
+                ]),
+                inside(&[".package-lock.json", ".yarn-integrity", ".modules.yaml"]),
                 not_packaged(),
             ],
-            "npm ci",
+            "npm ci, yarn install --frozen-lockfile or pnpm install",
             NPM_LOCK,
         ),
     ]
