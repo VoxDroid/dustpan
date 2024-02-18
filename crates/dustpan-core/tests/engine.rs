@@ -62,6 +62,17 @@ fn found_with_its_evidence() {
 }
 
 #[test]
+fn evidence_names_the_file_that_was_there() {
+    let disk = small(&[
+        "D:\\p\\package.json",
+        "D:\\p\\pnpm-lock.yaml",
+        "D:\\p\\node_modules\\.modules.yaml",
+    ]);
+    let find = found(ask(disk, "D:\\p\\node_modules", "node-modules"));
+    assert_eq!(find.evidence[1].file.as_deref(), Some("pnpm-lock.yaml"));
+}
+
+#[test]
 fn reasons_to_leave() {
     let inside = "D:\\w\\a\\target\\";
     let with = |change: &dyn Fn(&MemoryDisk)| {
