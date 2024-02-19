@@ -7,7 +7,7 @@
 use std::io;
 
 use crate::disk::{Disk, Link};
-use crate::paths;
+use crate::{paths, sizes::space};
 
 const LIMIT: usize = 256 << 20;
 /// The length of a SHA-1 hash.
@@ -103,10 +103,16 @@ pub fn find(disk: &dyn Disk, path: &str) -> Result<Option<(String, String)>, Err
         let Some(dot) = disk.look(&paths::join(&folder, ".git"))? else {
             continue;
         };
-        if !dot.folder {
-            return unreadable("a .git that is a file");
+        if dot.folder {
+            return Ok(Some((folder, paths::join(&dot.path, "index"))));
         }
-        return Ok(Some((folder, paths::join(&dot.path, "index"))));
+        let text = String::from_utf8_lossy(&disk.read(&dot.path, 4096)?).into_owned();
+        let text = text.trim_matches(space);
+        let Some(there) = text.strip_prefix("gitdir: ").filter(|_| dot.link == Link::Plain) else {
+            return unreadable("a .git file that points nowhere");
+        };
+        let there = paths::tidy(&paths::join(&folder, &there.replace('/', "\\")));
+        return Ok(Some((folder, paths::join(&there, "index"))));
     }
     Ok(None)
 }
