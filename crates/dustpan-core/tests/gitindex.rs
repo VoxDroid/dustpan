@@ -64,6 +64,14 @@ fn the_outer_repository_counts_too() {
 }
 
 #[test]
+fn worktree() {
+    let disk = MemoryDisk::new(0.0);
+    disk.file_with("D:\\w\\.git", b"gitdir: D:/r/.git/worktrees/w\n");
+    disk.file_with("D:\\r\\.git\\worktrees\\w\\index", &index(&["out/x"], 2, &[]));
+    assert!(tracked(&disk, "D:\\w\\out").unwrap());
+}
+
+#[test]
 fn a_missing_index() {
     let fresh = |commit: bool| {
         let disk = MemoryDisk::new(0.0);
