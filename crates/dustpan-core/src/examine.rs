@@ -38,6 +38,22 @@ pub enum Answer {
     Left(Left),
 }
 
+impl Answer {
+    pub fn path(&self) -> &str {
+        match self {
+            Answer::Find(find) => &find.path,
+            Answer::Left(left) => &left.path,
+        }
+    }
+
+    pub fn find(&self) -> Option<&Find> {
+        match self {
+            Answer::Find(find) => Some(find),
+            Answer::Left(_) => None,
+        }
+    }
+}
+
 /// Make a new one for every scan: `now` is the moment ages are counted from.
 #[derive(Clone)]
 pub struct Examiner {
