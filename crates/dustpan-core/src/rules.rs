@@ -15,6 +15,7 @@ use crate::paths;
 enum Test {
     Beside(&'static [&'static str]),
     Inside(&'static [&'static str]),
+    BesideLike(&'static [&'static str]),
     NotPackaged,
 }
 
@@ -116,6 +117,20 @@ fn named<'e>(among: impl Iterator<Item = &'e Entry> + Clone, wanted: &[&str]) ->
     })
 }
 
+/// `*` stands for any run of letters; a pattern has at most one.
+fn like(name: &str, pattern: &str) -> bool {
+    match pattern.split_once('*') {
+        Some((head, tail)) => {
+            name.len() >= head.len() + tail.len() && name.starts_with(head) && name.ends_with(tail)
+        }
+        None => name == pattern,
+    }
+}
+
+fn like_any(name: &str, patterns: &[&str]) -> bool {
+    patterns.iter().any(|pattern| like(name, &pattern.to_lowercase()))
+}
+
 fn seen(text: &str, file: Option<&Entry>) -> Option<Evidence> {
     Some(Evidence {
         text: text.to_string(),
@@ -135,6 +150,9 @@ impl Need {
         Ok(match self.test {
             Test::Beside(names) => named(files(look.beside()?), names).and_then(|e| seen(text, Some(e))),
             Test::Inside(names) => named(files(look.inside()?), names).and_then(|e| seen(text, Some(e))),
+            Test::BesideLike(patterns) => files(look.beside()?)
+                .find(|e| like_any(&e.name.to_lowercase(), patterns))
+                .and_then(|e| seen(text, Some(e))),
             Test::NotPackaged => plain(!paths::key(&paths::parent(&look.path)).ends_with("\\resources\\app")),
         })
     }
@@ -160,6 +178,14 @@ fn beside(names: &'static [&'static str]) -> Need {
 
 fn inside(names: &'static [&'static str]) -> Need {
     need(format!("{} in it", names.join(" or ")), "", Test::Inside(names))
+}
+
+fn beside_like(patterns: &'static [&'static str]) -> Need {
+    need(
+        format!("{} next to it", patterns.join(" or ")),
+        "",
+        Test::BesideLike(patterns),
+    )
 }
 
 fn not_packaged() -> Need {
@@ -218,6 +244,14 @@ fn all() -> Vec<Rule> {
             ],
             "npm ci, yarn install --frozen-lockfile or pnpm install",
             NPM_LOCK,
+        ),
+        rule(
+            "dotnet-obj",
+            ".NET obj",
+            &["obj"],
+            vec![beside_like(&["*.csproj"]), inside(&["project.assets.json"])],
+            "dotnet build",
+            "https://learn.microsoft.com/en-us/nuget/consume-packages/package-restore",
         ),
     ]
 }
