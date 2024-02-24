@@ -249,7 +249,10 @@ fn all() -> Vec<Rule> {
             "dotnet-obj",
             ".NET obj",
             &["obj"],
-            vec![beside_like(&["*.csproj"]), inside(&["project.assets.json"])],
+            vec![
+                beside_like(&["*.csproj", "*.fsproj", "*.vbproj"]),
+                inside(&["project.assets.json"]),
+            ],
             "dotnet build",
             "https://learn.microsoft.com/en-us/nuget/consume-packages/package-restore",
         ),
