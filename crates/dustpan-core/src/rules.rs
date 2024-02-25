@@ -17,6 +17,7 @@ enum Test {
     Inside(&'static [&'static str]),
     BesideLike(&'static [&'static str]),
     NotPackaged,
+    InsideFolder(&'static [&'static str]),
 }
 
 #[derive(Debug)]
@@ -109,6 +110,10 @@ fn files(entries: &[Entry]) -> impl Iterator<Item = &Entry> + Clone {
     entries.iter().filter(|e| !e.folder && e.link == Link::Plain)
 }
 
+fn folders(entries: &[Entry]) -> impl Iterator<Item = &Entry> + Clone {
+    entries.iter().filter(|e| e.folder && e.link == Link::Plain)
+}
+
 /// The first of the wanted names that is among these, as it is spelled there.
 fn named<'e>(among: impl Iterator<Item = &'e Entry> + Clone, wanted: &[&str]) -> Option<&'e Entry> {
     wanted.iter().find_map(|name| {
@@ -150,6 +155,9 @@ impl Need {
         Ok(match self.test {
             Test::Beside(names) => named(files(look.beside()?), names).and_then(|e| seen(text, Some(e))),
             Test::Inside(names) => named(files(look.inside()?), names).and_then(|e| seen(text, Some(e))),
+            Test::InsideFolder(names) => {
+                named(folders(look.inside()?), names).and_then(|e| seen(text, Some(e)))
+            }
             Test::BesideLike(patterns) => files(look.beside()?)
                 .find(|e| like_any(&e.name.to_lowercase(), patterns))
                 .and_then(|e| seen(text, Some(e))),
@@ -193,6 +201,16 @@ fn not_packaged() -> Need {
         "a project around it",
         "part of an installed program",
         Test::NotPackaged,
+    )
+}
+
+fn inside_folder(names: &'static [&'static str]) -> Need {
+    let names_read = names.join(" or ");
+    let lacking = format!("no folder {names_read} in it");
+    need(
+        format!("a folder {names_read} in it"),
+        &lacking,
+        Test::InsideFolder(names),
     )
 }
 
@@ -255,6 +273,14 @@ fn all() -> Vec<Rule> {
             ],
             "dotnet build",
             "https://learn.microsoft.com/en-us/nuget/consume-packages/package-restore",
+        ),
+        rule(
+            "maven-target",
+            "Maven build",
+            &["target"],
+            vec![beside(&["pom.xml"]), inside_folder(&["maven-status"])],
+            "mvn package",
+            "https://maven.apache.org/plugins/maven-clean-plugin/",
         ),
     ]
 }
