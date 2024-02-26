@@ -278,7 +278,10 @@ fn all() -> Vec<Rule> {
             "maven-target",
             "Maven build",
             &["target"],
-            vec![beside(&["pom.xml"]), inside_folder(&["maven-status"])],
+            vec![
+                beside(&["pom.xml"]),
+                inside_folder(&["maven-status", "maven-archiver"]),
+            ],
             "mvn package",
             "https://maven.apache.org/plugins/maven-clean-plugin/",
         ),
