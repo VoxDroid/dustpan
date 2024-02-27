@@ -56,7 +56,7 @@ pub fn names(data: &[u8]) -> Result<Vec<String>, Error> {
         return unreadable("not an index");
     }
     let (version, count) = (number32(data, 4), number32(data, 8));
-    if version != 2 {
+    if !(2..=3).contains(&version) {
         return Err(Error::Unreadable(format!("index version {version}")));
     }
     let end = data.len() - HASH;
@@ -71,6 +71,13 @@ pub fn names(data: &[u8]) -> Result<Vec<String>, Error> {
         let mode = number32(data, start + 24);
         if ![0o4, 0o10, 0o12, 0o16].contains(&(mode >> 12)) {
             return unreadable("a strange file mode");
+        }
+        let flags = u16::from_be_bytes([data[at - 2], data[at - 1]]);
+        if flags & 0x4000 != 0 {
+            if version == 2 {
+                return unreadable("flags that version 2 does not have");
+            }
+            at += 2;
         }
         let Some(stop) = zero(data, at, end).filter(|&stop| stop > at) else {
             return unreadable("a broken name");
