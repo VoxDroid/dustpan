@@ -285,6 +285,17 @@ fn all() -> Vec<Rule> {
             "mvn package",
             "https://maven.apache.org/plugins/maven-clean-plugin/",
         ),
+        rule(
+            "next-build",
+            "Next.js build",
+            &[".next"],
+            vec![
+                beside(&["package.json"]),
+                inside(&["build-manifest.json", "BUILD_ID"]),
+            ],
+            "next build",
+            "https://nextjs.org/docs/app/api-reference/next-config-js/distDir",
+        ),
     ]
 }
 
