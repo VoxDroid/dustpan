@@ -56,12 +56,13 @@ pub fn names(data: &[u8]) -> Result<Vec<String>, Error> {
         return unreadable("not an index");
     }
     let (version, count) = (number32(data, 4), number32(data, 8));
-    if !(2..=3).contains(&version) {
+    if !(2..=4).contains(&version) {
         return Err(Error::Unreadable(format!("index version {version}")));
     }
     let end = data.len() - HASH;
     let mut out: Vec<String> = Vec::new();
     let mut at = 12usize;
+    let mut last: Vec<u8> = Vec::new();
     for _ in 0..count {
         let start = at;
         at += 40 + HASH + 2;
@@ -78,6 +79,18 @@ pub fn names(data: &[u8]) -> Result<Vec<String>, Error> {
                 return unreadable("flags that version 2 does not have");
             }
             at += 2;
+        }
+        if version == 4 {
+            let (strip, after) = number(data, at, end)?;
+            at = after;
+            let Some(stop) = zero(data, at, end) else {
+                return unreadable("a broken name");
+            };
+            last.truncate(last.len() - strip as usize);
+            last.extend_from_slice(&data[at..stop]);
+            at = stop + 1;
+            out.push(String::from_utf8_lossy(&last).into_owned());
+            continue;
         }
         let Some(stop) = zero(data, at, end).filter(|&stop| stop > at) else {
             return unreadable("a broken name");
@@ -102,6 +115,22 @@ pub fn names(data: &[u8]) -> Result<Vec<String>, Error> {
         return unreadable("cut short");
     }
     Ok(out)
+}
+
+/// The variable width number that version 4 puts before each name.
+fn number(data: &[u8], mut at: usize, end: usize) -> Result<(u64, usize), Error> {
+    let mut value: u64 = 0;
+    let mut first = true;
+    while at < end {
+        value = if first { 0 } else { (value + 1) * 128 };
+        value += u64::from(data[at] & 127);
+        first = false;
+        at += 1;
+        if data[at - 1] & 128 == 0 {
+            return Ok((value, at));
+        }
+    }
+    unreadable("a broken number")
 }
 
 /// `(top of the work tree, index file)` of the repository around `path`.
