@@ -8,11 +8,11 @@ const LONG: &str = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
                     xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";
 
 #[test]
-fn versions_2_and_3() {
+fn versions_2_3_and_4() {
     let wanted = ["a", "src/lib.rs", "src/main.rs", "target/keep.txt", LONG, "z"];
     let mut sorted = wanted.to_vec();
     sorted.sort_unstable();
-    for version in 2..=3 {
+    for version in 2..=4 {
         assert_eq!(names(&index(&wanted, version, &[])).unwrap(), sorted, "{version}");
     }
 }
