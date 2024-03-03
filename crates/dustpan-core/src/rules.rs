@@ -17,6 +17,7 @@ enum Test {
     Inside(&'static [&'static str]),
     BesideLike(&'static [&'static str]),
     NotPackaged,
+    Only(&'static [&'static str]),
     InsideFolder(&'static [&'static str]),
 }
 
@@ -162,6 +163,14 @@ impl Need {
                 .find(|e| like_any(&e.name.to_lowercase(), patterns))
                 .and_then(|e| seen(text, Some(e))),
             Test::NotPackaged => plain(!paths::key(&paths::parent(&look.path)).ends_with("\\resources\\app")),
+            Test::Only(patterns) => {
+                let inside = look.inside()?;
+                plain(inside.iter().all(|e| {
+                    !e.folder
+                        && e.link == Link::Plain
+                        && patterns.iter().any(|p| like(&e.name.to_lowercase(), p))
+                }))
+            }
         })
     }
 }
@@ -201,6 +210,15 @@ fn not_packaged() -> Need {
         "a project around it",
         "part of an installed program",
         Test::NotPackaged,
+    )
+}
+
+fn only(patterns: &'static [&'static str]) -> Need {
+    let all = patterns.join(" and ");
+    need(
+        format!("nothing in it but {all}"),
+        &format!("something else in it than {all}"),
+        Test::Only(patterns),
     )
 }
 
@@ -262,6 +280,14 @@ fn all() -> Vec<Rule> {
             ],
             "npm ci, yarn install --frozen-lockfile or pnpm install",
             NPM_LOCK,
+        ),
+        rule(
+            "python-bytecode",
+            "Python bytecode",
+            &["__pycache__"],
+            vec![only(&["*.pyc"])],
+            "Python writes it again by itself",
+            "https://docs.python.org/3/tutorial/modules.html",
         ),
         rule(
             "dotnet-obj",
