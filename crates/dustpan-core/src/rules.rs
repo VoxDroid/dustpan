@@ -39,6 +39,8 @@ pub struct Rule {
     pub needs: Vec<Need>,
     pub rebuild: &'static str,
     pub source: &'static str,
+    /// Many small ones, shown as one.
+    pub together: bool,
 }
 
 impl Rule {
@@ -247,6 +249,7 @@ fn rule(
         needs,
         rebuild,
         source,
+        together: false,
     }
 }
 
@@ -281,14 +284,17 @@ fn all() -> Vec<Rule> {
             "npm ci, yarn install --frozen-lockfile or pnpm install",
             NPM_LOCK,
         ),
-        rule(
-            "python-bytecode",
-            "Python bytecode",
-            &["__pycache__"],
-            vec![only(&["*.pyc"])],
-            "Python writes it again by itself",
-            "https://docs.python.org/3/tutorial/modules.html",
-        ),
+        Rule {
+            together: true,
+            ..rule(
+                "python-bytecode",
+                "Python bytecode",
+                &["__pycache__"],
+                vec![only(&["*.pyc"])],
+                "Python writes it again by itself",
+                "https://docs.python.org/3/tutorial/modules.html",
+            )
+        },
         rule(
             "dotnet-obj",
             ".NET obj",
