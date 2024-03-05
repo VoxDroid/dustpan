@@ -167,11 +167,14 @@ impl Need {
             Test::NotPackaged => plain(!paths::key(&paths::parent(&look.path)).ends_with("\\resources\\app")),
             Test::Only(patterns) => {
                 let inside = look.inside()?;
-                plain(inside.iter().all(|e| {
-                    !e.folder
-                        && e.link == Link::Plain
-                        && patterns.iter().any(|p| like(&e.name.to_lowercase(), p))
-                }))
+                plain(
+                    !inside.is_empty()
+                        && inside.iter().all(|e| {
+                            !e.folder
+                                && e.link == Link::Plain
+                                && patterns.iter().any(|p| like(&e.name.to_lowercase(), p))
+                        }),
+                )
             }
         })
     }
