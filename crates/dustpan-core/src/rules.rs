@@ -298,6 +298,17 @@ fn all() -> Vec<Rule> {
                 "https://docs.python.org/3/tutorial/modules.html",
             )
         },
+        Rule {
+            together: true,
+            ..rule(
+                "python-tools",
+                "Python tool cache",
+                &[".pytest_cache", ".mypy_cache", ".ruff_cache", ".tox"],
+                vec![inside(&["CACHEDIR.TAG"])],
+                "the next run makes it again, slower once",
+                "https://docs.pytest.org/en/stable/how-to/cache.html",
+            )
+        },
         rule(
             "dotnet-obj",
             ".NET obj",
