@@ -18,6 +18,7 @@ enum Test {
     BesideLike(&'static [&'static str]),
     NotPackaged,
     Only(&'static [&'static str]),
+    Signed,
     InsideFolder(&'static [&'static str]),
 }
 
@@ -139,6 +140,8 @@ fn like_any(name: &str, patterns: &[&str]) -> bool {
     patterns.iter().any(|pattern| like(name, &pattern.to_lowercase()))
 }
 
+const SIGNATURE: &[u8] = b"Signature: 8a477f597d28d172789f06886806bc55";
+
 fn seen(text: &str, file: Option<&Entry>) -> Option<Evidence> {
     Some(Evidence {
         text: text.to_string(),
@@ -176,6 +179,15 @@ impl Need {
                         }),
                 )
             }
+            Test::Signed => match named(files(look.inside()?), &["cachedir.tag"]) {
+                None => None,
+                Some(tag) => {
+                    let data = look.disk.read(&paths::join(&look.path, "CACHEDIR.TAG"), 400)?;
+                    data.starts_with(SIGNATURE)
+                        .then(|| seen(text, Some(tag)))
+                        .flatten()
+                }
+            },
         })
     }
 }
@@ -224,6 +236,14 @@ fn only(patterns: &'static [&'static str]) -> Need {
         format!("nothing in it but {all}"),
         &format!("something else in it than {all}"),
         Test::Only(patterns),
+    )
+}
+
+fn signed() -> Need {
+    need(
+        "a valid CACHEDIR.TAG in it",
+        "no valid CACHEDIR.TAG in it",
+        Test::Signed,
     )
 }
 
@@ -304,7 +324,7 @@ fn all() -> Vec<Rule> {
                 "python-tools",
                 "Python tool cache",
                 &[".pytest_cache", ".mypy_cache", ".ruff_cache", ".tox"],
-                vec![inside(&["CACHEDIR.TAG"])],
+                vec![signed()],
                 "the next run makes it again, slower once",
                 "https://docs.pytest.org/en/stable/how-to/cache.html",
             )
