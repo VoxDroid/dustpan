@@ -7,7 +7,7 @@ use std::sync::Arc;
 use common::What::Size;
 use common::{disk, examiner, places, small, DAY, HOME, NOW};
 use dustpan_core::memory::index;
-use dustpan_core::rules::by_key;
+use dustpan_core::rules::{by_key, Look};
 use dustpan_core::{measure, Answer, Disk, Find, Guard, MemoryDisk};
 
 const MB: u64 = 1 << 20;
@@ -146,6 +146,25 @@ fn measuring() {
     d.set_age("D:\\a\\1", 1.0);
     assert!(of(&d, "D:\\a", NOW - 7.0 * DAY).changed > NOW - 7.0 * DAY);
     assert_eq!(of(&d, "D:\\a\\b", NOW - 2.0 * DAY).size, 20);
+}
+
+#[test]
+fn what_the_rules_ask_for() {
+    let missing = |key: &str, path: &str, files: &[(&str, &str)]| {
+        let disk = MemoryDisk::new(NOW);
+        for (path, text) in files {
+            disk.file_with(path, text.as_bytes());
+        }
+        by_key(key).unwrap().missing(&Look::new(&disk, path)).unwrap()
+    };
+    let tag = "Signature: 8a477f597d28d172789f06886806bc55\n# This file is a cache directory tag created by ";
+    let tools = "D:\\a\\.pytest_cache";
+    let real = format!("{tag}pytest.");
+    let spaced = format!(" {real}");
+    for (text, fine) in [(real.as_str(), true), ("pytest", false), (spaced.as_str(), false)] {
+        let files = [("D:\\a\\.pytest_cache\\CACHEDIR.TAG", text)];
+        assert_eq!(missing("python-tools", tools, &files).is_none(), fine, "{text}");
+    }
 }
 
 #[test]
