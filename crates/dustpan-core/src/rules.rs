@@ -11,6 +11,14 @@ use crate::disk::{Disk, Entry, Link};
 use crate::examine::Evidence;
 use crate::paths;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Level {
+    /// Made again by the tool that made it.
+    Safe,
+    /// Probably not needed, but have a look first.
+    Check,
+}
+
 #[derive(Debug)]
 enum Test {
     Beside(&'static [&'static str]),
@@ -40,6 +48,7 @@ pub struct Rule {
     pub needs: Vec<Need>,
     pub rebuild: &'static str,
     pub source: &'static str,
+    pub level: Level,
     /// Many small ones, shown as one.
     pub together: bool,
 }
@@ -272,6 +281,7 @@ fn rule(
         needs,
         rebuild,
         source,
+        level: Level::Safe,
         together: false,
     }
 }
@@ -362,6 +372,20 @@ fn all() -> Vec<Rule> {
             "next build",
             "https://nextjs.org/docs/app/api-reference/next-config-js/distDir",
         ),
+        Rule {
+            level: Level::Check,
+            ..rule(
+                "python-venv",
+                "Python venv",
+                &[".venv", "venv", "env"],
+                vec![
+                    inside(&["pyvenv.cfg"]),
+                    beside(&["requirements.txt", "pyproject.toml", "setup.py", "Pipfile"]),
+                ],
+                "python -m venv, then install the requirements",
+                "https://docs.python.org/3/library/venv.html",
+            )
+        },
     ]
 }
 
