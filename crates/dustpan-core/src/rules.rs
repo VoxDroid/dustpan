@@ -28,6 +28,7 @@ enum Test {
     Only(&'static [&'static str]),
     Signed,
     InsideFolder(&'static [&'static str]),
+    KnownFolders { names: &'static [&'static str] },
 }
 
 #[derive(Debug)]
@@ -197,8 +198,13 @@ impl Need {
                         .flatten()
                 }
             },
+            Test::KnownFolders { names } => plain(known_folders(look, names)?),
         })
     }
+}
+
+fn known_folders(look: &Look, names: &[&str]) -> io::Result<bool> {
+    Ok(folders(look.inside()?).all(|folder| names.contains(&folder.name.to_lowercase().as_str())))
 }
 
 fn need(text: impl Into<String>, lacking: &str, test: Test) -> Need {
@@ -263,6 +269,14 @@ fn inside_folder(names: &'static [&'static str]) -> Need {
         format!("a folder {names_read} in it"),
         &lacking,
         Test::InsideFolder(names),
+    )
+}
+
+fn known(names: &'static [&'static str]) -> Need {
+    need(
+        "only folders that the tool makes",
+        "a folder in it that the tool did not make",
+        Test::KnownFolders { names },
     )
 }
 
@@ -381,6 +395,7 @@ fn all() -> Vec<Rule> {
                 vec![
                     inside(&["pyvenv.cfg"]),
                     beside(&["requirements.txt", "pyproject.toml", "setup.py", "Pipfile"]),
+                    known(&["lib", "lib64", "scripts", "include", "share", "etc", "bin"]),
                 ],
                 "python -m venv, then install the requirements",
                 "https://docs.python.org/3/library/venv.html",
