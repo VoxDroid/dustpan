@@ -29,6 +29,7 @@ enum Test {
     Signed,
     InsideFolder(&'static [&'static str]),
     KnownFolders { names: &'static [&'static str] },
+    KnownFiles(&'static [&'static str]),
 }
 
 #[derive(Debug)]
@@ -199,6 +200,10 @@ impl Need {
                 }
             },
             Test::KnownFolders { names } => plain(known_folders(look, names)?),
+            Test::KnownFiles(patterns) => plain(files(look.inside()?).all(|e| {
+                let name = e.name.to_lowercase();
+                patterns.iter().any(|p| like(&name, p))
+            })),
         })
     }
 }
@@ -277,6 +282,14 @@ fn known(names: &'static [&'static str]) -> Need {
         "only folders that the tool makes",
         "a folder in it that the tool did not make",
         Test::KnownFolders { names },
+    )
+}
+
+fn known_files(patterns: &'static [&'static str]) -> Need {
+    need(
+        "only files that the tool makes",
+        "a file in it that the tool did not make",
+        Test::KnownFiles(patterns),
     )
 }
 
@@ -396,6 +409,13 @@ fn all() -> Vec<Rule> {
                     inside(&["pyvenv.cfg"]),
                     beside(&["requirements.txt", "pyproject.toml", "setup.py", "Pipfile"]),
                     known(&["lib", "lib64", "scripts", "include", "share", "etc", "bin"]),
+                    known_files(&[
+                        "pyvenv.cfg",
+                        ".gitignore",
+                        "cachedir.tag",
+                        ".lock",
+                        "pip-selfcheck.json",
+                    ]),
                 ],
                 "python -m venv, then install the requirements",
                 "https://docs.python.org/3/library/venv.html",
