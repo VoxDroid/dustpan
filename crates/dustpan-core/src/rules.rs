@@ -27,6 +27,7 @@ enum Test {
     NotPackaged,
     Only(&'static [&'static str]),
     Signed,
+    BesideFolder(&'static str),
     InsideFolder(&'static [&'static str]),
     KnownFolders { names: &'static [&'static str] },
     KnownFiles(&'static [&'static str]),
@@ -172,6 +173,9 @@ impl Need {
         Ok(match self.test {
             Test::Beside(names) => named(files(look.beside()?), names).and_then(|e| seen(text, Some(e))),
             Test::Inside(names) => named(files(look.inside()?), names).and_then(|e| seen(text, Some(e))),
+            Test::BesideFolder(name) => {
+                named(folders(look.beside()?), &[name]).and_then(|e| seen(text, Some(e)))
+            }
             Test::InsideFolder(names) => {
                 named(folders(look.inside()?), names).and_then(|e| seen(text, Some(e)))
             }
@@ -264,6 +268,15 @@ fn signed() -> Need {
         "a valid CACHEDIR.TAG in it",
         "no valid CACHEDIR.TAG in it",
         Test::Signed,
+    )
+}
+
+fn beside_folder(name: &'static str) -> Need {
+    let lacking = format!("no folder {name} next to it");
+    need(
+        format!("a folder {name} next to it"),
+        &lacking,
+        Test::BesideFolder(name),
     )
 }
 
@@ -419,6 +432,17 @@ fn all() -> Vec<Rule> {
                 ],
                 "python -m venv, then install the requirements",
                 "https://docs.python.org/3/library/venv.html",
+            )
+        },
+        Rule {
+            level: Level::Check,
+            ..rule(
+                "unity-library",
+                "Unity Library",
+                &["library"],
+                vec![beside_folder("Assets"), inside(&["ArtifactDB"])],
+                "open the project in Unity; importing everything again can take hours",
+                "https://docs.unity3d.com/Manual/SpecialFolders.html",
             )
         },
     ]
