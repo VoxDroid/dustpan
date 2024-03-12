@@ -122,8 +122,13 @@ fn number(data: &[u8], mut at: usize, end: usize) -> Result<(u64, usize), Error>
     let mut value: u64 = 0;
     let mut first = true;
     while at < end {
-        value = if first { 0 } else { (value + 1) * 128 };
-        value += u64::from(data[at] & 127);
+        // Too big to be a length is caught by the caller.
+        value = if first {
+            0
+        } else {
+            value.saturating_add(1).saturating_mul(128)
+        };
+        value = value.saturating_add(u64::from(data[at] & 127));
         first = false;
         at += 1;
         if data[at - 1] & 128 == 0 {
