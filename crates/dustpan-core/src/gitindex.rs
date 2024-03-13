@@ -10,8 +10,6 @@ use crate::disk::{Disk, Link};
 use crate::{paths, sizes::space};
 
 const LIMIT: usize = 256 << 20;
-/// The length of a SHA-1 hash.
-const HASH: usize = 20;
 
 /// Why nothing can be said about what git has.
 #[derive(Debug)]
@@ -50,22 +48,22 @@ fn zero(data: &[u8], at: usize, end: usize) -> Option<usize> {
     data.get(at..end)?.iter().position(|&b| b == 0).map(|i| i + at)
 }
 
-/// All paths in an index file.
-pub fn names(data: &[u8]) -> Result<Vec<String>, Error> {
-    if data.len() < 12 + HASH || &data[..4] != b"DIRC" {
+/// All paths in an index file. `hash_size` is 20 for SHA-1 and 32 for SHA-256.
+pub fn names(data: &[u8], hash_size: usize) -> Result<Vec<String>, Error> {
+    if data.len() < 12 + hash_size || &data[..4] != b"DIRC" {
         return unreadable("not an index");
     }
     let (version, count) = (number32(data, 4), number32(data, 8));
     if !(2..=4).contains(&version) {
         return Err(Error::Unreadable(format!("index version {version}")));
     }
-    let end = data.len() - HASH;
+    let end = data.len() - hash_size;
     let mut out: Vec<String> = Vec::new();
     let mut at = 12usize;
     let mut last: Vec<u8> = Vec::new();
     for _ in 0..count {
         let start = at;
-        at += 40 + HASH + 2;
+        at += 40 + hash_size + 2;
         if at > end {
             return unreadable("cut short");
         }
@@ -198,7 +196,10 @@ pub fn tracked(disk: &dyn Disk, path: &str) -> Result<bool, Error> {
             }
         } else {
             let data = disk.read(&index, LIMIT)?;
-            let known = names(&data)?;
+            let known = match names(&data, 20) {
+                Ok(known) => known,
+                Err(_) => names(&data, 32)?, // repositories that use SHA-256
+            };
             let below: String = path.chars().skip(top.chars().count()).collect();
             let here = below.trim_matches('\\').replace('\\', "/").to_lowercase();
             let inside = format!("{here}/");
