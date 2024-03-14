@@ -13,7 +13,11 @@ fn versions_2_3_and_4() {
     let mut sorted = wanted.to_vec();
     sorted.sort_unstable();
     for version in 2..=4 {
-        assert_eq!(names(&index(&wanted, version, &[])).unwrap(), sorted, "{version}");
+        assert_eq!(
+            names(&index(&wanted, version, &[]), 20).unwrap(),
+            sorted,
+            "{version}"
+        );
     }
 }
 
@@ -32,14 +36,14 @@ fn damaged() {
         &other,
         &version,
     ] {
-        assert!(names(data).is_err(), "{data:?}");
+        assert!(names(data, 20).is_err(), "{data:?}");
     }
 }
 
 #[test]
 fn extensions() {
-    assert_eq!(names(&index(&["a"], 2, b"TREE\0\0\0\x02xx")).unwrap(), ["a"]);
-    assert!(names(&index(&["a"], 2, b"link\0\0\0\x02xx")).is_err());
+    assert_eq!(names(&index(&["a"], 2, b"TREE\0\0\0\x02xx"), 20).unwrap(), ["a"]);
+    assert!(names(&index(&["a"], 2, b"link\0\0\0\x02xx"), 20).is_err());
 }
 
 fn repo(tracked: &[&str]) -> MemoryDisk {
