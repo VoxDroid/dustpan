@@ -440,7 +440,11 @@ fn all() -> Vec<Rule> {
                 "unity-library",
                 "Unity Library",
                 &["library"],
-                vec![beside_folder("Assets"), inside(&["ArtifactDB"])],
+                vec![
+                    beside_folder("Assets"),
+                    beside_folder("ProjectSettings"),
+                    inside(&["ArtifactDB"]),
+                ],
                 "open the project in Unity; importing everything again can take hours",
                 "https://docs.unity3d.com/Manual/SpecialFolders.html",
             )
