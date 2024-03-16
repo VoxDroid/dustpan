@@ -449,6 +449,17 @@ fn all() -> Vec<Rule> {
                 "https://docs.unity3d.com/Manual/SpecialFolders.html",
             )
         },
+        Rule {
+            level: Level::Check,
+            ..rule(
+                "unreal-intermediate",
+                "Unreal Intermediate",
+                &["intermediate"],
+                vec![beside_like(&["*.uproject"])],
+                "open or build the project",
+                "https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-directory-structure",
+            )
+        },
     ]
 }
 
