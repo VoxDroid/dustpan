@@ -121,7 +121,7 @@ fn first(pattern: &[u16], data: &mut WIN32_FIND_DATAW) -> io::Result<Search> {
         FindFirstFileExW(
             PCWSTR(pattern.as_ptr()),
             FindExInfoBasic,
-            (data as *mut WIN32_FIND_DATAW).cast::<c_void>(),
+            std::ptr::from_mut(data).cast::<c_void>(),
             FindExSearchNameMatch,
             None,
             FIND_FIRST_EX_LARGE_FETCH,
@@ -184,7 +184,7 @@ pub fn stat(path: &str) -> io::Result<Raw> {
             GetFileInformationByHandleEx(
                 handle.0,
                 FileAttributeTagInfo,
-                std::ptr::addr_of_mut!(about).cast::<c_void>(),
+                std::ptr::from_mut(&mut about).cast::<c_void>(),
                 std::mem::size_of::<FILE_ATTRIBUTE_TAG_INFO>() as u32,
             )
         }
@@ -216,7 +216,7 @@ pub fn identity(path: &str) -> io::Result<(u64, u128)> {
         GetFileInformationByHandleEx(
             handle.0,
             FileIdInfo,
-            std::ptr::addr_of_mut!(id).cast::<c_void>(),
+            std::ptr::from_mut(&mut id).cast::<c_void>(),
             std::mem::size_of::<FILE_ID_INFO>() as u32,
         )
     };
