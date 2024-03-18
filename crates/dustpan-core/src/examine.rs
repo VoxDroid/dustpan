@@ -1,11 +1,13 @@
 //! Decide about one path: may it go, and if not, why not.
 
 use std::io;
+use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 
 use crate::disk::Disk;
-use crate::measure::{measure, Measure, KEEP};
+use crate::measure::{watched, Measure, KEEP};
 use crate::rules::{Look, Rule};
+use crate::watch::Watch;
 use crate::{ages, gitindex, guard::Guard, paths, strerror};
 
 /// One thing that speaks for a find, and the file it was seen in.
@@ -84,6 +86,7 @@ pub fn now() -> f64 {
 enum Stays {
     Because(String),
     Broken(io::Error),
+    Cancelled,
 }
 
 impl From<io::Error> for Stays {
@@ -108,15 +111,31 @@ impl Examiner {
 
     /// A Find or a Left. Anything that cannot be read is left.
     pub fn examine(&self, rule: &'static Rule, path: &str) -> Answer {
+        let never = AtomicBool::new(false);
         let look = Look::new(&*self.disk, path);
-        match self.judge(rule, path, &look) {
-            Ok(find) => Answer::Find(find),
-            Err(Stays::Because(why)) => left(rule, path, &why),
-            Err(Stays::Broken(error)) => left(rule, path, &format!("cannot be read: {}", strerror(&error))),
+        self.watched(rule, path, &look, &Watch::new(&never))
+            .unwrap_or_else(|| left(rule, path, "stopped"))
+    }
+
+    /// None when cancelled.
+    pub(crate) fn watched(
+        &self,
+        rule: &'static Rule,
+        path: &str,
+        look: &Look,
+        watch: &Watch,
+    ) -> Option<Answer> {
+        match self.judge(rule, path, look, watch) {
+            Ok(find) => Some(Answer::Find(find)),
+            Err(Stays::Because(why)) => Some(left(rule, path, &why)),
+            Err(Stays::Broken(error)) => {
+                Some(left(rule, path, &format!("cannot be read: {}", strerror(&error))))
+            }
+            Err(Stays::Cancelled) => None,
         }
     }
 
-    fn judge(&self, rule: &'static Rule, path: &str, look: &Look) -> Result<Find, Stays> {
+    fn judge(&self, rule: &'static Rule, path: &str, look: &Look, watch: &Watch) -> Result<Find, Stays> {
         if let Some(why) = self.guard.refuse(path, None, false) {
             return stays(why);
         }
@@ -133,7 +152,7 @@ impl Examiner {
         let Some(top) = self.disk.look(path)? else {
             return stays("gone");
         };
-        let total = measure(&*self.disk, &top, newest);
+        let total = watched(&*self.disk, &top, newest, watch).ok_or(Stays::Cancelled)?;
         if total.locked > 0 {
             return stays("some of it cannot be read");
         }
