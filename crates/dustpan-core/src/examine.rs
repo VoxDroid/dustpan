@@ -4,7 +4,7 @@ use std::io;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 
-use crate::disk::Disk;
+use crate::disk::{Disk, Identity};
 use crate::measure::{watched, Measure, KEEP};
 use crate::rules::{Look, Rule};
 use crate::watch::Watch;
@@ -23,6 +23,7 @@ pub struct Find {
     pub rule: &'static Rule,
     pub path: String,
     pub measure: Measure,
+    pub identity: Identity,
     pub evidence: Vec<Evidence>,
 }
 
@@ -190,10 +191,12 @@ impl Examiner {
             passed.push(format!("unchanged for {days} days"));
         }
         evidence.extend(passed.into_iter().map(|text| Evidence { text, file: None }));
+        let identity = self.disk.identity(path)?;
         Ok(Find {
             rule,
             path: path.to_string(),
             measure: total,
+            identity,
             evidence,
         })
     }
