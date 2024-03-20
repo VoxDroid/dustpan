@@ -102,7 +102,7 @@ pub fn names(data: &[u8], hash_size: usize) -> Result<Vec<String>, Error> {
             return unreadable("a broken extension");
         }
         let kind = &data[at..at + 4];
-        if !kind[0].is_ascii_uppercase() {
+        if kind != b"sdir" && !kind[0].is_ascii_uppercase() {
             return unreadable("an extension that must be understood");
         }
         at = at
