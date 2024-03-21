@@ -43,6 +43,7 @@ fn damaged() {
 #[test]
 fn extensions() {
     assert_eq!(names(&index(&["a"], 2, b"TREE\0\0\0\x02xx"), 20).unwrap(), ["a"]);
+    assert_eq!(names(&index(&["a"], 2, b"sdir\0\0\0\x00"), 20).unwrap(), ["a"]);
     assert!(names(&index(&["a"], 2, b"link\0\0\0\x02xx"), 20).is_err());
 }
 
