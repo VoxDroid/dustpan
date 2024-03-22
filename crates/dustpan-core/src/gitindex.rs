@@ -203,7 +203,9 @@ pub fn tracked(disk: &dyn Disk, path: &str) -> Result<bool, Error> {
             let below: String = path.chars().skip(top.chars().count()).collect();
             let here = below.trim_matches('\\').replace('\\', "/").to_lowercase();
             let inside = format!("{here}/");
-            let has = |name: String| name == here || name.starts_with(&inside);
+            let has = |name: String| {
+                name == here || name.starts_with(&inside) || name.ends_with('/') && here.starts_with(&name)
+            };
             if known.iter().any(|name| has(name.to_lowercase())) {
                 return Ok(true);
             }
