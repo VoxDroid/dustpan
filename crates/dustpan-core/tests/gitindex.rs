@@ -101,3 +101,8 @@ fn a_missing_index() {
     new.folder("D:\\r\\.git\\objects\\pack");
     assert!(!tracked(&new, "D:\\r\\bin").unwrap());
 }
+
+#[test]
+fn a_sparse_folder_counts_as_tracked() {
+    assert!(tracked(&repo(&["lib/"]), "D:\\r\\lib\\target").unwrap());
+}
