@@ -26,7 +26,7 @@ enum Test {
     BesideLike(&'static [&'static str]),
     NotPackaged,
     Only(&'static [&'static str]),
-    Signed,
+    Signed(&'static str),
     BesideFolder(&'static str),
     InsideFolder(&'static [&'static str]),
     KnownFolders { names: &'static [&'static str] },
@@ -194,13 +194,15 @@ impl Need {
                         }),
                 )
             }
-            Test::Signed => match named(files(look.inside()?), &["cachedir.tag"]) {
+            Test::Signed(by) => match named(files(look.inside()?), &["cachedir.tag"]) {
                 None => None,
                 Some(tag) => {
                     let data = look.disk.read(&paths::join(&look.path, "CACHEDIR.TAG"), 400)?;
-                    data.starts_with(SIGNATURE)
-                        .then(|| seen(text, Some(tag)))
-                        .flatten()
+                    let by = by.as_bytes();
+                    (data.starts_with(SIGNATURE)
+                        && (by.is_empty() || data.windows(by.len()).any(|w| w == by)))
+                    .then(|| seen(text, Some(tag)))
+                    .flatten()
                 }
             },
             Test::KnownFolders { names } => plain(known_folders(look, names)?),
@@ -263,11 +265,16 @@ fn only(patterns: &'static [&'static str]) -> Need {
     )
 }
 
-fn signed() -> Need {
+fn signed(by: &'static str) -> Need {
+    let from = if by.is_empty() {
+        String::new()
+    } else {
+        format!(" from {by}")
+    };
     need(
-        "a valid CACHEDIR.TAG in it",
-        "no valid CACHEDIR.TAG in it",
-        Test::Signed,
+        format!("a valid CACHEDIR.TAG{from} in it"),
+        &format!("no valid CACHEDIR.TAG{from} in it"),
+        Test::Signed(by),
     )
 }
 
@@ -374,7 +381,7 @@ fn all() -> Vec<Rule> {
                 "python-tools",
                 "Python tool cache",
                 &[".pytest_cache", ".mypy_cache", ".ruff_cache", ".tox"],
-                vec![signed()],
+                vec![signed("")],
                 "the next run makes it again, slower once",
                 "https://docs.pytest.org/en/stable/how-to/cache.html",
             )
@@ -458,6 +465,17 @@ fn all() -> Vec<Rule> {
                 vec![beside_like(&["*.uproject"])],
                 "open or build the project",
                 "https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-directory-structure",
+            )
+        },
+        Rule {
+            level: Level::Check,
+            ..rule(
+                "cargo-elsewhere",
+                "Rust build",
+                &[],
+                vec![inside(&[".rustc_info.json"]), signed("cargo")],
+                "cargo build",
+                CARGO_CLEAN,
             )
         },
     ]
