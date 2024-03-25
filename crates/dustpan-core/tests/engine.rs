@@ -158,6 +158,14 @@ fn what_the_rules_ask_for() {
         by_key(key).unwrap().missing(&Look::new(&disk, path)).unwrap()
     };
     let tag = "Signature: 8a477f597d28d172789f06886806bc55\n# This file is a cache directory tag created by ";
+    let cargo = format!("{tag}cargo.");
+    let elsewhere = "D:\\a\\build-one";
+    let files = [
+        ("D:\\a\\build-one\\CACHEDIR.TAG", cargo.as_str()),
+        ("D:\\a\\build-one\\.rustc_info.json", "x"),
+    ];
+    assert_eq!(missing("cargo-elsewhere", elsewhere, &files), None);
+
     let tools = "D:\\a\\.pytest_cache";
     let real = format!("{tag}pytest.");
     let spaced = format!(" {real}");
