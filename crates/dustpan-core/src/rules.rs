@@ -473,7 +473,12 @@ fn all() -> Vec<Rule> {
                 "cargo-elsewhere",
                 "Rust build",
                 &[],
-                vec![inside(&[".rustc_info.json"]), signed("cargo")],
+                vec![
+                    inside(&[".rustc_info.json"]),
+                    signed("cargo"),
+                    known(&["debug", "release", "doc", "tmp", "package"]),
+                    known_files(&[".rustc_info.json", "cachedir.tag", ".cargo-lock"]),
+                ],
                 "cargo build",
                 CARGO_CLEAN,
             )
