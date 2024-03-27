@@ -160,11 +160,13 @@ fn what_the_rules_ask_for() {
     let tag = "Signature: 8a477f597d28d172789f06886806bc55\n# This file is a cache directory tag created by ";
     let cargo = format!("{tag}cargo.");
     let elsewhere = "D:\\a\\build-one";
-    let files = [
+    let mut files = vec![
         ("D:\\a\\build-one\\CACHEDIR.TAG", cargo.as_str()),
         ("D:\\a\\build-one\\.rustc_info.json", "x"),
     ];
     assert_eq!(missing("cargo-elsewhere", elsewhere, &files), None);
+    files.push(("D:\\a\\build-one\\photos\\x", "x"));
+    assert!(missing("cargo-elsewhere", elsewhere, &files).is_some());
 
     let tools = "D:\\a\\.pytest_cache";
     let real = format!("{tag}pytest.");
