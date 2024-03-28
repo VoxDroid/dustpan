@@ -29,7 +29,10 @@ enum Test {
     Signed(&'static str),
     BesideFolder(&'static str),
     InsideFolder(&'static [&'static str]),
-    KnownFolders { names: &'static [&'static str] },
+    KnownFolders {
+        names: &'static [&'static str],
+        pattern: Option<fn(&str) -> bool>,
+    },
     KnownFiles(&'static [&'static str]),
 }
 
@@ -152,6 +155,13 @@ fn like_any(name: &str, patterns: &[&str]) -> bool {
     patterns.iter().any(|pattern| like(name, &pattern.to_lowercase()))
 }
 
+/// A folder cargo makes for another target, like x86_64-unknown-linux-gnu
+fn target_triple(name: &str) -> bool {
+    name.split_once('-').is_some_and(|(head, tail)| {
+        ["x86_64", "i686", "aarch64", "wasm32"].contains(&head) && !tail.is_empty()
+    })
+}
+
 const SIGNATURE: &[u8] = b"Signature: 8a477f597d28d172789f06886806bc55";
 
 fn seen(text: &str, file: Option<&Entry>) -> Option<Evidence> {
@@ -205,7 +215,7 @@ impl Need {
                     .flatten()
                 }
             },
-            Test::KnownFolders { names } => plain(known_folders(look, names)?),
+            Test::KnownFolders { names, pattern } => plain(known_folders(look, names, pattern)?),
             Test::KnownFiles(patterns) => plain(files(look.inside()?).all(|e| {
                 let name = e.name.to_lowercase();
                 patterns.iter().any(|p| like(&name, p))
@@ -214,8 +224,11 @@ impl Need {
     }
 }
 
-fn known_folders(look: &Look, names: &[&str]) -> io::Result<bool> {
-    Ok(folders(look.inside()?).all(|folder| names.contains(&folder.name.to_lowercase().as_str())))
+fn known_folders(look: &Look, names: &[&str], pattern: Option<fn(&str) -> bool>) -> io::Result<bool> {
+    Ok(folders(look.inside()?).all(|folder| {
+        let name = folder.name.to_lowercase();
+        names.contains(&name.as_str()) || pattern.is_some_and(|fits| fits(&name))
+    }))
 }
 
 fn need(text: impl Into<String>, lacking: &str, test: Test) -> Need {
@@ -297,11 +310,11 @@ fn inside_folder(names: &'static [&'static str]) -> Need {
     )
 }
 
-fn known(names: &'static [&'static str]) -> Need {
+fn known(names: &'static [&'static str], pattern: Option<fn(&str) -> bool>) -> Need {
     need(
         "only folders that the tool makes",
         "a folder in it that the tool did not make",
-        Test::KnownFolders { names },
+        Test::KnownFolders { names, pattern },
     )
 }
 
@@ -428,7 +441,10 @@ fn all() -> Vec<Rule> {
                 vec![
                     inside(&["pyvenv.cfg"]),
                     beside(&["requirements.txt", "pyproject.toml", "setup.py", "Pipfile"]),
-                    known(&["lib", "lib64", "scripts", "include", "share", "etc", "bin"]),
+                    known(
+                        &["lib", "lib64", "scripts", "include", "share", "etc", "bin"],
+                        None,
+                    ),
                     known_files(&[
                         "pyvenv.cfg",
                         ".gitignore",
@@ -476,7 +492,10 @@ fn all() -> Vec<Rule> {
                 vec![
                     inside(&[".rustc_info.json"]),
                     signed("cargo"),
-                    known(&["debug", "release", "doc", "tmp", "package"]),
+                    known(
+                        &["debug", "release", "doc", "tmp", "package"],
+                        Some(target_triple),
+                    ),
                     known_files(&[".rustc_info.json", "cachedir.tag", ".cargo-lock"]),
                 ],
                 "cargo build",
