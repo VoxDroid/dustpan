@@ -163,6 +163,7 @@ fn what_the_rules_ask_for() {
     let mut files = vec![
         ("D:\\a\\build-one\\CACHEDIR.TAG", cargo.as_str()),
         ("D:\\a\\build-one\\.rustc_info.json", "x"),
+        ("D:\\a\\build-one\\x86_64-pc-windows-msvc\\x", "x"),
     ];
     assert_eq!(missing("cargo-elsewhere", elsewhere, &files), None);
     files.push(("D:\\a\\build-one\\photos\\x", "x"));
