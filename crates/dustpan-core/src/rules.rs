@@ -155,11 +155,18 @@ fn like_any(name: &str, patterns: &[&str]) -> bool {
     patterns.iter().any(|pattern| like(name, &pattern.to_lowercase()))
 }
 
-/// A folder cargo makes for another target, like x86_64-unknown-linux-gnu
+fn word(c: char) -> bool {
+    c.is_ascii_alphanumeric() || c == '_'
+}
+
+/// `(x86_64|i[56]86|aarch64|armv?\w*|thumb\w*|wasm32|riscv\w*)-[\w-]+`
 fn target_triple(name: &str) -> bool {
-    name.split_once('-').is_some_and(|(head, tail)| {
-        ["x86_64", "i686", "aarch64", "wasm32"].contains(&head) && !tail.is_empty()
-    })
+    let Some((head, tail)) = name.split_once('-') else {
+        return false;
+    };
+    let known = ["x86_64", "i586", "i686", "aarch64", "wasm32"].contains(&head)
+        || ["arm", "thumb", "riscv"].iter().any(|p| head.starts_with(p)) && head.chars().all(word);
+    known && !tail.is_empty() && tail.chars().all(|c| word(c) || c == '-')
 }
 
 const SIGNATURE: &[u8] = b"Signature: 8a477f597d28d172789f06886806bc55";
