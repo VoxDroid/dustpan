@@ -1,7 +1,7 @@
 """Caches that have an owner: dustpan shows them but never touches them.
 
-Their own tools know what is still needed, and some of them say that
- nobody else may change the folder. So here is only where they are and the
+Their own tools know what is still needed, and some of them (uv, for one) say
+that nobody else may change the folder. So here is only where they are and the
 command that empties them.
 """
 from dataclasses import dataclass
@@ -35,6 +35,7 @@ CACHES = [
     Cache("pnpm store", "local", ("pnpm", "store"), "pnpm store prune", "https://pnpm.io/cli/store"),
     Cache("Playwright browsers", "local", ("ms-playwright",), "npx playwright uninstall --all",
           "https://playwright.dev/docs/browsers"),
+    Cache("uv", "local", ("uv", "cache"), "uv cache clean", "https://github.com/astral-sh/uv"),
 ]
 
 

@@ -33,5 +33,6 @@ and when nothing in it is older than the build.
 limit that Windows' own Disk Cleanup uses. **Crash dumps** must be 7 days old
 as well, **installers** in Downloads 90 days.
 
-**pnpm, pip and other caches** are only listed. The pnpm store is shared by
-all projects, so dustpan prints their command and leaves the rest to you.
+**uv, pnpm, pip and other caches** are only listed. uv says outright that
+nobody else may change its cache, and the pnpm store is shared by all
+projects, so dustpan prints their command and leaves the rest to you.

@@ -12,7 +12,7 @@ def scan(backend, cancelled=lambda: False, root=""):
 def test_finds_arrive_through_the_callback(backend):
     finds, end = scan(backend)
     assert len(finds) > 1000 and not end.stopped and end.folders > 100
-    assert [cache.title for cache, _ in end.caches][0] == "pnpm store"
+    assert [cache.title for cache, _ in end.caches][0] == "uv"
 
 
 def test_only_the_given_folder(backend, computer):

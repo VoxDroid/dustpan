@@ -113,7 +113,7 @@ class CliTest(unittest.TestCase):
         self.assertIn("stays: no Cargo.toml", self.run_cli("why", self.target))
         self.assertIn("does not know", self.run_cli("why", self.home + "\\app"))
         self.assertIn("application data", self.run_cli("why", self.home + "\\AppData\\Local\\x"))
-        self.assertIn("yarn cache clean", self.run_cli("why", self.home + "\\AppData\\Local\\Yarn\\Cache"))
+        self.assertIn("uv cache clean", self.run_cli("why", self.home + "\\AppData\\Local\\uv\\cache"))
         with self.assertRaises(SystemExit):
             self.run_cli("why", self.home + "\\nothing\\here")
 
