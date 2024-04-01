@@ -32,6 +32,7 @@ enum Test {
     KnownFolders {
         names: &'static [&'static str],
         pattern: Option<fn(&str) -> bool>,
+        mark: &'static str,
     },
     KnownFiles(&'static [&'static str]),
 }
@@ -222,7 +223,7 @@ impl Need {
                     .flatten()
                 }
             },
-            Test::KnownFolders { names, pattern } => plain(known_folders(look, names, pattern)?),
+            Test::KnownFolders { names, pattern, mark } => plain(known_folders(look, names, pattern, mark)?),
             Test::KnownFiles(patterns) => plain(files(look.inside()?).all(|e| {
                 let name = e.name.to_lowercase();
                 patterns.iter().any(|p| like(&name, p))
@@ -231,11 +232,27 @@ impl Need {
     }
 }
 
-fn known_folders(look: &Look, names: &[&str], pattern: Option<fn(&str) -> bool>) -> io::Result<bool> {
-    Ok(folders(look.inside()?).all(|folder| {
+fn known_folders(
+    look: &Look,
+    names: &[&str],
+    pattern: Option<fn(&str) -> bool>,
+    mark: &str,
+) -> io::Result<bool> {
+    for folder in folders(look.inside()?) {
         let name = folder.name.to_lowercase();
-        names.contains(&name.as_str()) || pattern.is_some_and(|fits| fits(&name))
-    }))
+        if names.contains(&name.as_str()) || pattern.is_some_and(|fits| fits(&name)) {
+            continue;
+        }
+        if mark.is_empty() {
+            return Ok(false);
+        }
+        let there = look.disk.list(&paths::join(&look.path, &name))?;
+        let has = |wanted: &str| files(&there).any(|e| e.name.to_lowercase() == wanted);
+        if !has(mark) {
+            return Ok(false);
+        }
+    }
+    Ok(true)
 }
 
 fn need(text: impl Into<String>, lacking: &str, test: Test) -> Need {
@@ -317,11 +334,11 @@ fn inside_folder(names: &'static [&'static str]) -> Need {
     )
 }
 
-fn known(names: &'static [&'static str], pattern: Option<fn(&str) -> bool>) -> Need {
+fn known(names: &'static [&'static str], pattern: Option<fn(&str) -> bool>, mark: &'static str) -> Need {
     need(
         "only folders that the tool makes",
         "a folder in it that the tool did not make",
-        Test::KnownFolders { names, pattern },
+        Test::KnownFolders { names, pattern, mark },
     )
 }
 
@@ -451,6 +468,7 @@ fn all() -> Vec<Rule> {
                     known(
                         &["lib", "lib64", "scripts", "include", "share", "etc", "bin"],
                         None,
+                        "",
                     ),
                     known_files(&[
                         "pyvenv.cfg",
@@ -502,6 +520,7 @@ fn all() -> Vec<Rule> {
                     known(
                         &["debug", "release", "doc", "tmp", "package"],
                         Some(target_triple),
+                        ".cargo-lock",
                     ),
                     known_files(&[".rustc_info.json", "cachedir.tag", ".cargo-lock"]),
                 ],
