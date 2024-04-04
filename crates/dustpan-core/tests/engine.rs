@@ -4,7 +4,7 @@ mod common;
 
 use std::sync::Arc;
 
-use common::What::Size;
+use common::What::{Size, Text};
 use common::{disk, examiner, places, small, DAY, HOME, NOW};
 use dustpan_core::memory::index;
 use dustpan_core::rules::{by_key, Look};
@@ -177,6 +177,26 @@ fn what_the_rules_ask_for() {
         let files = [("D:\\a\\.pytest_cache\\CACHEDIR.TAG", text)];
         assert_eq!(missing("python-tools", tools, &files).is_none(), fine, "{text}");
     }
+}
+
+#[test]
+fn cmake_does_not_take_your_folders_or_sources() {
+    let cache = "A:B=C\r\nCMAKE_HOME_DIRECTORY:INTERNAL=D:/p\r\n";
+    let build = || {
+        disk(&[
+            ("D:\\p\\CMakeLists.txt", Size(1)),
+            ("D:\\p\\out\\CMakeFiles\\x", Size(1)),
+            ("D:\\p\\out\\sub\\cmake_install.cmake", Size(1)),
+            ("D:\\p\\out\\CMakeCache.txt", Text(cache)),
+        ])
+    };
+    let rule = by_key("cmake-build").unwrap();
+    let missing = |disk: &MemoryDisk| rule.missing(&Look::new(disk, "D:\\p\\out")).unwrap();
+    assert_eq!(missing(&build()), None);
+    // Sources in a folder that no longer has them.
+    let disk = build();
+    disk.delete_all("D:\\p\\CMakeLists.txt");
+    assert!(missing(&disk).is_some());
 }
 
 #[test]
