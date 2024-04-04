@@ -35,6 +35,7 @@ enum Test {
         mark: &'static str,
     },
     KnownFiles(&'static [&'static str]),
+    CmakeHome,
 }
 
 #[derive(Debug)]
@@ -228,6 +229,10 @@ impl Need {
                 let name = e.name.to_lowercase();
                 patterns.iter().any(|p| like(&name, p))
             })),
+            Test::CmakeHome => cmake_home(look)?.then(|| Evidence {
+                text: text.to_string(),
+                file: Some("CMakeCache.txt".into()),
+            }),
         })
     }
 }
@@ -251,6 +256,30 @@ fn known_folders(
         if !has(mark) {
             return Ok(false);
         }
+    }
+    Ok(true)
+}
+
+/// CMakeCache.txt says the sources are in another folder that still exists.
+fn cmake_home(look: &Look) -> io::Result<bool> {
+    let data = look
+        .disk
+        .read(&paths::join(&look.path, "CMakeCache.txt"), 1 << 20)?;
+    let text = String::from_utf8_lossy(&data);
+    let Some(home) = text
+        .lines()
+        .find_map(|line| line.strip_prefix("CMAKE_HOME_DIRECTORY:INTERNAL="))
+    else {
+        return Ok(false);
+    };
+    let home = paths::tidy(home);
+    let found = if paths::lettered(&home) {
+        look.disk.look(&paths::join(&home, "CMakeLists.txt"))?
+    } else {
+        None
+    };
+    if found.map_or(true, |found| found.folder) {
+        return Ok(false);
     }
     Ok(true)
 }
@@ -347,6 +376,14 @@ fn known_files(patterns: &'static [&'static str]) -> Need {
         "only files that the tool makes",
         "a file in it that the tool did not make",
         Test::KnownFiles(patterns),
+    )
+}
+
+fn cmake() -> Need {
+    need(
+        "a CMakeCache.txt whose sources are elsewhere",
+        "",
+        Test::CmakeHome,
     )
 }
 
@@ -526,6 +563,21 @@ fn all() -> Vec<Rule> {
                 ],
                 "cargo build",
                 CARGO_CLEAN,
+            )
+        },
+        Rule {
+            level: Level::Check,
+            ..rule(
+                "cmake-build",
+                "CMake build",
+                &[],
+                vec![
+                    inside(&["CMakeCache.txt"]),
+                    inside_folder(&["CMakeFiles"]),
+                    cmake(),
+                ],
+                "cmake -S <sources> -B <this folder>",
+                "https://cmake.org/cmake/help/latest/manual/cmake.1.html",
             )
         },
     ]
