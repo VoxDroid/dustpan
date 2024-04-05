@@ -278,7 +278,15 @@ fn cmake_home(look: &Look) -> io::Result<bool> {
     } else {
         None
     };
-    if found.map_or(true, |found| found.folder) {
+    let here_too = files(look.inside()?).any(|e| e.name.to_lowercase() == "cmakelists.txt");
+    if found.map_or(true, |found| found.folder) || here_too {
+        return Ok(false);
+    }
+    let here = paths::key(&look.path);
+    let inside_sources = std::iter::once(home.clone())
+        .chain(paths::above(&home))
+        .any(|folder| paths::key(&folder) == here);
+    if inside_sources {
         return Ok(false);
     }
     Ok(true)
