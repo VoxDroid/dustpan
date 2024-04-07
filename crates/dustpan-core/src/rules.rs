@@ -583,6 +583,11 @@ fn all() -> Vec<Rule> {
                     inside(&["CMakeCache.txt"]),
                     inside_folder(&["CMakeFiles"]),
                     cmake(),
+                    known(
+                        &["cmakefiles", "_deps", "testing", ".cmake"],
+                        None,
+                        "cmake_install.cmake",
+                    ),
                 ],
                 "cmake -S <sources> -B <this folder>",
                 "https://cmake.org/cmake/help/latest/manual/cmake.1.html",
