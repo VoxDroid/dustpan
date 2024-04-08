@@ -171,6 +171,11 @@ fn target_triple(name: &str) -> bool {
     known && !tail.is_empty() && tail.chars().all(|c| word(c) || c == '-')
 }
 
+/// `.*\.dir`
+fn dir_folder(name: &str) -> bool {
+    name.ends_with(".dir")
+}
+
 const SIGNATURE: &[u8] = b"Signature: 8a477f597d28d172789f06886806bc55";
 
 fn seen(text: &str, file: Option<&Entry>) -> Option<Evidence> {
@@ -585,7 +590,7 @@ fn all() -> Vec<Rule> {
                     cmake(),
                     known(
                         &["cmakefiles", "_deps", "testing", ".cmake"],
-                        None,
+                        Some(dir_folder),
                         "cmake_install.cmake",
                     ),
                 ],
