@@ -193,9 +193,11 @@ fn cmake_does_not_take_your_folders_or_sources() {
     let rule = by_key("cmake-build").unwrap();
     let missing = |disk: &MemoryDisk| rule.missing(&Look::new(disk, "D:\\p\\out")).unwrap();
     assert_eq!(missing(&build()), None);
-    let disk = build();
-    disk.file("D:\\p\\out\\CMakeLists.txt", 1);
-    assert!(missing(&disk).is_some());
+    for extra in ["D:\\p\\out\\thesis\\a.docx", "D:\\p\\out\\CMakeLists.txt"] {
+        let disk = build();
+        disk.file(extra, 1);
+        assert!(missing(&disk).is_some(), "{extra}");
+    }
     // Sources in a folder that no longer has them.
     let disk = build();
     disk.delete_all("D:\\p\\CMakeLists.txt");
