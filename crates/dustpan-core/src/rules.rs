@@ -82,6 +82,11 @@ impl Rule {
     pub fn missing(&self, look: &Look) -> io::Result<Option<String>> {
         Ok(self.check(look)?.err())
     }
+
+    /// True when all evidence is there. What cannot be read is no evidence.
+    pub fn seen(&self, look: &Look) -> bool {
+        matches!(self.check(look), Ok(Ok(_)))
+    }
 }
 
 /// What there is to see around one path. Reads only what is asked for.
