@@ -263,7 +263,7 @@ fn known_folders(
         }
         let there = look.disk.list(&paths::join(&look.path, &name))?;
         let has = |wanted: &str| files(&there).any(|e| e.name.to_lowercase() == wanted);
-        if !has(mark) {
+        if !has(mark) || has("cmakelists.txt") {
             return Ok(false);
         }
     }
