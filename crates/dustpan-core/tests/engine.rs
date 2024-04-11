@@ -193,7 +193,11 @@ fn cmake_does_not_take_your_folders_or_sources() {
     let rule = by_key("cmake-build").unwrap();
     let missing = |disk: &MemoryDisk| rule.missing(&Look::new(disk, "D:\\p\\out")).unwrap();
     assert_eq!(missing(&build()), None);
-    for extra in ["D:\\p\\out\\thesis\\a.docx", "D:\\p\\out\\CMakeLists.txt"] {
+    for extra in [
+        "D:\\p\\out\\thesis\\a.docx",
+        "D:\\p\\out\\CMakeLists.txt",
+        "D:\\p\\out\\sub\\CMakeLists.txt",
+    ] {
         let disk = build();
         disk.file(extra, 1);
         assert!(missing(&disk).is_some(), "{extra}");
