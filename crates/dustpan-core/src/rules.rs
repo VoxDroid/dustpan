@@ -35,6 +35,7 @@ enum Test {
         mark: &'static str,
     },
     KnownFiles(&'static [&'static str]),
+    NothingOlder(&'static str),
     CmakeHome,
 }
 
@@ -239,6 +240,16 @@ impl Need {
                 let name = e.name.to_lowercase();
                 patterns.iter().any(|p| like(&name, p))
             })),
+            Test::NothingOlder(name) => {
+                let inside = look.inside()?;
+                let first = inside
+                    .iter()
+                    .filter(|e| e.name.to_lowercase() == name)
+                    .map(|e| e.born)
+                    .reduce(f64::min)
+                    .unwrap_or(0.0);
+                plain(inside.iter().all(|e| e.born >= first - 60.0))
+            }
             Test::CmakeHome => cmake_home(look)?.then(|| Evidence {
                 text: text.to_string(),
                 file: Some("CMakeCache.txt".into()),
@@ -394,6 +405,14 @@ fn known_files(patterns: &'static [&'static str]) -> Need {
         "only files that the tool makes",
         "a file in it that the tool did not make",
         Test::KnownFiles(patterns),
+    )
+}
+
+fn nothing_older(name: &'static str) -> Need {
+    need(
+        "nothing in it from before the build",
+        "something in it from before the build",
+        Test::NothingOlder(name),
     )
 }
 
@@ -598,6 +617,7 @@ fn all() -> Vec<Rule> {
                         Some(dir_folder),
                         "cmake_install.cmake",
                     ),
+                    nothing_older("cmakefiles"),
                 ],
                 "cmake -S <sources> -B <this folder>",
                 "https://cmake.org/cmake/help/latest/manual/cmake.1.html",
