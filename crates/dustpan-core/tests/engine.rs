@@ -202,6 +202,12 @@ fn cmake_does_not_take_your_folders_or_sources() {
         disk.file(extra, 1);
         assert!(missing(&disk).is_some(), "{extra}");
     }
+    let disk = build();
+    disk.file("D:\\p\\out\\thesis.docx", 1);
+    for name in ["CMakeFiles", "sub", "CMakeCache.txt"] {
+        disk.set_born(&format!("D:\\p\\out\\{name}"), 5000.0);
+    }
+    assert!(missing(&disk).unwrap().contains("before the build"));
     // Sources in a folder that no longer has them.
     let disk = build();
     disk.delete_all("D:\\p\\CMakeLists.txt");
