@@ -247,7 +247,7 @@ RULES = [
     Rule("python-venv", "Python venv", (".venv", "venv", "env"),
          (inside("pyvenv.cfg"), beside("requirements.txt", "pyproject.toml", "setup.py", "Pipfile"),
           known_folders({"lib", "lib64", "scripts", "include", "share", "etc", "bin"}),
-          known_files("pyvenv.cfg", ".gitignore", "pip-selfcheck.json")),
+          known_files("pyvenv.cfg", ".gitignore", "cachedir.tag", ".lock", "pip-selfcheck.json")),
          "python -m venv, then install the requirements",
          "https://docs.python.org/3/library/venv.html", CHECK),
     Rule("unity-library", "Unity Library", ("library",),
