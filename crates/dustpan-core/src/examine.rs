@@ -137,7 +137,8 @@ impl Examiner {
     }
 
     fn judge(&self, rule: &'static Rule, path: &str, look: &Look, watch: &Watch) -> Result<Find, Stays> {
-        if let Some(why) = self.guard.refuse(path, None, false) {
+        let home = rule.home.map(|home| home(&self.guard.places));
+        if let Some(why) = self.guard.refuse(path, home.as_deref(), rule.each) {
             return stays(why);
         }
         if let Some(why) = self.guard.linked(&*self.disk, path)? {

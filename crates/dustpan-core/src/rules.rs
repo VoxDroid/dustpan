@@ -9,7 +9,7 @@ use std::sync::OnceLock;
 
 use crate::disk::{Disk, Entry, Link};
 use crate::examine::Evidence;
-use crate::paths;
+use crate::{paths, places::Places};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Level {
@@ -58,6 +58,10 @@ pub struct Rule {
     pub rebuild: &'static str,
     pub source: &'static str,
     pub level: Level,
+    /// The one folder this rule is about.
+    pub home: Option<fn(&Places) -> String>,
+    /// Applies to the things directly in `home`, not to `home`.
+    pub each: bool,
     /// Many small ones, shown as one.
     pub together: bool,
 }
@@ -440,6 +444,8 @@ fn rule(
         rebuild,
         source,
         level: Level::Safe,
+        home: None,
+        each: false,
         together: false,
     }
 }
@@ -632,6 +638,20 @@ fn all() -> Vec<Rule> {
                 ],
                 "cmake -S <sources> -B <this folder>",
                 "https://cmake.org/cmake/help/latest/manual/cmake.1.html",
+            )
+        },
+        Rule {
+            level: Level::Check,
+            home: Some(Places::temp),
+            each: true,
+            together: true,
+            ..rule(
+                "old-temp",
+                "temp files",
+                &[],
+                vec![],
+                "from the Recycle Bin, should a program still want it",
+                "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/cleanmgr",
             )
         },
     ]
