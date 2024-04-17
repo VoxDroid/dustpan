@@ -112,6 +112,30 @@ fn what_git_has() {
 }
 
 #[test]
+fn temp_files() {
+    let temp = places().temp();
+    let build = || {
+        let disk = disk(&[
+            (format!("{temp}\\old\\x"), Size(9)),
+            (format!("{temp}\\new\\x"), Size(9)),
+            (format!("{temp}\\repo\\.git\\HEAD"), Size(1)),
+        ]);
+        disk
+    };
+    found(ask(build(), &format!("{temp}\\old"), "old-temp"));
+    assert!(why(&ask(build(), &format!("{temp}\\repo"), "old-temp")).contains("git"));
+    assert_eq!(
+        why(&ask(build(), &format!("{temp}\\old\\x"), "old-temp")),
+        "not where the rule says"
+    );
+    let elsewhere = small(&["D:\\w\\x\\y"]);
+    assert_eq!(
+        why(&ask(elsewhere, "D:\\w\\x", "old-temp")),
+        "not where the rule says"
+    );
+}
+
+#[test]
 fn measuring() {
     let build = || {
         let disk = disk(&[("D:\\a\\1", Size(10)), ("D:\\a\\b\\2", Size(20))]);
