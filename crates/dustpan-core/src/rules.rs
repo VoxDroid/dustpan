@@ -62,6 +62,8 @@ pub struct Rule {
     pub home: Option<fn(&Places) -> String>,
     /// Applies to the things directly in `home`, not to `home`.
     pub each: bool,
+    /// Untouched for at least this long.
+    pub days: u64,
     /// Many small ones, shown as one.
     pub together: bool,
 }
@@ -446,6 +448,7 @@ fn rule(
         level: Level::Safe,
         home: None,
         each: false,
+        days: 0,
         together: false,
     }
 }
@@ -644,6 +647,7 @@ fn all() -> Vec<Rule> {
             level: Level::Check,
             home: Some(Places::temp),
             each: true,
+            days: 7,
             together: true,
             ..rule(
                 "old-temp",

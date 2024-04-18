@@ -148,7 +148,7 @@ impl Examiner {
             return stays("another name");
         }
         let mut evidence = rule.check(look)?.or_else(stays)?;
-        let days = self.days;
+        let days = rule.days.max(self.days);
         let long = days.saturating_mul(ages::DAY) as f64;
         let newest = if days > 0 { self.now - long } else { f64::INFINITY };
         let Some(top) = self.disk.look(path)? else {
