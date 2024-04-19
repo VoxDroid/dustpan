@@ -120,9 +120,14 @@ fn temp_files() {
             (format!("{temp}\\new\\x"), Size(9)),
             (format!("{temp}\\repo\\.git\\HEAD"), Size(1)),
         ]);
+        disk.set_age(&format!("{temp}\\new\\x"), 6.0);
         disk
     };
     found(ask(build(), &format!("{temp}\\old"), "old-temp"));
+    assert_eq!(
+        why(&ask(build(), &format!("{temp}\\new"), "old-temp")),
+        "changed 6 days ago"
+    );
     assert!(why(&ask(build(), &format!("{temp}\\repo"), "old-temp")).contains("git"));
     assert_eq!(
         why(&ask(build(), &format!("{temp}\\old\\x"), "old-temp")),
