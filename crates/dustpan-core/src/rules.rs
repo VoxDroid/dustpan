@@ -29,6 +29,7 @@ enum Test {
     Signed(&'static str),
     BesideFolder(&'static str),
     InsideFolder(&'static [&'static str]),
+    Named(&'static [&'static str]),
     KnownFolders {
         names: &'static [&'static str],
         pattern: Option<fn(&str) -> bool>,
@@ -241,6 +242,10 @@ impl Need {
                     .flatten()
                 }
             },
+            Test::Named(patterns) => {
+                let name = paths::name(&look.path).to_lowercase();
+                plain(patterns.iter().any(|p| like(&name, p)))
+            }
             Test::KnownFolders { names, pattern, mark } => plain(known_folders(look, names, pattern, mark)?),
             Test::KnownFiles(patterns) => plain(files(look.inside()?).all(|e| {
                 let name = e.name.to_lowercase();
@@ -395,6 +400,14 @@ fn inside_folder(names: &'static [&'static str]) -> Need {
         format!("a folder {names_read} in it"),
         &lacking,
         Test::InsideFolder(names),
+    )
+}
+
+fn called(patterns: &'static [&'static str]) -> Need {
+    need(
+        format!("a name like {}", patterns.join(" or ")),
+        "",
+        Test::Named(patterns),
     )
 }
 
@@ -656,6 +669,21 @@ fn all() -> Vec<Rule> {
                 vec![],
                 "from the Recycle Bin, should a program still want it",
                 "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/cleanmgr",
+            )
+        },
+        Rule {
+            level: Level::Check,
+            home: Some(|places| paths::join(&places.local, "CrashDumps")),
+            each: true,
+            days: 7,
+            together: true,
+            ..rule(
+                "crash-dumps",
+                "crash dump",
+                &[],
+                vec![called(&["*.dmp"])],
+                "from the Recycle Bin; it only helps to find out why something crashed",
+                "https://learn.microsoft.com/en-us/windows/win32/wer/collecting-user-mode-dumps",
             )
         },
     ]
