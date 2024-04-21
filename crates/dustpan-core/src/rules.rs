@@ -30,6 +30,7 @@ enum Test {
     BesideFolder(&'static str),
     InsideFolder(&'static [&'static str]),
     Named(&'static [&'static str]),
+    PlainFile,
     KnownFolders {
         names: &'static [&'static str],
         pattern: Option<fn(&str) -> bool>,
@@ -246,6 +247,11 @@ impl Need {
                 let name = paths::name(&look.path).to_lowercase();
                 plain(patterns.iter().any(|p| like(&name, p)))
             }
+            Test::PlainFile => plain(
+                look.disk
+                    .look(&look.path)?
+                    .is_some_and(|e| !e.folder && e.link == Link::Plain),
+            ),
             Test::KnownFolders { names, pattern, mark } => plain(known_folders(look, names, pattern, mark)?),
             Test::KnownFiles(patterns) => plain(files(look.inside()?).all(|e| {
                 let name = e.name.to_lowercase();
@@ -409,6 +415,10 @@ fn called(patterns: &'static [&'static str]) -> Need {
         "",
         Test::Named(patterns),
     )
+}
+
+fn plain_file() -> Need {
+    need("a plain file", "", Test::PlainFile)
 }
 
 fn known(names: &'static [&'static str], pattern: Option<fn(&str) -> bool>, mark: &'static str) -> Need {
@@ -681,7 +691,7 @@ fn all() -> Vec<Rule> {
                 "crash-dumps",
                 "crash dump",
                 &[],
-                vec![called(&["*.dmp"])],
+                vec![called(&["*.dmp"]), plain_file()],
                 "from the Recycle Bin; it only helps to find out why something crashed",
                 "https://learn.microsoft.com/en-us/windows/win32/wer/collecting-user-mode-dumps",
             )
