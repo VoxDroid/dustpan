@@ -29,6 +29,7 @@ enum Test {
     Signed(&'static str),
     BesideFolder(&'static str),
     InsideFolder(&'static [&'static str]),
+    Starts(&'static [u8]),
     Named(&'static [&'static str]),
     PlainFile,
     KnownFolders {
@@ -243,6 +244,10 @@ impl Need {
                     .flatten()
                 }
             },
+            Test::Starts(magic) => (look.disk.read(&look.path, magic.len())? == magic).then(|| Evidence {
+                text: text.to_string(),
+                file: Some(paths::name(&look.path).to_string()),
+            }),
             Test::Named(patterns) => {
                 let name = paths::name(&look.path).to_lowercase();
                 plain(patterns.iter().any(|p| like(&name, p)))
@@ -407,6 +412,10 @@ fn inside_folder(names: &'static [&'static str]) -> Need {
         &lacking,
         Test::InsideFolder(names),
     )
+}
+
+fn starts(magic: &'static [u8], what: &str) -> Need {
+    need(what, "", Test::Starts(magic))
 }
 
 fn called(patterns: &'static [&'static str]) -> Need {
@@ -691,7 +700,11 @@ fn all() -> Vec<Rule> {
                 "crash-dumps",
                 "crash dump",
                 &[],
-                vec![called(&["*.dmp"]), plain_file()],
+                vec![
+                    called(&["*.dmp"]),
+                    plain_file(),
+                    starts(b"MDMP", "a real minidump"),
+                ],
                 "from the Recycle Bin; it only helps to find out why something crashed",
                 "https://learn.microsoft.com/en-us/windows/win32/wer/collecting-user-mode-dumps",
             )
