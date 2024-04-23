@@ -158,14 +158,24 @@ fn named<'e>(among: impl Iterator<Item = &'e Entry> + Clone, wanted: &[&str]) ->
     })
 }
 
-/// `*` stands for any run of letters; a pattern has at most one.
+/// `*` and `?` as in `fnmatch`; none of the patterns here has brackets.
 fn like(name: &str, pattern: &str) -> bool {
-    match pattern.split_once('*') {
-        Some((head, tail)) => {
-            name.len() >= head.len() + tail.len() && name.starts_with(head) && name.ends_with(tail)
+    let (name, pattern): (Vec<char>, Vec<char>) = (name.chars().collect(), pattern.chars().collect());
+    let (mut n, mut p, mut back) = (0, 0, None);
+    while n < name.len() {
+        if p < pattern.len() && pattern[p] == '*' {
+            back = Some((p, n));
+            p += 1;
+        } else if p < pattern.len() && (pattern[p] == '?' || pattern[p] == name[n]) {
+            (n, p) = (n + 1, p + 1);
+        } else if let Some((star, from)) = back {
+            (p, n) = (star + 1, from + 1);
+            back = Some((star, from + 1));
+        } else {
+            return false;
         }
-        None => name == pattern,
     }
+    pattern[p..].iter().all(|&c| c == '*')
 }
 
 fn like_any(name: &str, patterns: &[&str]) -> bool {
