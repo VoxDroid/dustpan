@@ -719,6 +719,20 @@ fn all() -> Vec<Rule> {
                 "https://learn.microsoft.com/en-us/windows/win32/wer/collecting-user-mode-dumps",
             )
         },
+        Rule {
+            level: Level::Check,
+            home: Some(|places| places.downloads.clone()),
+            each: true,
+            days: 90,
+            ..rule(
+                "old-installer",
+                "old installer",
+                &[],
+                vec![called(&["*setup*.exe", "*installer*.exe"]), plain_file()],
+                "download it again",
+                "https://learn.microsoft.com/en-us/windows/win32/msi/windows-installer-portal",
+            )
+        },
     ]
 }
 
