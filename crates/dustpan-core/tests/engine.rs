@@ -206,6 +206,15 @@ fn what_the_rules_ask_for() {
         let files = [("D:\\a\\.pytest_cache\\CACHEDIR.TAG", text)];
         assert_eq!(missing("python-tools", tools, &files).is_none(), fine, "{text}");
     }
+
+    for (name, start, offered) in [("App-Setup-1.2.exe", "MZ..", true), ("tool.exe", "MZ..", false)] {
+        let path = format!("D:\\a\\{name}");
+        assert_eq!(
+            missing("old-installer", &path, &[(&path, start)]).is_none(),
+            offered,
+            "{name}"
+        );
+    }
 }
 
 #[test]
