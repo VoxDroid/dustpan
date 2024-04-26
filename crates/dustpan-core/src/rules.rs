@@ -728,7 +728,11 @@ fn all() -> Vec<Rule> {
                 "old-installer",
                 "old installer",
                 &[],
-                vec![called(&["*setup*.exe", "*installer*.exe"]), plain_file()],
+                vec![
+                    called(&["*setup*.exe", "*installer*.exe"]),
+                    plain_file(),
+                    starts(b"MZ", "a real program"),
+                ],
                 "download it again",
                 "https://learn.microsoft.com/en-us/windows/win32/msi/windows-installer-portal",
             )
