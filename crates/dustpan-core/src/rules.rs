@@ -31,6 +31,7 @@ enum Test {
     InsideFolder(&'static [&'static str]),
     Starts(&'static [u8]),
     Named(&'static [&'static str]),
+    Installer,
     PlainFile,
     KnownFolders {
         names: &'static [&'static str],
@@ -262,6 +263,17 @@ impl Need {
                 let name = paths::name(&look.path).to_lowercase();
                 plain(patterns.iter().any(|p| like(&name, p)))
             }
+            Test::Installer => {
+                let magic: &[u8] = if look.path.to_lowercase().ends_with(".msi") {
+                    b"\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1"
+                } else {
+                    b"MZ"
+                };
+                (look.disk.read(&look.path, magic.len())? == magic).then(|| Evidence {
+                    text: text.to_string(),
+                    file: Some(paths::name(&look.path).to_string()),
+                })
+            }
             Test::PlainFile => plain(
                 look.disk
                     .look(&look.path)?
@@ -434,6 +446,10 @@ fn called(patterns: &'static [&'static str]) -> Need {
         "",
         Test::Named(patterns),
     )
+}
+
+fn installer() -> Need {
+    need("a real installer", "", Test::Installer)
 }
 
 fn plain_file() -> Need {
@@ -729,9 +745,9 @@ fn all() -> Vec<Rule> {
                 "old installer",
                 &[],
                 vec![
-                    called(&["*setup*.exe", "*installer*.exe"]),
+                    called(&["*.msi", "*setup*.exe", "*installer*.exe"]),
                     plain_file(),
-                    starts(b"MZ", "a real program"),
+                    installer(),
                 ],
                 "download it again",
                 "https://learn.microsoft.com/en-us/windows/win32/msi/windows-installer-portal",
