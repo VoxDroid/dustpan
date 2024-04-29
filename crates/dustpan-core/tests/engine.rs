@@ -211,6 +211,7 @@ fn what_the_rules_ask_for() {
         ("App-Setup-1.2.exe", "MZ..", true),
         ("tool.exe", "MZ..", false),
         ("app-setup.exe", "PK..", false),
+        ("app.msi", "MZ......", false),
     ] {
         let path = format!("D:\\a\\{name}");
         assert_eq!(
