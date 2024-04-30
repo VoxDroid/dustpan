@@ -753,6 +753,17 @@ fn all() -> Vec<Rule> {
                 "https://learn.microsoft.com/en-us/windows/win32/msi/windows-installer-portal",
             )
         },
+        Rule {
+            home: Some(|places| paths::join(&paths::join(&places.local, "npm-cache"), "_cacache")),
+            ..rule(
+                "npm-cache",
+                "npm cache",
+                &[],
+                vec![inside_folder(&["content-v2"]), inside_folder(&["index-v5"])],
+                "npm downloads what it needs",
+                "https://docs.npmjs.com/cli/v10/commands/npm-cache",
+            )
+        },
     ]
 }
 
