@@ -41,6 +41,7 @@ enum Test {
     KnownFiles(&'static [&'static str]),
     NothingOlder(&'static str),
     CmakeHome,
+    Registries,
 }
 
 #[derive(Debug)]
@@ -202,6 +203,14 @@ fn dir_folder(name: &str) -> bool {
     name.ends_with(".dir")
 }
 
+/// The folder cargo makes for crates.io, like index.crates.io-1949cf8c6b5b557f
+fn registry(name: &str) -> bool {
+    let hash = name
+        .strip_prefix("index.crates.io-")
+        .or_else(|| name.strip_prefix("github.com-"));
+    hash.is_some_and(|hash| hash.len() == 16 && hash.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')))
+}
+
 const SIGNATURE: &[u8] = b"Signature: 8a477f597d28d172789f06886806bc55";
 
 fn seen(text: &str, file: Option<&Entry>) -> Option<Evidence> {
@@ -298,6 +307,15 @@ impl Need {
                 text: text.to_string(),
                 file: Some("CMakeCache.txt".into()),
             }),
+            Test::Registries => {
+                let inside = look.inside()?;
+                plain(
+                    !inside.is_empty()
+                        && inside
+                            .iter()
+                            .all(|e| e.folder && e.link == Link::Plain && registry(&e.name)),
+                )
+            }
         })
     }
 }
@@ -488,6 +506,14 @@ fn cmake() -> Need {
     )
 }
 
+fn registries() -> Need {
+    need(
+        "nothing in it but folders of registries",
+        "something else in it than folders of registries",
+        Test::Registries,
+    )
+}
+
 fn rule(
     key: &'static str,
     title: &'static str,
@@ -513,6 +539,7 @@ fn rule(
 
 const NPM_LOCK: &str = "https://docs.npmjs.com/cli/v10/configuring-npm/package-lock-json";
 const CARGO_CLEAN: &str = "https://doc.rust-lang.org/cargo/commands/cargo-clean.html";
+const CARGO_HOME: &str = "https://doc.rust-lang.org/cargo/guide/cargo-home.html";
 
 fn all() -> Vec<Rule> {
     vec![
@@ -762,6 +789,17 @@ fn all() -> Vec<Rule> {
                 vec![inside_folder(&["content-v2"]), inside_folder(&["index-v5"])],
                 "npm downloads what it needs",
                 "https://docs.npmjs.com/cli/v10/commands/npm-cache",
+            )
+        },
+        Rule {
+            home: Some(|places| paths::join(&places.profile, ".cargo\\registry\\cache")),
+            ..rule(
+                "cargo-registry-cache",
+                "crate downloads",
+                &[],
+                vec![beside_folder("index"), registries()],
+                "cargo downloads what it needs",
+                CARGO_HOME,
             )
         },
     ]
