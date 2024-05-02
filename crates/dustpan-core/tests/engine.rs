@@ -220,6 +220,24 @@ fn what_the_rules_ask_for() {
             "{name}"
         );
     }
+
+    let base = "D:\\r\\registry\\";
+    let (index, cache) = (
+        format!("{base}index\\x"),
+        format!("{base}cache\\index.crates.io-1949cf8c6b5b557f\\a.crate"),
+    );
+    let mine = format!("{base}cache\\mine\\x");
+    let folder = format!("{base}cache");
+    assert_eq!(
+        missing("cargo-registry-cache", &folder, &[(&index, "x"), (&cache, "x")]),
+        None
+    );
+    assert!(missing(
+        "cargo-registry-cache",
+        &folder,
+        &[(&index, "x"), (&cache, "x"), (&mine, "x")]
+    )
+    .is_some());
 }
 
 #[test]
