@@ -802,6 +802,17 @@ fn all() -> Vec<Rule> {
                 CARGO_HOME,
             )
         },
+        Rule {
+            home: Some(|places| paths::join(&places.profile, ".cargo\\registry\\src")),
+            ..rule(
+                "cargo-registry-src",
+                "unpacked crates",
+                &[],
+                vec![beside_folder("index"), registries()],
+                "cargo unpacks what it needs",
+                CARGO_HOME,
+            )
+        },
     ]
 }
 
