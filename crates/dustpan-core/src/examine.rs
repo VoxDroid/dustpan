@@ -4,6 +4,8 @@ use std::io;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 
+use serde::Serialize;
+
 use crate::disk::{Disk, Identity};
 use crate::measure::{watched, Measure, KEEP};
 use crate::rules::{Look, Rule};
@@ -11,31 +13,37 @@ use crate::watch::Watch;
 use crate::{ages, gitindex, guard::Guard, paths, strerror};
 
 /// One thing that speaks for a find, and the file it was seen in.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Evidence {
     pub text: String,
     pub file: Option<String>,
 }
 
-/// Something that may go.
-#[derive(Debug, Clone)]
+/// Something that may go. It serializes, but cannot be read back: what gets cleaned
+/// is what was examined here, never what somebody sends in.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Find {
     pub rule: &'static Rule,
     pub path: String,
     pub measure: Measure,
+    #[serde(skip)]
     pub identity: Identity,
     pub evidence: Vec<Evidence>,
 }
 
 /// Something that looked like it, and the reason it stays.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Left {
     pub rule: &'static Rule,
     pub path: String,
     pub why: String,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Answer {
     Find(Find),
     Left(Left),

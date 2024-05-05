@@ -7,11 +7,14 @@ use std::cell::OnceCell;
 use std::io;
 use std::sync::OnceLock;
 
+use serde::{Serialize, Serializer};
+
 use crate::disk::{Disk, Entry, Link};
 use crate::examine::Evidence;
 use crate::{paths, places::Places};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub enum Level {
     /// Made again by the tool that made it.
     Safe,
@@ -44,12 +47,14 @@ enum Test {
     Registries,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Need {
     /// What must be there.
     pub text: String,
     /// What to say when it is not.
     pub lacking: String,
+    #[serde(skip)]
     test: Test,
 }
 
@@ -71,6 +76,24 @@ pub struct Rule {
     pub days: u64,
     /// Many small ones, shown as one.
     pub together: bool,
+}
+
+impl Serialize for Rule {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        use serde::ser::SerializeStruct;
+        let mut out = serializer.serialize_struct("Rule", 10)?;
+        out.serialize_field("key", self.key)?;
+        out.serialize_field("title", self.title)?;
+        out.serialize_field("names", self.names)?;
+        out.serialize_field("needs", &self.needs)?;
+        out.serialize_field("rebuild", self.rebuild)?;
+        out.serialize_field("source", self.source)?;
+        out.serialize_field("level", &self.level)?;
+        out.serialize_field("each", &self.each)?;
+        out.serialize_field("days", &self.days)?;
+        out.serialize_field("together", &self.together)?;
+        out.end()
+    }
 }
 
 impl Rule {
