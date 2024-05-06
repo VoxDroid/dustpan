@@ -59,6 +59,12 @@ fn found_with_its_evidence() {
             ("no cloud files", None),
         ]
     );
+    let json = serde_json::to_string(&Answer::Find(find)).unwrap();
+    assert!(
+        json.contains("\"kind\":\"find\"") && json.contains("\"changed\""),
+        "{json}"
+    );
+    assert!(!json.contains("identity"), "{json}");
 }
 
 #[test]
