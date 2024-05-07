@@ -226,12 +226,17 @@ fn dir_folder(name: &str) -> bool {
     name.ends_with(".dir")
 }
 
-/// The folder cargo makes for crates.io, like index.crates.io-1949cf8c6b5b557f
+/// `[\w.-]+-[0-9a-f]{16}`, like index.crates.io-1949cf8c6b5b557f
 fn registry(name: &str) -> bool {
-    let hash = name
-        .strip_prefix("index.crates.io-")
-        .or_else(|| name.strip_prefix("github.com-"));
-    hash.is_some_and(|hash| hash.len() == 16 && hash.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')))
+    let bytes = name.as_bytes();
+    let Some(cut) = bytes.len().checked_sub(17).filter(|&cut| cut > 0) else {
+        return false;
+    };
+    bytes[cut] == b'-'
+        && bytes[cut + 1..]
+            .iter()
+            .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+        && name[..cut].chars().all(|c| word(c) || c == '.' || c == '-')
 }
 
 const SIGNATURE: &[u8] = b"Signature: 8a477f597d28d172789f06886806bc55";
