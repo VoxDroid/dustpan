@@ -239,6 +239,16 @@ fn registry(name: &str) -> bool {
         && name[..cut].chars().all(|c| word(c) || c == '.' || c == '-')
 }
 
+/// The lines of a text, ended by any of the characters Python ends a line with.
+fn lines(text: &str) -> impl Iterator<Item = &str> {
+    text.split(|c| {
+        matches!(
+            c,
+            '\n' | '\r' | '\x0b' | '\x0c' | '\x1c'..='\x1e' | '\u{85}' | '\u{2028}' | '\u{2029}'
+        )
+    })
+}
+
 const SIGNATURE: &[u8] = b"Signature: 8a477f597d28d172789f06886806bc55";
 
 fn seen(text: &str, file: Option<&Entry>) -> Option<Evidence> {
@@ -377,10 +387,7 @@ fn cmake_home(look: &Look) -> io::Result<bool> {
         .disk
         .read(&paths::join(&look.path, "CMakeCache.txt"), 1 << 20)?;
     let text = String::from_utf8_lossy(&data);
-    let Some(home) = text
-        .lines()
-        .find_map(|line| line.strip_prefix("CMAKE_HOME_DIRECTORY:INTERNAL="))
-    else {
+    let Some(home) = lines(&text).find_map(|line| line.strip_prefix("CMAKE_HOME_DIRECTORY:INTERNAL=")) else {
         return Ok(false);
     };
     let home = paths::tidy(home);
