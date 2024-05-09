@@ -400,12 +400,12 @@ fn cmake_home(look: &Look) -> io::Result<bool> {
     if found.map_or(true, |found| found.folder) || here_too {
         return Ok(false);
     }
-    let here = paths::key(&look.path);
-    let inside_sources = std::iter::once(home.clone())
-        .chain(paths::above(&home))
-        .any(|folder| paths::key(&folder) == here);
-    if inside_sources {
-        return Ok(false);
+    // The same folder can have two spellings, so ask the disk which folder it is.
+    let here = look.disk.identity(&look.path)?;
+    for folder in std::iter::once(home.clone()).chain(paths::above(&home)) {
+        if look.disk.identity(&folder)? == here {
+            return Ok(false);
+        }
     }
     Ok(true)
 }
