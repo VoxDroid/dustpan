@@ -146,6 +146,9 @@ impl Examiner {
 
     fn judge(&self, rule: &'static Rule, path: &str, look: &Look, watch: &Watch) -> Result<Find, Stays> {
         let home = rule.home.map(|home| home(&self.guard.places));
+        if home.as_deref() == Some("") {
+            return stays("not where the rule says");
+        }
         if let Some(why) = self.guard.refuse(path, home.as_deref(), rule.each) {
             return stays(why);
         }
