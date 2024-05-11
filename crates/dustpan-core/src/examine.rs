@@ -204,6 +204,9 @@ impl Examiner {
         }
         evidence.extend(passed.into_iter().map(|text| Evidence { text, file: None }));
         let identity = self.disk.identity(path)?;
+        if watch.cancelled() {
+            return Err(Stays::Cancelled);
+        }
         Ok(Find {
             rule,
             path: path.to_string(),
