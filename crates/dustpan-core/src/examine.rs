@@ -179,7 +179,7 @@ impl Examiner {
             return stays("a .dustpan-keep file says so");
         }
         let age = self.now - total.changed;
-        if total.cut || days > 0 && age < long {
+        if total.cut || age < long {
             let when = if age < ages::HOUR as f64 {
                 "just now".into()
             } else {
