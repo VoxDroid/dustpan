@@ -147,6 +147,16 @@ fn temp_files() {
 }
 
 #[test]
+fn a_change_in_the_future_stays() {
+    let disk = rust();
+    disk.set_age("D:\\w\\a\\target\\debug\\a.exe", 0.0);
+    let mut examiner = examiner(Arc::new(disk));
+    examiner.now = NOW - DAY;
+    let answer = examiner.examine(by_key("rust-target").unwrap(), TARGET);
+    assert_eq!(why(&answer), "changed just now");
+}
+
+#[test]
 fn measuring() {
     let build = || {
         let disk = disk(&[("D:\\a\\1", Size(10)), ("D:\\a\\b\\2", Size(20))]);
