@@ -725,7 +725,12 @@ fn all() -> Vec<Rule> {
                         Some(target_triple),
                         ".cargo-lock",
                     ),
-                    known_files(&[".rustc_info.json", "cachedir.tag", ".cargo-lock"]),
+                    known_files(&[
+                        ".rustc_info.json",
+                        "cachedir.tag",
+                        ".cargo-lock",
+                        ".future-incompat-report.json",
+                    ]),
                 ],
                 "cargo build",
                 CARGO_CLEAN,
