@@ -329,7 +329,7 @@ impl Need {
             Test::KnownFolders { names, pattern, mark } => plain(known_folders(look, names, pattern, mark)?),
             Test::KnownFiles(patterns) => plain(files(look.inside()?).all(|e| {
                 let name = e.name.to_lowercase();
-                patterns.iter().any(|p| like(&name, p))
+                patterns.iter().chain(&[".dustpan-keep*"]).any(|p| like(&name, p))
             })),
             Test::NothingOlder(name) => {
                 let inside = look.inside()?;
