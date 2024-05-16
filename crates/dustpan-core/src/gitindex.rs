@@ -81,7 +81,7 @@ pub fn names(data: &[u8], hash_size: usize) -> Result<Vec<String>, Error> {
         if version == 4 {
             let (strip, after) = number(data, at, end)?;
             at = after;
-            let Some(stop) = zero(data, at, end) else {
+            let Some(stop) = zero(data, at, end).filter(|_| strip <= last.len() as u64) else {
                 return unreadable("a broken name");
             };
             last.truncate(last.len() - strip as usize);
