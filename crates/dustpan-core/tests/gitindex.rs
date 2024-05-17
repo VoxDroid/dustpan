@@ -38,6 +38,19 @@ fn damaged() {
     ] {
         assert!(names(data, 20).is_err(), "{data:?}");
     }
+    // Every cut and every changed byte is an answer or a refusal, never a crash.
+    for version in [2, 4] {
+        let good = index(&["a", "b/c"], version, b"TREE\0\0\0\x02xx");
+        for at in 0..good.len() {
+            let _ = names(&good[..at], 20);
+            for value in [0, 1, 0x7f, 0x80, 0xff] {
+                let mut data = good.clone();
+                data[at] = value;
+                let _ = names(&data, 20);
+                let _ = names(&data, 32);
+            }
+        }
+    }
 }
 
 #[test]
