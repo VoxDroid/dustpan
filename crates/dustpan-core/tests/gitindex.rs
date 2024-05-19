@@ -1,8 +1,12 @@
-//! The index reader, on made-up indexes.
+//! The index reader, on made-up indexes and against git itself.
+
+#[path = "common/temp.rs"]
+mod temp;
 
 use dustpan_core::gitindex::{names, tracked, Error};
 use dustpan_core::memory::index;
-use dustpan_core::MemoryDisk;
+use dustpan_core::{MemoryDisk, RealDisk};
+use temp::Temp;
 
 const LONG: &str = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\
                     xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";
@@ -118,4 +122,39 @@ fn a_missing_index() {
 #[test]
 fn a_sparse_folder_counts_as_tracked() {
     assert!(tracked(&repo(&["lib/"]), "D:\\r\\lib\\target").unwrap());
+}
+
+#[test]
+fn against_git_itself() {
+    let git = |folder: &str, args: &[&str]| {
+        let out = std::process::Command::new("git")
+            .args(["-C", folder, "-c", "core.autocrlf=false"])
+            .args(args)
+            .output()
+            .expect("git is needed for this test");
+        assert!(
+            out.status.success(),
+            "git {args:?}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    };
+    for (version, form) in [
+        ("2", "sha1"),
+        ("3", "sha1"),
+        ("4", "sha1"),
+        ("2", "sha256"),
+        ("4", "sha256"),
+    ] {
+        let top = Temp::new();
+        git(&top.0, &["init", "-q", &format!("--object-format={form}")]);
+        let disk = RealDisk::new();
+        assert!(!tracked(&disk, &top.path("src")).unwrap());
+        for name in ["src\\a.txt", "src\\b.txt", "out\\kept\\c.txt", "loose\\d.txt"] {
+            top.write(name, b"");
+        }
+        git(&top.0, &["add", "src", "out"]);
+        git(&top.0, &["update-index", "--index-version", version]);
+        let answers = ["src", "out", "out\\kept", "loose"].map(|n| tracked(&disk, &top.path(n)).unwrap());
+        assert_eq!(answers, [true, true, true, false], "{version} {form}");
+    }
 }
