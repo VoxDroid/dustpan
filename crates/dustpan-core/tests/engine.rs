@@ -8,7 +8,7 @@ use common::What::{Size, Text};
 use common::{disk, examiner, places, small, DAY, HOME, NOW};
 use dustpan_core::memory::index;
 use dustpan_core::rules::{by_key, Look};
-use dustpan_core::{measure, Answer, Disk, Find, Guard, MemoryDisk};
+use dustpan_core::{measure, report, rules, Answer, Disk, Find, Guard, MemoryDisk};
 
 const MB: u64 = 1 << 20;
 
@@ -194,6 +194,21 @@ fn measuring() {
 }
 
 #[test]
+fn every_rule_can_be_explained() {
+    let mut keys: Vec<_> = rules().iter().map(|r| r.key).collect();
+    for rule in rules() {
+        assert!(rule.source.starts_with("https://"), "{}", rule.key);
+        assert!(!rule.needs.is_empty() || rule.home.is_some(), "{}", rule.key);
+        assert!(rule.names.iter().all(|n| *n == n.to_lowercase()));
+    }
+    let text = report::rules(rules()).join("\n");
+    assert!(rules().iter().all(|r| text.contains(r.source)));
+    keys.sort_unstable();
+    keys.dedup();
+    assert_eq!(keys.len(), rules().len());
+}
+
+#[test]
 fn what_the_rules_ask_for() {
     let missing = |key: &str, path: &str, files: &[(&str, &str)]| {
         let disk = MemoryDisk::new(NOW);
@@ -368,4 +383,20 @@ fn a_demo_disk_with_shown_sizes_and_old_folders() {
     assert_eq!(entry("D:\\w\\a").changed, NOW - 2.5 * DAY);
     assert_eq!(entry("D:\\w\\door").changed, NOW - 100.0 * DAY);
     assert_eq!(entry("D:\\w\\a\\Cargo.toml").changed, NOW - 100.0 * DAY);
+}
+
+#[test]
+fn a_missing_folder_reads_well() {
+    let disk = small(&["D:\\p\\Library\\ArtifactDB"]);
+    assert_eq!(
+        why(&ask(disk, "D:\\p\\Library", "unity-library")),
+        "no folder Assets next to it"
+    );
+    let disk = small(&["D:\\b\\CMakeCache.txt"]);
+    let missing = by_key("cmake-build")
+        .unwrap()
+        .missing(&Look::new(&disk, "D:\\b"))
+        .unwrap();
+    assert_eq!(missing.as_deref(), Some("no folder CMakeFiles in it"));
+    assert!(!report::rules(rules()).join("\n").contains("beside"));
 }

@@ -14,6 +14,7 @@ pub mod measure;
 pub mod memory;
 pub mod paths;
 pub mod places;
+pub mod report;
 pub mod rules;
 pub mod sizes;
 pub mod table;
