@@ -1,0 +1,19 @@
+[package]
+name = "dustpan-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "dustpan"
+path = "src/main.rs"
+
+[dependencies]
+dustpan-core.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true
