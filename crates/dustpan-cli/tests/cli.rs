@@ -11,7 +11,8 @@ fn dustpan(words: &[&str]) -> (u8, String) {
 }
 
 #[test]
-fn rules() {
+fn help_and_rules() {
+    assert!(dustpan(&[]).1.contains("rules"));
     let (code, text) = dustpan(&["rules"]);
     assert!(code == 0 && text.contains("Rust build"), "{text}");
 }
