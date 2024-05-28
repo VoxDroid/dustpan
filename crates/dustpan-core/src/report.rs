@@ -14,6 +14,7 @@ pub fn rules(known: &[Rule]) -> Vec<String> {
         if rule.days > 0 {
             lines.push(format!("  needs:    unchanged for {} days", rule.days));
         }
+        lines.push(format!("  get back: {}", rule.rebuild));
         lines.push(format!("  source:   {}", rule.source));
         lines.push(String::new());
     }
