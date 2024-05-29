@@ -1,12 +1,17 @@
 //! Turns finds into text.
 
-use crate::rules::Rule;
+use crate::rules::{Level, Rule};
 
 /// Every rule with its evidence and its source.
 pub fn rules(known: &[Rule]) -> Vec<String> {
     let mut lines = Vec::new();
     for rule in known {
-        lines.push(rule.title.to_string());
+        let look = if rule.level == Level::Safe {
+            ""
+        } else {
+            " (look first)"
+        };
+        lines.push(format!("{}{look}", rule.title));
         if !rule.names.is_empty() {
             lines.push(format!("  called:   {}", rule.names.join(" or ")));
         }
