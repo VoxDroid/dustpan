@@ -1,20 +1,24 @@
-//! The commands, away from `main` so that the tests can run them.
+//! The commands. `main` gives them the real computer; the tests a made-up one.
 
 #![deny(unsafe_op_in_unsafe_fn, missing_debug_implementations)]
 
 use std::io::Write;
+use std::sync::Arc;
 
+use dustpan_core::examine::now;
 use dustpan_core::report;
-use dustpan_core::rules;
+use dustpan_core::{paths, rules, Answer, Examiner, Guard, NoPlaces, Places, RealDisk};
 
 const HELP: &str = "usage: dustpan command ...
 
-  rules              list what can be cleaned and the evidence it needs";
+  rules              list what can be cleaned and the evidence it needs
+  why <path>         explain why a folder would or would not be offered";
 
 /// Returns the exit code.
-pub fn run(words: &[String], out: &mut dyn Write) -> u8 {
+pub fn run(words: &[String], places: &dyn Fn() -> Result<Places, NoPlaces>, out: &mut dyn Write) -> u8 {
     let words: Vec<&str> = words.iter().map(String::as_str).collect();
     let done = match words.as_slice() {
+        ["why", path] => why(path, places, out),
         ["rules"] => {
             let _ = writeln!(out, "{}", report::rules(rules()).join("\n"));
             Ok(())
@@ -32,4 +36,21 @@ pub fn run(words: &[String], out: &mut dyn Write) -> u8 {
             1
         }
     }
+}
+
+fn why(path: &str, places: &dyn Fn() -> Result<Places, NoPlaces>, out: &mut dyn Write) -> Result<(), String> {
+    let places = places().map_err(|e| e.to_string())?;
+    let examiner = Examiner::new(Arc::new(RealDisk::new()), Guard::new(places), now());
+    let fitting: Vec<_> = rules()
+        .iter()
+        .find(|rule| !rule.names.is_empty() && rule.fits(paths::name(path)))
+        .into_iter()
+        .collect();
+    let answers: Vec<Answer> = fitting.iter().map(|rule| examiner.examine(rule, path)).collect();
+    if let Some(find) = answers.iter().find_map(Answer::find) {
+        let _ = writeln!(out, "It may go: {}.", find.rule.title);
+    } else {
+        let _ = writeln!(out, "It stays.");
+    }
+    Ok(())
 }
