@@ -1,18 +1,67 @@
-//! The command line, run as the program runs it.
+//! The command line, on a small computer inside a temporary folder.
+
+#[path = "common/temp.rs"]
+mod temp;
 
 use dustpan_cli::run;
+use dustpan_core::Places;
+use temp::Temp;
 
-/// The exit code and what was printed.
-fn dustpan(words: &[&str]) -> (u8, String) {
-    let words: Vec<String> = words.iter().map(ToString::to_string).collect();
-    let mut out = Vec::new();
-    let code = run(&words, &mut out);
-    (code, String::from_utf8(out).unwrap())
+struct Computer {
+    _temp: Temp,
+    home: String,
+    target: String,
+    code: u8,
+}
+
+fn computer() -> Computer {
+    let temp = Temp::new();
+    temp.write("sam\\app\\Cargo.toml", b"x");
+    temp.write("sam\\app\\target\\.rustc_info.json", &vec![b'x'; 20_000_000]);
+    let home = temp.path("sam");
+    let target = format!("{home}\\app\\target");
+    Computer {
+        _temp: temp,
+        home,
+        target,
+        code: 0,
+    }
+}
+
+impl Computer {
+    /// Run a command; returns what it printed.
+    fn run(&mut self, args: &[&str]) -> String {
+        let home = self.home.clone();
+        let places = move || {
+            Ok(Places {
+                profile: home.clone(),
+                local: format!("{home}\\AppData\\Local"),
+                keep: vec![("profile".into(), home.clone())],
+                data: vec![format!("{home}\\AppData")],
+                ..Places::default()
+            })
+        };
+        let words: Vec<String> = args.iter().map(ToString::to_string).collect();
+        let mut out = Vec::new();
+        self.code = run(&words, &places, &mut out);
+        String::from_utf8(out).unwrap()
+    }
 }
 
 #[test]
 fn help_and_rules() {
-    assert!(dustpan(&[]).1.contains("rules"));
-    let (code, text) = dustpan(&["rules"]);
-    assert!(code == 0 && text.contains("Rust build"), "{text}");
+    let mut c = computer();
+    assert!(c.run(&[]).contains("why"));
+    assert!(c.run(&["rules"]).contains("Rust build"));
+}
+
+#[test]
+fn why() {
+    let mut c = computer();
+    let (home, target) = (c.home.clone(), c.target.clone());
+    assert!(c.run(&["why", &target]).contains("may go: Rust build"));
+    std::fs::remove_file(format!("{home}\\app\\Cargo.toml")).unwrap();
+    assert!(c.run(&["why", &target]).contains("It stays"));
+    assert!(c.run(&["why", &format!("{home}\\app")]).contains("It stays"));
+    assert_eq!(c.code, 0);
 }
