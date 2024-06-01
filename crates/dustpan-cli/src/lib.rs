@@ -49,8 +49,15 @@ fn why(path: &str, places: &dyn Fn() -> Result<Places, NoPlaces>, out: &mut dyn 
     let answers: Vec<Answer> = fitting.iter().map(|rule| examiner.examine(rule, path)).collect();
     if let Some(find) = answers.iter().find_map(Answer::find) {
         let _ = writeln!(out, "It may go: {}.", find.rule.title);
-    } else {
-        let _ = writeln!(out, "It stays.");
+        return Ok(());
+    }
+    for answer in &answers {
+        if let Answer::Left(left) = answer {
+            let _ = writeln!(out, "It stays: {}.", left.why);
+        }
+    }
+    if answers.is_empty() {
+        let _ = writeln!(out, "It stays: dustpan does not know what this is.");
     }
     Ok(())
 }
