@@ -61,7 +61,7 @@ fn why() {
     let (home, target) = (c.home.clone(), c.target.clone());
     assert!(c.run(&["why", &target]).contains("may go: Rust build"));
     std::fs::remove_file(format!("{home}\\app\\Cargo.toml")).unwrap();
-    assert!(c.run(&["why", &target]).contains("It stays"));
-    assert!(c.run(&["why", &format!("{home}\\app")]).contains("It stays"));
+    assert!(c.run(&["why", &target]).contains("stays: no Cargo.toml"));
+    assert!(c.run(&["why", &format!("{home}\\app")]).contains("does not know"));
     assert_eq!(c.code, 0);
 }
