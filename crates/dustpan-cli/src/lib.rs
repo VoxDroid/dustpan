@@ -43,8 +43,7 @@ fn why(path: &str, places: &dyn Fn() -> Result<Places, NoPlaces>, out: &mut dyn 
     let examiner = Examiner::new(Arc::new(RealDisk::new()), Guard::new(places), now());
     let fitting: Vec<_> = rules()
         .iter()
-        .find(|rule| !rule.names.is_empty() && rule.fits(paths::name(path)))
-        .into_iter()
+        .filter(|rule| !rule.names.is_empty() && rule.fits(paths::name(path)))
         .collect();
     let answers: Vec<Answer> = fitting.iter().map(|rule| examiner.examine(rule, path)).collect();
     if let Some(find) = answers.iter().find_map(Answer::find) {
