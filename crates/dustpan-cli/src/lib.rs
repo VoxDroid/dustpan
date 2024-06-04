@@ -9,13 +9,26 @@ use dustpan_core::examine::now;
 use dustpan_core::report;
 use dustpan_core::{paths, rules, Answer, Examiner, Guard, NoPlaces, Places, RealDisk};
 
+/// Everything a command gets from the outside.
+pub struct Env<'a> {
+    pub places: &'a dyn Fn() -> Result<Places, NoPlaces>,
+    pub out: &'a mut dyn Write,
+}
+
+impl std::fmt::Debug for Env<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Env").finish_non_exhaustive()
+    }
+}
+
 const HELP: &str = "usage: dustpan command ...
 
   rules              list what can be cleaned and the evidence it needs
   why <path>         explain why a folder would or would not be offered";
 
 /// Returns the exit code.
-pub fn run(words: &[String], places: &dyn Fn() -> Result<Places, NoPlaces>, out: &mut dyn Write) -> u8 {
+pub fn run(words: &[String], env: Env) -> u8 {
+    let Env { places, out } = env;
     let words: Vec<&str> = words.iter().map(String::as_str).collect();
     let done = match words.as_slice() {
         ["why", path] => why(path, places, out),
