@@ -3,7 +3,7 @@
 #[path = "common/temp.rs"]
 mod temp;
 
-use dustpan_cli::run;
+use dustpan_cli::{run, Env};
 use dustpan_core::Places;
 use temp::Temp;
 
@@ -43,7 +43,13 @@ impl Computer {
         };
         let words: Vec<String> = args.iter().map(ToString::to_string).collect();
         let mut out = Vec::new();
-        self.code = run(&words, &places, &mut out);
+        self.code = run(
+            &words,
+            Env {
+                places: &places,
+                out: &mut out,
+            },
+        );
         String::from_utf8(out).unwrap()
     }
 }
