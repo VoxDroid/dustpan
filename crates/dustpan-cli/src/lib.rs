@@ -13,6 +13,7 @@ use dustpan_core::{paths, rules, Answer, Examiner, Guard, NoPlaces, Places, Real
 pub struct Env<'a> {
     pub places: &'a dyn Fn() -> Result<Places, NoPlaces>,
     pub out: &'a mut dyn Write,
+    pub err: &'a mut dyn Write,
 }
 
 impl std::fmt::Debug for Env<'_> {
@@ -28,7 +29,7 @@ const HELP: &str = "usage: dustpan command ...
 
 /// Returns the exit code.
 pub fn run(words: &[String], env: Env) -> u8 {
-    let Env { places, out } = env;
+    let Env { places, out, err } = env;
     let words: Vec<&str> = words.iter().map(String::as_str).collect();
     let done = match words.as_slice() {
         ["why", path] => why(path, places, out),
@@ -42,10 +43,11 @@ pub fn run(words: &[String], env: Env) -> u8 {
         }
         _ => Err(HELP.to_string()),
     };
+    let _ = out.flush();
     match done {
         Ok(()) => 0,
         Err(text) => {
-            let _ = writeln!(out, "{text}");
+            let _ = writeln!(err, "{text}");
             1
         }
     }
