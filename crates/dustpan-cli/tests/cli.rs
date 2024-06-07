@@ -29,7 +29,7 @@ fn computer() -> Computer {
 }
 
 impl Computer {
-    /// Run a command; returns what it printed.
+    /// Run a command; returns both outputs together.
     fn run(&mut self, args: &[&str]) -> String {
         let home = self.home.clone();
         let places = move || {
@@ -42,15 +42,16 @@ impl Computer {
             })
         };
         let words: Vec<String> = args.iter().map(ToString::to_string).collect();
-        let mut out = Vec::new();
+        let (mut out, mut err) = (Vec::new(), Vec::new());
         self.code = run(
             &words,
             Env {
                 places: &places,
                 out: &mut out,
+                err: &mut err,
             },
         );
-        String::from_utf8(out).unwrap()
+        String::from_utf8(out).unwrap() + &String::from_utf8(err).unwrap()
     }
 }
 
