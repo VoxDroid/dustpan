@@ -38,19 +38,48 @@ const HELP: &str = "usage: dustpan command ...
   rules              list what can be cleaned and the evidence it needs
   why <path>         explain why a folder would or would not be offered";
 
+/// What was typed: the command, the folders and the options.
+#[derive(Default)]
+struct Args {
+    command: String,
+    paths: Vec<String>,
+}
+
+fn read_args(words: &[String]) -> Result<Args, String> {
+    let mut words = words.iter();
+    let mut args = Args {
+        command: words.next().cloned().unwrap_or_default(),
+        ..Args::default()
+    };
+    while let Some(word) = words.next() {
+        match word.as_str() {
+            other if other.starts_with('-') => return Err(format!("There is no option {other}.")),
+            other => args.paths.push(other.to_string()),
+        }
+    }
+    Ok(args)
+}
+
 /// Returns the exit code.
 pub fn run(words: &[String], env: Env) -> u8 {
     let Env { places, out, err } = env;
     let mut run = Run { places, out, err };
-    let words: Vec<&str> = words.iter().map(String::as_str).collect();
-    let done = match words.as_slice() {
-        ["why", path] => run.why(path),
-        ["rules"] => run.rules(),
-        [] | ["-h" | "--help"] => {
+    let args = match read_args(words) {
+        Ok(args) => args,
+        Err(text) => {
+            let _ = writeln!(run.err, "{text}");
+            return 1;
+        }
+    };
+    let done = match args.command.as_str() {
+        "why" if args.paths.len() == 1 => run.why(&args),
+        "why" => Err("why needs one path.".to_string()),
+        "rules" => run.rules(),
+        "" | "-h" | "--help" => {
             say!(run, "{HELP}");
             Ok(0)
         }
-        _ => Err(HELP.to_string()),
+        other => Err(format!("There is no command {other}.")),
     };
     let _ = run.out.flush();
     match done {
@@ -74,13 +103,14 @@ impl Run<'_> {
         Ok(0)
     }
 
-    fn why(&mut self, path: &str) -> Result<u8, String> {
+    fn why(&mut self, args: &Args) -> Result<u8, String> {
         let examiner = self.examiner()?;
+        let path = args.paths[0].clone();
         let fitting: Vec<_> = rules()
             .iter()
-            .filter(|rule| !rule.names.is_empty() && rule.fits(paths::name(path)))
+            .filter(|rule| !rule.names.is_empty() && rule.fits(paths::name(&path)))
             .collect();
-        let answers: Vec<Answer> = fitting.iter().map(|rule| examiner.examine(rule, path)).collect();
+        let answers: Vec<Answer> = fitting.iter().map(|rule| examiner.examine(rule, &path)).collect();
         if let Some(find) = answers.iter().find_map(Answer::find) {
             say!(self, "It may go: {}.", find.rule.title);
             return Ok(0);
