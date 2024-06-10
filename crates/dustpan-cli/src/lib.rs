@@ -106,10 +106,26 @@ impl Run<'_> {
     fn why(&mut self, args: &Args) -> Result<u8, String> {
         let examiner = self.examiner()?;
         let path = args.paths[0].clone();
-        let fitting: Vec<_> = rules()
+        let places = &examiner.guard.places;
+        let mut fitting: Vec<_> = rules()
             .iter()
-            .filter(|rule| !rule.names.is_empty() && rule.fits(paths::name(&path)))
+            .filter(|rule| {
+                let home = rule.home.map(|home| home(places)).filter(|h| !h.is_empty());
+                home.is_some_and(|home| {
+                    let there = if rule.each {
+                        paths::parent(&path)
+                    } else {
+                        path.clone()
+                    };
+                    paths::key(&there) == paths::key(&home)
+                })
+            })
             .collect();
+        fitting.extend(
+            rules().iter().filter(|rule| {
+                rule.home.is_none() && !rule.names.is_empty() && rule.fits(paths::name(&path))
+            }),
+        );
         let answers: Vec<Answer> = fitting.iter().map(|rule| examiner.examine(rule, &path)).collect();
         if let Some(find) = answers.iter().find_map(Answer::find) {
             say!(self, "It may go: {}.", find.rule.title);
