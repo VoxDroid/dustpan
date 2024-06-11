@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use dustpan_core::examine::now;
 use dustpan_core::report;
+use dustpan_core::rules::{by_key, Look};
 use dustpan_core::{paths, rules, Answer, Examiner, Guard, NoPlaces, Places, RealDisk};
 
 /// Everything a command gets from the outside.
@@ -91,6 +92,10 @@ pub fn run(words: &[String], env: Env) -> u8 {
     }
 }
 
+fn is_dir(path: &str) -> bool {
+    std::fs::metadata(paths::wide(path)).is_ok_and(|m| m.is_dir())
+}
+
 impl Run<'_> {
     fn examiner(&self) -> Result<Examiner, String> {
         let places = (self.places)().map_err(|e| e.to_string())?;
@@ -121,11 +126,18 @@ impl Run<'_> {
                 })
             })
             .collect();
-        fitting.extend(
-            rules().iter().filter(|rule| {
-                rule.home.is_none() && !rule.names.is_empty() && rule.fits(paths::name(&path))
-            }),
-        );
+        let look = Look::new(&*examiner.disk, &path);
+        for rule in rules() {
+            // A rule without a name has an opinion only when its evidence is there.
+            let fits = if rule.names.is_empty() {
+                is_dir(&path) && rule.seen(&look)
+            } else {
+                rule.fits(paths::name(&path))
+            };
+            if rule.home.is_none() && fits {
+                fitting.extend(by_key(rule.key));
+            }
+        }
         let answers: Vec<Answer> = fitting.iter().map(|rule| examiner.examine(rule, &path)).collect();
         if let Some(find) = answers.iter().find_map(Answer::find) {
             say!(self, "It may go: {}.", find.rule.title);
