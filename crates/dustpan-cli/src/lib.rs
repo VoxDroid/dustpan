@@ -126,6 +126,9 @@ impl Run<'_> {
                 })
             })
             .collect();
+        if !matches!(examiner.disk.look(&path), Ok(Some(_))) {
+            return Err(format!("There is nothing at {}.", &path));
+        }
         let look = Look::new(&*examiner.disk, &path);
         for rule in rules() {
             // A rule without a name has an opinion only when its evidence is there.
