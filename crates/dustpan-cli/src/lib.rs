@@ -126,6 +126,12 @@ impl Run<'_> {
                 })
             })
             .collect();
+        if fitting.is_empty() {
+            if let Some(never) = examiner.guard.closed(&path) {
+                say!(self, "It stays: {never}.");
+                return Ok(0);
+            }
+        }
         if !matches!(examiner.disk.look(&path), Ok(Some(_))) {
             return Err(format!("There is nothing at {}.", &path));
         }
