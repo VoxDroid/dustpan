@@ -71,6 +71,9 @@ fn why() {
     assert!(c.run(&["why", &target]).contains("stays: no Cargo.toml"));
     assert!(c.run(&["why", &format!("{home}\\app")]).contains("does not know"));
     assert!(c
+        .run(&["why", &format!("{home}\\AppData\\Local\\x")])
+        .contains("application data"));
+    assert!(c
         .run(&["why", &format!("{home}\\nothing\\here")])
         .contains("There is nothing"));
     assert_eq!(c.code, 1);
