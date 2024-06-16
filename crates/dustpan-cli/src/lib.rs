@@ -8,7 +8,7 @@ use std::sync::Arc;
 use dustpan_core::examine::now;
 use dustpan_core::report;
 use dustpan_core::rules::{by_key, Look};
-use dustpan_core::{paths, rules, Answer, Examiner, Guard, NoPlaces, Places, RealDisk};
+use dustpan_core::{paths, rules, strerror, Answer, Examiner, Guard, NoPlaces, Places, RealDisk};
 
 /// Everything a command gets from the outside.
 pub struct Env<'a> {
@@ -158,7 +158,16 @@ impl Run<'_> {
             }
         }
         if answers.is_empty() {
-            say!(self, "It stays: dustpan does not know what this is.");
+            let never = match examiner.guard.refuse(&path, None, false) {
+                Some(why) => Some(why),
+                None => examiner
+                    .guard
+                    .linked(&*examiner.disk, &path)
+                    .map_err(|e| format!("{}: {}", strerror(&e), &path))?
+                    .map(str::to_string),
+            };
+            let never = never.unwrap_or_else(|| "dustpan does not know what this is".into());
+            say!(self, "It stays: {never}.");
         }
         Ok(0)
     }
