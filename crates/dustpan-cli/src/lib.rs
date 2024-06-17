@@ -8,7 +8,7 @@ use std::sync::Arc;
 use dustpan_core::examine::now;
 use dustpan_core::report;
 use dustpan_core::rules::{by_key, Look};
-use dustpan_core::{paths, rules, strerror, Answer, Examiner, Guard, NoPlaces, Places, RealDisk};
+use dustpan_core::{paths, rules, sizes, strerror, Answer, Examiner, Guard, NoPlaces, Places, RealDisk};
 
 /// Everything a command gets from the outside.
 pub struct Env<'a> {
@@ -149,12 +149,18 @@ impl Run<'_> {
         }
         let answers: Vec<Answer> = fitting.iter().map(|rule| examiner.examine(rule, &path)).collect();
         if let Some(find) = answers.iter().find_map(Answer::find) {
-            say!(self, "It may go: {}.", find.rule.title);
+            let size = sizes::show(find.measure.size);
+            say!(
+                self,
+                "It may go: {}, {size}. To get it back: {}.",
+                find.rule.title,
+                find.rule.rebuild
+            );
             return Ok(0);
         }
         for answer in &answers {
             if let Answer::Left(left) = answer {
-                say!(self, "It stays: {}.", left.why);
+                say!(self, "It stays: {} ({}).", left.why, left.rule.title);
             }
         }
         if answers.is_empty() {
