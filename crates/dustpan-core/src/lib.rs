@@ -1,4 +1,4 @@
-//! Tells what on a Windows drive can go, and why.
+//! Finds what eats a Windows drive.
 //!
 //! When in doubt it refuses: a folder that stays costs some space, a folder that
 //! goes by mistake costs somebody's work.
@@ -16,6 +16,7 @@ pub mod paths;
 pub mod places;
 pub mod report;
 pub mod rules;
+pub mod scan;
 pub mod sizes;
 pub mod table;
 mod watch;
@@ -29,6 +30,7 @@ pub use measure::{measure, measure_until, Measure};
 pub use memory::MemoryDisk;
 pub use places::{NoPlaces, Places};
 pub use rules::{rules, Level, Rule};
+pub use scan::scan;
 pub use watch::Cancelled;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
