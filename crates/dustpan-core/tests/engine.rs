@@ -8,7 +8,7 @@ use common::What::{Size, Text};
 use common::{disk, examiner, places, small, DAY, HOME, NOW};
 use dustpan_core::memory::index;
 use dustpan_core::rules::{by_key, Look};
-use dustpan_core::{measure, report, rules, Answer, Disk, Find, Guard, MemoryDisk};
+use dustpan_core::{measure, report, rules, scan, Answer, Disk, Find, Guard, MemoryDisk};
 
 const MB: u64 = 1 << 20;
 
@@ -360,6 +360,39 @@ fn links_sticks_and_second_names() {
         guard.linked(&disk, "D:\\door\\b").unwrap(),
         Some("reached through a link")
     );
+}
+
+fn project(disk: &MemoryDisk, top: &str) {
+    disk.file(&format!("{top}\\Cargo.toml"), 1);
+    disk.file(&format!("{top}\\target\\.rustc_info.json"), 10);
+}
+
+fn paths_of(finds: &[Find]) -> Vec<&str> {
+    finds.iter().map(|f| f.path.as_str()).collect()
+}
+
+#[test]
+fn scanning() {
+    let disk = MemoryDisk::new(NOW);
+    for top in ["D:\\w\\b\\c", "D:\\w\\a", "D:\\x", "D:\\w\\a\\target\\package\\a"] {
+        project(&disk, top);
+    }
+    let examiner = examiner(Arc::new(disk));
+    let answers = scan(&examiner, "D:\\w");
+    let mut found = paths_of(&answers);
+    found.sort_unstable();
+    assert_eq!(found, ["D:\\w\\a\\target", "D:\\w\\b\\c\\target"]);
+    let answers = scan(&examiner, "D:\\w\\a\\target");
+    assert_eq!(paths_of(&answers), ["D:\\w\\a\\target"]);
+}
+
+#[test]
+fn closed_places() {
+    let disk = MemoryDisk::new(NOW);
+    project(&disk, "C:\\Windows\\a\\b");
+    project(&disk, &format!("{HOME}\\.cargo\\a"));
+    let examiner = examiner(Arc::new(disk));
+    assert!(paths_of(&scan(&examiner, "C:\\")).is_empty());
 }
 
 #[test]
