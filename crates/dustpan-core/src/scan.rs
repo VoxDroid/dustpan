@@ -1,6 +1,6 @@
 //! Walk through folders and collect what the rules recognise.
 
-use crate::examine::{Answer, Examiner, Find};
+use crate::examine::{Answer, Examiner};
 use crate::rules::{rules, Rule};
 
 struct Walk<'a> {
@@ -12,8 +12,8 @@ fn name_of(path: &str) -> &str {
     path.trim_end_matches('\\').rsplit('\\').next().unwrap_or("")
 }
 
-/// Everything below `root` that may go.
-pub fn scan(examiner: &Examiner, root: &str) -> Vec<Find> {
+/// Everything below `root` that a rule applies to, as Finds and Lefts.
+pub fn scan(examiner: &Examiner, root: &str) -> Vec<Answer> {
     let walk = Walk {
         examiner,
         rules: rules()
@@ -26,22 +26,25 @@ pub fn scan(examiner: &Examiner, root: &str) -> Vec<Find> {
     out
 }
 
-fn visit(walk: &Walk, path: &str, out: &mut Vec<Find>) {
+fn visit(walk: &Walk, path: &str, out: &mut Vec<Answer>) {
     let examiner = walk.examiner;
     let Ok(inside) = examiner.disk.list(path) else {
         return;
     };
-    let mut fitting = walk
-        .rules
-        .iter()
-        .filter(|rule| rule.fits(name_of(path)))
-        .peekable();
-    // What a rule is about is not looked into.
-    if fitting.peek().is_some() {
-        out.extend(fitting.find_map(|rule| match examiner.examine(rule, path) {
-            Answer::Find(find) => Some(find),
-            Answer::Left(_) => None,
-        }));
+    let mut answers = Vec::new();
+    for &rule in &walk.rules {
+        if !rule.fits(name_of(path)) {
+            continue;
+        }
+        let answer = examiner.examine(rule, path);
+        if let Answer::Find(_) = &answer {
+            answers = vec![answer];
+            break;
+        }
+        answers.push(answer);
+    }
+    if !answers.is_empty() {
+        out.extend(answers);
         return;
     }
     for entry in inside.iter().filter(|e| e.folder) {
