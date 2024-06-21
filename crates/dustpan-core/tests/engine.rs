@@ -367,8 +367,12 @@ fn project(disk: &MemoryDisk, top: &str) {
     disk.file(&format!("{top}\\target\\.rustc_info.json"), 10);
 }
 
-fn paths_of(finds: &[Find]) -> Vec<&str> {
-    finds.iter().map(|f| f.path.as_str()).collect()
+fn paths_of(answers: &[Answer]) -> Vec<&str> {
+    answers
+        .iter()
+        .filter_map(Answer::find)
+        .map(|f| f.path.as_str())
+        .collect()
 }
 
 #[test]
