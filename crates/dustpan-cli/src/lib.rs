@@ -8,7 +8,9 @@ use std::sync::Arc;
 use dustpan_core::examine::now;
 use dustpan_core::report;
 use dustpan_core::rules::{by_key, Look};
-use dustpan_core::{paths, rules, sizes, strerror, Answer, Examiner, Guard, NoPlaces, Places, RealDisk};
+use dustpan_core::{
+    paths, rules, scan, sizes, strerror, Answer, Examiner, Find, Guard, NoPlaces, Places, RealDisk,
+};
 
 /// Everything a command gets from the outside.
 pub struct Env<'a> {
@@ -36,6 +38,7 @@ macro_rules! say {
 
 const HELP: &str = "usage: dustpan command ...
 
+  scan <folder>      show what could be cleaned; changes nothing
   rules              list what can be cleaned and the evidence it needs
   why <path>         explain why a folder would or would not be offered";
 
@@ -73,6 +76,7 @@ pub fn run(words: &[String], env: Env) -> u8 {
         }
     };
     let done = match args.command.as_str() {
+        "scan" => run.scan(&args),
         "why" if args.paths.len() == 1 => run.why(&args),
         "why" => Err("why needs one path.".to_string()),
         "rules" => run.rules(),
@@ -101,6 +105,37 @@ impl Run<'_> {
         let places = (self.places)().map_err(|e| e.to_string())?;
         let examiner = Examiner::new(Arc::new(RealDisk::new()), Guard::new(places), now());
         Ok(examiner)
+    }
+
+    fn look_around(&self, examiner: &Examiner, args: &Args) -> Result<Vec<Find>, String> {
+        let [root] = args.paths.as_slice() else {
+            return Err("scan needs one folder.".to_string());
+        };
+        let found = scan(examiner, root);
+        Ok(found
+            .into_iter()
+            .filter_map(|answer| {
+                if let Answer::Find(find) = answer {
+                    Some(find)
+                } else {
+                    None
+                }
+            })
+            .collect())
+    }
+
+    /// Print the list.
+    fn show(&mut self, shown: &[Find]) {
+        for find in shown {
+            say!(self, "{}", find.path);
+        }
+    }
+
+    fn scan(&mut self, args: &Args) -> Result<u8, String> {
+        let examiner = self.examiner()?;
+        let finds = self.look_around(&examiner, args)?;
+        self.show(&finds);
+        Ok(0)
     }
 
     fn rules(&mut self) -> Result<u8, String> {
