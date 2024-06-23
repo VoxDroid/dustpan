@@ -5,7 +5,7 @@ mod temp;
 
 use dustpan_cli::{run, Env};
 use dustpan_core::Places;
-use temp::Temp;
+use temp::{exists, Temp};
 
 struct Computer {
     _temp: Temp,
@@ -56,9 +56,18 @@ impl Computer {
 }
 
 #[test]
+fn scan() {
+    let mut c = computer();
+    let home = c.home.clone();
+    let text = c.run(&["scan", &home]);
+    assert!(text.contains("app\\target"), "{text}");
+    assert!(exists(&c.target));
+}
+
+#[test]
 fn help_and_rules() {
     let mut c = computer();
-    assert!(c.run(&[]).contains("why"));
+    assert!(c.run(&[]).contains("scan"));
     assert!(c.run(&["rules"]).contains("Rust build"));
 }
 
