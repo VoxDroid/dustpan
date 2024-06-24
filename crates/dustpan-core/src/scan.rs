@@ -1,5 +1,6 @@
 //! Walk through folders and collect what the rules recognise.
 
+use crate::disk::Entry;
 use crate::examine::{Answer, Examiner};
 use crate::rules::{rules, Rule};
 
@@ -47,7 +48,9 @@ fn visit(walk: &Walk, path: &str, out: &mut Vec<Answer>) {
         out.extend(answers);
         return;
     }
-    for entry in inside.iter().filter(|e| e.folder) {
+    let mut below: Vec<&Entry> = inside.iter().filter(|e| e.folder).collect();
+    below.sort_by_cached_key(|e| e.name.to_lowercase());
+    for entry in below {
         visit(walk, &entry.path, out);
     }
 }
