@@ -383,9 +383,7 @@ fn scanning() {
     }
     let examiner = examiner(Arc::new(disk));
     let answers = scan(&examiner, "D:\\w");
-    let mut found = paths_of(&answers);
-    found.sort_unstable();
-    assert_eq!(found, ["D:\\w\\a\\target", "D:\\w\\b\\c\\target"]);
+    assert_eq!(paths_of(&answers), ["D:\\w\\a\\target", "D:\\w\\b\\c\\target"]);
     let answers = scan(&examiner, "D:\\w\\a\\target");
     assert_eq!(paths_of(&answers), ["D:\\w\\a\\target"]);
 }
