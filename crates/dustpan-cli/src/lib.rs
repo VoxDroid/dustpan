@@ -126,9 +126,8 @@ impl Run<'_> {
 
     /// Print the list.
     fn show(&mut self, shown: &[Find]) {
-        for find in shown {
-            say!(self, "{}", find.path);
-        }
+        let table = report::table(shown);
+        say!(self, "{}", table.join("\n"));
     }
 
     fn scan(&mut self, args: &Args) -> Result<u8, String> {

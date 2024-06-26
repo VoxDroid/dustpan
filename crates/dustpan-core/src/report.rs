@@ -1,6 +1,19 @@
 //! Turns finds into text.
 
+use crate::examine::Find;
 use crate::rules::{Level, Rule};
+use crate::sizes;
+
+/// One line for each find.
+pub fn table(shown: &[Find]) -> Vec<String> {
+    shown
+        .iter()
+        .map(|find| {
+            let size = sizes::show(find.measure.size);
+            format!("{size}  {}  {}", find.rule.title, find.path)
+        })
+        .collect()
+}
 
 /// Every rule with its evidence and its source.
 pub fn rules(known: &[Rule]) -> Vec<String> {
