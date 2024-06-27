@@ -8,7 +8,7 @@ use common::What::{Size, Text};
 use common::{disk, examiner, places, small, DAY, HOME, NOW};
 use dustpan_core::memory::index;
 use dustpan_core::rules::{by_key, Look};
-use dustpan_core::{measure, report, rules, scan, Answer, Disk, Find, Guard, MemoryDisk};
+use dustpan_core::{measure, report, rules, scan, Answer, Disk, Find, Guard, Measure, MemoryDisk};
 
 const MB: u64 = 1 << 20;
 
@@ -395,6 +395,36 @@ fn closed_places() {
     project(&disk, &format!("{HOME}\\.cargo\\a"));
     let examiner = examiner(Arc::new(disk));
     assert!(paths_of(&scan(&examiner, "C:\\")).is_empty());
+}
+
+fn a_find(path: &str, size: u64, key: &str, days: f64) -> Find {
+    let measure = Measure {
+        size,
+        changed: NOW - days * DAY,
+        ..Measure::default()
+    };
+    Find {
+        rule: by_key(key).unwrap(),
+        path: path.into(),
+        measure,
+        identity: Default::default(),
+        evidence: vec![],
+    }
+}
+
+#[test]
+fn reports() {
+    let shown = vec![
+        a_find("D:\\w\\a\\target", 2048, "rust-target", 3.0),
+        a_find("D:\\w\\b\\venv", 9000, "python-venv", 400.0),
+    ];
+    assert_eq!(
+        report::table(&shown),
+        [
+            "2.0 KB  Rust build  D:\\w\\a\\target",
+            "8.8 KB  Python venv  D:\\w\\b\\venv"
+        ]
+    );
 }
 
 #[test]
