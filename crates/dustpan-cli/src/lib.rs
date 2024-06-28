@@ -5,6 +5,7 @@
 use std::io::Write;
 use std::sync::Arc;
 
+use dustpan_core::disk::real_path;
 use dustpan_core::examine::now;
 use dustpan_core::report;
 use dustpan_core::rules::{by_key, Look};
@@ -96,6 +97,10 @@ pub fn run(words: &[String], env: Env) -> u8 {
     }
 }
 
+fn full(path: &str) -> String {
+    real_path(path)
+}
+
 fn is_dir(path: &str) -> bool {
     std::fs::metadata(paths::wide(path)).is_ok_and(|m| m.is_dir())
 }
@@ -111,7 +116,8 @@ impl Run<'_> {
         let [root] = args.paths.as_slice() else {
             return Err("scan needs one folder.".to_string());
         };
-        let found = scan(examiner, root);
+        let root = full(root);
+        let found = scan(examiner, &root);
         Ok(found
             .into_iter()
             .filter_map(|answer| {
@@ -144,7 +150,7 @@ impl Run<'_> {
 
     fn why(&mut self, args: &Args) -> Result<u8, String> {
         let examiner = self.examiner()?;
-        let path = args.paths[0].clone();
+        let path = full(&args.paths[0]);
         let places = &examiner.guard.places;
         let mut fitting: Vec<_> = rules()
             .iter()
