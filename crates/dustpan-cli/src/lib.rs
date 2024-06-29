@@ -117,6 +117,12 @@ impl Run<'_> {
             return Err("scan needs one folder.".to_string());
         };
         let root = full(root);
+        if let Some(why) = examiner.guard.closed(&root) {
+            return Err(format!("Not looking in {root}: {why}."));
+        }
+        if !is_dir(&root) {
+            return Err(format!("There is no folder {root}."));
+        }
         let found = scan(examiner, &root);
         Ok(found
             .into_iter()
