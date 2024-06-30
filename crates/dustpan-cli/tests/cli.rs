@@ -87,3 +87,13 @@ fn why() {
         .contains("There is nothing"));
     assert_eq!(c.code, 1);
 }
+
+#[test]
+fn folders_that_cannot_be_looked_in() {
+    let mut c = computer();
+    for (name, why) in [("nothing", "no folder"), ("AppData\\Local", "application data")] {
+        let path = format!("{}\\{name}", c.home);
+        let text = c.run(&["scan", &path]);
+        assert!(text.contains(why) && c.code == 1, "{text}");
+    }
+}
