@@ -39,7 +39,7 @@ macro_rules! say {
 
 const HELP: &str = "usage: dustpan command ...
 
-  scan <folder>      show what could be cleaned; changes nothing
+  scan [folder]      show what could be cleaned; changes nothing
   rules              list what can be cleaned and the evidence it needs
   why <path>         explain why a folder would or would not be offered";
 
@@ -113,10 +113,11 @@ impl Run<'_> {
     }
 
     fn look_around(&self, examiner: &Examiner, args: &Args) -> Result<Vec<Find>, String> {
-        let [root] = args.paths.as_slice() else {
-            return Err("scan needs one folder.".to_string());
+        let root = match args.paths.as_slice() {
+            [] => examiner.guard.places.profile.clone(),
+            [one] => full(one),
+            _ => return Err("scan takes one folder.".to_string()),
         };
-        let root = full(root);
         if let Some(why) = examiner.guard.closed(&root) {
             return Err(format!("Not looking in {root}: {why}."));
         }
