@@ -58,8 +58,7 @@ impl Computer {
 #[test]
 fn scan() {
     let mut c = computer();
-    let home = c.home.clone();
-    let text = c.run(&["scan", &home]);
+    let text = c.run(&["scan"]);
     assert!(text.contains("app\\target"), "{text}");
     assert!(exists(&c.target));
 }
