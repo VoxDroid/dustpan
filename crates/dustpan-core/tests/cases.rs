@@ -10,10 +10,13 @@
 mod common;
 
 use std::path::Path;
+use std::sync::Arc;
 
-use common::{places, NOW};
+use common::{examiner, places, NOW};
 use dustpan_core::memory::index;
-use dustpan_core::{ages, gitindex, paths, sizes, table::shorten, Guard, MemoryDisk};
+use dustpan_core::{
+    ages, gitindex, paths, scan, sizes, table::shorten, Answer, Examiner, Find, Guard, MemoryDisk,
+};
 
 /// Returns how many cases there were.
 fn check(name: &str, answer: impl Fn(&str) -> String) -> usize {
@@ -113,6 +116,121 @@ fn git_cases() {
     });
 }
 
+const TAG: &str = "Signature: 8a477f597d28d172789f06886806bc55\n# made by ";
+
+/// Turns words like `target/a.exe` or `link:door` into a disk.
+fn made_up(words: &str, top: &str) -> MemoryDisk {
+    let mut files: Vec<(String, Vec<u8>, u64)> = Vec::new();
+    let mut tracked: Vec<String> = Vec::new();
+    let mut aged: Vec<(String, u32)> = Vec::new();
+    let (mut empty, mut links, mut cloud, mut locked) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let put = |files: &mut Vec<(String, Vec<u8>, u64)>, path: String, data: Vec<u8>, size: u64| match files
+        .iter_mut()
+        .find(|f| f.0 == path)
+    {
+        Some(file) => (file.1, file.2) = (data, size),
+        None => files.push((path, data, size)),
+    };
+    for word in words.split_whitespace() {
+        let mut kinds: Vec<&str> = word.split(':').collect();
+        let name = kinds.pop().unwrap();
+        let path = format!("{top}\\{}", name.replace('/', "\\"));
+        if name.ends_with('/') {
+            empty.push(path.trim_end_matches('\\').to_string());
+            continue;
+        }
+        // Five bytes that say nothing, unless a kind says more.
+        let (mut data, mut size) = (Vec::new(), 5);
+        let mut text = |bytes: Vec<u8>| {
+            size = bytes.len() as u64;
+            data = bytes;
+        };
+        for &kind in &kinds {
+            match kind {
+                "link" => links.push(path.clone()),
+                "cloud" => cloud.push(path.clone()),
+                "locked" => locked.push(path.clone()),
+                "git" => tracked.push(name.to_string()),
+                "cmake" | "cmake-in" | "cmake-gone" => {
+                    let home = match kind {
+                        "cmake" => paths::parent(&paths::parent(&path)),
+                        "cmake-in" => paths::parent(&path),
+                        _ => format!("{top}\\gone"),
+                    };
+                    let home = home.replace('\\', "/");
+                    text(format!("CMAKE_HOME_DIRECTORY:INTERNAL={home}").into_bytes());
+                }
+                "mz" => text(b"MZ..".to_vec()),
+                "msi" => text(b"\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1".to_vec()),
+                "mdmp" => text(b"MDMP".to_vec()),
+                "head" => text(b"ref: refs/heads/main".to_vec()),
+                "tag" => text(format!("{TAG}a tool").into_bytes()),
+                "cargo-tag" => text(format!("{TAG}cargo").into_bytes()),
+                age => aged.push((path.clone(), age.trim_end_matches('d').parse().unwrap())),
+            }
+        }
+        if !kinds.iter().any(|k| ["link", "cloud", "locked"].contains(k)) {
+            put(&mut files, path, data, size);
+        }
+    }
+    if !tracked.is_empty() {
+        let names: Vec<&str> = tracked.iter().map(String::as_str).collect();
+        let data = index(&names, 2, &[]);
+        let size = data.len() as u64;
+        put(&mut files, format!("{top}\\.git\\index"), data, size);
+    }
+    let disk = MemoryDisk::new(NOW);
+    for (path, data, size) in &files {
+        if data.is_empty() {
+            disk.file(path, *size)
+        } else {
+            disk.file_with(path, data)
+        }
+    }
+    links.iter().for_each(|p| disk.link(p));
+    cloud.iter().for_each(|p| disk.special(p));
+    locked.iter().for_each(|p| disk.lock(p));
+    empty.iter().for_each(|p| disk.folder(p));
+    for (path, days) in aged {
+        disk.set_age(&path, f64::from(days));
+    }
+    disk
+}
+
+fn finds(answers: Vec<Answer>) -> Vec<Find> {
+    answers
+        .into_iter()
+        .filter_map(|a| if let Answer::Find(f) = a { Some(f) } else { None })
+        .collect()
+}
+
+fn scanned(examiner: &Examiner, root: &str) -> Vec<Answer> {
+    scan(examiner, root)
+}
+
+fn found(scanner: impl Fn(&Examiner) -> Vec<Answer>, words: &str, top: &str) -> String {
+    let answers = scanner(&examiner(Arc::new(made_up(words, top))));
+    let mut names: Vec<String> = finds(answers)
+        .iter()
+        .map(|f| f.path[top.len() + 1..].replace('\\', "/"))
+        .collect();
+    names.sort_by_key(|n| n.to_lowercase());
+    if names.is_empty() {
+        "nothing".into()
+    } else {
+        names.join(" ")
+    }
+}
+
+fn projects(name: &str) {
+    check(name, |words| found(|e| scanned(e, "D:\\p"), words, "D:\\p"));
+}
+
+#[test]
+fn rust_cases() {
+    projects("rust");
+}
+
 #[test]
 fn every_case_is_run() {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/cases");
@@ -125,5 +243,5 @@ fn every_case_is_run() {
                 .count()
         })
         .sum();
-    assert_eq!(lines, 734);
+    assert_eq!(lines, 787);
 }
