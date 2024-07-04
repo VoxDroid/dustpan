@@ -232,6 +232,11 @@ fn rust_cases() {
 }
 
 #[test]
+fn nested_cases() {
+    projects("nested");
+}
+
+#[test]
 fn every_case_is_run() {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/cases");
     let lines: usize = std::fs::read_dir(folder)
@@ -243,5 +248,5 @@ fn every_case_is_run() {
                 .count()
         })
         .sum();
-    assert_eq!(lines, 787);
+    assert_eq!(lines, 1177);
 }
