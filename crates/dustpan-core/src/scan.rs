@@ -29,6 +29,9 @@ pub fn scan(examiner: &Examiner, root: &str) -> Vec<Answer> {
 
 fn visit(walk: &Walk, path: &str, out: &mut Vec<Answer>) {
     let examiner = walk.examiner;
+    if examiner.guard.closed(path).is_some() {
+        return;
+    }
     let Ok(inside) = examiner.disk.list(path) else {
         return;
     };
