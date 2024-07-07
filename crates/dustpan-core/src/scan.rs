@@ -4,6 +4,9 @@ use crate::disk::{Entry, Link};
 use crate::examine::{Answer, Examiner};
 use crate::rules::{rules, Rule};
 
+/// Never looked into: what is in there belongs to whatever made it.
+const SEALED: [&str; 2] = [".git", "node_modules"];
+
 struct Walk<'a> {
     examiner: &'a Examiner,
     rules: Vec<&'static Rule>,
@@ -49,6 +52,9 @@ fn visit(walk: &Walk, path: &str, out: &mut Vec<Answer>) {
     }
     if !answers.is_empty() {
         out.extend(answers);
+        return;
+    }
+    if SEALED.contains(&name_of(path).to_lowercase().as_str()) {
         return;
     }
     let mut below: Vec<&Entry> = inside
