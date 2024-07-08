@@ -378,7 +378,13 @@ fn paths_of(answers: &[Answer]) -> Vec<&str> {
 #[test]
 fn scanning() {
     let disk = MemoryDisk::new(NOW);
-    for top in ["D:\\w\\b\\c", "D:\\w\\a", "D:\\x", "D:\\w\\a\\target\\package\\a"] {
+    for top in [
+        "D:\\w\\b\\c",
+        "D:\\w\\a",
+        "D:\\x",
+        "D:\\w\\a\\target\\package\\a",
+        "D:\\w\\node_modules\\x",
+    ] {
         project(&disk, top);
     }
     let examiner = examiner(Arc::new(disk));
