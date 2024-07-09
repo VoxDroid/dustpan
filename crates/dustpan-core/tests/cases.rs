@@ -232,6 +232,11 @@ fn rust_cases() {
 }
 
 #[test]
+fn node_cases() {
+    projects("node");
+}
+
+#[test]
 fn nested_cases() {
     projects("nested");
 }
@@ -248,5 +253,5 @@ fn every_case_is_run() {
                 .count()
         })
         .sum();
-    assert_eq!(lines, 1177);
+    assert_eq!(lines, 1302);
 }
