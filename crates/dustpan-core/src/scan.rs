@@ -2,7 +2,7 @@
 
 use crate::disk::{Entry, Link};
 use crate::examine::{Answer, Examiner};
-use crate::rules::{rules, Rule};
+use crate::rules::{rules, Look, Rule};
 
 /// Never looked into: what is in there belongs to whatever made it.
 const SEALED: [&str; 2] = [".git", "node_modules"];
@@ -20,10 +20,7 @@ fn name_of(path: &str) -> &str {
 pub fn scan(examiner: &Examiner, root: &str) -> Vec<Answer> {
     let walk = Walk {
         examiner,
-        rules: rules()
-            .iter()
-            .filter(|rule| rule.home.is_none() && !rule.names.is_empty())
-            .collect(),
+        rules: rules().iter().filter(|rule| rule.home.is_none()).collect(),
     };
     let mut out = Vec::new();
     visit(&walk, root, &mut out);
@@ -38,10 +35,14 @@ fn visit(walk: &Walk, path: &str, out: &mut Vec<Answer>) {
     let Ok(inside) = examiner.disk.list(path) else {
         return;
     };
+    let look = Look::new(&*examiner.disk, path);
     let mut answers = Vec::new();
     for &rule in &walk.rules {
         if !rule.fits(name_of(path)) {
             continue;
+        }
+        if rule.names.is_empty() && !rule.seen(&look) {
+            continue; // a rule for any name is silent until the evidence is there
         }
         let answer = examiner.examine(rule, path);
         if let Answer::Find(_) = &answer {
