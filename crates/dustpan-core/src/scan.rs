@@ -35,7 +35,7 @@ fn visit(walk: &Walk, path: &str, out: &mut Vec<Answer>) {
     let Ok(inside) = examiner.disk.list(path) else {
         return;
     };
-    let look = Look::new(&*examiner.disk, path);
+    let look = Look::already(&*examiner.disk, path, inside);
     let mut answers = Vec::new();
     for &rule in &walk.rules {
         if !rule.fits(name_of(path)) {
@@ -55,6 +55,7 @@ fn visit(walk: &Walk, path: &str, out: &mut Vec<Answer>) {
         out.extend(answers);
         return;
     }
+    let inside = look.into_inside();
     if SEALED.contains(&name_of(path).to_lowercase().as_str()) {
         return;
     }

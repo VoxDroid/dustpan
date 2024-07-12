@@ -150,6 +150,12 @@ impl<'a> Look<'a> {
         }
     }
 
+    pub(crate) fn already(disk: &'a dyn Disk, path: &str, inside: Vec<Entry>) -> Self {
+        let look = Self::new(disk, path);
+        let _ = look.inside.set(inside);
+        look
+    }
+
     pub fn inside(&self) -> io::Result<&[Entry]> {
         if self.inside.get().is_none() {
             let found = self.disk.list(&self.path)?;
@@ -164,6 +170,10 @@ impl<'a> Look<'a> {
             let _ = self.beside.set(found.into());
         }
         Ok(self.beside.get().map_or(&[], |v| v.as_slice()))
+    }
+
+    pub(crate) fn into_inside(self) -> Vec<Entry> {
+        self.inside.into_inner().unwrap_or_default()
     }
 }
 
