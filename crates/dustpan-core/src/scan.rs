@@ -1,5 +1,7 @@
 //! Walk through folders and collect what the rules recognise.
 
+use std::sync::Arc;
+
 use crate::disk::{Entry, Link};
 use crate::examine::{Answer, Examiner};
 use crate::rules::{rules, Look, Rule};
@@ -23,11 +25,11 @@ pub fn scan(examiner: &Examiner, root: &str) -> Vec<Answer> {
         rules: rules().iter().filter(|rule| rule.home.is_none()).collect(),
     };
     let mut out = Vec::new();
-    visit(&walk, root, &mut out);
+    visit(&walk, root, None, &mut out);
     out
 }
 
-fn visit(walk: &Walk, path: &str, out: &mut Vec<Answer>) {
+fn visit(walk: &Walk, path: &str, beside: Option<Arc<Vec<Entry>>>, out: &mut Vec<Answer>) {
     let examiner = walk.examiner;
     if examiner.guard.closed(path).is_some() {
         return;
@@ -35,7 +37,7 @@ fn visit(walk: &Walk, path: &str, out: &mut Vec<Answer>) {
     let Ok(inside) = examiner.disk.list(path) else {
         return;
     };
-    let look = Look::already(&*examiner.disk, path, inside);
+    let look = Look::already(&*examiner.disk, path, inside, beside);
     let mut answers = Vec::new();
     for &rule in &walk.rules {
         if !rule.fits(name_of(path)) {
@@ -59,12 +61,13 @@ fn visit(walk: &Walk, path: &str, out: &mut Vec<Answer>) {
     if SEALED.contains(&name_of(path).to_lowercase().as_str()) {
         return;
     }
+    let inside = Arc::new(inside);
     let mut below: Vec<&Entry> = inside
         .iter()
         .filter(|e| e.folder && e.link == Link::Plain)
         .collect();
     below.sort_by_cached_key(|e| e.name.to_lowercase());
     for entry in below {
-        visit(walk, &entry.path, out);
+        visit(walk, &entry.path, Some(inside.clone()), out);
     }
 }

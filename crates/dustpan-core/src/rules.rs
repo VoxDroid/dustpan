@@ -150,9 +150,17 @@ impl<'a> Look<'a> {
         }
     }
 
-    pub(crate) fn already(disk: &'a dyn Disk, path: &str, inside: Vec<Entry>) -> Self {
+    pub(crate) fn already(
+        disk: &'a dyn Disk,
+        path: &str,
+        inside: Vec<Entry>,
+        beside: Option<std::sync::Arc<Vec<Entry>>>,
+    ) -> Self {
         let look = Self::new(disk, path);
         let _ = look.inside.set(inside);
+        if let Some(beside) = beside {
+            let _ = look.beside.set(beside);
+        }
         look
     }
 
