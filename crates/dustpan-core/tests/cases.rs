@@ -237,6 +237,11 @@ fn node_cases() {
 }
 
 #[test]
+fn python_cases() {
+    projects("python");
+}
+
+#[test]
 fn anyname_cases() {
     projects("anyname");
 }
@@ -258,5 +263,5 @@ fn every_case_is_run() {
                 .count()
         })
         .sum();
-    assert_eq!(lines, 1554);
+    assert_eq!(lines, 1838);
 }
