@@ -39,6 +39,7 @@ fn visit(walk: &Walk, path: &str, beside: Option<Arc<Vec<Entry>>>, out: &mut Vec
     };
     let look = Look::already(&*examiner.disk, path, inside, beside);
     let mut answers = Vec::new();
+    let mut found = false;
     for &rule in &walk.rules {
         if !rule.fits(name_of(path)) {
             continue;
@@ -49,12 +50,13 @@ fn visit(walk: &Walk, path: &str, beside: Option<Arc<Vec<Entry>>>, out: &mut Vec
         let answer = examiner.examine(rule, path);
         if let Answer::Find(_) = &answer {
             answers = vec![answer];
+            found = true;
             break;
         }
         answers.push(answer);
     }
-    if !answers.is_empty() {
-        out.extend(answers);
+    out.extend(answers);
+    if found {
         return;
     }
     let inside = look.into_inside();
