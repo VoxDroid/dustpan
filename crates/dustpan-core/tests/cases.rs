@@ -263,5 +263,5 @@ fn every_case_is_run() {
                 .count()
         })
         .sum();
-    assert_eq!(lines, 1838);
+    assert_eq!(lines, 1932);
 }

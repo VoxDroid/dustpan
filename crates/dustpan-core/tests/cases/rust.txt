@@ -43,6 +43,7 @@ old-stuff/Cargo.toml old-stuff/target/.rustc_info.json old-stuff/target/debug/ap
 node_modules/Cargo.toml node_modules/target/.rustc_info.json node_modules/target/debug/app.exe => nothing
 .git/Cargo.toml .git/target/.rustc_info.json .git/target/debug/app.exe => nothing
 vendor/Cargo.toml vendor/target/.rustc_info.json vendor/target/debug/app.exe => vendor/target
+target/Cargo.toml target/target/.rustc_info.json target/target/debug/app.exe => target/target
 backup.git/Cargo.toml backup.git/target/.rustc_info.json backup.git/target/debug/app.exe => backup.git/target
 Cargo.toml target/.rustc_info.json target/debug/app.exe target/.dustpan-keep => nothing
 Cargo.toml target/.rustc_info.json target/debug/app.exe .dustpan-keep => nothing

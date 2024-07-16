@@ -48,6 +48,7 @@ old-stuff/out-a/.rustc_info.json cargo-tag:old-stuff/out-a/CACHEDIR.TAG old-stuf
 node_modules/out-a/.rustc_info.json cargo-tag:node_modules/out-a/CACHEDIR.TAG node_modules/out-a/debug/app.exe => nothing
 .git/out-a/.rustc_info.json cargo-tag:.git/out-a/CACHEDIR.TAG .git/out-a/debug/app.exe => nothing
 vendor/out-a/.rustc_info.json cargo-tag:vendor/out-a/CACHEDIR.TAG vendor/out-a/debug/app.exe => vendor/out-a
+target/out-a/.rustc_info.json cargo-tag:target/out-a/CACHEDIR.TAG target/out-a/debug/app.exe => target/out-a
 backup.git/out-a/.rustc_info.json cargo-tag:backup.git/out-a/CACHEDIR.TAG backup.git/out-a/debug/app.exe => backup.git/out-a
 .hidden/out-a/.rustc_info.json cargo-tag:.hidden/out-a/CACHEDIR.TAG .hidden/out-a/debug/app.exe => .hidden/out-a
 src/out-a/.rustc_info.json cargo-tag:src/out-a/CACHEDIR.TAG src/out-a/debug/app.exe => src/out-a
@@ -103,6 +104,7 @@ old-stuff/CMakeLists.txt cmake:old-stuff/bld/CMakeCache.txt old-stuff/bld/CMakeF
 node_modules/CMakeLists.txt cmake:node_modules/bld/CMakeCache.txt node_modules/bld/CMakeFiles/a.txt node_modules/bld/Debug/app.exe => nothing
 .git/CMakeLists.txt cmake:.git/bld/CMakeCache.txt .git/bld/CMakeFiles/a.txt .git/bld/Debug/app.exe => nothing
 vendor/CMakeLists.txt cmake:vendor/bld/CMakeCache.txt vendor/bld/CMakeFiles/a.txt vendor/bld/Debug/app.exe => vendor/bld
+target/CMakeLists.txt cmake:target/bld/CMakeCache.txt target/bld/CMakeFiles/a.txt target/bld/Debug/app.exe => target/bld
 backup.git/CMakeLists.txt cmake:backup.git/bld/CMakeCache.txt backup.git/bld/CMakeFiles/a.txt backup.git/bld/Debug/app.exe => backup.git/bld
 .hidden/CMakeLists.txt cmake:.hidden/bld/CMakeCache.txt .hidden/bld/CMakeFiles/a.txt .hidden/bld/Debug/app.exe => .hidden/bld
 src/CMakeLists.txt cmake:src/bld/CMakeCache.txt src/bld/CMakeFiles/a.txt src/bld/Debug/app.exe => src/bld
