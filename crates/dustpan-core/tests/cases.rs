@@ -242,6 +242,16 @@ fn python_cases() {
 }
 
 #[test]
+fn dotnet_cases() {
+    projects("dotnet");
+}
+
+#[test]
+fn java_cases() {
+    projects("java");
+}
+
+#[test]
 fn anyname_cases() {
     projects("anyname");
 }
@@ -263,5 +273,5 @@ fn every_case_is_run() {
                 .count()
         })
         .sum();
-    assert_eq!(lines, 1932);
+    assert_eq!(lines, 2040);
 }
