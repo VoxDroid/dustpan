@@ -60,7 +60,9 @@ fn visit(walk: &Walk, path: &str, beside: Option<Arc<Vec<Entry>>>, out: &mut Vec
         return;
     }
     let inside = look.into_inside();
-    if SEALED.contains(&name_of(path).to_lowercase().as_str()) {
+    if SEALED.contains(&name_of(path).to_lowercase().as_str())
+        || inside.iter().any(|e| e.name.to_lowercase() == "pyvenv.cfg")
+    {
         return;
     }
     let inside = Arc::new(inside);
