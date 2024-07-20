@@ -12,6 +12,7 @@ const SEALED: [&str; 2] = [".git", "node_modules"];
 struct Walk<'a> {
     examiner: &'a Examiner,
     rules: Vec<&'static Rule>,
+    progress: &'a dyn Fn(&str),
 }
 
 fn name_of(path: &str) -> &str {
@@ -19,10 +20,11 @@ fn name_of(path: &str) -> &str {
 }
 
 /// Everything below `root` that a rule applies to, as Finds and Lefts.
-pub fn scan(examiner: &Examiner, root: &str) -> Vec<Answer> {
+pub fn scan(examiner: &Examiner, root: &str, progress: &dyn Fn(&str)) -> Vec<Answer> {
     let walk = Walk {
         examiner,
         rules: rules().iter().filter(|rule| rule.home.is_none()).collect(),
+        progress,
     };
     let mut out = Vec::new();
     visit(&walk, root, None, &mut out);
@@ -37,6 +39,7 @@ fn visit(walk: &Walk, path: &str, beside: Option<Arc<Vec<Entry>>>, out: &mut Vec
     let Ok(inside) = examiner.disk.list(path) else {
         return;
     };
+    (walk.progress)(path);
     let look = Look::already(&*examiner.disk, path, inside, beside);
     let mut answers = Vec::new();
     let mut found = false;

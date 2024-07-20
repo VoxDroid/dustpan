@@ -124,7 +124,7 @@ impl Run<'_> {
         if !is_dir(&root) {
             return Err(format!("There is no folder {root}."));
         }
-        let found = scan(examiner, &root);
+        let found = scan(examiner, &root, &|_| {});
         Ok(found
             .into_iter()
             .filter_map(|answer| {
