@@ -2,6 +2,7 @@
 
 mod common;
 
+use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
 use common::What::{Size, Text};
@@ -388,9 +389,16 @@ fn scanning() {
         project(&disk, top);
     }
     let examiner = examiner(Arc::new(disk));
-    let answers = scan(&examiner, "D:\\w");
-    assert_eq!(paths_of(&answers), ["D:\\w\\a\\target", "D:\\w\\b\\c\\target"]);
-    let answers = scan(&examiner, "D:\\w\\a\\target");
+    let told = std::sync::atomic::AtomicU64::new(0);
+    let progress = |_: &str| {
+        told.fetch_add(1, Ordering::SeqCst);
+    };
+    for _ in 0..20 {
+        let answers = scan(&examiner, "D:\\w", &progress);
+        assert_eq!(paths_of(&answers), ["D:\\w\\a\\target", "D:\\w\\b\\c\\target"]);
+        assert!(told.load(Ordering::SeqCst) > 0);
+    }
+    let answers = scan(&examiner, "D:\\w\\a\\target", &|_| {});
     assert_eq!(paths_of(&answers), ["D:\\w\\a\\target"]);
 }
 
@@ -400,7 +408,7 @@ fn closed_places() {
     project(&disk, "C:\\Windows\\a\\b");
     project(&disk, &format!("{HOME}\\.cargo\\a"));
     let examiner = examiner(Arc::new(disk));
-    assert!(paths_of(&scan(&examiner, "C:\\")).is_empty());
+    assert!(paths_of(&scan(&examiner, "C:\\", &|_| {})).is_empty());
 }
 
 fn a_find(path: &str, size: u64, key: &str, days: f64) -> Find {

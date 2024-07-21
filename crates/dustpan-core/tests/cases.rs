@@ -205,7 +205,7 @@ fn finds(answers: Vec<Answer>) -> Vec<Find> {
 }
 
 fn scanned(examiner: &Examiner, root: &str) -> Vec<Answer> {
-    scan(examiner, root)
+    scan(examiner, root, &|_| {})
 }
 
 fn found(scanner: impl Fn(&Examiner) -> Vec<Answer>, words: &str, top: &str) -> String {
