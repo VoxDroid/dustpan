@@ -252,6 +252,11 @@ fn java_cases() {
 }
 
 #[test]
+fn games_cases() {
+    projects("games");
+}
+
+#[test]
 fn anyname_cases() {
     projects("anyname");
 }
@@ -273,5 +278,5 @@ fn every_case_is_run() {
                 .count()
         })
         .sum();
-    assert_eq!(lines, 2054);
+    assert_eq!(lines, 2155);
 }
