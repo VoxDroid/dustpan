@@ -78,3 +78,28 @@ fn visit(walk: &Walk, path: &str, beside: Option<Arc<Vec<Entry>>>, out: &mut Vec
         visit(walk, &entry.path, Some(inside.clone()), out);
     }
 }
+
+/// The rules about what is in a known place, such as the temp folder.
+pub fn scan_homes(examiner: &Examiner, progress: &dyn Fn(&str)) -> Vec<Answer> {
+    let mut out = Vec::new();
+    for rule in rules().iter().filter(|rule| rule.each) {
+        let Some(home) = rule
+            .home
+            .map(|home| home(&examiner.guard.places))
+            .filter(|h| !h.is_empty())
+        else {
+            continue;
+        };
+        let Ok(spots) = examiner.disk.list(&home) else {
+            continue;
+        };
+        for entry in &spots {
+            if !rule.seen(&Look::new(&*examiner.disk, &entry.path)) {
+                continue;
+            }
+            progress(&entry.path);
+            out.push(examiner.examine(rule, &entry.path));
+        }
+    }
+    out
+}

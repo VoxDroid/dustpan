@@ -10,7 +10,8 @@ use dustpan_core::examine::now;
 use dustpan_core::report;
 use dustpan_core::rules::{by_key, Look};
 use dustpan_core::{
-    paths, rules, scan, sizes, strerror, Answer, Examiner, Find, Guard, NoPlaces, Places, RealDisk,
+    paths, rules, scan, scan_homes, sizes, strerror, Answer, Examiner, Find, Guard, NoPlaces, Places,
+    RealDisk,
 };
 
 /// Everything a command gets from the outside.
@@ -124,7 +125,8 @@ impl Run<'_> {
         if !is_dir(&root) {
             return Err(format!("There is no folder {root}."));
         }
-        let found = scan(examiner, &root, &|_| {});
+        let mut found = scan(examiner, &root, &|_| {});
+        found.extend(scan_homes(examiner, &|_| {}));
         Ok(found
             .into_iter()
             .filter_map(|answer| {
