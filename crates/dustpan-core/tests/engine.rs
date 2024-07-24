@@ -9,7 +9,9 @@ use common::What::{Size, Text};
 use common::{disk, examiner, places, small, DAY, HOME, NOW};
 use dustpan_core::memory::index;
 use dustpan_core::rules::{by_key, Look};
-use dustpan_core::{measure, report, rules, scan, Answer, Disk, Find, Guard, Measure, MemoryDisk};
+use dustpan_core::{
+    measure, report, rules, scan, scan_homes, Answer, Disk, Find, Guard, Measure, MemoryDisk,
+};
 
 const MB: u64 = 1 << 20;
 
@@ -403,12 +405,20 @@ fn scanning() {
 }
 
 #[test]
-fn closed_places() {
+fn closed_places_and_new_temp_files() {
     let disk = MemoryDisk::new(NOW);
     project(&disk, "C:\\Windows\\a\\b");
     project(&disk, &format!("{HOME}\\.cargo\\a"));
+    let temp = places().temp();
+    for name in ["old", "new", "inside"] {
+        disk.file(&format!("{temp}\\{name}\\x"), 5);
+    }
+    disk.set_age(&format!("{temp}\\new"), 1.0);
+    disk.set_age(&format!("{temp}\\inside\\x"), 1.0);
     let examiner = examiner(Arc::new(disk));
     assert!(paths_of(&scan(&examiner, "C:\\", &|_| {})).is_empty());
+    let homes = scan_homes(&examiner, &|_| {});
+    assert_eq!(paths_of(&homes), [format!("{temp}\\old")]);
 }
 
 fn a_find(path: &str, size: u64, key: &str, days: f64) -> Find {
