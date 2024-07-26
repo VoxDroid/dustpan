@@ -79,10 +79,10 @@ fn visit(walk: &Walk, path: &str, beside: Option<Arc<Vec<Entry>>>, out: &mut Vec
     }
 }
 
-/// The rules about what is in a known place, such as the temp folder.
+/// The rules that are about one known place, such as the temp folder.
 pub fn scan_homes(examiner: &Examiner, progress: &dyn Fn(&str)) -> Vec<Answer> {
     let mut out = Vec::new();
-    for rule in rules().iter().filter(|rule| rule.each) {
+    for rule in rules() {
         let Some(home) = rule
             .home
             .map(|home| home(&examiner.guard.places))
@@ -90,11 +90,19 @@ pub fn scan_homes(examiner: &Examiner, progress: &dyn Fn(&str)) -> Vec<Answer> {
         else {
             continue;
         };
-        let Ok(spots) = examiner.disk.list(&home) else {
+        let Ok(Some(there)) = examiner.disk.look(&home) else {
             continue;
         };
+        let spots = if rule.each {
+            let Ok(inside) = examiner.disk.list(&home) else {
+                continue;
+            };
+            inside
+        } else {
+            vec![there]
+        };
         for entry in &spots {
-            if !rule.seen(&Look::new(&*examiner.disk, &entry.path)) {
+            if rule.each && !rule.seen(&Look::new(&*examiner.disk, &entry.path)) {
                 continue;
             }
             progress(&entry.path);
