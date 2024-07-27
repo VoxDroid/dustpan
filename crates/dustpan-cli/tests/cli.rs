@@ -8,7 +8,7 @@ use dustpan_core::Places;
 use temp::{exists, Temp};
 
 struct Computer {
-    _temp: Temp,
+    temp: Temp,
     home: String,
     target: String,
     code: u8,
@@ -21,7 +21,7 @@ fn computer() -> Computer {
     let home = temp.path("sam");
     let target = format!("{home}\\app\\target");
     Computer {
-        _temp: temp,
+        temp,
         home,
         target,
         code: 0,
@@ -29,6 +29,10 @@ fn computer() -> Computer {
 }
 
 impl Computer {
+    fn write(&self, name: &str, size: usize) -> String {
+        self.temp.write(&format!("sam\\{name}"), &vec![b'x'; size])
+    }
+
     /// Run a command; returns both outputs together.
     fn run(&mut self, args: &[&str]) -> String {
         let home = self.home.clone();
@@ -85,6 +89,15 @@ fn why() {
         .run(&["why", &format!("{home}\\nothing\\here")])
         .contains("There is nothing"));
     assert_eq!(c.code, 1);
+}
+
+#[test]
+fn known_places() {
+    let mut c = computer();
+    let file = c.write("AppData\\Local\\npm-cache\\_cacache\\content-v2\\x", 30_000_000);
+    c.write("AppData\\Local\\npm-cache\\_cacache\\index-v5\\x", 1);
+    assert!(c.run(&["scan"]).contains("_cacache"));
+    assert!(exists(&file));
 }
 
 #[test]
