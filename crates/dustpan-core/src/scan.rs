@@ -94,9 +94,10 @@ pub fn scan_homes(examiner: &Examiner, progress: &dyn Fn(&str)) -> Vec<Answer> {
             continue;
         };
         let spots = if rule.each {
-            let Ok(inside) = examiner.disk.list(&home) else {
+            let Ok(mut inside) = examiner.disk.list(&home) else {
                 continue;
             };
+            inside.sort_by_cached_key(|e| e.path.to_lowercase());
             inside
         } else {
             vec![there]
