@@ -272,6 +272,11 @@ fn others_cases() {
 }
 
 #[test]
+fn names_cases() {
+    projects("names");
+}
+
+#[test]
 fn repos_cases() {
     projects("repos");
 }
@@ -288,5 +293,5 @@ fn every_case_is_run() {
                 .count()
         })
         .sum();
-    assert_eq!(lines, 2271);
+    assert_eq!(lines, 2383);
 }
