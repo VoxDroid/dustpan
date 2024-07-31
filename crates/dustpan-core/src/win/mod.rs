@@ -185,7 +185,7 @@ pub fn stat(path: &str) -> io::Result<Raw> {
                 handle.0,
                 FileAttributeTagInfo,
                 std::ptr::from_mut(&mut about).cast::<c_void>(),
-                std::mem::size_of::<FILE_ATTRIBUTE_TAG_INFO>() as u32,
+                size_of::<FILE_ATTRIBUTE_TAG_INFO>() as u32,
             )
         }
         .map_err(failed)?;
@@ -217,7 +217,7 @@ pub fn identity(path: &str) -> io::Result<(u64, u128)> {
             handle.0,
             FileIdInfo,
             std::ptr::from_mut(&mut id).cast::<c_void>(),
-            std::mem::size_of::<FILE_ID_INFO>() as u32,
+            size_of::<FILE_ID_INFO>() as u32,
         )
     };
     if modern.is_ok() {
