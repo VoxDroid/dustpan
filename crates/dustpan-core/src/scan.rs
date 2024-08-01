@@ -102,8 +102,10 @@ pub fn scan_homes(examiner: &Examiner, progress: &dyn Fn(&str)) -> Vec<Answer> {
         } else {
             vec![there]
         };
+        // A temp folder can hold tens of thousands of things, nearly all of them too new.
+        let newest = examiner.now - rule.days.max(examiner.days).saturating_mul(crate::ages::DAY) as f64;
         for entry in &spots {
-            if rule.each && !rule.seen(&Look::new(&*examiner.disk, &entry.path)) {
+            if rule.each && (entry.changed > newest || !rule.seen(&Look::new(&*examiner.disk, &entry.path))) {
                 continue;
             }
             progress(&entry.path);
