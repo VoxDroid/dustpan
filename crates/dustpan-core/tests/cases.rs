@@ -15,7 +15,7 @@ use std::sync::Arc;
 use common::{examiner, places, NOW};
 use dustpan_core::memory::index;
 use dustpan_core::{
-    ages, gitindex, paths, scan, sizes, table::shorten, Answer, Examiner, Find, Guard, MemoryDisk,
+    ages, gitindex, paths, scan, scan_homes, sizes, table::shorten, Answer, Examiner, Find, Guard, MemoryDisk,
 };
 
 /// Returns how many cases there were.
@@ -208,6 +208,10 @@ fn scanned(examiner: &Examiner, root: &str) -> Vec<Answer> {
     scan(examiner, root, &|_| {})
 }
 
+fn homes(examiner: &Examiner) -> Vec<Answer> {
+    scan_homes(examiner, &|_| {})
+}
+
 fn found(scanner: impl Fn(&Examiner) -> Vec<Answer>, words: &str, top: &str) -> String {
     let answers = scanner(&examiner(Arc::new(made_up(words, top))));
     let mut names: Vec<String> = finds(answers)
@@ -282,6 +286,11 @@ fn repos_cases() {
 }
 
 #[test]
+fn spots_cases() {
+    check("spots", |words| found(homes, words, "C:\\Users\\sam"));
+}
+
+#[test]
 fn every_case_is_run() {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/cases");
     let lines: usize = std::fs::read_dir(folder)
@@ -293,5 +302,5 @@ fn every_case_is_run() {
                 .count()
         })
         .sum();
-    assert_eq!(lines, 2383);
+    assert_eq!(lines, 2562);
 }
