@@ -126,7 +126,9 @@ impl Run<'_> {
             return Err(format!("There is no folder {root}."));
         }
         let mut found = scan(examiner, &root, &|_| {});
-        found.extend(scan_homes(examiner, &|_| {}));
+        if args.paths.is_empty() {
+            found.extend(scan_homes(examiner, &|_| {}));
+        }
         Ok(found
             .into_iter()
             .filter_map(|answer| {
