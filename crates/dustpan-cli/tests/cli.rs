@@ -96,7 +96,9 @@ fn known_places() {
     let mut c = computer();
     let file = c.write("AppData\\Local\\npm-cache\\_cacache\\content-v2\\x", 30_000_000);
     c.write("AppData\\Local\\npm-cache\\_cacache\\index-v5\\x", 1);
+    let home = c.home.clone();
     assert!(c.run(&["scan"]).contains("_cacache"));
+    assert!(!c.run(&["scan", &home]).contains("_cacache"));
     assert!(exists(&file));
 }
 
