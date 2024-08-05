@@ -291,6 +291,13 @@ fn spots_cases() {
 }
 
 #[test]
+fn home_cases() {
+    check("home", |words| {
+        found(|e| scanned(e, "C:\\Users\\sam"), words, "C:\\Users\\sam")
+    });
+}
+
+#[test]
 fn every_case_is_run() {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/cases");
     let lines: usize = std::fs::read_dir(folder)
@@ -302,5 +309,5 @@ fn every_case_is_run() {
                 .count()
         })
         .sum();
-    assert_eq!(lines, 2562);
+    assert_eq!(lines, 2702);
 }
