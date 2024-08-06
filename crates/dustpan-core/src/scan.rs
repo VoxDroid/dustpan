@@ -114,3 +114,15 @@ pub fn scan_homes(examiner: &Examiner, progress: &dyn Fn(&str)) -> Vec<Answer> {
     }
     out
 }
+
+/// Every root, then the known places when `homes` is set.
+pub fn scan_all(examiner: &Examiner, roots: &[String], homes: bool, progress: &dyn Fn(&str)) -> Vec<Answer> {
+    let mut out = Vec::new();
+    for root in roots {
+        out.extend(scan(examiner, root, progress));
+    }
+    if homes {
+        out.extend(scan_homes(examiner, progress));
+    }
+    out
+}

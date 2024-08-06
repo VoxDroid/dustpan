@@ -10,8 +10,7 @@ use dustpan_core::examine::now;
 use dustpan_core::report;
 use dustpan_core::rules::{by_key, Look};
 use dustpan_core::{
-    paths, rules, scan, scan_homes, sizes, strerror, Answer, Examiner, Find, Guard, NoPlaces, Places,
-    RealDisk,
+    paths, rules, scan_all, sizes, strerror, Answer, Examiner, Find, Guard, NoPlaces, Places, RealDisk,
 };
 
 /// Everything a command gets from the outside.
@@ -40,7 +39,7 @@ macro_rules! say {
 
 const HELP: &str = "usage: dustpan command ...
 
-  scan [folder]      show what could be cleaned; changes nothing
+  scan [folder ...]  show what could be cleaned; changes nothing
   rules              list what can be cleaned and the evidence it needs
   why <path>         explain why a folder would or would not be offered";
 
@@ -114,21 +113,22 @@ impl Run<'_> {
     }
 
     fn look_around(&self, examiner: &Examiner, args: &Args) -> Result<Vec<Find>, String> {
-        let root = match args.paths.as_slice() {
-            [] => examiner.guard.places.profile.clone(),
-            [one] => full(one),
-            _ => return Err("scan takes one folder.".to_string()),
+        let asked = if args.paths.is_empty() {
+            vec![examiner.guard.places.profile.clone()]
+        } else {
+            args.paths.clone()
         };
-        if let Some(why) = examiner.guard.closed(&root) {
-            return Err(format!("Not looking in {root}: {why}."));
+        let mut roots = Vec::new();
+        for root in asked.iter().map(|p| full(p)) {
+            if let Some(why) = examiner.guard.closed(&root) {
+                return Err(format!("Not looking in {}: {why}.", &root));
+            }
+            if !is_dir(&root) {
+                return Err(format!("There is no folder {}.", &root));
+            }
+            roots.push(root);
         }
-        if !is_dir(&root) {
-            return Err(format!("There is no folder {root}."));
-        }
-        let mut found = scan(examiner, &root, &|_| {});
-        if args.paths.is_empty() {
-            found.extend(scan_homes(examiner, &|_| {}));
-        }
+        let found = scan_all(examiner, &roots, args.paths.is_empty(), &|_| {});
         Ok(found
             .into_iter()
             .filter_map(|answer| {

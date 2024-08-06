@@ -30,7 +30,7 @@ pub use measure::{measure, measure_until, Measure};
 pub use memory::MemoryDisk;
 pub use places::{NoPlaces, Places};
 pub use rules::{rules, Level, Rule};
-pub use scan::{scan, scan_homes};
+pub use scan::{scan, scan_all, scan_homes};
 pub use watch::Cancelled;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
