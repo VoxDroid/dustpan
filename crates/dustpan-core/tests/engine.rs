@@ -10,7 +10,7 @@ use common::{disk, examiner, places, small, DAY, HOME, NOW};
 use dustpan_core::memory::index;
 use dustpan_core::rules::{by_key, Look};
 use dustpan_core::{
-    measure, report, rules, scan, scan_homes, Answer, Disk, Find, Guard, Measure, MemoryDisk,
+    measure, report, rules, scan, scan_all, scan_homes, Answer, Disk, Find, Guard, Measure, MemoryDisk,
 };
 
 const MB: u64 = 1 << 20;
@@ -419,6 +419,9 @@ fn closed_places_and_new_temp_files() {
     assert!(paths_of(&scan(&examiner, "C:\\", &|_| {})).is_empty());
     let homes = scan_homes(&examiner, &|_| {});
     assert_eq!(paths_of(&homes), [format!("{temp}\\old")]);
+    let roots = [temp.clone(), temp.clone()];
+    let all = scan_all(&examiner, &roots, true, &|_| {});
+    assert_eq!(paths_of(&all), [format!("{temp}\\old")]);
 }
 
 fn a_find(path: &str, size: u64, key: &str, days: f64) -> Find {
