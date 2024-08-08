@@ -298,6 +298,18 @@ fn home_cases() {
 }
 
 #[test]
+fn older_cases() {
+    check("older", |words| {
+        let older = |e: &Examiner| {
+            let mut e = e.clone();
+            e.days = 30;
+            scanned(&e, "D:\\p")
+        };
+        found(older, words, "D:\\p")
+    });
+}
+
+#[test]
 fn every_case_is_run() {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/cases");
     let lines: usize = std::fs::read_dir(folder)
@@ -309,5 +321,5 @@ fn every_case_is_run() {
                 .count()
         })
         .sum();
-    assert_eq!(lines, 2702);
+    assert_eq!(lines, 2772);
 }
