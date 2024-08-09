@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use crate::disk::{Entry, Link};
 use crate::examine::{Answer, Examiner};
+use crate::paths;
 use crate::rules::{rules, Look, Rule};
 
 /// Never looked into: what is in there belongs to whatever made it.
@@ -115,14 +116,26 @@ pub fn scan_homes(examiner: &Examiner, progress: &dyn Fn(&str)) -> Vec<Answer> {
     out
 }
 
-/// Every root, then the known places when `homes` is set.
+/// Every root, then the known places when `homes` is set, with each path once.
 pub fn scan_all(examiner: &Examiner, roots: &[String], homes: bool, progress: &dyn Fn(&str)) -> Vec<Answer> {
-    let mut out = Vec::new();
+    let mut out: Vec<Answer> = Vec::new();
+    let mut at = std::collections::HashMap::new();
+    let mut add = |answers: Vec<Answer>| {
+        for answer in answers {
+            match at.entry(paths::key(answer.path())) {
+                std::collections::hash_map::Entry::Occupied(n) => out[*n.get()] = answer,
+                std::collections::hash_map::Entry::Vacant(n) => {
+                    n.insert(out.len());
+                    out.push(answer);
+                }
+            }
+        }
+    };
     for root in roots {
-        out.extend(scan(examiner, root, progress));
+        add(scan(examiner, root, progress));
     }
     if homes {
-        out.extend(scan_homes(examiner, progress));
+        add(scan_homes(examiner, progress));
     }
     out
 }
