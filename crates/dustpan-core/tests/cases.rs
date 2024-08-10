@@ -291,6 +291,15 @@ fn spots_cases() {
 }
 
 #[test]
+fn start_cases() {
+    check("start", |words| {
+        let (start, words) = words.split_once(' ').unwrap();
+        let root = format!("D:\\p\\{}", start[1..].replace('/', "\\"));
+        found(|e| scanned(e, &root), words, "D:\\p")
+    });
+}
+
+#[test]
 fn home_cases() {
     check("home", |words| {
         found(|e| scanned(e, "C:\\Users\\sam"), words, "C:\\Users\\sam")
@@ -321,5 +330,5 @@ fn every_case_is_run() {
                 .count()
         })
         .sum();
-    assert_eq!(lines, 2772);
+    assert_eq!(lines, 2814);
 }
