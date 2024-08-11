@@ -10,7 +10,7 @@ use dustpan_core::examine::now;
 use dustpan_core::report;
 use dustpan_core::rules::{by_key, Look};
 use dustpan_core::{
-    paths, rules, scan_all, sizes, strerror, Answer, Examiner, Find, Guard, NoPlaces, Places, RealDisk,
+    ages, paths, rules, scan_all, sizes, strerror, Answer, Examiner, Find, Guard, NoPlaces, Places, RealDisk,
 };
 
 /// Everything a command gets from the outside.
@@ -41,13 +41,17 @@ const HELP: &str = "usage: dustpan command ...
 
   scan [folder ...]  show what could be cleaned; changes nothing
   rules              list what can be cleaned and the evidence it needs
-  why <path>         explain why a folder would or would not be offered";
+  why <path>         explain why a folder would or would not be offered
+
+scan also takes:
+  --older AGE        only what is unchanged for this long: 30d, 6m, 1y";
 
 /// What was typed: the command, the folders and the options.
 #[derive(Default)]
 struct Args {
     command: String,
     paths: Vec<String>,
+    older: u64,
 }
 
 fn read_args(words: &[String]) -> Result<Args, String> {
@@ -58,6 +62,10 @@ fn read_args(words: &[String]) -> Result<Args, String> {
     };
     while let Some(word) = words.next() {
         match word.as_str() {
+            "--older" => {
+                let age = words.next().and_then(|value| ages::read(value));
+                args.older = age.ok_or("--older needs an age, such as 30d or 1y")?;
+            }
             other if other.starts_with('-') => return Err(format!("There is no option {other}.")),
             other => args.paths.push(other.to_string()),
         }
@@ -106,9 +114,10 @@ fn is_dir(path: &str) -> bool {
 }
 
 impl Run<'_> {
-    fn examiner(&self) -> Result<Examiner, String> {
+    fn examiner(&self, args: &Args) -> Result<Examiner, String> {
         let places = (self.places)().map_err(|e| e.to_string())?;
-        let examiner = Examiner::new(Arc::new(RealDisk::new()), Guard::new(places), now());
+        let mut examiner = Examiner::new(Arc::new(RealDisk::new()), Guard::new(places), now());
+        examiner.days = args.older;
         Ok(examiner)
     }
 
@@ -148,7 +157,7 @@ impl Run<'_> {
     }
 
     fn scan(&mut self, args: &Args) -> Result<u8, String> {
-        let examiner = self.examiner()?;
+        let examiner = self.examiner(args)?;
         let finds = self.look_around(&examiner, args)?;
         self.show(&finds);
         Ok(0)
@@ -160,7 +169,7 @@ impl Run<'_> {
     }
 
     fn why(&mut self, args: &Args) -> Result<u8, String> {
-        let examiner = self.examiner()?;
+        let examiner = self.examiner(args)?;
         let path = full(&args.paths[0]);
         let places = &examiner.guard.places;
         let mut fitting: Vec<_> = rules()
