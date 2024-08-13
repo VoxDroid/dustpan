@@ -13,6 +13,8 @@ use dustpan_core::{
     ages, paths, rules, scan_all, sizes, strerror, Answer, Examiner, Find, Guard, NoPlaces, Places, RealDisk,
 };
 
+const DEFAULT_MIN: u64 = 10 << 20;
+
 /// Everything a command gets from the outside.
 pub struct Env<'a> {
     pub places: &'a dyn Fn() -> Result<Places, NoPlaces>,
@@ -44,6 +46,7 @@ const HELP: &str = "usage: dustpan command ...
   why <path>         explain why a folder would or would not be offered
 
 scan also takes:
+  --min SIZE         smallest size to show (10 MB)
   --older AGE        only what is unchanged for this long: 30d, 6m, 1y";
 
 /// What was typed: the command, the folders and the options.
@@ -51,6 +54,7 @@ scan also takes:
 struct Args {
     command: String,
     paths: Vec<String>,
+    min: Option<u64>,
     older: u64,
 }
 
@@ -62,6 +66,10 @@ fn read_args(words: &[String]) -> Result<Args, String> {
     };
     while let Some(word) = words.next() {
         match word.as_str() {
+            "--min" => {
+                let size = words.next().and_then(|value| sizes::read(value));
+                args.min = Some(size.ok_or("--min needs a size, such as 100MB")?);
+            }
             "--older" => {
                 let age = words.next().and_then(|value| ages::read(value));
                 args.older = age.ok_or("--older needs an age, such as 30d or 1y")?;
@@ -138,7 +146,7 @@ impl Run<'_> {
             roots.push(root);
         }
         let found = scan_all(examiner, &roots, args.paths.is_empty(), &|_| {});
-        Ok(found
+        let finds: Vec<Find> = found
             .into_iter()
             .filter_map(|answer| {
                 if let Answer::Find(find) = answer {
@@ -147,6 +155,11 @@ impl Run<'_> {
                     None
                 }
             })
+            .collect();
+        let least = args.min.unwrap_or(DEFAULT_MIN);
+        Ok(finds
+            .into_iter()
+            .filter(|find| find.measure.size >= least)
             .collect())
     }
 
