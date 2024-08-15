@@ -15,6 +15,10 @@ pub fn table(shown: &[Find]) -> Vec<String> {
         .collect()
 }
 
+pub fn total(shown: &[Find]) -> String {
+    sizes::show(shown.iter().map(|find| find.measure.size).sum())
+}
+
 /// Every rule with its evidence and its source.
 pub fn rules(known: &[Rule]) -> Vec<String> {
     let mut lines = Vec::new();

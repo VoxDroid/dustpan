@@ -121,6 +121,9 @@ fn is_dir(path: &str) -> bool {
     std::fs::metadata(paths::wide(path)).is_ok_and(|m| m.is_dir())
 }
 
+/// (finds to show, all finds)
+type Looked = (Vec<Find>, Vec<Find>);
+
 impl Run<'_> {
     fn examiner(&self, args: &Args) -> Result<Examiner, String> {
         let places = (self.places)().map_err(|e| e.to_string())?;
@@ -129,7 +132,7 @@ impl Run<'_> {
         Ok(examiner)
     }
 
-    fn look_around(&self, examiner: &Examiner, args: &Args) -> Result<Vec<Find>, String> {
+    fn look_around(&self, examiner: &Examiner, args: &Args) -> Result<Looked, String> {
         let asked = if args.paths.is_empty() {
             vec![examiner.guard.places.profile.clone()]
         } else {
@@ -157,22 +160,34 @@ impl Run<'_> {
             })
             .collect();
         let least = args.min.unwrap_or(DEFAULT_MIN);
-        Ok(finds
-            .into_iter()
+        let big = finds
+            .iter()
             .filter(|find| find.measure.size >= least)
-            .collect())
+            .cloned()
+            .collect();
+        Ok((big, finds))
     }
 
-    /// Print the list.
-    fn show(&mut self, shown: &[Find]) {
+    /// Print the list and what is not in it.
+    fn show(&mut self, args: &Args, shown: &[Find], everything: &[Find]) {
         let table = report::table(shown);
         say!(self, "{}", table.join("\n"));
+        let least = args.min.unwrap_or(DEFAULT_MIN);
+        let hidden: Vec<Find> = everything
+            .iter()
+            .filter(|find| find.measure.size < least)
+            .cloned()
+            .collect();
+        if !hidden.is_empty() {
+            let (count, total) = (hidden.len(), report::total(&hidden));
+            say!(self, "\n{count} smaller ({total}) not shown; --min 0 shows them.");
+        }
     }
 
     fn scan(&mut self, args: &Args) -> Result<u8, String> {
         let examiner = self.examiner(args)?;
-        let finds = self.look_around(&examiner, args)?;
-        self.show(&finds);
+        let (rows, everything) = self.look_around(&examiner, args)?;
+        self.show(args, &rows, &everything);
         Ok(0)
     }
 
