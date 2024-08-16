@@ -67,7 +67,7 @@ fn scan() {
     assert!(exists(&c.target));
     let home = c.home.clone();
     let text = c.run(&["scan", &home, "--min", "50 MB"]);
-    assert!(!text.contains("app\\target"), "{text}");
+    assert!(text.contains("1 smaller (19.1 MB) not shown"), "{text}");
     assert!(!c.run(&["scan", "--older", "1d"]).contains("app\\target"));
 }
 

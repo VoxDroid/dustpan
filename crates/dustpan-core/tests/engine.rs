@@ -452,6 +452,7 @@ fn reports() {
             "8.8 KB  Python venv  D:\\w\\b\\venv"
         ]
     );
+    assert_eq!(report::total(&shown), "10.8 KB");
 }
 
 #[test]
