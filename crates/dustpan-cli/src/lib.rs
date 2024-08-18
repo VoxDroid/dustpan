@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use dustpan_core::disk::real_path;
 use dustpan_core::examine::now;
-use dustpan_core::report;
+use dustpan_core::report::{self, visible};
 use dustpan_core::rules::{by_key, Look};
 use dustpan_core::{
     ages, paths, rules, scan_all, sizes, strerror, Answer, Examiner, Find, Guard, NoPlaces, Places, RealDisk,
@@ -141,10 +141,10 @@ impl Run<'_> {
         let mut roots = Vec::new();
         for root in asked.iter().map(|p| full(p)) {
             if let Some(why) = examiner.guard.closed(&root) {
-                return Err(format!("Not looking in {}: {why}.", &root));
+                return Err(format!("Not looking in {}: {why}.", visible(&root)));
             }
             if !is_dir(&root) {
-                return Err(format!("There is no folder {}.", &root));
+                return Err(format!("There is no folder {}.", visible(&root)));
             }
             roots.push(root);
         }
@@ -221,7 +221,7 @@ impl Run<'_> {
             }
         }
         if !matches!(examiner.disk.look(&path), Ok(Some(_))) {
-            return Err(format!("There is nothing at {}.", &path));
+            return Err(format!("There is nothing at {}.", visible(&path)));
         }
         let look = Look::new(&*examiner.disk, &path);
         for rule in rules() {
@@ -257,7 +257,7 @@ impl Run<'_> {
                 None => examiner
                     .guard
                     .linked(&*examiner.disk, &path)
-                    .map_err(|e| format!("{}: {}", strerror(&e), &path))?
+                    .map_err(|e| format!("{}: {}", strerror(&e), visible(&path)))?
                     .map(str::to_string),
             };
             let never = never.unwrap_or_else(|| "dustpan does not know what this is".into());

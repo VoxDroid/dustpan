@@ -1,8 +1,38 @@
 //! Turns finds into text.
 
+use unicode_general_category::{get_general_category, GeneralCategory as Category};
+
 use crate::examine::Find;
 use crate::rules::{Level, Rule};
 use crate::sizes;
+
+fn printable(c: char) -> bool {
+    c == ' '
+        || !matches!(
+            get_general_category(c),
+            Category::Control
+                | Category::Format
+                | Category::Surrogate
+                | Category::PrivateUse
+                | Category::Unassigned
+                | Category::LineSeparator
+                | Category::ParagraphSeparator
+                | Category::SpaceSeparator
+        )
+}
+
+/// Show characters that hide or turn text around as codes.
+pub fn visible(text: &str) -> String {
+    text.chars()
+        .map(|c| {
+            if printable(c) {
+                c.to_string()
+            } else {
+                format!("\\u{:04x}", u32::from(c))
+            }
+        })
+        .collect()
+}
 
 /// One line for each find.
 pub fn table(shown: &[Find]) -> Vec<String> {
@@ -10,7 +40,7 @@ pub fn table(shown: &[Find]) -> Vec<String> {
         .iter()
         .map(|find| {
             let size = sizes::show(find.measure.size);
-            format!("{size}  {}  {}", find.rule.title, find.path)
+            format!("{size}  {}  {}", find.rule.title, visible(&find.path))
         })
         .collect()
 }
