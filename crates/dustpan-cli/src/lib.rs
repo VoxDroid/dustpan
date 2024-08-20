@@ -121,8 +121,8 @@ fn is_dir(path: &str) -> bool {
     std::fs::metadata(paths::wide(path)).is_ok_and(|m| m.is_dir())
 }
 
-/// (finds to show, all finds)
-type Looked = (Vec<Find>, Vec<Find>);
+/// (finds to show, all finds, the folder all paths are in)
+type Looked = (Vec<Find>, Vec<Find>, String);
 
 impl Run<'_> {
     fn examiner(&self, args: &Args) -> Result<Examiner, String> {
@@ -165,12 +165,20 @@ impl Run<'_> {
             .filter(|find| find.measure.size >= least)
             .cloned()
             .collect();
-        Ok((big, finds))
+        let base = if roots.len() == 1 {
+            roots.swap_remove(0)
+        } else {
+            String::new()
+        };
+        Ok((big, finds, base))
     }
 
     /// Print the list and what is not in it.
-    fn show(&mut self, args: &Args, shown: &[Find], everything: &[Find]) {
-        let table = report::table(shown);
+    fn show(&mut self, args: &Args, shown: &[Find], everything: &[Find], base: &str) {
+        if !base.is_empty() {
+            say!(self, "In {}:\n", visible(base));
+        }
+        let table = report::table(shown, base);
         say!(self, "{}", table.join("\n"));
         let least = args.min.unwrap_or(DEFAULT_MIN);
         let hidden: Vec<Find> = everything
@@ -186,8 +194,8 @@ impl Run<'_> {
 
     fn scan(&mut self, args: &Args) -> Result<u8, String> {
         let examiner = self.examiner(args)?;
-        let (rows, everything) = self.look_around(&examiner, args)?;
-        self.show(args, &rows, &everything);
+        let (rows, everything, base) = self.look_around(&examiner, args)?;
+        self.show(args, &rows, &everything, &base);
         Ok(0)
     }
 

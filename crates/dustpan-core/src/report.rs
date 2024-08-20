@@ -34,13 +34,22 @@ pub fn visible(text: &str) -> String {
         .collect()
 }
 
+pub fn short(path: &str, base: &str) -> String {
+    let mut path = path.to_string();
+    if !base.is_empty() && path.to_lowercase().starts_with(&base.to_lowercase()) {
+        let below: String = path.chars().skip(base.chars().count()).collect();
+        path = below.trim_start_matches('\\').to_string();
+    }
+    visible(&path)
+}
+
 /// One line for each find.
-pub fn table(shown: &[Find]) -> Vec<String> {
+pub fn table(shown: &[Find], base: &str) -> Vec<String> {
     shown
         .iter()
         .map(|find| {
             let size = sizes::show(find.measure.size);
-            format!("{size}  {}  {}", find.rule.title, visible(&find.path))
+            format!("{size}  {}  {}", find.rule.title, short(&find.path, base))
         })
         .collect()
 }
