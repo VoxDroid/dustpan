@@ -446,13 +446,13 @@ fn reports() {
         a_find("D:\\w\\b\\venv", 9000, "python-venv", 400.0),
     ];
     assert_eq!(
-        report::table(&shown),
-        [
-            "2.0 KB  Rust build  D:\\w\\a\\target",
-            "8.8 KB  Python venv  D:\\w\\b\\venv"
-        ]
+        report::table(&shown, "D:\\w"),
+        ["2.0 KB  Rust build  a\\target", "8.8 KB  Python venv  b\\venv"]
     );
     assert_eq!(report::total(&shown), "10.8 KB");
+
+    assert_eq!(report::short("D:\\w\\a", "D:\\w"), "a");
+    assert_eq!(report::short("D:\\a", "D:\\"), "a");
     assert_eq!(report::visible("a\u{202e}exe.txt\x1b"), "a\\u202eexe.txt\\u001b");
 }
 

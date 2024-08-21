@@ -63,7 +63,7 @@ impl Computer {
 fn scan() {
     let mut c = computer();
     let text = c.run(&["scan"]);
-    assert!(text.contains("app\\target"), "{text}");
+    assert!(text.contains("  app\\target"), "{text}");
     assert!(exists(&c.target));
     let home = c.home.clone();
     let text = c.run(&["scan", &home, "--min", "50 MB"]);
