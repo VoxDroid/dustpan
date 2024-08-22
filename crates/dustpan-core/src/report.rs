@@ -4,7 +4,7 @@ use unicode_general_category::{get_general_category, GeneralCategory as Category
 
 use crate::examine::Find;
 use crate::rules::{Level, Rule};
-use crate::sizes;
+use crate::{paths, sizes};
 
 fn printable(c: char) -> bool {
     c == ' '
@@ -36,7 +36,7 @@ pub fn visible(text: &str) -> String {
 
 pub fn short(path: &str, base: &str) -> String {
     let mut path = path.to_string();
-    if !base.is_empty() && path.to_lowercase().starts_with(&base.to_lowercase()) {
+    if !base.is_empty() && paths::within(&path, base) && paths::key(&path) != paths::key(base) {
         let below: String = path.chars().skip(base.chars().count()).collect();
         path = below.trim_start_matches('\\').to_string();
     }
