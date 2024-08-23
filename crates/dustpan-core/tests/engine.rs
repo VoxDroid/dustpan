@@ -452,6 +452,7 @@ fn reports() {
     assert_eq!(report::total(&shown), "10.8 KB");
 
     assert_eq!(report::short("D:\\w\\a", "D:\\w"), "a");
+    assert_eq!(report::short("D:\\work\\a", "D:\\w"), "D:\\work\\a");
     assert_eq!(report::short("D:\\a", "D:\\"), "a");
     assert_eq!(report::visible("a\u{202e}exe.txt\x1b"), "a\\u202eexe.txt\\u001b");
 }
