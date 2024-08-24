@@ -43,6 +43,11 @@ pub fn short(path: &str, base: &str) -> String {
     visible(&path)
 }
 
+/// Largest first.
+pub fn sort(finds: &mut [Find]) {
+    finds.sort_by_cached_key(|find| (std::cmp::Reverse(find.measure.size), find.path.to_lowercase()));
+}
+
 /// One line for each find.
 pub fn table(shown: &[Find], base: &str) -> Vec<String> {
     shown

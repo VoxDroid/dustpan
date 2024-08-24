@@ -149,7 +149,7 @@ impl Run<'_> {
             roots.push(root);
         }
         let found = scan_all(examiner, &roots, args.paths.is_empty(), &|_| {});
-        let finds: Vec<Find> = found
+        let mut finds: Vec<Find> = found
             .into_iter()
             .filter_map(|answer| {
                 if let Answer::Find(find) = answer {
@@ -159,6 +159,7 @@ impl Run<'_> {
                 }
             })
             .collect();
+        report::sort(&mut finds);
         let least = args.min.unwrap_or(DEFAULT_MIN);
         let big = finds
             .iter()
