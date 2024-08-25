@@ -441,13 +441,14 @@ fn a_find(path: &str, size: u64, key: &str, days: f64) -> Find {
 
 #[test]
 fn reports() {
-    let shown = vec![
+    let mut shown = vec![
         a_find("D:\\w\\a\\target", 2048, "rust-target", 3.0),
         a_find("D:\\w\\b\\venv", 9000, "python-venv", 400.0),
     ];
+    report::sort(&mut shown);
     assert_eq!(
         report::table(&shown, "D:\\w"),
-        ["2.0 KB  Rust build  a\\target", "8.8 KB  Python venv  b\\venv"]
+        ["8.8 KB  Python venv  b\\venv", "2.0 KB  Rust build  a\\target",]
     );
     assert_eq!(report::total(&shown), "10.8 KB");
 
