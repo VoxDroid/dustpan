@@ -4,6 +4,7 @@ use unicode_general_category::{get_general_category, GeneralCategory as Category
 
 use crate::examine::Find;
 use crate::rules::{Level, Rule};
+use crate::table::columns;
 use crate::{paths, sizes};
 
 fn printable(c: char) -> bool {
@@ -50,13 +51,17 @@ pub fn sort(finds: &mut [Find]) {
 
 /// One line for each find.
 pub fn table(shown: &[Find], base: &str) -> Vec<String> {
-    shown
+    let cells: Vec<[String; 3]> = shown
         .iter()
         .map(|find| {
-            let size = sizes::show(find.measure.size);
-            format!("{size}  {}  {}", find.rule.title, short(&find.path, base))
+            [
+                sizes::show(find.measure.size),
+                find.rule.title.to_string(),
+                short(&find.path, base),
+            ]
         })
-        .collect()
+        .collect();
+    columns(&cells, &[0])
 }
 
 pub fn total(shown: &[Find]) -> String {
