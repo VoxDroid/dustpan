@@ -175,11 +175,11 @@ impl Run<'_> {
     }
 
     /// Print the list and what is not in it.
-    fn show(&mut self, args: &Args, shown: &[Find], everything: &[Find], base: &str) {
+    fn show(&mut self, examiner: &Examiner, args: &Args, shown: &[Find], everything: &[Find], base: &str) {
         if !base.is_empty() {
             say!(self, "In {}:\n", visible(base));
         }
-        let table = report::table(shown, base);
+        let table = report::table(shown, examiner.now, base);
         say!(self, "{}", table.join("\n"));
         let least = args.min.unwrap_or(DEFAULT_MIN);
         let hidden: Vec<Find> = everything
@@ -196,7 +196,7 @@ impl Run<'_> {
     fn scan(&mut self, args: &Args) -> Result<u8, String> {
         let examiner = self.examiner(args)?;
         let (rows, everything, base) = self.look_around(&examiner, args)?;
-        self.show(args, &rows, &everything, &base);
+        self.show(&examiner, args, &rows, &everything, &base);
         Ok(0)
     }
 
