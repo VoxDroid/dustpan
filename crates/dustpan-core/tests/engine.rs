@@ -447,8 +447,11 @@ fn reports() {
     ];
     report::sort(&mut shown);
     assert_eq!(
-        report::table(&shown, "D:\\w"),
-        ["8.8 KB  Python venv  b\\venv", "2.0 KB  Rust build   a\\target",]
+        report::table(&shown, NOW, "D:\\w"),
+        [
+            "8.8 KB  Python venv  1 year ago  b\\venv",
+            "2.0 KB  Rust build   3 days ago  a\\target",
+        ]
     );
     assert_eq!(report::total(&shown), "10.8 KB");
 
