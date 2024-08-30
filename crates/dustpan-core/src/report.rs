@@ -44,12 +44,18 @@ pub fn short(path: &str, base: &str) -> String {
     visible(&path)
 }
 
-/// Largest first.
+/// Safe ones first, then by size.
 pub fn sort(finds: &mut [Find]) {
-    finds.sort_by_cached_key(|find| (std::cmp::Reverse(find.measure.size), find.path.to_lowercase()));
+    finds.sort_by_cached_key(|find| {
+        (
+            find.rule.level != Level::Safe,
+            std::cmp::Reverse(find.measure.size),
+            find.path.to_lowercase(),
+        )
+    });
 }
 
-/// One line for each find.
+/// The finds under their two headings.
 pub fn table(shown: &[Find], now: f64, base: &str) -> Vec<String> {
     let cells: Vec<[String; 4]> = shown
         .iter()
@@ -62,7 +68,29 @@ pub fn table(shown: &[Find], now: f64, base: &str) -> Vec<String> {
             ]
         })
         .collect();
-    columns(&cells, &[0])
+    let lines = columns(&cells, &[0]);
+    let mut out = Vec::new();
+    for (level, heading) in [
+        (
+            Level::Safe,
+            "Safe to clean, the tool that made it makes it again:",
+        ),
+        (Level::Check, "Have a look first, only you know if you need it:"),
+    ] {
+        let these: Vec<&String> = lines
+            .iter()
+            .zip(shown)
+            .filter(|(_, find)| find.rule.level == level)
+            .map(|(l, _)| l)
+            .collect();
+        if !these.is_empty() {
+            out.push(heading.to_string());
+            out.extend(these.into_iter().cloned());
+            out.push(String::new());
+        }
+    }
+    out.pop();
+    out
 }
 
 pub fn total(shown: &[Find]) -> String {
