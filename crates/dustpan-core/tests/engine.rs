@@ -10,7 +10,7 @@ use common::{disk, examiner, places, small, DAY, HOME, NOW};
 use dustpan_core::memory::index;
 use dustpan_core::rules::{by_key, Look};
 use dustpan_core::{
-    measure, report, rules, scan, scan_all, scan_homes, Answer, Disk, Find, Guard, Measure, MemoryDisk,
+    measure, report, rules, scan, scan_all, scan_homes, Answer, Disk, Find, Guard, Level, Measure, MemoryDisk,
 };
 
 const MB: u64 = 1 << 20;
@@ -442,18 +442,22 @@ fn a_find(path: &str, size: u64, key: &str, days: f64) -> Find {
 #[test]
 fn reports() {
     let mut shown = vec![
-        a_find("D:\\w\\a\\target", 2048, "rust-target", 3.0),
         a_find("D:\\w\\b\\venv", 9000, "python-venv", 400.0),
+        a_find("D:\\w\\a\\target", 2048, "rust-target", 3.0),
     ];
     report::sort(&mut shown);
     assert_eq!(
         report::table(&shown, NOW, "D:\\w"),
         [
-            "8.8 KB  Python venv  1 year ago  b\\venv",
+            "Safe to clean, the tool that made it makes it again:",
             "2.0 KB  Rust build   3 days ago  a\\target",
+            "",
+            "Have a look first, only you know if you need it:",
+            "8.8 KB  Python venv  1 year ago  b\\venv"
         ]
     );
     assert_eq!(report::total(&shown), "10.8 KB");
+    assert_eq!(shown[1].rule.level, Level::Check);
 
     assert_eq!(report::short("D:\\w\\a", "D:\\w"), "a");
     assert_eq!(report::short("D:\\work\\a", "D:\\w"), "D:\\work\\a");
