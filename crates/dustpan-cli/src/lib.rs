@@ -180,7 +180,12 @@ impl Run<'_> {
             say!(self, "In {}:\n", visible(base));
         }
         let table = report::table(shown, examiner.now, base);
-        say!(self, "{}", table.join("\n"));
+        let table = if table.is_empty() {
+            "Nothing to clean.".into()
+        } else {
+            table.join("\n")
+        };
+        say!(self, "{table}");
         let least = args.min.unwrap_or(DEFAULT_MIN);
         let hidden: Vec<Find> = everything
             .iter()
