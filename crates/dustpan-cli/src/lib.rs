@@ -202,6 +202,10 @@ impl Run<'_> {
         let examiner = self.examiner(args)?;
         let (rows, everything, base) = self.look_around(&examiner, args)?;
         self.show(&examiner, args, &rows, &everything, &base);
+        if !rows.is_empty() {
+            let total = report::total(&rows);
+            say!(self, "\n{total} in all. Nothing was changed.");
+        }
         Ok(0)
     }
 
