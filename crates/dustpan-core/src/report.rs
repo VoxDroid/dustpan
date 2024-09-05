@@ -56,11 +56,17 @@ pub fn sort(finds: &mut [Find]) {
 }
 
 /// The finds under their two headings.
-pub fn table(shown: &[Find], now: f64, base: &str) -> Vec<String> {
-    let cells: Vec<[String; 4]> = shown
+pub fn table(shown: &[Find], now: f64, base: &str, numbers: bool) -> Vec<String> {
+    let cells: Vec<[String; 5]> = shown
         .iter()
-        .map(|find| {
+        .enumerate()
+        .map(|(n, find)| {
             [
+                if numbers {
+                    (n + 1).to_string()
+                } else {
+                    String::new()
+                },
                 sizes::show(find.measure.size),
                 find.rule.title.to_string(),
                 ages::ago(now - find.measure.changed),
@@ -68,7 +74,7 @@ pub fn table(shown: &[Find], now: f64, base: &str) -> Vec<String> {
             ]
         })
         .collect();
-    let lines = columns(&cells, &[0]);
+    let lines = columns(&cells, &[0, 1]);
     let mut out = Vec::new();
     for (level, heading) in [
         (

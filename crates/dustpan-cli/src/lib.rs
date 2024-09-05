@@ -179,7 +179,7 @@ impl Run<'_> {
         if !base.is_empty() {
             say!(self, "In {}:\n", visible(base));
         }
-        let table = report::table(shown, examiner.now, base);
+        let table = report::table(shown, examiner.now, base, true);
         let table = if table.is_empty() {
             "Nothing to clean.".into()
         } else {
