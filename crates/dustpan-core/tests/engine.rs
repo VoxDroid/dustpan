@@ -447,13 +447,13 @@ fn reports() {
     ];
     report::sort(&mut shown);
     assert_eq!(
-        report::table(&shown, NOW, "D:\\w"),
+        report::table(&shown, NOW, "D:\\w", true),
         [
             "Safe to clean, the tool that made it makes it again:",
-            "2.0 KB  Rust build   3 days ago  a\\target",
+            "1  2.0 KB  Rust build   3 days ago  a\\target",
             "",
             "Have a look first, only you know if you need it:",
-            "8.8 KB  Python venv  1 year ago  b\\venv"
+            "2  8.8 KB  Python venv  1 year ago  b\\venv"
         ]
     );
     assert_eq!(report::total(&shown), "10.8 KB");
