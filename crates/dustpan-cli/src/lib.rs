@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use dustpan_core::disk::real_path;
 use dustpan_core::examine::now;
-use dustpan_core::report::{self, visible};
+use dustpan_core::report::{self, visible, Row};
 use dustpan_core::rules::{by_key, Look};
 use dustpan_core::{
     ages, paths, rules, scan_all, sizes, strerror, Answer, Examiner, Find, Guard, NoPlaces, Places, RealDisk,
@@ -121,8 +121,8 @@ fn is_dir(path: &str) -> bool {
     std::fs::metadata(paths::wide(path)).is_ok_and(|m| m.is_dir())
 }
 
-/// (finds to show, all finds, the folder all paths are in)
-type Looked = (Vec<Find>, Vec<Find>, String);
+/// (rows to show, all rows, the folder all paths are in)
+type Looked = (Vec<Row>, Vec<Row>, String);
 
 impl Run<'_> {
     fn examiner(&self, args: &Args) -> Result<Examiner, String> {
@@ -149,7 +149,7 @@ impl Run<'_> {
             roots.push(root);
         }
         let found = scan_all(examiner, &roots, args.paths.is_empty(), &|_| {});
-        let mut finds: Vec<Find> = found
+        let finds: Vec<Find> = found
             .into_iter()
             .filter_map(|answer| {
                 if let Answer::Find(find) = answer {
@@ -159,23 +159,19 @@ impl Run<'_> {
                 }
             })
             .collect();
-        report::sort(&mut finds);
+        let rows = report::rows(finds);
         let least = args.min.unwrap_or(DEFAULT_MIN);
-        let big = finds
-            .iter()
-            .filter(|find| find.measure.size >= least)
-            .cloned()
-            .collect();
+        let big = rows.iter().filter(|row| row.size() >= least).cloned().collect();
         let base = if roots.len() == 1 {
             roots.swap_remove(0)
         } else {
             String::new()
         };
-        Ok((big, finds, base))
+        Ok((big, rows, base))
     }
 
     /// Print the list and what is not in it.
-    fn show(&mut self, examiner: &Examiner, args: &Args, shown: &[Find], everything: &[Find], base: &str) {
+    fn show(&mut self, examiner: &Examiner, args: &Args, shown: &[Row], everything: &[Row], base: &str) {
         if !base.is_empty() {
             say!(self, "In {}:\n", visible(base));
         }
@@ -187,13 +183,9 @@ impl Run<'_> {
         };
         say!(self, "{table}");
         let least = args.min.unwrap_or(DEFAULT_MIN);
-        let hidden: Vec<Find> = everything
-            .iter()
-            .filter(|find| find.measure.size < least)
-            .cloned()
-            .collect();
+        let hidden: Vec<&Row> = everything.iter().filter(|row| row.size() < least).collect();
         if !hidden.is_empty() {
-            let (count, total) = (hidden.len(), report::total(&hidden));
+            let (count, total) = (hidden.len(), report::total(hidden));
             say!(self, "\n{count} smaller ({total}) not shown; --min 0 shows them.");
         }
     }

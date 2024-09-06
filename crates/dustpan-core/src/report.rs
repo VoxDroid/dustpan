@@ -35,6 +35,34 @@ pub fn visible(text: &str) -> String {
         .collect()
 }
 
+/// One numbered line of the list.
+#[derive(Debug, Clone)]
+pub struct Row {
+    pub finds: Vec<Find>,
+}
+
+impl Row {
+    pub fn rule(&self) -> &'static Rule {
+        self.finds[0].rule
+    }
+
+    pub fn size(&self) -> u64 {
+        self.finds.iter().map(|find| find.measure.size).sum()
+    }
+
+    pub fn changed(&self) -> f64 {
+        self.finds
+            .iter()
+            .map(|find| find.measure.changed)
+            .fold(f64::NEG_INFINITY, f64::max)
+    }
+
+    /// The path; without `base` when it is inside of that.
+    pub fn where_(&self, base: &str) -> String {
+        short(&self.finds[0].path, base)
+    }
+}
+
 pub fn short(path: &str, base: &str) -> String {
     let mut path = path.to_string();
     if !base.is_empty() && paths::within(&path, base) && paths::key(&path) != paths::key(base) {
@@ -44,33 +72,35 @@ pub fn short(path: &str, base: &str) -> String {
     visible(&path)
 }
 
-/// Safe ones first, then by size.
-pub fn sort(finds: &mut [Find]) {
-    finds.sort_by_cached_key(|find| {
+/// Rows in the order they are shown: safe ones first, then by size.
+pub fn rows(finds: Vec<Find>) -> Vec<Row> {
+    let mut out: Vec<Row> = finds.into_iter().map(|find| Row { finds: vec![find] }).collect();
+    out.sort_by_cached_key(|row| {
         (
-            find.rule.level != Level::Safe,
-            std::cmp::Reverse(find.measure.size),
-            find.path.to_lowercase(),
+            row.rule().level != Level::Safe,
+            std::cmp::Reverse(row.size()),
+            row.finds[0].path.to_lowercase(),
         )
     });
+    out
 }
 
-/// The finds under their two headings.
-pub fn table(shown: &[Find], now: f64, base: &str, numbers: bool) -> Vec<String> {
+/// The rows under their two headings.
+pub fn table(shown: &[Row], now: f64, base: &str, numbers: bool) -> Vec<String> {
     let cells: Vec<[String; 5]> = shown
         .iter()
         .enumerate()
-        .map(|(n, find)| {
+        .map(|(n, row)| {
             [
                 if numbers {
                     (n + 1).to_string()
                 } else {
                     String::new()
                 },
-                sizes::show(find.measure.size),
-                find.rule.title.to_string(),
-                ages::ago(now - find.measure.changed),
-                short(&find.path, base),
+                sizes::show(row.size()),
+                row.rule().title.to_string(),
+                ages::ago(now - row.changed()),
+                row.where_(base),
             ]
         })
         .collect();
@@ -86,7 +116,7 @@ pub fn table(shown: &[Find], now: f64, base: &str, numbers: bool) -> Vec<String>
         let these: Vec<&String> = lines
             .iter()
             .zip(shown)
-            .filter(|(_, find)| find.rule.level == level)
+            .filter(|(_, row)| row.rule().level == level)
             .map(|(l, _)| l)
             .collect();
         if !these.is_empty() {
@@ -99,8 +129,8 @@ pub fn table(shown: &[Find], now: f64, base: &str, numbers: bool) -> Vec<String>
     out
 }
 
-pub fn total(shown: &[Find]) -> String {
-    sizes::show(shown.iter().map(|find| find.measure.size).sum())
+pub fn total<'a>(shown: impl IntoIterator<Item = &'a Row>) -> String {
+    sizes::show(shown.into_iter().map(Row::size).sum())
 }
 
 /// Every rule with its evidence and its source.
