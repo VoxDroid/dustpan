@@ -441,11 +441,10 @@ fn a_find(path: &str, size: u64, key: &str, days: f64) -> Find {
 
 #[test]
 fn reports() {
-    let mut shown = vec![
-        a_find("D:\\w\\b\\venv", 9000, "python-venv", 400.0),
+    let shown = report::rows(vec![
         a_find("D:\\w\\a\\target", 2048, "rust-target", 3.0),
-    ];
-    report::sort(&mut shown);
+        a_find("D:\\w\\b\\venv", 9000, "python-venv", 400.0),
+    ]);
     assert_eq!(
         report::table(&shown, NOW, "D:\\w", true),
         [
@@ -457,7 +456,7 @@ fn reports() {
         ]
     );
     assert_eq!(report::total(&shown), "10.8 KB");
-    assert_eq!(shown[1].rule.level, Level::Check);
+    assert_eq!(shown[1].rule().level, Level::Check);
 
     assert_eq!(report::short("D:\\w\\a", "D:\\w"), "a");
     assert_eq!(report::short("D:\\work\\a", "D:\\w"), "D:\\work\\a");
