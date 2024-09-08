@@ -1,5 +1,7 @@
 //! Turns finds into text.
 
+use std::collections::HashMap;
+
 use unicode_general_category::{get_general_category, GeneralCategory as Category};
 
 use crate::examine::Find;
@@ -35,7 +37,7 @@ pub fn visible(text: &str) -> String {
         .collect()
 }
 
-/// One numbered line of the list.
+/// One numbered line: a find, or many small ones of the same kind.
 #[derive(Debug, Clone)]
 pub struct Row {
     pub finds: Vec<Find>,
@@ -57,9 +59,14 @@ impl Row {
             .fold(f64::NEG_INFINITY, f64::max)
     }
 
-    /// The path; without `base` when it is inside of that.
+    /// The path, or how many paths; without `base` when it is inside of that.
     pub fn where_(&self, base: &str) -> String {
-        short(&self.finds[0].path, base)
+        if self.finds.len() == 1 {
+            return short(&self.finds[0].path, base);
+        }
+        let parents: Vec<String> = self.finds.iter().map(|f| paths::parent(&f.path)).collect();
+        let top = paths::common(&parents);
+        format!("{} in {}", self.finds.len(), short(&top, base))
     }
 }
 
@@ -74,7 +81,28 @@ pub fn short(path: &str, base: &str) -> String {
 
 /// Rows in the order they are shown: safe ones first, then by size.
 pub fn rows(finds: Vec<Find>) -> Vec<Row> {
-    let mut out: Vec<Row> = finds.into_iter().map(|find| Row { finds: vec![find] }).collect();
+    let mut groups: Vec<Vec<Find>> = Vec::new();
+    let mut at: HashMap<String, usize> = HashMap::new();
+    for find in finds {
+        let alone = !find.rule.together;
+        let key = if alone {
+            find.path.clone()
+        } else {
+            format!("{}{}", find.rule.key, find.path.chars().next().unwrap_or(' '))
+        };
+        let n = *at.entry(key).or_insert(groups.len());
+        if n == groups.len() {
+            groups.push(Vec::new());
+        }
+        groups[n].push(find);
+    }
+    let mut out: Vec<Row> = groups
+        .into_iter()
+        .map(|mut finds| {
+            finds.sort_by_cached_key(|f| (std::cmp::Reverse(f.measure.size), f.path.to_lowercase()));
+            Row { finds }
+        })
+        .collect();
     out.sort_by_cached_key(|row| {
         (
             row.rule().level != Level::Safe,

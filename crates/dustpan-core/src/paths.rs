@@ -198,6 +198,32 @@ pub fn narrow(path: &str) -> &str {
     path.strip_prefix("\\\\?\\").unwrap_or(path)
 }
 
+/// The deepest folder all paths share, as `ntpath.commonpath` gives it.
+/// The paths must be on the same drive.
+pub(crate) fn common(paths: &[String]) -> String {
+    let split = |path: &str| -> Vec<String> {
+        split_root(path)
+            .2
+            .split('\\')
+            .filter(|c| !c.is_empty() && *c != ".")
+            .map(str::to_string)
+            .collect()
+    };
+    let Some(first) = paths.first() else {
+        return String::new();
+    };
+    let lower: Vec<Vec<String>> = paths.iter().map(|p| split(&p.to_lowercase())).collect();
+    let (low, high) = (lower.iter().min(), lower.iter().max());
+    let shared = match (low, high) {
+        (Some(low), Some(high)) => low.iter().zip(high).take_while(|(a, b)| a == b).count(),
+        _ => 0,
+    };
+    let (drive, root, _) = split_root(first);
+    let mut parts = split(first);
+    parts.truncate(shared);
+    format!("{drive}{root}{}", parts.join("\\"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
