@@ -458,6 +458,22 @@ fn reports() {
     assert_eq!(report::total(&shown), "10.8 KB");
     assert_eq!(shown[1].rule().level, Level::Check);
 
+    let finds = vec![
+        a_find("D:\\w\\a\\__pycache__", 10, "python-bytecode", 3.0),
+        a_find("D:\\w\\b\\c\\__pycache__", 30, "python-bytecode", 3.0),
+        a_find("D:\\w\\a\\target", 2048, "rust-target", 3.0),
+        a_find("D:\\w\\b\\target", 2048, "rust-target", 3.0),
+    ];
+    let shown = report::rows(finds);
+    assert_eq!(
+        shown
+            .iter()
+            .map(|r| (r.finds.len(), r.size()))
+            .collect::<Vec<_>>(),
+        [(1, 2048), (1, 2048), (2, 40)]
+    );
+    assert_eq!(shown[2].where_("D:\\"), "2 in w");
+
     assert_eq!(report::short("D:\\w\\a", "D:\\w"), "a");
     assert_eq!(report::short("D:\\work\\a", "D:\\w"), "D:\\work\\a");
     assert_eq!(report::short("D:\\a", "D:\\"), "a");

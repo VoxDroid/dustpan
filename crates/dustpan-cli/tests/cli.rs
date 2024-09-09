@@ -108,6 +108,15 @@ fn known_places() {
 }
 
 #[test]
+fn small_things_are_shown_together() {
+    let mut c = computer();
+    for part in ["a", "b"] {
+        c.write(&format!("app\\{part}\\__pycache__\\m.cpython-39.pyc"), 6_000_000);
+    }
+    assert!(c.run(&["scan"]).contains("2 in app"));
+}
+
+#[test]
 fn folders_that_cannot_be_looked_in() {
     let mut c = computer();
     for (name, why) in [("nothing", "no folder"), ("AppData\\Local", "application data")] {
