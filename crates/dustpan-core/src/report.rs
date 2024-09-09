@@ -9,6 +9,8 @@ use crate::rules::{Level, Rule};
 use crate::table::columns;
 use crate::{ages, paths, sizes};
 
+const SMALL: u64 = 10 << 20;
+
 fn printable(c: char) -> bool {
     c == ' '
         || !matches!(
@@ -80,11 +82,14 @@ pub fn short(path: &str, base: &str) -> String {
 }
 
 /// Rows in the order they are shown: safe ones first, then by size.
+///
+/// Only small things are taken together. Anything bigger should be seen before
+/// somebody chooses it.
 pub fn rows(finds: Vec<Find>) -> Vec<Row> {
     let mut groups: Vec<Vec<Find>> = Vec::new();
     let mut at: HashMap<String, usize> = HashMap::new();
     for find in finds {
-        let alone = !find.rule.together;
+        let alone = !find.rule.together || find.measure.size >= SMALL;
         let key = if alone {
             find.path.clone()
         } else {
