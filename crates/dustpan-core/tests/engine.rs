@@ -474,6 +474,15 @@ fn reports() {
     );
     assert_eq!(shown[2].where_("D:\\"), "2 in w");
 
+    let temp = places().temp();
+    let mut finds: Vec<Find> = (0..5)
+        .map(|n| a_find(&format!("{temp}\\{n}"), 10, "old-temp", 3.0))
+        .collect();
+    finds.push(a_find(&format!("{temp}\\my thesis"), 10 * MB, "old-temp", 3.0));
+    let shown = report::rows(finds);
+    let wheres: Vec<_> = shown.iter().map(|r| r.where_("")).collect();
+    assert_eq!(wheres, [format!("{temp}\\my thesis"), format!("5 in {temp}")]);
+
     assert_eq!(report::short("D:\\w\\a", "D:\\w"), "a");
     assert_eq!(report::short("D:\\work\\a", "D:\\w"), "D:\\work\\a");
     assert_eq!(report::short("D:\\a", "D:\\"), "a");
