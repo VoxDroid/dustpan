@@ -68,8 +68,26 @@ impl Row {
         }
         let parents: Vec<String> = self.finds.iter().map(|f| paths::parent(&f.path)).collect();
         let top = paths::common(&parents);
-        format!("{} in {}", self.finds.len(), short(&top, base))
+        let count = thousands(self.finds.len());
+        if !base.is_empty() && paths::key(&top) == paths::key(base) {
+            format!("{count} places")
+        } else {
+            format!("{count} in {}", short(&top, base))
+        }
     }
+}
+
+/// 12345 -> '12,345'
+pub fn thousands(number: usize) -> String {
+    let digits = number.to_string();
+    let mut out = String::new();
+    for (i, digit) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i) % 3 == 0 {
+            out.push(',');
+        }
+        out.push(digit);
+    }
+    out
 }
 
 pub fn short(path: &str, base: &str) -> String {
