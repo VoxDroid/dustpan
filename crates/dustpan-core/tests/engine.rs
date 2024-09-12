@@ -473,6 +473,7 @@ fn reports() {
         [(1, 2048), (1, 2048), (2, 40)]
     );
     assert_eq!(shown[2].where_("D:\\"), "2 in w");
+    assert_eq!(shown[2].where_("D:\\w"), "2 places");
 
     let temp = places().temp();
     let mut finds: Vec<Find> = (0..5)
