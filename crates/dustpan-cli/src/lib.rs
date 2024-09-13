@@ -47,7 +47,8 @@ const HELP: &str = "usage: dustpan command ...
 
 scan also takes:
   --min SIZE         smallest size to show (10 MB)
-  --older AGE        only what is unchanged for this long: 30d, 6m, 1y";
+  --older AGE        only what is unchanged for this long: 30d, 6m, 1y
+  --each             do not take small things of one kind together";
 
 /// What was typed: the command, the folders and the options.
 #[derive(Default)]
@@ -56,6 +57,7 @@ struct Args {
     paths: Vec<String>,
     min: Option<u64>,
     older: u64,
+    each: bool,
 }
 
 fn read_args(words: &[String]) -> Result<Args, String> {
@@ -74,6 +76,7 @@ fn read_args(words: &[String]) -> Result<Args, String> {
                 let age = words.next().and_then(|value| ages::read(value));
                 args.older = age.ok_or("--older needs an age, such as 30d or 1y")?;
             }
+            "--each" => args.each = true,
             other if other.starts_with('-') => return Err(format!("There is no option {other}.")),
             other => args.paths.push(other.to_string()),
         }
@@ -159,7 +162,7 @@ impl Run<'_> {
                 }
             })
             .collect();
-        let rows = report::rows(finds);
+        let rows = report::rows(finds, args.each);
         let least = args.min.unwrap_or(DEFAULT_MIN);
         let big = rows.iter().filter(|row| row.size() >= least).cloned().collect();
         let base = if roots.len() == 1 {
