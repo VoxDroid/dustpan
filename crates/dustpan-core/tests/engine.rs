@@ -441,10 +441,13 @@ fn a_find(path: &str, size: u64, key: &str, days: f64) -> Find {
 
 #[test]
 fn reports() {
-    let shown = report::rows(vec![
-        a_find("D:\\w\\a\\target", 2048, "rust-target", 3.0),
-        a_find("D:\\w\\b\\venv", 9000, "python-venv", 400.0),
-    ]);
+    let shown = report::rows(
+        vec![
+            a_find("D:\\w\\a\\target", 2048, "rust-target", 3.0),
+            a_find("D:\\w\\b\\venv", 9000, "python-venv", 400.0),
+        ],
+        false,
+    );
     assert_eq!(
         report::table(&shown, NOW, "D:\\w", true),
         [
@@ -464,7 +467,7 @@ fn reports() {
         a_find("D:\\w\\a\\target", 2048, "rust-target", 3.0),
         a_find("D:\\w\\b\\target", 2048, "rust-target", 3.0),
     ];
-    let shown = report::rows(finds);
+    let shown = report::rows(finds.clone(), false);
     assert_eq!(
         shown
             .iter()
@@ -474,16 +477,16 @@ fn reports() {
     );
     assert_eq!(shown[2].where_("D:\\"), "2 in w");
     assert_eq!(shown[2].where_("D:\\w"), "2 places");
+    assert_eq!(report::rows(finds, true).len(), 4);
 
     let temp = places().temp();
     let mut finds: Vec<Find> = (0..5)
         .map(|n| a_find(&format!("{temp}\\{n}"), 10, "old-temp", 3.0))
         .collect();
     finds.push(a_find(&format!("{temp}\\my thesis"), 10 * MB, "old-temp", 3.0));
-    let shown = report::rows(finds);
+    let shown = report::rows(finds, false);
     let wheres: Vec<_> = shown.iter().map(|r| r.where_("")).collect();
     assert_eq!(wheres, [format!("{temp}\\my thesis"), format!("5 in {temp}")]);
-
     assert_eq!(report::short("D:\\w\\a", "D:\\w"), "a");
     assert_eq!(report::short("D:\\work\\a", "D:\\w"), "D:\\work\\a");
     assert_eq!(report::short("D:\\a", "D:\\"), "a");
