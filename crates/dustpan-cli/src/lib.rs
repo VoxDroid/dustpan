@@ -2,15 +2,18 @@
 
 #![deny(unsafe_op_in_unsafe_fn, missing_debug_implementations)]
 
+mod args;
+
 use std::io::Write;
 use std::sync::Arc;
 
+use args::{Args, HELP};
 use dustpan_core::disk::real_path;
 use dustpan_core::examine::now;
 use dustpan_core::report::{self, visible, Row};
 use dustpan_core::rules::{by_key, Look};
 use dustpan_core::{
-    ages, paths, rules, scan_all, sizes, strerror, Answer, Examiner, Find, Guard, NoPlaces, Places, RealDisk,
+    paths, rules, scan_all, sizes, strerror, Answer, Examiner, Find, Guard, NoPlaces, Places, RealDisk,
 };
 
 const DEFAULT_MIN: u64 = 10 << 20;
@@ -39,56 +42,11 @@ macro_rules! say {
     ($run:expr, $($part:tt)*) => {{ let _ = writeln!($run.out, $($part)*); }};
 }
 
-const HELP: &str = "usage: dustpan command ...
-
-  scan [folder ...]  show what could be cleaned; changes nothing
-  rules              list what can be cleaned and the evidence it needs
-  why <path>         explain why a folder would or would not be offered
-
-scan also takes:
-  --min SIZE         smallest size to show (10 MB)
-  --older AGE        only what is unchanged for this long: 30d, 6m, 1y
-  --each             do not take small things of one kind together";
-
-/// What was typed: the command, the folders and the options.
-#[derive(Default)]
-struct Args {
-    command: String,
-    paths: Vec<String>,
-    min: Option<u64>,
-    older: u64,
-    each: bool,
-}
-
-fn read_args(words: &[String]) -> Result<Args, String> {
-    let mut words = words.iter();
-    let mut args = Args {
-        command: words.next().cloned().unwrap_or_default(),
-        ..Args::default()
-    };
-    while let Some(word) = words.next() {
-        match word.as_str() {
-            "--min" => {
-                let size = words.next().and_then(|value| sizes::read(value));
-                args.min = Some(size.ok_or("--min needs a size, such as 100MB")?);
-            }
-            "--older" => {
-                let age = words.next().and_then(|value| ages::read(value));
-                args.older = age.ok_or("--older needs an age, such as 30d or 1y")?;
-            }
-            "--each" => args.each = true,
-            other if other.starts_with('-') => return Err(format!("There is no option {other}.")),
-            other => args.paths.push(other.to_string()),
-        }
-    }
-    Ok(args)
-}
-
 /// Returns the exit code.
 pub fn run(words: &[String], env: Env) -> u8 {
     let Env { places, out, err } = env;
     let mut run = Run { places, out, err };
-    let args = match read_args(words) {
+    let args = match args::parse(words) {
         Ok(args) => args,
         Err(text) => {
             let _ = writeln!(run.err, "{text}");
