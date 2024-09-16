@@ -30,6 +30,9 @@ pub fn parse(words: &[String]) -> Result<Args, String> {
         ..Args::default()
     };
     while let Some(word) = words.next() {
+        if args.command != "scan" && ["--min", "--older", "--each"].contains(&word.as_str()) {
+            return Err(format!("{} does not take {word}.", args.command));
+        }
         match word.as_str() {
             "--min" => {
                 let size = words.next().and_then(|value| sizes::read(value));
