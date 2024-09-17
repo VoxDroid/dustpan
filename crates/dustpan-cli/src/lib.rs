@@ -7,7 +7,7 @@ mod args;
 use std::io::Write;
 use std::sync::Arc;
 
-use args::{Args, HELP};
+use args::{Args, Instead, HELP};
 use dustpan_core::disk::real_path;
 use dustpan_core::examine::now;
 use dustpan_core::report::{self, visible, Row};
@@ -48,21 +48,23 @@ pub fn run(words: &[String], env: Env) -> u8 {
     let mut run = Run { places, out, err };
     let args = match args::parse(words) {
         Ok(args) => args,
-        Err(text) => {
+        Err(Instead::Show(text)) => {
+            say!(run, "{text}");
+            return 0;
+        }
+        Err(Instead::Wrong(text)) => {
             let _ = writeln!(run.err, "{text}");
             return 1;
         }
     };
-    let done = match args.command.as_str() {
+    let Some(command) = args.command else {
+        say!(run, "{HELP}");
+        return 0;
+    };
+    let done = match command {
         "scan" => run.scan(&args),
-        "why" if args.paths.len() == 1 => run.why(&args),
-        "why" => Err("why needs one path.".to_string()),
-        "rules" => run.rules(),
-        "" | "-h" | "--help" => {
-            say!(run, "{HELP}");
-            Ok(0)
-        }
-        other => Err(format!("There is no command {other}.")),
+        "why" => run.why(&args),
+        _ => run.rules(),
     };
     let _ = run.out.flush();
     match done {

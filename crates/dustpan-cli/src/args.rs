@@ -1,51 +1,123 @@
-//! The words after the program name.
+//! The arguments, read the way Python's `argparse` reads them.
 
 use dustpan_core::{ages, sizes};
 
-pub const HELP: &str = "usage: dustpan command ...
+pub const COMMANDS: [&str; 3] = ["scan", "rules", "why"];
 
-  scan [folder ...]  show what could be cleaned; changes nothing
-  rules              list what can be cleaned and the evidence it needs
-  why <path>         explain why a folder would or would not be offered
-
-scan also takes:
-  --min SIZE         smallest size to show (10 MB)
-  --older AGE        only what is unchanged for this long: 30d, 6m, 1y
-  --each             do not take small things of one kind together";
-
-/// What was typed: the command, the folders and the options.
-#[derive(Default)]
+#[derive(Debug, Default)]
 pub struct Args {
-    pub command: String,
+    pub command: Option<&'static str>,
     pub paths: Vec<String>,
     pub min: Option<u64>,
     pub older: u64,
     pub each: bool,
 }
 
-pub fn parse(words: &[String]) -> Result<Args, String> {
-    let mut words = words.iter();
-    let mut args = Args {
-        command: words.next().cloned().unwrap_or_default(),
-        ..Args::default()
-    };
-    while let Some(word) = words.next() {
-        if args.command != "scan" && ["--min", "--older", "--each"].contains(&word.as_str()) {
-            return Err(format!("{} does not take {word}.", args.command));
-        }
-        match word.as_str() {
-            "--min" => {
-                let size = words.next().and_then(|value| sizes::read(value));
-                args.min = Some(size.ok_or("--min needs a size, such as 100MB")?);
+/// What to print instead of running anything.
+#[derive(Debug)]
+pub enum Instead {
+    /// Help or the version: standard output, exit 0.
+    Show(String),
+    /// Standard error, exit 1.
+    Wrong(String),
+}
+
+pub const HELP: &str = "usage: dustpan [-h] command ...
+
+Find what eats a Windows drive.
+
+positional arguments:
+  command
+    scan      Show what could be cleaned. Changes nothing.
+    rules     List what can be cleaned, the evidence it needs and the source.
+    why       Explain why a folder would or would not be offered.
+
+options:
+  -h, --help   show this help message and exit
+  --min SIZE   scan: smallest size to show (10 MB)
+  --older AGE  scan: only what is unchanged for this long: 30d, 6m, 1y
+  --each       scan: do not take small things of one kind together";
+
+fn options(command: Option<&str>) -> &'static [&'static str] {
+    match command {
+        None => &["--help"],
+        Some("scan") => &["--help", "--min", "--older", "--each"],
+        Some(_) => &["--help"],
+    }
+}
+
+fn wrong(text: &str) -> Instead {
+    Instead::Wrong(format!("dustpan: {text}"))
+}
+
+/// A word that starts like an option.
+fn optional(word: &str) -> bool {
+    word.len() > 1 && word.starts_with('-')
+}
+
+pub fn parse(words: &[String]) -> Result<Args, Instead> {
+    let mut args = Args::default();
+    let mut at = 0;
+    let mut paths_done = false;
+    while at < words.len() {
+        let word = words[at].as_str();
+        at += 1;
+        if optional(word) {
+            paths_done |= !args.paths.is_empty();
+            let name = if word == "-h" {
+                "--help"
+            } else if options(args.command).contains(&word) {
+                word
+            } else {
+                ""
+            };
+            if name.is_empty() {
+                return Err(wrong(&format!("unrecognized arguments: {word}")));
             }
-            "--older" => {
-                let age = words.next().and_then(|value| ages::read(value));
-                args.older = age.ok_or("--older needs an age, such as 30d or 1y")?;
+            match name {
+                "--help" => {
+                    return Err(Instead::Show(HELP.into()));
+                }
+                "--each" => args.each = true,
+                _ => {
+                    let next = words.get(at).filter(|w| !optional(w));
+                    let Some(value) = next else {
+                        let text = format!("argument {name}: expected one argument");
+                        return Err(wrong(&text));
+                    };
+                    at += 1;
+                    let bad = |what: &str| wrong(&format!("argument {name}: not {what}: '{value}'"));
+                    if name == "--min" {
+                        args.min = Some(sizes::read(value).ok_or_else(|| bad("a size"))?);
+                    } else {
+                        args.older = ages::read(value).ok_or_else(|| bad("an age"))?;
+                    }
+                }
             }
-            "--each" => args.each = true,
-            other if other.starts_with('-') => return Err(format!("There is no option {other}.")),
-            other => args.paths.push(other.to_string()),
+            continue;
         }
+        let Some(command) = args.command else {
+            let Some(command) = COMMANDS.into_iter().find(|&c| c == word) else {
+                let choices = COMMANDS.join(", ");
+                let text = format!("argument command: invalid choice: '{word}' (choose from {choices})");
+                return Err(wrong(&text));
+            };
+            args.command = Some(command);
+            continue;
+        };
+        let room = match command {
+            "scan" => !paths_done,
+            "why" => args.paths.is_empty(),
+            _ => false,
+        };
+        if room {
+            args.paths.push(word.to_string())
+        } else {
+            return Err(wrong(&format!("unrecognized arguments: {word}")));
+        }
+    }
+    if args.command == Some("why") && args.paths.is_empty() {
+        return Err(wrong("the following arguments are required: path"));
     }
     Ok(args)
 }
