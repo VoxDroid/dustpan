@@ -22,7 +22,7 @@ pub enum Instead {
     Wrong(String),
 }
 
-pub const HELP: &str = "usage: dustpan [-h] command ...
+pub const HELP: &str = "usage: dustpan [-h] [--version] command ...
 
 Find what eats a Windows drive.
 
@@ -34,13 +34,14 @@ positional arguments:
 
 options:
   -h, --help   show this help message and exit
+  --version    show program's version number and exit
   --min SIZE   scan: smallest size to show (10 MB)
   --older AGE  scan: only what is unchanged for this long: 30d, 6m, 1y
   --each       scan: do not take small things of one kind together";
 
 fn options(command: Option<&str>) -> &'static [&'static str] {
     match command {
-        None => &["--help"],
+        None => &["--help", "--version"],
         Some("scan") => &["--help", "--min", "--older", "--each"],
         Some(_) => &["--help"],
     }
@@ -78,6 +79,7 @@ pub fn parse(words: &[String]) -> Result<Args, Instead> {
                 "--help" => {
                     return Err(Instead::Show(HELP.into()));
                 }
+                "--version" => return Err(Instead::Show(dustpan_core::VERSION.into())),
                 "--each" => args.each = true,
                 _ => {
                     let next = words.get(at).filter(|w| !optional(w));
