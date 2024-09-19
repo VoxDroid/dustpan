@@ -35,7 +35,7 @@ CACHES = [
     Cache("pnpm store", "local", ("pnpm", "store"), "pnpm store prune", "https://pnpm.io/cli/store"),
     Cache("Playwright browsers", "local", ("ms-playwright",), "npx playwright uninstall --all",
           "https://playwright.dev/docs/browsers"),
-    Cache("uv", "local", ("uv", "cache"), "uv cache clean", "https://github.com/astral-sh/uv"),
+    Cache("uv", "local", ("uv", "cache"), "uv cache clean", "https://docs.astral.sh/uv/concepts/cache/"),
 ]
 
 
