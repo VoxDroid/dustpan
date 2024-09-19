@@ -18,10 +18,11 @@ pub struct Args {
 pub enum Instead {
     /// Help or the version: standard output, exit 0.
     Show(String),
-    /// Standard error, exit 1.
+    /// Standard error, exit 2.
     Wrong(String),
 }
 
+const TOP_USAGE: &str = "usage: dustpan [-h] [--version] command ...";
 pub const HELP: &str = "usage: dustpan [-h] [--version] command ...
 
 Find what eats a Windows drive.
@@ -39,6 +40,15 @@ options:
   --older AGE  scan: only what is unchanged for this long: 30d, 6m, 1y
   --each       scan: do not take small things of one kind together";
 
+fn usage(command: &str) -> &'static str {
+    match command {
+        "scan" => "usage: dustpan scan [-h] [--min SIZE] [--older AGE] [--each] [paths ...]",
+        "rules" => "usage: dustpan rules [-h]",
+        "why" => "usage: dustpan why [-h] path",
+        _ => TOP_USAGE,
+    }
+}
+
 fn options(command: Option<&str>) -> &'static [&'static str] {
     match command {
         None => &["--help", "--version"],
@@ -47,8 +57,12 @@ fn options(command: Option<&str>) -> &'static [&'static str] {
     }
 }
 
-fn wrong(text: &str) -> Instead {
-    Instead::Wrong(format!("dustpan: {text}"))
+fn wrong(command: Option<&str>, text: &str) -> Instead {
+    let program = command.map_or_else(|| "dustpan".to_string(), |c| format!("dustpan {c}"));
+    Instead::Wrong(format!(
+        "{}\n{program}: error: {text}",
+        usage(command.unwrap_or(""))
+    ))
 }
 
 /// A word that starts like an option.
@@ -73,7 +87,7 @@ pub fn parse(words: &[String]) -> Result<Args, Instead> {
                 ""
             };
             if name.is_empty() {
-                return Err(wrong(&format!("unrecognized arguments: {word}")));
+                return Err(wrong(None, &format!("unrecognized arguments: {word}")));
             }
             match name {
                 "--help" => {
@@ -85,10 +99,11 @@ pub fn parse(words: &[String]) -> Result<Args, Instead> {
                     let next = words.get(at).filter(|w| !optional(w));
                     let Some(value) = next else {
                         let text = format!("argument {name}: expected one argument");
-                        return Err(wrong(&text));
+                        return Err(wrong(args.command, &text));
                     };
                     at += 1;
-                    let bad = |what: &str| wrong(&format!("argument {name}: not {what}: '{value}'"));
+                    let bad =
+                        |what: &str| wrong(args.command, &format!("argument {name}: not {what}: '{value}'"));
                     if name == "--min" {
                         args.min = Some(sizes::read(value).ok_or_else(|| bad("a size"))?);
                     } else {
@@ -102,7 +117,7 @@ pub fn parse(words: &[String]) -> Result<Args, Instead> {
             let Some(command) = COMMANDS.into_iter().find(|&c| c == word) else {
                 let choices = COMMANDS.join(", ");
                 let text = format!("argument command: invalid choice: '{word}' (choose from {choices})");
-                return Err(wrong(&text));
+                return Err(wrong(None, &text));
             };
             args.command = Some(command);
             continue;
@@ -115,11 +130,11 @@ pub fn parse(words: &[String]) -> Result<Args, Instead> {
         if room {
             args.paths.push(word.to_string())
         } else {
-            return Err(wrong(&format!("unrecognized arguments: {word}")));
+            return Err(wrong(None, &format!("unrecognized arguments: {word}")));
         }
     }
     if args.command == Some("why") && args.paths.is_empty() {
-        return Err(wrong("the following arguments are required: path"));
+        return Err(wrong(args.command, "the following arguments are required: path"));
     }
     Ok(args)
 }

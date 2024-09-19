@@ -54,7 +54,7 @@ pub fn run(words: &[String], env: Env) -> u8 {
         }
         Err(Instead::Wrong(text)) => {
             let _ = writeln!(run.err, "{text}");
-            return 1;
+            return 2;
         }
     };
     let Some(command) = args.command else {
