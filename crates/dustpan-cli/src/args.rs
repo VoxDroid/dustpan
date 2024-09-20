@@ -34,11 +34,18 @@ positional arguments:
     why       Explain why a folder would or would not be offered.
 
 options:
+  -h, --help  show this help message and exit
+  --version   show program's version number and exit";
+
+const LOOKS: &str = "positional arguments:
+  paths        folders to look in; without any, your own folder with its temp
+               files, caches and downloads
+
+options:
   -h, --help   show this help message and exit
-  --version    show program's version number and exit
-  --min SIZE   scan: smallest size to show (10 MB)
-  --older AGE  scan: only what is unchanged for this long: 30d, 6m, 1y
-  --each       scan: do not take small things of one kind together";
+  --min SIZE   smallest size to show (10 MB)
+  --older AGE  only what is unchanged for this long: 30d, 6m, 1y
+  --each       do not take small things of one kind together";
 
 fn usage(command: &str) -> &'static str {
     match command {
@@ -46,6 +53,21 @@ fn usage(command: &str) -> &'static str {
         "rules" => "usage: dustpan rules [-h]",
         "why" => "usage: dustpan why [-h] path",
         _ => TOP_USAGE,
+    }
+}
+
+fn help(command: &str) -> String {
+    let usage = usage(command);
+    match command {
+        "scan" => format!("{usage}\n\nShow what could be cleaned. Changes nothing.\n\n{LOOKS}"),
+        "rules" => format!(
+            "{usage}\n\nList what can be cleaned, the evidence it needs and the source.\n
+options:\n  -h, --help  show this help message and exit"
+        ),
+        _ => format!(
+            "{usage}\n\nExplain why a folder would or would not be offered.\n
+positional arguments:\n  path\n\noptions:\n  -h, --help  show this help message and exit"
+        ),
     }
 }
 
@@ -91,7 +113,7 @@ pub fn parse(words: &[String]) -> Result<Args, Instead> {
             }
             match name {
                 "--help" => {
-                    return Err(Instead::Show(HELP.into()));
+                    return Err(Instead::Show(args.command.map_or_else(|| HELP.into(), help)));
                 }
                 "--version" => return Err(Instead::Show(dustpan_core::VERSION.into())),
                 "--each" => args.each = true,
