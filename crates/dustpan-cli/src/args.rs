@@ -101,15 +101,26 @@ pub fn parse(words: &[String]) -> Result<Args, Instead> {
         at += 1;
         if optional(word) {
             paths_done |= !args.paths.is_empty();
-            let name = if word == "-h" {
+            let (name, value) = match word.split_once('=') {
+                Some((name, value)) if name.starts_with("--") => (name, Some(value)),
+                _ => (word, None),
+            };
+            let name = if name == "-h" {
                 "--help"
-            } else if options(args.command).contains(&word) {
-                word
+            } else if options(args.command).contains(&name) {
+                name
             } else {
                 ""
             };
             if name.is_empty() {
                 return Err(wrong(None, &format!("unrecognized arguments: {word}")));
+            }
+            if let ("--help" | "--version" | "--each", Some(value)) = (name, value) {
+                let shown = if name == "--help" { "-h/--help" } else { name };
+                return Err(wrong(
+                    args.command,
+                    &format!("argument {shown}: ignored explicit argument '{value}'"),
+                ));
             }
             match name {
                 "--help" => {
@@ -118,12 +129,18 @@ pub fn parse(words: &[String]) -> Result<Args, Instead> {
                 "--version" => return Err(Instead::Show(dustpan_core::VERSION.into())),
                 "--each" => args.each = true,
                 _ => {
-                    let next = words.get(at).filter(|w| !optional(w));
-                    let Some(value) = next else {
-                        let text = format!("argument {name}: expected one argument");
-                        return Err(wrong(args.command, &text));
+                    let value = match value {
+                        Some(value) => value,
+                        None => {
+                            let next = words.get(at).filter(|w| !optional(w));
+                            let Some(next) = next else {
+                                let text = format!("argument {name}: expected one argument");
+                                return Err(wrong(args.command, &text));
+                            };
+                            at += 1;
+                            next
+                        }
                     };
-                    at += 1;
                     let bad =
                         |what: &str| wrong(args.command, &format!("argument {name}: not {what}: '{value}'"));
                     if name == "--min" {
