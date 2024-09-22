@@ -105,10 +105,23 @@ pub fn parse(words: &[String]) -> Result<Args, Instead> {
                 Some((name, value)) if name.starts_with("--") => (name, Some(value)),
                 _ => (word, None),
             };
+            let known = options(args.command);
             let name = if name == "-h" {
                 "--help"
-            } else if options(args.command).contains(&name) {
-                name
+            } else if name.len() > 2 && name.starts_with("--") {
+                let fits: Vec<&str> = known.iter().copied().filter(|o| o.starts_with(name)).collect();
+                match fits[..] {
+                    _ if known.contains(&name) => name,
+                    [one] => one,
+                    [] => "",
+                    _ => {
+                        let all = fits.join(", ");
+                        return Err(wrong(
+                            args.command,
+                            &format!("ambiguous option: {name} could match {all}"),
+                        ));
+                    }
+                }
             } else {
                 ""
             };
