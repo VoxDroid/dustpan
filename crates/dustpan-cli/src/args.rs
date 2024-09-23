@@ -94,6 +94,7 @@ fn optional(word: &str) -> bool {
 
 pub fn parse(words: &[String]) -> Result<Args, Instead> {
     let mut args = Args::default();
+    let mut unknown: Vec<&str> = Vec::new();
     let mut at = 0;
     let mut paths_done = false;
     while at < words.len() {
@@ -126,7 +127,8 @@ pub fn parse(words: &[String]) -> Result<Args, Instead> {
                 ""
             };
             if name.is_empty() {
-                return Err(wrong(None, &format!("unrecognized arguments: {word}")));
+                unknown.push(word);
+                continue;
             }
             if let ("--help" | "--version" | "--each", Some(value)) = (name, value) {
                 let shown = if name == "--help" { "-h/--help" } else { name };
@@ -182,11 +184,17 @@ pub fn parse(words: &[String]) -> Result<Args, Instead> {
         if room {
             args.paths.push(word.to_string())
         } else {
-            return Err(wrong(None, &format!("unrecognized arguments: {word}")));
+            unknown.push(word)
         }
     }
     if args.command == Some("why") && args.paths.is_empty() {
         return Err(wrong(args.command, "the following arguments are required: path"));
+    }
+    if !unknown.is_empty() {
+        return Err(wrong(
+            None,
+            &format!("unrecognized arguments: {}", unknown.join(" ")),
+        ));
     }
     Ok(args)
 }
