@@ -96,11 +96,16 @@ pub fn parse(words: &[String]) -> Result<Args, Instead> {
     let mut args = Args::default();
     let mut unknown: Vec<&str> = Vec::new();
     let mut at = 0;
+    let mut plain = false; // after `--`
     let mut paths_done = false;
     while at < words.len() {
         let word = words[at].as_str();
         at += 1;
-        if optional(word) {
+        if !plain && word == "--" && args.command.is_some() {
+            plain = true;
+            continue;
+        }
+        if !plain && (optional(word) && word != "--" || word == "--") {
             paths_done |= !args.paths.is_empty();
             let (name, value) = match word.split_once('=') {
                 Some((name, value)) if name.starts_with("--") => (name, Some(value)),
