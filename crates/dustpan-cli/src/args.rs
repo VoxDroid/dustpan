@@ -87,9 +87,13 @@ fn wrong(command: Option<&str>, text: &str) -> Instead {
     ))
 }
 
-/// A word that starts like an option.
+/// A word that starts like an option. What starts like a negative number is not one.
 fn optional(word: &str) -> bool {
-    word.len() > 1 && word.starts_with('-')
+    let Some(rest) = word.strip_prefix('-').filter(|rest| !rest.is_empty()) else {
+        return false;
+    };
+    let rest = rest.strip_prefix('.').unwrap_or(rest);
+    !rest.starts_with(|c: char| c.is_ascii_digit())
 }
 
 pub fn parse(words: &[String]) -> Result<Args, Instead> {
