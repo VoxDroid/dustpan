@@ -8,7 +8,14 @@ use dustpan_core::Places;
 
 fn main() -> ExitCode {
     dustpan_core::show_cloud_files();
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let Ok(args) = std::env::args_os()
+        .skip(1)
+        .map(|a| a.into_string())
+        .collect::<Result<Vec<_>, _>>()
+    else {
+        eprintln!("A name that is not valid text cannot be looked at.");
+        return ExitCode::from(2);
+    };
     let (mut out, mut err) = (io::stdout(), io::stderr());
     let code = run(
         &args,
