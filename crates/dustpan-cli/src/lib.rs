@@ -5,6 +5,7 @@
 mod args;
 
 use std::io::Write;
+use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 
 use args::{Args, Instead, HELP};
@@ -111,7 +112,14 @@ impl Run<'_> {
             }
             roots.push(root);
         }
-        let found = scan_all(examiner, &roots, args.paths.is_empty(), &|_| {});
+        let found = scan_all(
+            examiner,
+            &roots,
+            args.paths.is_empty(),
+            &|_| {},
+            &AtomicBool::new(false),
+        );
+        let found = found.map_err(|e| e.to_string())?;
         let finds: Vec<Find> = found
             .into_iter()
             .filter_map(|answer| {

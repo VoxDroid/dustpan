@@ -1,17 +1,20 @@
 //! Walk through folders and collect what the rules recognise.
 
+use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 
 use crate::disk::{Entry, Link};
 use crate::examine::{Answer, Examiner};
 use crate::paths;
 use crate::rules::{rules, Look, Rule};
+use crate::watch::{Cancelled, Watch};
 
 /// Never looked into: what is in there belongs to whatever made it.
 const SEALED: [&str; 2] = [".git", "node_modules"];
 
 struct Walk<'a> {
     examiner: &'a Examiner,
+    watch: &'a Watch<'a>,
     rules: Vec<&'static Rule>,
     progress: &'a dyn Fn(&str),
 }
@@ -21,20 +24,30 @@ fn name_of(path: &str) -> &str {
 }
 
 /// Everything below `root` that a rule applies to, as Finds and Lefts.
-pub fn scan(examiner: &Examiner, root: &str, progress: &dyn Fn(&str)) -> Vec<Answer> {
+pub fn scan(
+    examiner: &Examiner,
+    root: &str,
+    progress: &dyn Fn(&str),
+    cancel: &AtomicBool,
+) -> Result<Vec<Answer>, Cancelled> {
+    let watch = Watch::new(cancel);
     let walk = Walk {
         examiner,
+        watch: &watch,
         rules: rules().iter().filter(|rule| rule.home.is_none()).collect(),
         progress,
     };
+    if watch.cancelled() {
+        return Err(Cancelled);
+    }
     let mut out = Vec::new();
     visit(&walk, root, None, &mut out);
-    out
+    Ok(out)
 }
 
 fn visit(walk: &Walk, path: &str, beside: Option<Arc<Vec<Entry>>>, out: &mut Vec<Answer>) {
-    let examiner = walk.examiner;
-    if examiner.guard.closed(path).is_some() {
+    let Walk { examiner, watch, .. } = walk;
+    if watch.cancelled() || examiner.guard.closed(path).is_some() {
         return;
     }
     let Ok(inside) = examiner.disk.list(path) else {
@@ -51,7 +64,9 @@ fn visit(walk: &Walk, path: &str, beside: Option<Arc<Vec<Entry>>>, out: &mut Vec
         if rule.names.is_empty() && !rule.seen(&look) {
             continue; // a rule for any name is silent until the evidence is there
         }
-        let answer = examiner.examine(rule, path);
+        let Some(answer) = examiner.watched(rule, path, &look, watch) else {
+            return;
+        };
         if let Answer::Find(_) = &answer {
             answers = vec![answer];
             found = true;
@@ -117,7 +132,13 @@ pub fn scan_homes(examiner: &Examiner, progress: &dyn Fn(&str)) -> Vec<Answer> {
 }
 
 /// Every root, then the known places when `homes` is set, with each path once.
-pub fn scan_all(examiner: &Examiner, roots: &[String], homes: bool, progress: &dyn Fn(&str)) -> Vec<Answer> {
+pub fn scan_all(
+    examiner: &Examiner,
+    roots: &[String],
+    homes: bool,
+    progress: &dyn Fn(&str),
+    cancel: &AtomicBool,
+) -> Result<Vec<Answer>, Cancelled> {
     let mut out: Vec<Answer> = Vec::new();
     let mut at = std::collections::HashMap::new();
     let mut add = |answers: Vec<Answer>| {
@@ -132,10 +153,10 @@ pub fn scan_all(examiner: &Examiner, roots: &[String], homes: bool, progress: &d
         }
     };
     for root in roots {
-        add(scan(examiner, root, progress));
+        add(scan(examiner, root, progress, cancel)?);
     }
     if homes {
         add(scan_homes(examiner, progress));
     }
-    out
+    Ok(out)
 }
