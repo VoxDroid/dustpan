@@ -2,7 +2,7 @@
 
 mod common;
 
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use common::What::{Size, Text};
@@ -10,7 +10,8 @@ use common::{disk, examiner, places, small, DAY, HOME, NOW};
 use dustpan_core::memory::index;
 use dustpan_core::rules::{by_key, Look};
 use dustpan_core::{
-    measure, report, rules, scan, scan_all, scan_homes, Answer, Disk, Find, Guard, Level, Measure, MemoryDisk,
+    measure, report, rules, scan, scan_all, scan_homes, Answer, Cancelled, Disk, Find, Guard, Level, Measure,
+    MemoryDisk,
 };
 
 const MB: u64 = 1 << 20;
@@ -391,17 +392,20 @@ fn scanning() {
         project(&disk, top);
     }
     let examiner = examiner(Arc::new(disk));
+    let cancel = AtomicBool::new(false);
     let told = std::sync::atomic::AtomicU64::new(0);
     let progress = |_: &str| {
         told.fetch_add(1, Ordering::SeqCst);
     };
     for _ in 0..20 {
-        let answers = scan(&examiner, "D:\\w", &progress);
+        let answers = scan(&examiner, "D:\\w", &progress, &cancel).unwrap();
         assert_eq!(paths_of(&answers), ["D:\\w\\a\\target", "D:\\w\\b\\c\\target"]);
         assert!(told.load(Ordering::SeqCst) > 0);
     }
-    let answers = scan(&examiner, "D:\\w\\a\\target", &|_| {});
+    let answers = scan(&examiner, "D:\\w\\a\\target", &|_| {}, &cancel).unwrap();
     assert_eq!(paths_of(&answers), ["D:\\w\\a\\target"]);
+    cancel.store(true, Ordering::SeqCst);
+    assert_eq!(scan(&examiner, "D:\\w", &|_| {}, &cancel).err(), Some(Cancelled));
 }
 
 #[test]
@@ -416,11 +420,12 @@ fn closed_places_and_new_temp_files() {
     disk.set_age(&format!("{temp}\\new"), 1.0);
     disk.set_age(&format!("{temp}\\inside\\x"), 1.0);
     let examiner = examiner(Arc::new(disk));
-    assert!(paths_of(&scan(&examiner, "C:\\", &|_| {})).is_empty());
+    let cancel = AtomicBool::new(false);
+    assert!(paths_of(&scan(&examiner, "C:\\", &|_| {}, &cancel).unwrap()).is_empty());
     let homes = scan_homes(&examiner, &|_| {});
     assert_eq!(paths_of(&homes), [format!("{temp}\\old")]);
     let roots = [temp.clone(), temp.clone()];
-    let all = scan_all(&examiner, &roots, true, &|_| {});
+    let all = scan_all(&examiner, &roots, true, &|_| {}, &cancel).unwrap();
     assert_eq!(paths_of(&all), [format!("{temp}\\old")]);
 }
 

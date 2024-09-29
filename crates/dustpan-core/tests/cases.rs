@@ -10,6 +10,7 @@
 mod common;
 
 use std::path::Path;
+use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 
 use common::{examiner, places, NOW};
@@ -205,7 +206,7 @@ fn finds(answers: Vec<Answer>) -> Vec<Find> {
 }
 
 fn scanned(examiner: &Examiner, root: &str) -> Vec<Answer> {
-    scan(examiner, root, &|_| {})
+    scan(examiner, root, &|_| {}, &AtomicBool::new(false)).unwrap()
 }
 
 fn homes(examiner: &Examiner) -> Vec<Answer> {
