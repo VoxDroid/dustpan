@@ -96,7 +96,15 @@ fn visit(walk: &Walk, path: &str, beside: Option<Arc<Vec<Entry>>>, out: &mut Vec
 }
 
 /// The rules that are about one known place, such as the temp folder.
-pub fn scan_homes(examiner: &Examiner, progress: &dyn Fn(&str)) -> Vec<Answer> {
+pub fn scan_homes(
+    examiner: &Examiner,
+    progress: &dyn Fn(&str),
+    cancel: &AtomicBool,
+) -> Result<Vec<Answer>, Cancelled> {
+    let watch = Watch::new(cancel);
+    if watch.cancelled() {
+        return Err(Cancelled);
+    }
     let mut out = Vec::new();
     for rule in rules() {
         let Some(home) = rule
@@ -121,14 +129,18 @@ pub fn scan_homes(examiner: &Examiner, progress: &dyn Fn(&str)) -> Vec<Answer> {
         // A temp folder can hold tens of thousands of things, nearly all of them too new.
         let newest = examiner.now - rule.days.max(examiner.days).saturating_mul(crate::ages::DAY) as f64;
         for entry in &spots {
+            if watch.cancelled() {
+                break;
+            }
             if rule.each && (entry.changed > newest || !rule.seen(&Look::new(&*examiner.disk, &entry.path))) {
                 continue;
             }
             progress(&entry.path);
-            out.push(examiner.examine(rule, &entry.path));
+            let look = Look::new(&*examiner.disk, &entry.path);
+            out.extend(examiner.watched(rule, &entry.path, &look, &watch));
         }
     }
-    out
+    Ok(out)
 }
 
 /// Every root, then the known places when `homes` is set, with each path once.
@@ -156,7 +168,7 @@ pub fn scan_all(
         add(scan(examiner, root, progress, cancel)?);
     }
     if homes {
-        add(scan_homes(examiner, progress));
+        add(scan_homes(examiner, progress, cancel)?);
     }
     Ok(out)
 }
