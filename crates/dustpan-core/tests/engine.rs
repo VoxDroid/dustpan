@@ -406,6 +406,7 @@ fn scanning() {
     assert_eq!(paths_of(&answers), ["D:\\w\\a\\target"]);
     cancel.store(true, Ordering::SeqCst);
     assert_eq!(scan(&examiner, "D:\\w", &|_| {}, &cancel).err(), Some(Cancelled));
+    assert_eq!(scan_homes(&examiner, &|_| {}, &cancel).err(), Some(Cancelled));
 }
 
 #[test]
@@ -422,7 +423,7 @@ fn closed_places_and_new_temp_files() {
     let examiner = examiner(Arc::new(disk));
     let cancel = AtomicBool::new(false);
     assert!(paths_of(&scan(&examiner, "C:\\", &|_| {}, &cancel).unwrap()).is_empty());
-    let homes = scan_homes(&examiner, &|_| {});
+    let homes = scan_homes(&examiner, &|_| {}, &cancel).unwrap();
     assert_eq!(paths_of(&homes), [format!("{temp}\\old")]);
     let roots = [temp.clone(), temp.clone()];
     let all = scan_all(&examiner, &roots, true, &|_| {}, &cancel).unwrap();

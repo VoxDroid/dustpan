@@ -210,7 +210,7 @@ fn scanned(examiner: &Examiner, root: &str) -> Vec<Answer> {
 }
 
 fn homes(examiner: &Examiner) -> Vec<Answer> {
-    scan_homes(examiner, &|_| {})
+    scan_homes(examiner, &|_| {}, &AtomicBool::new(false)).unwrap()
 }
 
 fn found(scanner: impl Fn(&Examiner) -> Vec<Answer>, words: &str, top: &str) -> String {
