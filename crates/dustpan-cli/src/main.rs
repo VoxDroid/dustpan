@@ -2,6 +2,7 @@
 
 use std::io;
 use std::process::ExitCode;
+use std::sync::atomic::AtomicBool;
 
 use dustpan_cli::{run, Env};
 use dustpan_core::Places;
@@ -23,6 +24,7 @@ fn main() -> ExitCode {
             places: &Places::from_system,
             out: &mut out,
             err: &mut err,
+            cancel: &AtomicBool::new(false),
         },
     );
     ExitCode::from(code)

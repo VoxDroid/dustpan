@@ -24,6 +24,7 @@ pub struct Env<'a> {
     pub places: &'a dyn Fn() -> Result<Places, NoPlaces>,
     pub out: &'a mut dyn Write,
     pub err: &'a mut dyn Write,
+    pub cancel: &'a AtomicBool,
 }
 
 impl std::fmt::Debug for Env<'_> {
@@ -32,10 +33,18 @@ impl std::fmt::Debug for Env<'_> {
     }
 }
 
+enum End {
+    /// One line on standard error, exit 1.
+    Exit(String),
+    /// Exit 130, with what somebody has to know.
+    Stopped(String),
+}
+
 struct Run<'a> {
     places: &'a dyn Fn() -> Result<Places, NoPlaces>,
     out: &'a mut dyn Write,
     err: &'a mut dyn Write,
+    cancel: &'a AtomicBool,
 }
 
 macro_rules! say {
@@ -45,8 +54,18 @@ macro_rules! say {
 
 /// Returns the exit code.
 pub fn run(words: &[String], env: Env) -> u8 {
-    let Env { places, out, err } = env;
-    let mut run = Run { places, out, err };
+    let Env {
+        places,
+        out,
+        err,
+        cancel,
+    } = env;
+    let mut run = Run {
+        places,
+        out,
+        err,
+        cancel,
+    };
     let args = match args::parse(words) {
         Ok(args) => args,
         Err(Instead::Show(text)) => {
@@ -68,13 +87,13 @@ pub fn run(words: &[String], env: Env) -> u8 {
         _ => run.rules(),
     };
     let _ = run.out.flush();
-    match done {
-        Ok(code) => code,
-        Err(text) => {
-            let _ = writeln!(run.err, "{text}");
-            1
-        }
-    }
+    let (text, code) = match done {
+        Ok(code) => return code,
+        Err(End::Exit(text)) => (text, 1),
+        Err(End::Stopped(message)) => (format!("\nStopped. {message}").trim_end().to_string(), 130),
+    };
+    let _ = writeln!(run.err, "{text}");
+    code
 }
 
 fn full(path: &str) -> String {
@@ -89,14 +108,14 @@ fn is_dir(path: &str) -> bool {
 type Looked = (Vec<Row>, Vec<Row>, String);
 
 impl Run<'_> {
-    fn examiner(&self, args: &Args) -> Result<Examiner, String> {
-        let places = (self.places)().map_err(|e| e.to_string())?;
+    fn examiner(&self, args: &Args) -> Result<Examiner, End> {
+        let places = (self.places)().map_err(|e| End::Exit(e.to_string()))?;
         let mut examiner = Examiner::new(Arc::new(RealDisk::new()), Guard::new(places), now());
         examiner.days = args.older;
         Ok(examiner)
     }
 
-    fn look_around(&self, examiner: &Examiner, args: &Args) -> Result<Looked, String> {
+    fn look_around(&self, examiner: &Examiner, args: &Args) -> Result<Looked, End> {
         let asked = if args.paths.is_empty() {
             vec![examiner.guard.places.profile.clone()]
         } else {
@@ -105,21 +124,15 @@ impl Run<'_> {
         let mut roots = Vec::new();
         for root in asked.iter().map(|p| full(p)) {
             if let Some(why) = examiner.guard.closed(&root) {
-                return Err(format!("Not looking in {}: {why}.", visible(&root)));
+                return Err(End::Exit(format!("Not looking in {}: {why}.", visible(&root))));
             }
             if !is_dir(&root) {
-                return Err(format!("There is no folder {}.", visible(&root)));
+                return Err(End::Exit(format!("There is no folder {}.", visible(&root))));
             }
             roots.push(root);
         }
-        let found = scan_all(
-            examiner,
-            &roots,
-            args.paths.is_empty(),
-            &|_| {},
-            &AtomicBool::new(false),
-        );
-        let found = found.map_err(|e| e.to_string())?;
+        let found = scan_all(examiner, &roots, args.paths.is_empty(), &|_| {}, self.cancel);
+        let found = found.map_err(|_| End::Stopped(String::new()))?;
         let finds: Vec<Find> = found
             .into_iter()
             .filter_map(|answer| {
@@ -161,7 +174,7 @@ impl Run<'_> {
         }
     }
 
-    fn scan(&mut self, args: &Args) -> Result<u8, String> {
+    fn scan(&mut self, args: &Args) -> Result<u8, End> {
         let examiner = self.examiner(args)?;
         let (rows, everything, base) = self.look_around(&examiner, args)?;
         self.show(&examiner, args, &rows, &everything, &base);
@@ -172,12 +185,12 @@ impl Run<'_> {
         Ok(0)
     }
 
-    fn rules(&mut self) -> Result<u8, String> {
+    fn rules(&mut self) -> Result<u8, End> {
         say!(self, "{}", report::rules(rules()).join("\n"));
         Ok(0)
     }
 
-    fn why(&mut self, args: &Args) -> Result<u8, String> {
+    fn why(&mut self, args: &Args) -> Result<u8, End> {
         let examiner = self.examiner(args)?;
         let path = full(&args.paths[0]);
         let places = &examiner.guard.places;
@@ -202,7 +215,7 @@ impl Run<'_> {
             }
         }
         if !matches!(examiner.disk.look(&path), Ok(Some(_))) {
-            return Err(format!("There is nothing at {}.", visible(&path)));
+            return Err(End::Exit(format!("There is nothing at {}.", visible(&path))));
         }
         let look = Look::new(&*examiner.disk, &path);
         for rule in rules() {
@@ -238,7 +251,7 @@ impl Run<'_> {
                 None => examiner
                     .guard
                     .linked(&*examiner.disk, &path)
-                    .map_err(|e| format!("{}: {}", strerror(&e), visible(&path)))?
+                    .map_err(|e| End::Exit(format!("{}: {}", strerror(&e), visible(&path))))?
                     .map(str::to_string),
             };
             let never = never.unwrap_or_else(|| "dustpan does not know what this is".into());
