@@ -3,6 +3,8 @@
 #[path = "common/temp.rs"]
 mod temp;
 
+use std::sync::atomic::AtomicBool;
+
 use dustpan_cli::{run, Env};
 use dustpan_core::Places;
 use temp::{exists, Temp};
@@ -53,6 +55,7 @@ impl Computer {
                 places: &places,
                 out: &mut out,
                 err: &mut err,
+                cancel: &AtomicBool::new(false),
             },
         );
         String::from_utf8(out).unwrap() + &String::from_utf8(err).unwrap()
