@@ -2,13 +2,22 @@
 
 use std::io;
 use std::process::ExitCode;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use dustpan_cli::{run, Env};
 use dustpan_core::Places;
 
+static CANCEL: AtomicBool = AtomicBool::new(false);
+fn stop() {
+    CANCEL.store(true, Ordering::SeqCst);
+}
+
 fn main() -> ExitCode {
     dustpan_core::show_cloud_files();
+    if let Err(error) = dustpan_core::on_ctrl_c(stop) {
+        eprintln!("{}", dustpan_core::strerror(&error));
+        return ExitCode::from(1);
+    }
     let Ok(args) = std::env::args_os()
         .skip(1)
         .map(|a| a.into_string())
@@ -24,7 +33,7 @@ fn main() -> ExitCode {
             places: &Places::from_system,
             out: &mut out,
             err: &mut err,
-            cancel: &AtomicBool::new(false),
+            cancel: &CANCEL,
         },
     );
     ExitCode::from(code)

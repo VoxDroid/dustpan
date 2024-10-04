@@ -41,6 +41,12 @@ pub fn show_cloud_files() {
     win::show_cloud_files();
 }
 
+/// Calls `stop` whenever Ctrl+C or Ctrl+Break is pressed in the console, instead of
+/// letting Windows end the process.
+pub fn on_ctrl_c(stop: fn()) -> std::io::Result<()> {
+    win::on_ctrl_c(stop)
+}
+
 /// What Windows says about an error, without the number.
 pub fn strerror(error: &std::io::Error) -> String {
     let mut text = error.to_string();

@@ -2,9 +2,10 @@
 
 use std::ffi::c_void;
 use std::io;
+use std::sync::OnceLock;
 
 use windows::core::{GUID, PCWSTR};
-use windows::Win32::Foundation::{CloseHandle, HANDLE};
+use windows::Win32::Foundation::{CloseHandle, BOOL, HANDLE};
 use windows::Win32::Storage::FileSystem::{
     CreateFileW, FileAttributeTagInfo, FileIdInfo, FindClose, FindExInfoBasic, FindExSearchNameMatch,
     FindFirstFileExW, FindNextFileW, GetDriveTypeW, GetFileInformationByHandle, GetFileInformationByHandleEx,
@@ -14,6 +15,7 @@ use windows::Win32::Storage::FileSystem::{
     FILE_SHARE_WRITE, FIND_FIRST_EX_LARGE_FETCH, OPEN_EXISTING, WIN32_FIND_DATAW,
 };
 use windows::Win32::System::Com::CoTaskMemFree;
+use windows::Win32::System::Console::{SetConsoleCtrlHandler, CTRL_BREAK_EVENT, CTRL_C_EVENT};
 use windows::Win32::UI::Shell::{SHGetKnownFolderPath, KF_FLAG_DEFAULT};
 
 /// What a folder listing or a handle says about one thing, links not followed.
@@ -270,4 +272,22 @@ extern "system" {
 pub fn show_cloud_files() {
     // SAFETY: takes a number and changes nothing but how this process is shown files.
     unsafe { RtlSetProcessPlaceholderCompatibilityMode(2) };
+}
+
+static STOP: OnceLock<fn()> = OnceLock::new();
+
+unsafe extern "system" fn control(event: u32) -> BOOL {
+    match STOP.get() {
+        Some(stop) if event == CTRL_C_EVENT || event == CTRL_BREAK_EVENT => {
+            stop();
+            true.into()
+        }
+        _ => false.into(),
+    }
+}
+
+pub fn on_ctrl_c(stop: fn()) -> io::Result<()> {
+    let _ = STOP.set(stop);
+    // SAFETY: `control` has the shape of a handler and stays for as long as the program.
+    unsafe { SetConsoleCtrlHandler(Some(control), true) }.map_err(failed)
 }
