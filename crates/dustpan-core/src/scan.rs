@@ -37,11 +37,11 @@ pub fn scan(
         rules: rules().iter().filter(|rule| rule.home.is_none()).collect(),
         progress,
     };
+    let mut out = Vec::new();
+    visit(&walk, root, None, &mut out);
     if watch.cancelled() {
         return Err(Cancelled);
     }
-    let mut out = Vec::new();
-    visit(&walk, root, None, &mut out);
     Ok(out)
 }
 
@@ -102,9 +102,6 @@ pub fn scan_homes(
     cancel: &AtomicBool,
 ) -> Result<Vec<Answer>, Cancelled> {
     let watch = Watch::new(cancel);
-    if watch.cancelled() {
-        return Err(Cancelled);
-    }
     let mut out = Vec::new();
     for rule in rules() {
         let Some(home) = rule
@@ -140,7 +137,11 @@ pub fn scan_homes(
             out.extend(examiner.watched(rule, &entry.path, &look, &watch));
         }
     }
-    Ok(out)
+    if watch.cancelled() {
+        Err(Cancelled)
+    } else {
+        Ok(out)
+    }
 }
 
 /// Every root, then the known places when `homes` is set, with each path once.
