@@ -410,6 +410,21 @@ fn scanning() {
 }
 
 #[test]
+fn a_cancel_during_a_scan_gives_no_answer() {
+    let disk = MemoryDisk::new(NOW);
+    for n in 0..300 {
+        project(&disk, &format!("D:\\w\\{n}"));
+    }
+    let examiner = examiner(Arc::new(disk));
+    let cancel = AtomicBool::new(false);
+    let progress = |_: &str| cancel.store(true, Ordering::SeqCst);
+    assert_eq!(
+        scan(&examiner, "D:\\w", &progress, &cancel).err(),
+        Some(Cancelled)
+    );
+}
+
+#[test]
 fn closed_places_and_new_temp_files() {
     let disk = MemoryDisk::new(NOW);
     project(&disk, "C:\\Windows\\a\\b");
