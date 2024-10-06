@@ -1,6 +1,6 @@
 //! `dustpan`: the command line.
 
-use std::io;
+use std::io::{self, IsTerminal};
 use std::process::ExitCode;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -33,6 +33,7 @@ fn main() -> ExitCode {
             places: &Places::from_system,
             out: &mut out,
             err: &mut err,
+            progress: io::stderr().is_terminal(),
             cancel: &CANCEL,
         },
     );

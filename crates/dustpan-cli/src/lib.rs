@@ -4,6 +4,7 @@
 
 mod args;
 
+use std::cell::RefCell;
 use std::io::Write;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
@@ -24,12 +25,16 @@ pub struct Env<'a> {
     pub places: &'a dyn Fn() -> Result<Places, NoPlaces>,
     pub out: &'a mut dyn Write,
     pub err: &'a mut dyn Write,
+    /// Standard error is a console, which gets the progress line.
+    pub progress: bool,
     pub cancel: &'a AtomicBool,
 }
 
 impl std::fmt::Debug for Env<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Env").finish_non_exhaustive()
+        f.debug_struct("Env")
+            .field("progress", &self.progress)
+            .finish_non_exhaustive()
     }
 }
 
@@ -40,10 +45,26 @@ enum End {
     Stopped(String),
 }
 
+/// Shows on a terminal which folder is being read.
+struct Line<'a> {
+    err: RefCell<&'a mut dyn Write>,
+    on: bool,
+}
+
+impl Line<'_> {
+    fn show(&self, folder: &str) {
+        if self.on && !folder.is_empty() {
+            let mut err = self.err.borrow_mut();
+            let _ = write!(err, "\r{:<75}", folder.chars().take(70).collect::<String>());
+            let _ = err.flush();
+        }
+    }
+}
+
 struct Run<'a> {
     places: &'a dyn Fn() -> Result<Places, NoPlaces>,
     out: &'a mut dyn Write,
-    err: &'a mut dyn Write,
+    line: Line<'a>,
     cancel: &'a AtomicBool,
 }
 
@@ -58,12 +79,17 @@ pub fn run(words: &[String], env: Env) -> u8 {
         places,
         out,
         err,
+        progress,
         cancel,
     } = env;
+    let line = Line {
+        err: RefCell::new(err),
+        on: progress,
+    };
     let mut run = Run {
         places,
         out,
-        err,
+        line,
         cancel,
     };
     let args = match args::parse(words) {
@@ -73,7 +99,7 @@ pub fn run(words: &[String], env: Env) -> u8 {
             return 0;
         }
         Err(Instead::Wrong(text)) => {
-            let _ = writeln!(run.err, "{text}");
+            let _ = writeln!(run.line.err.borrow_mut(), "{text}");
             return 2;
         }
     };
@@ -92,7 +118,7 @@ pub fn run(words: &[String], env: Env) -> u8 {
         Err(End::Exit(text)) => (text, 1),
         Err(End::Stopped(message)) => (format!("\nStopped. {message}").trim_end().to_string(), 130),
     };
-    let _ = writeln!(run.err, "{text}");
+    let _ = writeln!(run.line.err.borrow_mut(), "{text}");
     code
 }
 
@@ -131,7 +157,13 @@ impl Run<'_> {
             }
             roots.push(root);
         }
-        let found = scan_all(examiner, &roots, args.paths.is_empty(), &|_| {}, self.cancel);
+        let found = scan_all(
+            examiner,
+            &roots,
+            args.paths.is_empty(),
+            &|folder| self.line.show(folder),
+            self.cancel,
+        );
         let found = found.map_err(|_| End::Stopped(String::new()))?;
         let finds: Vec<Find> = found
             .into_iter()
