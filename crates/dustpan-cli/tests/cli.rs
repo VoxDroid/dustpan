@@ -55,6 +55,7 @@ impl Computer {
                 places: &places,
                 out: &mut out,
                 err: &mut err,
+                progress: false,
                 cancel: &AtomicBool::new(false),
             },
         );
