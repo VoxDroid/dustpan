@@ -59,6 +59,14 @@ impl Line<'_> {
             let _ = err.flush();
         }
     }
+
+    fn clear(&self) {
+        if self.on {
+            let mut err = self.err.borrow_mut();
+            let _ = write!(err, "\r{}\r", " ".repeat(76));
+            let _ = err.flush();
+        }
+    }
 }
 
 struct Run<'a> {
@@ -164,6 +172,7 @@ impl Run<'_> {
             &|folder| self.line.show(folder),
             self.cancel,
         );
+        self.line.clear();
         let found = found.map_err(|_| End::Stopped(String::new()))?;
         let finds: Vec<Find> = found
             .into_iter()
