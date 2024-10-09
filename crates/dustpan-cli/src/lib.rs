@@ -8,6 +8,7 @@ use std::cell::RefCell;
 use std::io::Write;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use args::{Args, Instead, HELP};
 use dustpan_core::disk::real_path;
@@ -49,11 +50,17 @@ enum End {
 struct Line<'a> {
     err: RefCell<&'a mut dyn Write>,
     on: bool,
+    last: RefCell<Option<Instant>>,
 }
 
 impl Line<'_> {
     fn show(&self, folder: &str) {
-        if self.on && !folder.is_empty() {
+        let due = self
+            .last
+            .borrow()
+            .map_or(true, |last| last.elapsed() > Duration::from_millis(200));
+        if self.on && !folder.is_empty() && due {
+            *self.last.borrow_mut() = Some(Instant::now());
             let mut err = self.err.borrow_mut();
             let _ = write!(err, "\r{:<75}", folder.chars().take(70).collect::<String>());
             let _ = err.flush();
@@ -93,6 +100,7 @@ pub fn run(words: &[String], env: Env) -> u8 {
     let line = Line {
         err: RefCell::new(err),
         on: progress,
+        last: RefCell::new(None),
     };
     let mut run = Run {
         places,
