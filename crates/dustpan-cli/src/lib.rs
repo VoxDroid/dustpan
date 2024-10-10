@@ -15,6 +15,7 @@ use dustpan_core::disk::real_path;
 use dustpan_core::examine::now;
 use dustpan_core::report::{self, visible, Row};
 use dustpan_core::rules::{by_key, Look};
+use dustpan_core::table::shorten;
 use dustpan_core::{
     paths, rules, scan_all, sizes, strerror, Answer, Examiner, Find, Guard, NoPlaces, Places, RealDisk,
 };
@@ -62,7 +63,7 @@ impl Line<'_> {
         if self.on && !folder.is_empty() && due {
             *self.last.borrow_mut() = Some(Instant::now());
             let mut err = self.err.borrow_mut();
-            let _ = write!(err, "\r{:<75}", folder.chars().take(70).collect::<String>());
+            let _ = write!(err, "\r{:<75}", shorten(folder, 70));
             let _ = err.flush();
         }
     }
