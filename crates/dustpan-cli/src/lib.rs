@@ -63,7 +63,7 @@ impl Line<'_> {
         if self.on && !folder.is_empty() && due {
             *self.last.borrow_mut() = Some(Instant::now());
             let mut err = self.err.borrow_mut();
-            let _ = write!(err, "\r{:<75}", shorten(folder, 70));
+            let _ = write!(err, "\r{:<75}", shorten(&visible(folder), 70));
             let _ = err.flush();
         }
     }
