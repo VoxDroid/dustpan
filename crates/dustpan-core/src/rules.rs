@@ -5,7 +5,7 @@
 
 use std::cell::OnceCell;
 use std::io;
-use std::sync::OnceLock;
+use std::sync::LazyLock;
 
 use serde::{Serialize, Serializer};
 
@@ -594,7 +594,7 @@ const NPM_LOCK: &str = "https://docs.npmjs.com/cli/v10/configuring-npm/package-l
 const CARGO_CLEAN: &str = "https://doc.rust-lang.org/cargo/commands/cargo-clean.html";
 const CARGO_HOME: &str = "https://doc.rust-lang.org/cargo/guide/cargo-home.html";
 
-fn all() -> Vec<Rule> {
+static RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
     vec![
         rule(
             "rust-target",
@@ -872,12 +872,11 @@ fn all() -> Vec<Rule> {
             )
         },
     ]
-}
+});
 
 /// Every rule there is, in the order they are asked.
 pub fn rules() -> &'static [Rule] {
-    static RULES: OnceLock<Vec<Rule>> = OnceLock::new();
-    RULES.get_or_init(all)
+    &RULES
 }
 
 pub fn by_key(key: &str) -> Option<&'static Rule> {

@@ -1,7 +1,7 @@
 //! Cancelling, counting and the threads that do the reading.
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::OnceLock;
+use std::sync::LazyLock;
 
 use rayon::{ThreadPool, ThreadPoolBuilder};
 
@@ -34,8 +34,7 @@ impl<'a> Watch<'a> {
 
 /// Threads of our own, with room on their stacks for work that waits on other work.
 pub(crate) fn pool() -> &'static ThreadPool {
-    static POOL: OnceLock<ThreadPool> = OnceLock::new();
-    POOL.get_or_init(|| {
+    static POOL: LazyLock<ThreadPool> = LazyLock::new(|| {
         let threads = std::thread::available_parallelism().map_or(4, |n| n.get().clamp(4, 32));
         ThreadPoolBuilder::new()
             .num_threads(threads)
@@ -43,5 +42,6 @@ pub(crate) fn pool() -> &'static ThreadPool {
             .thread_name(|n| format!("dustpan-{n}"))
             .build()
             .expect("threads")
-    })
+    });
+    &POOL
 }
