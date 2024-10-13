@@ -6,6 +6,7 @@
 #![deny(unsafe_op_in_unsafe_fn, missing_debug_implementations)]
 
 pub mod ages;
+pub mod biggest;
 pub mod disk;
 pub mod examine;
 pub mod gitindex;
