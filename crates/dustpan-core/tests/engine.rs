@@ -10,8 +10,8 @@ use common::{disk, examiner, places, small, DAY, HOME, NOW};
 use dustpan_core::memory::index;
 use dustpan_core::rules::{by_key, Look};
 use dustpan_core::{
-    measure, report, rules, scan, scan_all, scan_homes, Answer, Cancelled, Disk, Find, Guard, Level, Measure,
-    MemoryDisk,
+    biggest, measure, report, rules, scan, scan_all, scan_homes, Answer, Cancelled, Disk, Find, Guard, Level,
+    Measure, MemoryDisk,
 };
 
 const MB: u64 = 1 << 20;
@@ -443,6 +443,26 @@ fn closed_places_and_new_temp_files() {
     let roots = [temp.clone(), temp.clone()];
     let all = scan_all(&examiner, &roots, true, &|_| {}, &cancel).unwrap();
     assert_eq!(paths_of(&all), [format!("{temp}\\old")]);
+}
+
+#[test]
+fn the_tree() {
+    let disk = disk(&[
+        ("D:\\w\\a\\small", Size(10)),
+        ("D:\\w\\a\\deep\\down\\one", Size(30 * MB)),
+        ("D:\\w\\b\\x", Size(9 * MB)),
+        ("D:\\w\\b\\y", Size(8 * MB)),
+        ("D:\\w\\b\\closed\\z", Size(9 * MB)),
+    ]);
+    disk.lock("D:\\w\\b\\closed");
+    let cancel = AtomicBool::new(false);
+    let lines: Vec<_> = biggest::list(&disk, "D:\\w", &|_| {}, &cancel)
+        .unwrap()
+        .into_iter()
+        .map(|l| (l.name, l.size, l.folder))
+        .collect();
+    let line = |name: &str, size, folder| (name.to_string(), size, folder);
+    assert_eq!(lines, [line("a", 30 * MB + 10, true), line("b", 17 * MB, true),]);
 }
 
 fn a_find(path: &str, size: u64, key: &str, days: f64) -> Find {

@@ -3,7 +3,9 @@
 #[path = "common/temp.rs"]
 mod temp;
 
-use dustpan_core::{measure, paths, Disk, Link, RealDisk};
+use std::sync::atomic::AtomicBool;
+
+use dustpan_core::{biggest, measure, paths, Disk, Link, RealDisk};
 use temp::{junction, Temp};
 
 #[test]
@@ -110,4 +112,28 @@ fn short_names_lead_to_the_long_one() {
         disk.real(&format!("{short}\\file")).unwrap().to_lowercase(),
         path.to_lowercase()
     );
+}
+
+#[test]
+fn the_tree_of_real_folders() {
+    let top = Temp::new();
+    top.write("a\\deep\\one", &vec![0; 3 << 20]);
+    top.write("b\\x", &vec![0; 1 << 20]);
+    top.write("b\\y", &vec![0; 1 << 20]);
+    let disk = RealDisk::new();
+    let lines = biggest::list(&disk, &top.0, &|_| {}, &AtomicBool::new(false)).unwrap();
+    let sizes: Vec<_> = lines.iter().map(|l| (l.name.as_str(), l.size)).collect();
+    assert_eq!(sizes, [("a", 3 << 20), ("b", 2 << 20)]);
+}
+
+/// Only that it can be read: nothing about what is there is shown.
+#[test]
+fn the_top_of_a_drive() {
+    let root = std::env::var("SystemDrive").unwrap() + "\\";
+    let disk = RealDisk::new();
+    assert!(disk
+        .look(&root)
+        .unwrap()
+        .is_some_and(|e| e.folder && e.link == Link::Plain));
+    assert!(!disk.list(&root).unwrap().is_empty());
 }
