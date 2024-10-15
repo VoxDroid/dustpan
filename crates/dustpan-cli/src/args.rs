@@ -2,7 +2,7 @@
 
 use dustpan_core::{ages, sizes};
 
-pub const COMMANDS: [&str; 3] = ["scan", "rules", "why"];
+pub const COMMANDS: [&str; 4] = ["scan", "top", "rules", "why"];
 
 #[derive(Debug, Default)]
 pub struct Args {
@@ -30,6 +30,7 @@ Find what eats a Windows drive.
 positional arguments:
   command
     scan      Show what could be cleaned. Changes nothing.
+    top       Show what takes the most space in a folder.
     rules     List what can be cleaned, the evidence it needs and the source.
     why       Explain why a folder would or would not be offered.
 
@@ -50,6 +51,7 @@ options:
 fn usage(command: &str) -> &'static str {
     match command {
         "scan" => "usage: dustpan scan [-h] [--min SIZE] [--older AGE] [--each] [paths ...]",
+        "top" => "usage: dustpan top [-h] [path]",
         "rules" => "usage: dustpan rules [-h]",
         "why" => "usage: dustpan why [-h] path",
         _ => TOP_USAGE,
@@ -60,6 +62,10 @@ fn help(command: &str) -> String {
     let usage = usage(command);
     match command {
         "scan" => format!("{usage}\n\nShow what could be cleaned. Changes nothing.\n\n{LOOKS}"),
+        "top" => format!(
+            "{usage}\n\nShow what takes the most space in a folder.\n\npositional arguments:\n  path\n
+options:\n  -h, --help  show this help message and exit"
+        ),
         "rules" => format!(
             "{usage}\n\nList what can be cleaned, the evidence it needs and the source.\n
 options:\n  -h, --help  show this help message and exit"
@@ -187,7 +193,7 @@ pub fn parse(words: &[String]) -> Result<Args, Instead> {
         };
         let room = match command {
             "scan" => !paths_done,
-            "why" => args.paths.is_empty(),
+            "top" | "why" => args.paths.is_empty(),
             _ => false,
         };
         if room {

@@ -15,9 +15,10 @@ use dustpan_core::disk::real_path;
 use dustpan_core::examine::now;
 use dustpan_core::report::{self, visible, Row};
 use dustpan_core::rules::{by_key, Look};
-use dustpan_core::table::shorten;
+use dustpan_core::table::{columns, shorten};
 use dustpan_core::{
-    paths, rules, scan_all, sizes, strerror, Answer, Examiner, Find, Guard, NoPlaces, Places, RealDisk,
+    biggest, paths, rules, scan_all, sizes, strerror, Answer, Examiner, Find, Guard, NoPlaces, Places,
+    RealDisk,
 };
 
 const DEFAULT_MIN: u64 = 10 << 20;
@@ -126,6 +127,7 @@ pub fn run(words: &[String], env: Env) -> u8 {
     };
     let done = match command {
         "scan" => run.scan(&args),
+        "top" => run.top(&args),
         "why" => run.why(&args),
         _ => run.rules(),
     };
@@ -232,6 +234,27 @@ impl Run<'_> {
             let total = report::total(&rows);
             say!(self, "\n{total} in all. Nothing was changed.");
         }
+        Ok(0)
+    }
+
+    fn top(&mut self, args: &Args) -> Result<u8, End> {
+        let root = full(args.paths.first().map_or(".", String::as_str));
+        let lines = biggest::list(
+            &RealDisk::new(),
+            &root,
+            &|folder| self.line.show(folder),
+            self.cancel,
+        );
+        let lines = lines.map_err(|_| End::Stopped(String::new()))?;
+        self.line.clear();
+        let cells: Vec<[String; 2]> = lines
+            .into_iter()
+            .map(|line| {
+                let end = if line.folder { "\\" } else { "" };
+                [sizes::show(line.size), visible(&line.name) + end]
+            })
+            .collect();
+        say!(self, "{}", columns(&cells, &[0]).join("\n"));
         Ok(0)
     }
 
