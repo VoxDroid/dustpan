@@ -85,6 +85,13 @@ fn help_and_rules() {
 }
 
 #[test]
+fn top() {
+    let mut c = computer();
+    let home = c.home.clone();
+    assert!(c.run(&["top", &home]).contains("app\\"));
+}
+
+#[test]
 fn why() {
     let mut c = computer();
     let (home, target) = (c.home.clone(), c.target.clone());
