@@ -239,15 +239,16 @@ impl Run<'_> {
 
     fn top(&mut self, args: &Args) -> Result<u8, End> {
         let root = full(args.paths.first().map_or(".", String::as_str));
-        let lines = biggest::list(
+        let tree = biggest::tree(
             &RealDisk::new(),
             &root,
             &|folder| self.line.show(folder),
             self.cancel,
         );
-        let lines = lines.map_err(|_| End::Stopped(String::new()))?;
+        let tree = tree.map_err(|_| End::Stopped(String::new()))?;
         self.line.clear();
-        let cells: Vec<[String; 2]> = lines
+        let cells: Vec<[String; 2]> = tree
+            .lines(biggest::Tree::ROOT, 0)
             .into_iter()
             .map(|line| {
                 let end = if line.folder { "\\" } else { "" };

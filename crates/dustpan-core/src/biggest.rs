@@ -1,10 +1,25 @@
 //! What takes the most space in a folder, whether it can be cleaned or not.
 
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 
-use crate::disk::Disk;
-use crate::measure::measure_until;
-use crate::watch::Cancelled;
+use crate::disk::{Disk, Entry};
+use crate::watch::{Cancelled, Watch};
+
+#[derive(Debug)]
+struct Node {
+    name: Box<str>,
+    size: u64,
+    folder: bool,
+    parent: u32,
+    children: Vec<u32>,
+}
+
+/// The folders of one folder, with their large files. Kept in one list, so that
+/// millions of files cost little and any folder can be asked for afterwards.
+#[derive(Debug)]
+pub struct Tree {
+    nodes: Vec<Node>,
+}
 
 /// One line of `top`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -14,22 +29,107 @@ pub struct Line {
     pub folder: bool,
 }
 
-/// Everything directly in `root` with all that is in it, largest first.
-pub fn list(
+fn node(name: &str, size: u64, folder: bool, parent: u32) -> Node {
+    Node {
+        name: name.into(),
+        size,
+        folder,
+        parent,
+        children: Vec::new(),
+    }
+}
+
+/// Puts what is in folder `id` into the list. Returns its folders, still to be read.
+fn add(nodes: &mut Vec<Node>, id: u32, inside: Vec<Entry>) -> Vec<(u32, String)> {
+    let mut own = 0u64;
+    let mut new = Vec::new();
+    let mut folders = Vec::new();
+    for item in inside {
+        if item.folder {
+            folders.push(item);
+            continue;
+        }
+        own = own.saturating_add(item.size);
+        new.push(node(&item.name, item.size, false, id));
+    }
+    nodes[id as usize].size = own;
+    let push = |nodes: &mut Vec<Node>, new: Node| {
+        let at = u32::try_from(nodes.len()).expect("fewer than four thousand million things");
+        nodes.push(new);
+        nodes[id as usize].children.push(at);
+        at
+    };
+    for file in new {
+        push(nodes, file);
+    }
+    folders
+        .into_iter()
+        .map(|e| (push(nodes, node(&e.name, 0, true, id)), e.path))
+        .collect()
+}
+
+/// The whole folder.
+pub fn tree(
     disk: &dyn Disk,
     root: &str,
     progress: &dyn Fn(&str),
     cancel: &AtomicBool,
-) -> Result<Vec<Line>, Cancelled> {
-    let mut lines = Vec::new();
-    for entry in disk.list(root).unwrap_or_default() {
-        progress(&entry.path);
-        lines.push(Line {
-            size: measure_until(disk, &entry, cancel)?.size,
-            folder: entry.folder,
-            name: entry.name,
-        });
+) -> Result<Tree, Cancelled> {
+    if cancel.load(Ordering::SeqCst) {
+        return Err(Cancelled);
     }
-    lines.sort_by_cached_key(|line| (std::cmp::Reverse(line.size), line.name.to_lowercase()));
-    Ok(lines)
+    let inside = disk.list(root).unwrap_or_default();
+    let watch = Watch::new(cancel);
+    let mut nodes = vec![node(root, 0, true, 0)];
+    let mut todo = vec![(Tree::ROOT, inside)];
+    while let Some((id, inside)) = todo.pop() {
+        if watch.cancelled() {
+            return Err(Cancelled);
+        }
+        for (child, path) in add(&mut nodes, id, inside) {
+            match disk.list(&path) {
+                Ok(inside) => {
+                    progress(&path);
+                    todo.push((child, inside));
+                }
+                Err(_) => {}
+            }
+        }
+    }
+    // A child always comes after its parent, so this adds up from the inside out.
+    for at in (1..nodes.len()).rev() {
+        if nodes[at].folder {
+            let (size, parent) = (nodes[at].size, nodes[at].parent as usize);
+            nodes[parent].size = nodes[parent].size.saturating_add(size);
+        }
+    }
+    // Largest first, then by name: the order everything is shown in.
+    for at in 0..nodes.len() {
+        let mut children = std::mem::take(&mut nodes[at].children);
+        children.sort_by_cached_key(|&c| {
+            let n = &nodes[c as usize];
+            (std::cmp::Reverse(n.size), n.name.to_lowercase(), n.name.clone())
+        });
+        nodes[at].children = children;
+    }
+    Ok(Tree { nodes })
+}
+
+impl Tree {
+    pub const ROOT: u32 = 0;
+
+    /// What is directly in `id` of at least `least` bytes, largest first.
+    pub fn lines(&self, id: u32, least: u64) -> Vec<Line> {
+        let inside = self.nodes.get(id as usize).map_or(&[][..], |n| &n.children[..]);
+        inside
+            .iter()
+            .map(|&c| &self.nodes[c as usize])
+            .filter(|n| n.size >= least)
+            .map(|n| Line {
+                name: n.name.to_string(),
+                size: n.size,
+                folder: n.folder,
+            })
+            .collect()
+    }
 }
