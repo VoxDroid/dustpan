@@ -456,8 +456,9 @@ fn the_tree() {
     ]);
     disk.lock("D:\\w\\b\\closed");
     let cancel = AtomicBool::new(false);
-    let lines: Vec<_> = biggest::list(&disk, "D:\\w", &|_| {}, &cancel)
-        .unwrap()
+    let tree = biggest::tree(&disk, "D:\\w", &|_| {}, &cancel).unwrap();
+    let lines: Vec<_> = tree
+        .lines(0, 0)
         .into_iter()
         .map(|l| (l.name, l.size, l.folder))
         .collect();
