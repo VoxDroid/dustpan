@@ -21,6 +21,13 @@ pub struct Tree {
     nodes: Vec<Node>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NodeView {
+    pub name: String,
+    pub size: u64,
+    pub folder: bool,
+}
+
 /// One line of `top`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Line {
@@ -117,6 +124,19 @@ pub fn tree(
 
 impl Tree {
     pub const ROOT: u32 = 0;
+
+    fn view(&self, id: u32) -> NodeView {
+        let n = &self.nodes[id as usize];
+        NodeView {
+            name: n.name.to_string(),
+            size: n.size,
+            folder: n.folder,
+        }
+    }
+
+    pub fn node(&self, id: u32) -> Option<NodeView> {
+        ((id as usize) < self.nodes.len()).then(|| self.view(id))
+    }
 
     /// What is directly in `id` of at least `least` bytes, largest first.
     pub fn lines(&self, id: u32, least: u64) -> Vec<Line> {

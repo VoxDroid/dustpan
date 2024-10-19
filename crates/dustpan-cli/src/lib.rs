@@ -15,7 +15,7 @@ use dustpan_core::disk::real_path;
 use dustpan_core::examine::now;
 use dustpan_core::report::{self, visible, Row};
 use dustpan_core::rules::{by_key, Look};
-use dustpan_core::table::{columns, shorten};
+use dustpan_core::table::shorten;
 use dustpan_core::{
     biggest, paths, rules, scan_all, sizes, strerror, Answer, Examiner, Find, Guard, NoPlaces, Places,
     RealDisk,
@@ -247,15 +247,16 @@ impl Run<'_> {
         );
         let tree = tree.map_err(|_| End::Stopped(String::new()))?;
         self.line.clear();
-        let cells: Vec<[String; 2]> = tree
-            .lines(biggest::Tree::ROOT, 0)
-            .into_iter()
-            .map(|line| {
-                let end = if line.folder { "\\" } else { "" };
-                [sizes::show(line.size), visible(&line.name) + end]
-            })
-            .collect();
-        say!(self, "{}", columns(&cells, &[0]).join("\n"));
+        let Some(whole) = tree.node(biggest::Tree::ROOT) else {
+            return Ok(0);
+        };
+        let least = (whole.size / 50).max(1);
+        say!(self, "{}  {}", sizes::show(whole.size), visible(&root));
+        for line in tree.lines(biggest::Tree::ROOT, least) {
+            let end = if line.folder { "\\" } else { "" };
+            let name = visible(&line.name) + end;
+            say!(self, "{:>9}  {name}", sizes::show(line.size));
+        }
         Ok(0)
     }
 
