@@ -457,13 +457,16 @@ fn the_tree() {
     disk.lock("D:\\w\\b\\closed");
     let cancel = AtomicBool::new(false);
     let tree = biggest::tree(&disk, "D:\\w", &|_| {}, &cancel).unwrap();
+    let top = tree.node(0).unwrap();
+    assert_eq!(top.size, 47 * MB + 10);
     let lines: Vec<_> = tree
-        .lines(0, 0)
+        .lines(0, 8 * MB)
         .into_iter()
         .map(|l| (l.name, l.size, l.folder))
         .collect();
     let line = |name: &str, size, folder| (name.to_string(), size, folder);
     assert_eq!(lines, [line("a", 30 * MB + 10, true), line("b", 17 * MB, true),]);
+    assert_eq!(tree.lines(0, 20 * MB).len(), 1);
 }
 
 fn a_find(path: &str, size: u64, key: &str, days: f64) -> Find {

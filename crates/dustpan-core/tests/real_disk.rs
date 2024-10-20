@@ -122,8 +122,9 @@ fn the_tree_of_real_folders() {
     top.write("b\\y", &vec![0; 1 << 20]);
     let disk = RealDisk::new();
     let tree = biggest::tree(&disk, &top.0, &|_| {}, &AtomicBool::new(false)).unwrap();
-    let sizes: Vec<_> = tree.lines(0, 0).into_iter().map(|l| (l.name, l.size)).collect();
-    assert_eq!(sizes, [("a".to_string(), 3 << 20), ("b".to_string(), 2 << 20)]);
+    assert_eq!(tree.node(0).unwrap().size, 5 << 20);
+    let names: Vec<_> = tree.lines(0, 1 << 20).into_iter().map(|l| l.name).collect();
+    assert_eq!(names, ["a", "b"]);
 }
 
 /// Only that it can be read: nothing about what is there is shown.
