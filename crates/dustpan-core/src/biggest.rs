@@ -2,7 +2,7 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use crate::disk::{Disk, Entry};
+use crate::disk::{Disk, Entry, Link};
 use crate::watch::{Cancelled, Watch};
 
 #[derive(Debug)]
@@ -52,6 +52,9 @@ fn add(nodes: &mut Vec<Node>, id: u32, inside: Vec<Entry>) -> Vec<(u32, String)>
     let mut new = Vec::new();
     let mut folders = Vec::new();
     for item in inside {
+        if item.link != Link::Plain {
+            continue;
+        }
         if item.folder {
             folders.push(item);
             continue;
