@@ -120,6 +120,7 @@ fn the_tree_of_real_folders() {
     top.write("a\\deep\\one", &vec![0; 3 << 20]);
     top.write("b\\x", &vec![0; 1 << 20]);
     top.write("b\\y", &vec![0; 1 << 20]);
+    junction(&top.path("a"), &top.path("door"));
     let disk = RealDisk::new();
     let tree = biggest::tree(&disk, &top.0, &|_| {}, &AtomicBool::new(false)).unwrap();
     assert_eq!(tree.node(0).unwrap().size, 5 << 20);

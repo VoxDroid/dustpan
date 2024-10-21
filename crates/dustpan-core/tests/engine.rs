@@ -454,6 +454,7 @@ fn the_tree() {
         ("D:\\w\\b\\y", Size(8 * MB)),
         ("D:\\w\\b\\closed\\z", Size(9 * MB)),
     ]);
+    disk.link("D:\\w\\door");
     disk.lock("D:\\w\\b\\closed");
     let cancel = AtomicBool::new(false);
     let tree = biggest::tree(&disk, "D:\\w", &|_| {}, &cancel).unwrap();
