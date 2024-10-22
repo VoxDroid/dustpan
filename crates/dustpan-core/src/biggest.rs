@@ -5,6 +5,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use crate::disk::{Disk, Entry, Link};
 use crate::watch::{Cancelled, Watch};
 
+/// Smaller files only count in their folder.
+pub const SMALL_FILE: u64 = 1 << 20;
+
 #[derive(Debug)]
 struct Node {
     name: Box<str>,
@@ -60,7 +63,9 @@ fn add(nodes: &mut Vec<Node>, id: u32, inside: Vec<Entry>) -> Vec<(u32, String)>
             continue;
         }
         own = own.saturating_add(item.size);
-        new.push(node(&item.name, item.size, false, id));
+        if item.size >= SMALL_FILE {
+            new.push(node(&item.name, item.size, false, id));
+        }
     }
     nodes[id as usize].size = own;
     let push = |nodes: &mut Vec<Node>, new: Node| {
@@ -78,7 +83,7 @@ fn add(nodes: &mut Vec<Node>, id: u32, inside: Vec<Entry>) -> Vec<(u32, String)>
         .collect()
 }
 
-/// The whole folder.
+/// The whole folder. Files under 1 MB only count in their folder.
 pub fn tree(
     disk: &dyn Disk,
     root: &str,
