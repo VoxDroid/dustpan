@@ -265,13 +265,12 @@ pub fn known_folder(id: u128) -> Option<String> {
 }
 
 #[link(name = "ntdll")]
-extern "system" {
-    fn RtlSetProcessPlaceholderCompatibilityMode(mode: i8) -> i8;
+unsafe extern "system" {
+    safe fn RtlSetProcessPlaceholderCompatibilityMode(mode: i8) -> i8;
 }
 
 pub fn show_cloud_files() {
-    // SAFETY: takes a number and changes nothing but how this process is shown files.
-    unsafe { RtlSetProcessPlaceholderCompatibilityMode(2) };
+    RtlSetProcessPlaceholderCompatibilityMode(2);
 }
 
 static STOP: OnceLock<fn()> = OnceLock::new();
