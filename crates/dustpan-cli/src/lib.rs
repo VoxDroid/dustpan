@@ -254,7 +254,7 @@ impl Run<'_> {
         say!(self, "{}  {}", sizes::show(whole.size), visible(&root));
         for line in tree.lines(biggest::Tree::ROOT, least) {
             let end = if line.folder { "\\" } else { "" };
-            let name = visible(&line.name) + end;
+            let name = "  ".repeat(line.level + 1) + &visible(&line.name) + end;
             say!(self, "{:>9}  {name}", sizes::show(line.size));
         }
         Ok(0)

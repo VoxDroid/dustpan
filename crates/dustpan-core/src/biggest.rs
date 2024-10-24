@@ -34,6 +34,7 @@ pub struct NodeView {
 /// One line of `top`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Line {
+    pub level: usize,
     pub name: String,
     pub size: u64,
     pub folder: bool,
@@ -146,18 +147,33 @@ impl Tree {
         ((id as usize) < self.nodes.len()).then(|| self.view(id))
     }
 
-    /// What is directly in `id` of at least `least` bytes, largest first.
+    /// Everything below `id` of at least `least` bytes.
     pub fn lines(&self, id: u32, least: u64) -> Vec<Line> {
-        let inside = self.nodes.get(id as usize).map_or(&[][..], |n| &n.children[..]);
-        inside
-            .iter()
-            .map(|&c| &self.nodes[c as usize])
-            .filter(|n| n.size >= least)
-            .map(|n| Line {
+        let big = |id: u32| {
+            self.nodes[id as usize]
+                .children
+                .iter()
+                .copied()
+                .filter(move |&c| self.nodes[c as usize].size >= least)
+        };
+        let mut out = Vec::new();
+        if self.nodes.get(id as usize).is_none() {
+            return out;
+        }
+        let mut todo: Vec<(u32, usize)> = big(id).map(|c| (c, 0)).collect();
+        todo.reverse();
+        while let Some((at, level)) = todo.pop() {
+            let n = &self.nodes[at as usize];
+            out.push(Line {
+                level,
                 name: n.name.to_string(),
                 size: n.size,
                 folder: n.folder,
-            })
-            .collect()
+            });
+            let start = todo.len();
+            todo.extend(big(at).map(|c| (c, level + 1)));
+            todo[start..].reverse();
+        }
+        out
     }
 }
