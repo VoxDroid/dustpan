@@ -463,11 +463,22 @@ fn the_tree() {
     let lines: Vec<_> = tree
         .lines(0, 8 * MB)
         .into_iter()
-        .map(|l| (l.name, l.size, l.folder))
+        .map(|l| (l.level, l.name, l.size, l.folder))
         .collect();
-    let line = |name: &str, size, folder| (name.to_string(), size, folder);
-    assert_eq!(lines, [line("a", 30 * MB + 10, true), line("b", 17 * MB, true),]);
-    assert_eq!(tree.lines(0, 20 * MB).len(), 1);
+    let line = |level, name: &str, size, folder| (level, name.to_string(), size, folder);
+    assert_eq!(
+        lines,
+        [
+            line(0, "a", 30 * MB + 10, true),
+            line(1, "deep", 30 * MB, true),
+            line(2, "down", 30 * MB, true),
+            line(3, "one", 30 * MB, false),
+            line(0, "b", 17 * MB, true),
+            line(1, "x", 9 * MB, false),
+            line(1, "y", 8 * MB, false),
+        ]
+    );
+    assert_eq!(tree.lines(0, 20 * MB).len(), 4);
 }
 
 fn a_find(path: &str, size: u64, key: &str, days: f64) -> Find {
