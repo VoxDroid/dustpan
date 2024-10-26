@@ -51,7 +51,7 @@ options:
 fn usage(command: &str) -> &'static str {
     match command {
         "scan" => "usage: dustpan scan [-h] [--min SIZE] [--older AGE] [--each] [paths ...]",
-        "top" => "usage: dustpan top [-h] [path]",
+        "top" => "usage: dustpan top [-h] [--min SIZE] [path]",
         "rules" => "usage: dustpan rules [-h]",
         "why" => "usage: dustpan why [-h] path",
         _ => TOP_USAGE,
@@ -64,7 +64,8 @@ fn help(command: &str) -> String {
         "scan" => format!("{usage}\n\nShow what could be cleaned. Changes nothing.\n\n{LOOKS}"),
         "top" => format!(
             "{usage}\n\nShow what takes the most space in a folder.\n\npositional arguments:\n  path\n
-options:\n  -h, --help  show this help message and exit"
+options:\n  -h, --help  show this help message and exit
+  --min SIZE  smallest size to show (a fiftieth of the whole)"
         ),
         "rules" => format!(
             "{usage}\n\nList what can be cleaned, the evidence it needs and the source.\n
@@ -81,6 +82,7 @@ fn options(command: Option<&str>) -> &'static [&'static str] {
     match command {
         None => &["--help", "--version"],
         Some("scan") => &["--help", "--min", "--older", "--each"],
+        Some("top") => &["--help", "--min"],
         Some(_) => &["--help"],
     }
 }

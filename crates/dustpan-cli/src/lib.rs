@@ -250,7 +250,7 @@ impl Run<'_> {
         let Some(whole) = tree.node(biggest::Tree::ROOT) else {
             return Ok(0);
         };
-        let least = (whole.size / 50).max(1);
+        let least = args.min.unwrap_or((whole.size / 50).max(1));
         say!(self, "{}  {}", sizes::show(whole.size), visible(&root));
         for line in tree.lines(biggest::Tree::ROOT, least) {
             let end = if line.folder { "\\" } else { "" };
