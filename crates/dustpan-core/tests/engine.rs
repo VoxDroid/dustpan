@@ -469,16 +469,13 @@ fn the_tree() {
     assert_eq!(
         lines,
         [
-            line(0, "a", 30 * MB + 10, true),
-            line(1, "deep", 30 * MB, true),
-            line(2, "down", 30 * MB, true),
-            line(3, "one", 30 * MB, false),
+            line(0, "a\\deep\\down\\one", 30 * MB, false),
             line(0, "b", 17 * MB, true),
             line(1, "x", 9 * MB, false),
             line(1, "y", 8 * MB, false),
         ]
     );
-    assert_eq!(tree.lines(0, 20 * MB).len(), 4);
+    assert_eq!(tree.lines(0, 20 * MB).len(), 1);
 }
 
 fn a_find(path: &str, size: u64, key: &str, days: f64) -> Find {
