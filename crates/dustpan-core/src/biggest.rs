@@ -148,6 +148,8 @@ impl Tree {
     }
 
     /// Everything below `id` of at least `least` bytes.
+    ///
+    /// A folder that is nearly all one thing goes on one line with that thing.
     pub fn lines(&self, id: u32, least: u64) -> Vec<Line> {
         let big = |id: u32| {
             self.nodes[id as usize]
@@ -162,11 +164,23 @@ impl Tree {
         }
         let mut todo: Vec<(u32, usize)> = big(id).map(|c| (c, 0)).collect();
         todo.reverse();
-        while let Some((at, level)) = todo.pop() {
+        while let Some((mut at, level)) = todo.pop() {
+            let mut name = self.nodes[at as usize].name.to_string();
+            while self.nodes[at as usize].folder {
+                let mut inner = big(at);
+                let (Some(only), None) = (inner.next(), inner.next()) else {
+                    break;
+                };
+                if self.nodes[at as usize].size - self.nodes[only as usize].size >= least {
+                    break;
+                }
+                at = only;
+                name = name + "\\" + &self.nodes[at as usize].name;
+            }
             let n = &self.nodes[at as usize];
             out.push(Line {
                 level,
-                name: n.name.to_string(),
+                name,
                 size: n.size,
                 folder: n.folder,
             });
