@@ -245,7 +245,10 @@ impl Run<'_> {
             &|folder| self.line.show(folder),
             self.cancel,
         );
-        let tree = tree.map_err(|_| End::Stopped(String::new()))?;
+        let tree = tree.map_err(|error| match error {
+            biggest::TreeError::Cancelled => End::Stopped(String::new()),
+            biggest::TreeError::Io(error) => End::Exit(format!("{}: {}", strerror(&error), visible(&root))),
+        })?;
         self.line.clear();
         let Some(whole) = tree.node(biggest::Tree::ROOT) else {
             return Ok(0);

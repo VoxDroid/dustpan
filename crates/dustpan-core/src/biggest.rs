@@ -1,9 +1,10 @@
 //! What takes the most space in a folder, whether it can be cleaned or not.
 
+use std::io;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::disk::{Disk, Entry, Link};
-use crate::watch::{Cancelled, Watch};
+use crate::watch::Watch;
 
 /// Smaller files only count in their folder.
 pub const SMALL_FILE: u64 = 1 << 20;
@@ -39,6 +40,24 @@ pub struct Line {
     pub size: u64,
     pub folder: bool,
 }
+
+#[derive(Debug)]
+pub enum TreeError {
+    Cancelled,
+    /// The folder itself cannot be read.
+    Io(io::Error),
+}
+
+impl std::fmt::Display for TreeError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            TreeError::Cancelled => f.write_str("stopped"),
+            TreeError::Io(error) => f.write_str(&crate::strerror(error)),
+        }
+    }
+}
+
+impl std::error::Error for TreeError {}
 
 fn node(name: &str, size: u64, folder: bool, parent: u32) -> Node {
     Node {
@@ -90,17 +109,17 @@ pub fn tree(
     root: &str,
     progress: &dyn Fn(&str),
     cancel: &AtomicBool,
-) -> Result<Tree, Cancelled> {
+) -> Result<Tree, TreeError> {
     if cancel.load(Ordering::SeqCst) {
-        return Err(Cancelled);
+        return Err(TreeError::Cancelled);
     }
-    let inside = disk.list(root).unwrap_or_default();
+    let inside = disk.list(root).map_err(TreeError::Io)?;
     let watch = Watch::new(cancel);
     let mut nodes = vec![node(root, 0, true, 0)];
     let mut todo = vec![(Tree::ROOT, inside)];
     while let Some((id, inside)) = todo.pop() {
         if watch.cancelled() {
-            return Err(Cancelled);
+            return Err(TreeError::Cancelled);
         }
         for (child, path) in add(&mut nodes, id, inside) {
             match disk.list(&path) {
