@@ -85,6 +85,15 @@ fn help_and_rules() {
 }
 
 #[test]
+fn errors_are_one_plain_line() {
+    let mut c = computer();
+    let path = format!("{}\\nothing", c.home);
+    let text = c.run(&["top", &path]);
+    assert_eq!((c.code, text.matches('\n').count()), (1, 1), "{text}");
+    assert!(text.ends_with(&format!(": {path}\n")), "{text}");
+}
+
+#[test]
 fn top() {
     let mut c = computer();
     let home = c.home.clone();

@@ -476,6 +476,7 @@ fn the_tree() {
         ]
     );
     assert_eq!(tree.lines(0, 20 * MB).len(), 1);
+    assert!(biggest::tree(&disk, "D:\\w\\b\\closed", &|_| {}, &cancel).is_err());
 }
 
 fn a_find(path: &str, size: u64, key: &str, days: f64) -> Find {
