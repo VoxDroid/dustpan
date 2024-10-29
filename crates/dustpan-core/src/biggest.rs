@@ -14,6 +14,8 @@ struct Node {
     name: Box<str>,
     size: u64,
     folder: bool,
+    /// Folders in here, itself included, that could not be read.
+    locked: u64,
     parent: u32,
     children: Vec<u32>,
 }
@@ -30,6 +32,7 @@ pub struct NodeView {
     pub name: String,
     pub size: u64,
     pub folder: bool,
+    pub locked: u64,
 }
 
 /// One line of `top`.
@@ -64,6 +67,7 @@ fn node(name: &str, size: u64, folder: bool, parent: u32) -> Node {
         name: name.into(),
         size,
         folder,
+        locked: 0,
         parent,
         children: Vec::new(),
     }
@@ -127,15 +131,16 @@ pub fn tree(
                     progress(&path);
                     todo.push((child, inside));
                 }
-                Err(_) => {}
+                Err(_) => nodes[child as usize].locked = 1,
             }
         }
     }
     // A child always comes after its parent, so this adds up from the inside out.
     for at in (1..nodes.len()).rev() {
         if nodes[at].folder {
-            let (size, parent) = (nodes[at].size, nodes[at].parent as usize);
+            let (size, locked, parent) = (nodes[at].size, nodes[at].locked, nodes[at].parent as usize);
             nodes[parent].size = nodes[parent].size.saturating_add(size);
+            nodes[parent].locked += locked;
         }
     }
     // Largest first, then by name: the order everything is shown in.
@@ -159,6 +164,7 @@ impl Tree {
             name: n.name.to_string(),
             size: n.size,
             folder: n.folder,
+            locked: n.locked,
         }
     }
 

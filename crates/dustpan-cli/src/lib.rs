@@ -260,6 +260,13 @@ impl Run<'_> {
             let name = "  ".repeat(line.level + 1) + &visible(&line.name) + end;
             say!(self, "{:>9}  {name}", sizes::show(line.size));
         }
+        if whole.locked > 0 {
+            say!(
+                self,
+                "{} folders could not be read and are not counted.",
+                whole.locked
+            );
+        }
         Ok(0)
     }
 
