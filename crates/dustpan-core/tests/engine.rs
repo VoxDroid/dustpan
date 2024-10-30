@@ -459,7 +459,7 @@ fn the_tree() {
     let cancel = AtomicBool::new(false);
     let tree = biggest::tree(&disk, "D:\\w", &|_| {}, &cancel).unwrap();
     let top = tree.node(0).unwrap();
-    assert_eq!(top.size, 47 * MB + 10);
+    assert_eq!((top.size, top.locked), (47 * MB + 10, 1));
     let lines: Vec<_> = tree
         .lines(0, 8 * MB)
         .into_iter()
