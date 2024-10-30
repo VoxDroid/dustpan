@@ -253,7 +253,7 @@ RULES = [
     Rule("unity-library", "Unity Library", ("library",),
          (beside_folder("Assets"), beside_folder("ProjectSettings"), inside("ArtifactDB")),
          "open the project in Unity; importing everything again can take hours",
-         "https://docs.unity3d.com/Manual/ExternalVersionControlSystemSupport.html", CHECK),
+         "https://docs.unity3d.com/6000.0/Documentation/Manual/SpecialFolders.html", CHECK),
     Rule("unreal-intermediate", "Unreal Intermediate", ("intermediate",),
          (beside_like("*.uproject"),),
          "open or build the project",
