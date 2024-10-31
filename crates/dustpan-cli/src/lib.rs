@@ -15,7 +15,7 @@ use dustpan_core::disk::real_path;
 use dustpan_core::examine::now;
 use dustpan_core::report::{self, visible, Row};
 use dustpan_core::rules::{by_key, Look};
-use dustpan_core::table::shorten;
+use dustpan_core::table::{columns, shorten};
 use dustpan_core::{
     biggest, paths, rules, scan_all, sizes, strerror, Answer, Examiner, Find, Guard, NoPlaces, Places,
     RealDisk,
@@ -254,12 +254,14 @@ impl Run<'_> {
             return Ok(0);
         };
         let least = args.min.unwrap_or((whole.size / 50).max(1));
-        say!(self, "{}  {}", sizes::show(whole.size), visible(&root));
-        for line in tree.lines(biggest::Tree::ROOT, least) {
+        let mut cells = vec![[sizes::show(whole.size), visible(&root)]];
+        cells.extend(tree.lines(biggest::Tree::ROOT, least).into_iter().map(|line| {
             let end = if line.folder { "\\" } else { "" };
             let name = "  ".repeat(line.level + 1) + &visible(&line.name) + end;
-            say!(self, "{:>9}  {name}", sizes::show(line.size));
-        }
+            [sizes::show(line.size), name]
+        }));
+        say!(self, "{}", columns(&cells, &[0]).join("\n"));
+        say!(self, "\nEverything of at least {}.", sizes::show(least));
         if whole.locked > 0 {
             say!(
                 self,
