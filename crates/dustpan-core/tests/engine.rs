@@ -10,8 +10,8 @@ use common::{disk, examiner, places, small, DAY, HOME, NOW};
 use dustpan_core::memory::index;
 use dustpan_core::rules::{by_key, Look};
 use dustpan_core::{
-    biggest, measure, report, rules, scan, scan_all, scan_homes, Answer, Cancelled, Disk, Find, Guard, Level,
-    Measure, MemoryDisk,
+    advice, biggest, measure, report, rules, scan, scan_all, scan_homes, Answer, Cancelled, Disk, Find,
+    Guard, Level, Measure, MemoryDisk,
 };
 
 const MB: u64 = 1 << 20;
@@ -443,6 +443,17 @@ fn closed_places_and_new_temp_files() {
     let roots = [temp.clone(), temp.clone()];
     let all = scan_all(&examiner, &roots, true, &|_| {}, &cancel).unwrap();
     assert_eq!(paths_of(&all), [format!("{temp}\\old")]);
+}
+
+#[test]
+fn caches_that_exist() {
+    let disk = small(&[format!("{}\\pip\\Cache\\http\\x", places().local)]);
+    let titles: Vec<_> = advice::present(&disk, &places())
+        .unwrap()
+        .iter()
+        .map(|(c, _)| c.title)
+        .collect();
+    assert_eq!(titles, ["pip"]);
 }
 
 #[test]
