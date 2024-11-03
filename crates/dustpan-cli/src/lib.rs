@@ -17,8 +17,8 @@ use dustpan_core::report::{self, visible, Row};
 use dustpan_core::rules::{by_key, Look};
 use dustpan_core::table::{columns, shorten};
 use dustpan_core::{
-    biggest, paths, rules, scan_all, sizes, strerror, Answer, Examiner, Find, Guard, NoPlaces, Places,
-    RealDisk,
+    advice, biggest, measure_until, paths, rules, scan_all, sizes, strerror, Answer, Examiner, Find, Guard,
+    NoPlaces, Places, RealDisk,
 };
 
 const DEFAULT_MIN: u64 = 10 << 20;
@@ -226,10 +226,35 @@ impl Run<'_> {
         }
     }
 
+    /// Caches that dustpan leaves to their own tool.
+    fn show_caches(&mut self, examiner: &Examiner) -> Result<(), End> {
+        let mut found = Vec::new();
+        let present =
+            advice::present(&*examiner.disk, &examiner.guard.places).map_err(|e| End::Exit(strerror(&e)))?;
+        for (cache, entry) in present {
+            self.line.show(&entry.path);
+            let measure = measure_until(&*examiner.disk, &entry, self.cancel)
+                .map_err(|_| End::Stopped(String::new()))?;
+            found.push((measure.size, cache));
+        }
+        self.line.clear();
+        let cells: Vec<[String; 3]> = found
+            .into_iter()
+            .map(|(size, cache)| [sizes::show(size), cache.title.into(), cache.command.into()])
+            .collect();
+        if !cells.is_empty() {
+            say!(self, "\nNot cleaned by dustpan, these commands do it:");
+            let lines: Vec<String> = columns(&cells, &[0]).iter().map(|l| format!("    {l}")).collect();
+            say!(self, "{}", lines.join("\n"));
+        }
+        Ok(())
+    }
+
     fn scan(&mut self, args: &Args) -> Result<u8, End> {
         let examiner = self.examiner(args)?;
         let (rows, everything, base) = self.look_around(&examiner, args)?;
         self.show(&examiner, args, &rows, &everything, &base);
+        self.show_caches(&examiner)?;
         if !rows.is_empty() {
             let total = report::total(&rows);
             say!(self, "\n{total} in all. Nothing was changed.");
