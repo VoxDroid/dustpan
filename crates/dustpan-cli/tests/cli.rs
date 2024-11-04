@@ -101,6 +101,13 @@ fn top() {
 }
 
 #[test]
+fn caches() {
+    let mut c = computer();
+    c.write("AppData\\Local\\pip\\Cache\\x", 5000);
+    assert!(c.run(&["scan", "--min", "1"]).contains("pip cache purge"));
+}
+
+#[test]
 fn why() {
     let mut c = computer();
     let (home, target) = (c.home.clone(), c.target.clone());
