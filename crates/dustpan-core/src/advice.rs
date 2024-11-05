@@ -48,7 +48,10 @@ const fn cache(
     }
 }
 
-pub const CACHES: [Cache; 2] = [
+const NUGET: &str =
+    "https://learn.microsoft.com/en-us/nuget/consume-packages/managing-the-global-packages-and-cache-folders";
+
+pub const CACHES: [Cache; 4] = [
     cache(
         "pip",
         true,
@@ -62,6 +65,20 @@ pub const CACHES: [Cache; 2] = [
         &["Yarn", "Cache"],
         "yarn cache clean",
         "https://classic.yarnpkg.com/lang/en/docs/cli/cache/",
+    ),
+    cache(
+        "NuGet packages",
+        false,
+        &[".nuget", "packages"],
+        "dotnet nuget locals global-packages --clear",
+        NUGET,
+    ),
+    cache(
+        "NuGet downloads",
+        true,
+        &["NuGet", "v3-cache"],
+        "dotnet nuget locals http-cache --clear",
+        NUGET,
     ),
 ];
 
