@@ -51,7 +51,7 @@ const fn cache(
 const NUGET: &str =
     "https://learn.microsoft.com/en-us/nuget/consume-packages/managing-the-global-packages-and-cache-folders";
 
-pub const CACHES: [Cache; 4] = [
+pub const CACHES: [Cache; 9] = [
     cache(
         "pip",
         true,
@@ -79,6 +79,41 @@ pub const CACHES: [Cache; 4] = [
         &["NuGet", "v3-cache"],
         "dotnet nuget locals http-cache --clear",
         NUGET,
+    ),
+    cache(
+        "Go builds",
+        true,
+        &["go-build"],
+        "go clean -cache",
+        "https://pkg.go.dev/cmd/go",
+    ),
+    cache(
+        "Go modules",
+        false,
+        &["go", "pkg", "mod"],
+        "go clean -modcache",
+        "https://pkg.go.dev/cmd/go",
+    ),
+    cache(
+        "pnpm store",
+        true,
+        &["pnpm", "store"],
+        "pnpm store prune",
+        "https://pnpm.io/cli/store",
+    ),
+    cache(
+        "Playwright browsers",
+        true,
+        &["ms-playwright"],
+        "npx playwright uninstall --all",
+        "https://playwright.dev/docs/browsers",
+    ),
+    cache(
+        "uv",
+        true,
+        &["uv", "cache"],
+        "uv cache clean",
+        "https://docs.astral.sh/uv/concepts/cache/",
     ),
 ];
 
