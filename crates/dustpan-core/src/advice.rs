@@ -6,7 +6,7 @@
 
 use std::io;
 
-use crate::disk::{Disk, Entry};
+use crate::disk::{Disk, Entry, Link};
 use crate::{paths, places::Places};
 
 #[derive(Debug, Clone, Copy)]
@@ -122,7 +122,9 @@ pub fn present(disk: &dyn Disk, places: &Places) -> io::Result<Vec<(Cache, Entry
     let mut out = Vec::new();
     for cache in CACHES {
         if let Some(entry) = disk.look(&cache.path(places))? {
-            out.push((cache, entry));
+            if entry.folder && entry.link == Link::Plain {
+                out.push((cache, entry));
+            }
         }
     }
     Ok(out)
