@@ -255,7 +255,9 @@ impl Run<'_> {
         let examiner = self.examiner(args)?;
         let (rows, everything, base) = self.look_around(&examiner, args)?;
         self.show(&examiner, args, &rows, &everything, &base);
-        self.show_caches(&examiner)?;
+        if args.paths.is_empty() {
+            self.show_caches(&examiner)?;
+        }
         if !rows.is_empty() {
             let total = report::total(&rows);
             say!(self, "\n{total} in all. Nothing was changed.");
