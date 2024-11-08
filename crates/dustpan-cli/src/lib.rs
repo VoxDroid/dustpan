@@ -238,6 +238,7 @@ impl Run<'_> {
             found.push((measure.size, cache));
         }
         self.line.clear();
+        found.sort_by_key(|(size, _)| std::cmp::Reverse(*size));
         let cells: Vec<[String; 3]> = found
             .into_iter()
             .map(|(size, cache)| [sizes::show(size), cache.title.into(), cache.command.into()])
