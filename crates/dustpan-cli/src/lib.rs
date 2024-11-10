@@ -227,7 +227,7 @@ impl Run<'_> {
     }
 
     /// Caches that dustpan leaves to their own tool.
-    fn show_caches(&mut self, examiner: &Examiner) -> Result<(), End> {
+    fn show_caches(&mut self, examiner: &Examiner, least: u64) -> Result<(), End> {
         let mut found = Vec::new();
         let present =
             advice::present(&*examiner.disk, &examiner.guard.places).map_err(|e| End::Exit(strerror(&e)))?;
@@ -241,6 +241,7 @@ impl Run<'_> {
         found.sort_by_key(|(size, _)| std::cmp::Reverse(*size));
         let cells: Vec<[String; 3]> = found
             .into_iter()
+            .filter(|(size, _)| *size >= least)
             .map(|(size, cache)| [sizes::show(size), cache.title.into(), cache.command.into()])
             .collect();
         if !cells.is_empty() {
@@ -256,7 +257,7 @@ impl Run<'_> {
         let (rows, everything, base) = self.look_around(&examiner, args)?;
         self.show(&examiner, args, &rows, &everything, &base);
         if args.paths.is_empty() {
-            self.show_caches(&examiner)?;
+            self.show_caches(&examiner, args.min.unwrap_or(DEFAULT_MIN))?;
         }
         if !rows.is_empty() {
             let total = report::total(&rows);
