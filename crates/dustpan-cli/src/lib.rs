@@ -327,6 +327,11 @@ impl Run<'_> {
         if fitting.is_empty() {
             if let Some(never) = examiner.guard.closed(&path) {
                 say!(self, "It stays: {never}.");
+                for cache in advice::CACHES {
+                    if paths::within(&path, &cache.path(places)) {
+                        say!(self, "{} empties it with: {}", cache.title, cache.command);
+                    }
+                }
                 return Ok(0);
             }
         }
