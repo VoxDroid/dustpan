@@ -106,6 +106,7 @@ fn caches() {
     c.write("AppData\\Local\\pip\\Cache\\x", 5000);
     let home = c.home.clone();
     assert!(c.run(&["scan", "--min", "1"]).contains("pip cache purge"));
+    assert!(!c.run(&["scan"]).contains("pip cache purge"));
     assert!(!c.run(&["scan", &home, "--min", "1"]).contains("pip cache purge"));
 }
 
