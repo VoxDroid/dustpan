@@ -122,6 +122,9 @@ fn why() {
         .run(&["why", &format!("{home}\\AppData\\Local\\x")])
         .contains("application data"));
     assert!(c
+        .run(&["why", &format!("{home}\\AppData\\Local\\uv\\cache")])
+        .contains("uv cache clean"));
+    assert!(c
         .run(&["why", &format!("{home}\\nothing\\here")])
         .contains("There is nothing"));
     assert_eq!(c.code, 1);
