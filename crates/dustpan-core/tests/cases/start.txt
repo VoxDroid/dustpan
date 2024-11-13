@@ -4,7 +4,7 @@
 @node_modules/left-pad package-lock.json package.json node_modules/.package-lock.json node_modules/left-pad/index.js => nothing
 @.pytest_cache/v tag:.pytest_cache/CACHEDIR.TAG .pytest_cache/v/cache/nodeids => nothing
 @.mypy_cache/3.12 tag:.mypy_cache/CACHEDIR.TAG .mypy_cache/3.12/os.data.json => nothing
-@.ruff_cache/0.4.4 tag:.ruff_cache/CACHEDIR.TAG .ruff_cache/0.4.4/123456 => nothing
+@.ruff_cache/0.6.1 tag:.ruff_cache/CACHEDIR.TAG .ruff_cache/0.6.1/123456 => nothing
 @node_modules package-lock.json package.json node_modules/.package-lock.json node_modules/left-pad/index.js => node_modules
 @one one/package-lock.json one/package.json one/node_modules/.package-lock.json one/node_modules/left-pad/index.js two/package-lock.json two/package.json two/node_modules/.package-lock.json two/node_modules/left-pad/index.js => one/node_modules
 @.tox/py312 tag:.tox/CACHEDIR.TAG .tox/py312/log.txt => nothing
@@ -16,8 +16,8 @@
 @Intermediate/Build game.uproject Intermediate/Build/a.obj => nothing
 @out-a/debug out-a/.rustc_info.json cargo-tag:out-a/CACHEDIR.TAG out-a/debug/app.exe => nothing
 @bld/Debug CMakeLists.txt cmake:bld/CMakeCache.txt bld/CMakeFiles/a.txt bld/Debug/app.exe => nothing
-@.ruff_cache tag:.ruff_cache/CACHEDIR.TAG .ruff_cache/0.4.4/123456 => .ruff_cache
-@one tag:one/.ruff_cache/CACHEDIR.TAG one/.ruff_cache/0.4.4/123456 tag:two/.ruff_cache/CACHEDIR.TAG two/.ruff_cache/0.4.4/123456 => one/.ruff_cache
+@.ruff_cache tag:.ruff_cache/CACHEDIR.TAG .ruff_cache/0.6.1/123456 => .ruff_cache
+@one tag:one/.ruff_cache/CACHEDIR.TAG one/.ruff_cache/0.6.1/123456 tag:two/.ruff_cache/CACHEDIR.TAG two/.ruff_cache/0.6.1/123456 => one/.ruff_cache
 @.venv requirements.txt .venv/pyvenv.cfg .venv/Lib/site-packages/six.py => .venv
 @one one/requirements.txt one/.venv/pyvenv.cfg one/.venv/Lib/site-packages/six.py two/requirements.txt two/.venv/pyvenv.cfg two/.venv/Lib/site-packages/six.py => one/.venv
 @obj app.csproj obj/project.assets.json obj/Debug/app.dll => obj

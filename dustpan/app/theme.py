@@ -142,6 +142,11 @@ class Theme(QObject):
 
     def apply(self):
         app, hints = QApplication.instance(), QApplication.styleHints()
+        schemes = {"light": Qt.ColorScheme.Light, "dark": Qt.ColorScheme.Dark}
+        # Also turns the title bar Windows draws.
+        hints.blockSignals(True)
+        hints.setColorScheme(schemes.get(self.mode, Qt.ColorScheme.Unknown))
+        hints.blockSignals(False)
         dark = self.mode == "dark" or self.mode == "system" and hints.colorScheme() == Qt.ColorScheme.Dark
         c = self.colors = DARK if dark else LIGHT
         palette = QPalette()
