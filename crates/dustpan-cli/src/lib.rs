@@ -180,7 +180,7 @@ impl Run<'_> {
             examiner,
             &roots,
             args.paths.is_empty(),
-            &|folder| self.line.show(folder),
+            &|counts| self.line.show(&counts.current),
             self.cancel,
         );
         self.line.clear();

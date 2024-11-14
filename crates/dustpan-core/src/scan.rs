@@ -7,7 +7,7 @@ use crate::disk::{Entry, Link};
 use crate::examine::{Answer, Examiner};
 use crate::paths;
 use crate::rules::{rules, Look, Rule};
-use crate::watch::{Cancelled, Watch};
+use crate::watch::{Cancelled, Counts, Watch};
 
 /// Never looked into: what is in there belongs to whatever made it.
 const SEALED: [&str; 2] = [".git", "node_modules"];
@@ -16,7 +16,7 @@ struct Walk<'a> {
     examiner: &'a Examiner,
     watch: &'a Watch<'a>,
     rules: Vec<&'static Rule>,
-    progress: &'a dyn Fn(&str),
+    progress: &'a dyn Fn(Counts),
 }
 
 fn name_of(path: &str) -> &str {
@@ -27,7 +27,7 @@ fn name_of(path: &str) -> &str {
 pub fn scan(
     examiner: &Examiner,
     root: &str,
-    progress: &dyn Fn(&str),
+    progress: &dyn Fn(Counts),
     cancel: &AtomicBool,
 ) -> Result<Vec<Answer>, Cancelled> {
     let watch = Watch::new(cancel);
@@ -53,7 +53,9 @@ fn visit(walk: &Walk, path: &str, beside: Option<Arc<Vec<Entry>>>, out: &mut Vec
     let Ok(inside) = examiner.disk.list(path) else {
         return;
     };
-    (walk.progress)(path);
+    let files = inside.iter().filter(|e| !e.folder);
+    watch.folder(path, files.clone().count() as u64, files.map(|e| e.size).sum());
+    (walk.progress)(watch.counts());
     let look = Look::already(&*examiner.disk, path, inside, beside);
     let mut answers = Vec::new();
     let mut found = false;
@@ -98,7 +100,7 @@ fn visit(walk: &Walk, path: &str, beside: Option<Arc<Vec<Entry>>>, out: &mut Vec
 /// The rules that are about one known place, such as the temp folder.
 pub fn scan_homes(
     examiner: &Examiner,
-    progress: &dyn Fn(&str),
+    progress: &dyn Fn(Counts),
     cancel: &AtomicBool,
 ) -> Result<Vec<Answer>, Cancelled> {
     let watch = Watch::new(cancel);
@@ -132,7 +134,8 @@ pub fn scan_homes(
             if rule.each && (entry.changed > newest || !rule.seen(&Look::new(&*examiner.disk, &entry.path))) {
                 continue;
             }
-            progress(&entry.path);
+            watch.folder(&entry.path, 0, 0);
+            progress(watch.counts());
             let look = Look::new(&*examiner.disk, &entry.path);
             out.extend(examiner.watched(rule, &entry.path, &look, &watch));
         }
@@ -149,7 +152,7 @@ pub fn scan_all(
     examiner: &Examiner,
     roots: &[String],
     homes: bool,
-    progress: &dyn Fn(&str),
+    progress: &dyn Fn(Counts),
     cancel: &AtomicBool,
 ) -> Result<Vec<Answer>, Cancelled> {
     let mut out: Vec<Answer> = Vec::new();
