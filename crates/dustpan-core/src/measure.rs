@@ -125,6 +125,7 @@ pub(crate) fn watched(disk: &dyn Disk, top: &Entry, newest: f64, watch: &Watch) 
             match disk.list(&folder.path) {
                 Err(_) => total.locked += 1,
                 Ok(inside) => {
+                    watch.folder(&folder.path, files(&inside), bytes(&inside));
                     total.repos += bare(&folder, &inside);
                     todo.extend(inside);
                 }
@@ -140,6 +141,14 @@ pub(crate) fn watched(disk: &dyn Disk, top: &Entry, newest: f64, watch: &Watch) 
             return Some(total);
         }
     }
+}
+
+fn files(inside: &[Entry]) -> u64 {
+    inside.iter().filter(|e| !e.folder).count() as u64
+}
+
+fn bytes(inside: &[Entry]) -> u64 {
+    inside.iter().map(|e| e.size).sum()
 }
 
 fn open<'s>(
@@ -158,6 +167,7 @@ fn open<'s>(
     match disk.list(&folder.path) {
         Err(_) => here.locked += 1,
         Ok(inside) => {
+            watch.folder(&folder.path, files(&inside), bytes(&inside));
             here.repos += bare(&folder, &inside);
             for item in inside {
                 if here.count(&item, f64::INFINITY, false) {
