@@ -4,7 +4,7 @@ use std::io;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::disk::{Disk, Entry, Link};
-use crate::watch::Watch;
+use crate::watch::{Counts, Watch};
 
 /// Smaller files only count in their folder.
 pub const SMALL_FILE: u64 = 1 << 20;
@@ -107,11 +107,16 @@ fn add(nodes: &mut Vec<Node>, id: u32, inside: Vec<Entry>) -> Vec<(u32, String)>
         .collect()
 }
 
+fn count(watch: &Watch, path: &str, inside: &[Entry]) {
+    let files = inside.iter().filter(|e| !e.folder);
+    watch.folder(path, files.clone().count() as u64, files.map(|e| e.size).sum());
+}
+
 /// The whole folder. Files under 1 MB only count in their folder.
 pub fn tree(
     disk: &dyn Disk,
     root: &str,
-    progress: &dyn Fn(&str),
+    progress: &dyn Fn(Counts),
     cancel: &AtomicBool,
 ) -> Result<Tree, TreeError> {
     if cancel.load(Ordering::SeqCst) {
@@ -119,6 +124,7 @@ pub fn tree(
     }
     let inside = disk.list(root).map_err(TreeError::Io)?;
     let watch = Watch::new(cancel);
+    count(&watch, root, &inside);
     let mut nodes = vec![node(root, 0, true, 0)];
     let mut todo = vec![(Tree::ROOT, inside)];
     while let Some((id, inside)) = todo.pop() {
@@ -128,7 +134,8 @@ pub fn tree(
         for (child, path) in add(&mut nodes, id, inside) {
             match disk.list(&path) {
                 Ok(inside) => {
-                    progress(&path);
+                    count(&watch, &path, &inside);
+                    progress(watch.counts());
                     todo.push((child, inside));
                 }
                 Err(_) => nodes[child as usize].locked = 1,

@@ -271,7 +271,7 @@ impl Run<'_> {
         let tree = biggest::tree(
             &RealDisk::new(),
             &root,
-            &|folder| self.line.show(folder),
+            &|counts| self.line.show(&counts.current),
             self.cancel,
         );
         let tree = tree.map_err(|error| match error {
