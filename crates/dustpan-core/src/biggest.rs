@@ -2,9 +2,12 @@
 
 use std::io;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{self, RecvTimeoutError, Sender};
+use std::sync::{Mutex, PoisonError};
+use std::time::Duration;
 
 use crate::disk::{Disk, Entry, Link};
-use crate::watch::{Counts, Watch};
+use crate::watch::{pool, Counts, Watch};
 
 /// Smaller files only count in their folder.
 pub const SMALL_FILE: u64 = 1 << 20;
@@ -62,6 +65,13 @@ impl std::fmt::Display for TreeError {
 
 impl std::error::Error for TreeError {}
 
+struct Build<'a> {
+    disk: &'a dyn Disk,
+    watch: &'a Watch<'a>,
+    nodes: Mutex<Vec<Node>>,
+    stopped: AtomicBool,
+}
+
 fn node(name: &str, size: u64, folder: bool, parent: u32) -> Node {
     Node {
         name: name.into(),
@@ -73,8 +83,7 @@ fn node(name: &str, size: u64, folder: bool, parent: u32) -> Node {
     }
 }
 
-/// Puts what is in folder `id` into the list. Returns its folders, still to be read.
-fn add(nodes: &mut Vec<Node>, id: u32, inside: Vec<Entry>) -> Vec<(u32, String)> {
+fn add<'s>(scope: &rayon::Scope<'s>, build: &'s Build<'s>, id: u32, inside: Vec<Entry>) {
     let mut own = 0u64;
     let mut new = Vec::new();
     let mut folders = Vec::new();
@@ -91,20 +100,40 @@ fn add(nodes: &mut Vec<Node>, id: u32, inside: Vec<Entry>) -> Vec<(u32, String)>
             new.push(node(&item.name, item.size, false, id));
         }
     }
-    nodes[id as usize].size = own;
-    let push = |nodes: &mut Vec<Node>, new: Node| {
-        let at = u32::try_from(nodes.len()).expect("fewer than four thousand million things");
-        nodes.push(new);
-        nodes[id as usize].children.push(at);
-        at
+    let below: Vec<(u32, String)> = {
+        let mut nodes = build.nodes.lock().unwrap_or_else(PoisonError::into_inner);
+        nodes[id as usize].size = own;
+        let push = |nodes: &mut Vec<Node>, new: Node| {
+            let at = u32::try_from(nodes.len()).expect("fewer than four thousand million things");
+            nodes.push(new);
+            nodes[id as usize].children.push(at);
+            at
+        };
+        for file in new {
+            push(&mut nodes, file);
+        }
+        folders
+            .into_iter()
+            .map(|e| (push(&mut nodes, node(&e.name, 0, true, id)), e.path))
+            .collect()
     };
-    for file in new {
-        push(nodes, file);
+    for (child, path) in below {
+        scope.spawn(move |scope| {
+            if build.watch.cancelled() {
+                build.stopped.store(true, Ordering::SeqCst);
+                return;
+            }
+            match build.disk.list(&path) {
+                Ok(inside) => {
+                    count(build.watch, &path, &inside);
+                    add(scope, build, child, inside);
+                }
+                Err(_) => {
+                    build.nodes.lock().unwrap_or_else(PoisonError::into_inner)[child as usize].locked = 1;
+                }
+            }
+        });
     }
-    folders
-        .into_iter()
-        .map(|e| (push(nodes, node(&e.name, 0, true, id)), e.path))
-        .collect()
 }
 
 fn count(watch: &Watch, path: &str, inside: &[Entry]) {
@@ -125,23 +154,32 @@ pub fn tree(
     let inside = disk.list(root).map_err(TreeError::Io)?;
     let watch = Watch::new(cancel);
     count(&watch, root, &inside);
-    let mut nodes = vec![node(root, 0, true, 0)];
-    let mut todo = vec![(Tree::ROOT, inside)];
-    while let Some((id, inside)) = todo.pop() {
-        if watch.cancelled() {
-            return Err(TreeError::Cancelled);
+    let build = Build {
+        disk,
+        watch: &watch,
+        nodes: Mutex::new(vec![node(root, 0, true, 0)]),
+        stopped: AtomicBool::new(false),
+    };
+    let (send, receive) = mpsc::channel::<()>();
+    pool().in_place_scope(|scope| {
+        let build = &build;
+        let done: Sender<()> = send;
+        scope.spawn(move |_| {
+            rayon::scope(|scope| add(scope, build, 0, inside));
+            drop(done);
+        });
+        while matches!(
+            receive.recv_timeout(Duration::from_millis(100)),
+            Err(RecvTimeoutError::Timeout)
+        ) {
+            progress(build.watch.counts());
         }
-        for (child, path) in add(&mut nodes, id, inside) {
-            match disk.list(&path) {
-                Ok(inside) => {
-                    count(&watch, &path, &inside);
-                    progress(watch.counts());
-                    todo.push((child, inside));
-                }
-                Err(_) => nodes[child as usize].locked = 1,
-            }
-        }
+    });
+    progress(watch.counts());
+    if build.stopped.load(Ordering::SeqCst) || watch.cancelled() {
+        return Err(TreeError::Cancelled);
     }
+    let mut nodes = build.nodes.into_inner().unwrap_or_else(PoisonError::into_inner);
     // A child always comes after its parent, so this adds up from the inside out.
     for at in (1..nodes.len()).rev() {
         if nodes[at].folder {
