@@ -18,7 +18,7 @@ impl std::fmt::Display for Cancelled {
 impl std::error::Error for Cancelled {}
 
 /// What has been read so far. A folder that is looked at twice counts twice.
-/// Told after each folder of a walk.
+/// Told a few times a second, always on the thread that started the job.
 #[derive(Debug, Clone, Default)]
 pub struct Counts {
     pub folders: u64,

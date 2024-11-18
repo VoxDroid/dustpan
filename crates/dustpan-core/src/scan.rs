@@ -1,26 +1,46 @@
 //! Walk through folders and collect what the rules recognise.
 
 use std::sync::atomic::AtomicBool;
+use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::Arc;
+use std::time::Duration;
 
 use crate::disk::{Entry, Link};
 use crate::examine::{Answer, Examiner};
 use crate::paths;
 use crate::rules::{rules, Look, Rule};
-use crate::watch::{Cancelled, Counts, Watch};
+use crate::watch::{pool, Cancelled, Counts, Watch};
 
 /// Never looked into: what is in there belongs to whatever made it.
 const SEALED: [&str; 2] = [".git", "node_modules"];
+const TICK: Duration = Duration::from_millis(100);
 
 struct Walk<'a> {
     examiner: &'a Examiner,
     watch: &'a Watch<'a>,
     rules: Vec<&'static Rule>,
-    progress: &'a dyn Fn(Counts),
 }
 
 fn name_of(path: &str) -> &str {
     path.trim_end_matches('\\').rsplit('\\').next().unwrap_or("")
+}
+
+/// Run `work` on our threads while this thread tells how far it is.
+fn report<R: Send>(watch: &Watch, progress: &dyn Fn(Counts), work: impl FnOnce() -> R + Send) -> R {
+    let (send, receive) = mpsc::channel::<()>();
+    let mut result = None;
+    pool().in_place_scope(|scope| {
+        let result = &mut result;
+        scope.spawn(move |_| {
+            *result = Some(work());
+            drop(send);
+        });
+        while matches!(receive.recv_timeout(TICK), Err(RecvTimeoutError::Timeout)) {
+            progress(watch.counts());
+        }
+    });
+    progress(watch.counts());
+    result.expect("the work ran")
 }
 
 /// Everything below `root` that a rule applies to, as Finds and Lefts.
@@ -35,10 +55,12 @@ pub fn scan(
         examiner,
         watch: &watch,
         rules: rules().iter().filter(|rule| rule.home.is_none()).collect(),
-        progress,
     };
-    let mut out = Vec::new();
-    visit(&walk, root, None, &mut out);
+    let out = report(&watch, progress, || {
+        let mut out = Vec::new();
+        visit(&walk, root, None, &mut out);
+        out
+    });
     if watch.cancelled() {
         return Err(Cancelled);
     }
@@ -55,7 +77,6 @@ fn visit(walk: &Walk, path: &str, beside: Option<Arc<Vec<Entry>>>, out: &mut Vec
     };
     let files = inside.iter().filter(|e| !e.folder);
     watch.folder(path, files.clone().count() as u64, files.map(|e| e.size).sum());
-    (walk.progress)(watch.counts());
     let look = Look::already(&*examiner.disk, path, inside, beside);
     let mut answers = Vec::new();
     let mut found = false;
