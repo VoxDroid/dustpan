@@ -125,42 +125,46 @@ pub fn scan_homes(
     cancel: &AtomicBool,
 ) -> Result<Vec<Answer>, Cancelled> {
     let watch = Watch::new(cancel);
-    let mut out = Vec::new();
-    for rule in rules() {
-        let Some(home) = rule
-            .home
-            .map(|home| home(&examiner.guard.places))
-            .filter(|h| !h.is_empty())
-        else {
-            continue;
-        };
-        let Ok(Some(there)) = examiner.disk.look(&home) else {
-            continue;
-        };
-        let spots = if rule.each {
-            let Ok(mut inside) = examiner.disk.list(&home) else {
+    let out = report(&watch, progress, || {
+        let mut out = Vec::new();
+        for rule in rules() {
+            let Some(home) = rule
+                .home
+                .map(|home| home(&examiner.guard.places))
+                .filter(|h| !h.is_empty())
+            else {
                 continue;
             };
-            inside.sort_by_cached_key(|e| e.path.to_lowercase());
-            inside
-        } else {
-            vec![there]
-        };
-        // A temp folder can hold tens of thousands of things, nearly all of them too new.
-        let newest = examiner.now - rule.days.max(examiner.days).saturating_mul(crate::ages::DAY) as f64;
-        for entry in &spots {
-            if watch.cancelled() {
-                break;
-            }
-            if rule.each && (entry.changed > newest || !rule.seen(&Look::new(&*examiner.disk, &entry.path))) {
+            let Ok(Some(there)) = examiner.disk.look(&home) else {
                 continue;
+            };
+            let spots = if rule.each {
+                let Ok(mut inside) = examiner.disk.list(&home) else {
+                    continue;
+                };
+                inside.sort_by_cached_key(|e| e.path.to_lowercase());
+                inside
+            } else {
+                vec![there]
+            };
+            // A temp folder can hold tens of thousands of things, nearly all of them too new.
+            let newest = examiner.now - rule.days.max(examiner.days).saturating_mul(crate::ages::DAY) as f64;
+            for entry in &spots {
+                if watch.cancelled() {
+                    break;
+                }
+                if rule.each
+                    && (entry.changed > newest || !rule.seen(&Look::new(&*examiner.disk, &entry.path)))
+                {
+                    continue;
+                }
+                watch.folder(&entry.path, 0, 0);
+                let look = Look::new(&*examiner.disk, &entry.path);
+                out.extend(examiner.watched(rule, &entry.path, &look, &watch));
             }
-            watch.folder(&entry.path, 0, 0);
-            progress(watch.counts());
-            let look = Look::new(&*examiner.disk, &entry.path);
-            out.extend(examiner.watched(rule, &entry.path, &look, &watch));
         }
-    }
+        out
+    });
     if watch.cancelled() {
         Err(Cancelled)
     } else {
