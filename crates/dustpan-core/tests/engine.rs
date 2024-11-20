@@ -397,7 +397,9 @@ fn scanning() {
     let progress = |counts: Counts| told.store(counts.folders, Ordering::SeqCst);
     for _ in 0..20 {
         let answers = scan(&examiner, "D:\\w", &progress, &cancel).unwrap();
-        assert_eq!(paths_of(&answers), ["D:\\w\\a\\target", "D:\\w\\b\\c\\target"]);
+        let mut found = paths_of(&answers);
+        found.sort_unstable();
+        assert_eq!(found, ["D:\\w\\a\\target", "D:\\w\\b\\c\\target"]);
         assert!(told.load(Ordering::SeqCst) > 0);
     }
     let answers = scan(&examiner, "D:\\w\\a\\target", &|_| {}, &cancel).unwrap();
