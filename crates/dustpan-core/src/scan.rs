@@ -2,7 +2,7 @@
 
 use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::{self, RecvTimeoutError};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use crate::disk::{Entry, Link};
@@ -19,6 +19,7 @@ struct Walk<'a> {
     examiner: &'a Examiner,
     watch: &'a Watch<'a>,
     rules: Vec<&'static Rule>,
+    out: Mutex<Vec<Answer>>,
 }
 
 fn name_of(path: &str) -> &str {
@@ -55,39 +56,38 @@ pub fn scan(
         examiner,
         watch: &watch,
         rules: rules().iter().filter(|rule| rule.home.is_none()).collect(),
+        out: Mutex::default(),
     };
-    let out = report(&watch, progress, || {
-        let mut out = Vec::new();
-        visit(&walk, root, None, &mut out);
-        out
+    report(&watch, progress, || {
+        rayon::scope(|scope| visit(scope, &walk, root.to_string(), None));
     });
     if watch.cancelled() {
         return Err(Cancelled);
     }
-    Ok(out)
+    Ok(walk.out.into_inner().unwrap_or_else(PoisonError::into_inner))
 }
 
-fn visit(walk: &Walk, path: &str, beside: Option<Arc<Vec<Entry>>>, out: &mut Vec<Answer>) {
+fn visit<'s>(scope: &rayon::Scope<'s>, walk: &'s Walk<'s>, path: String, beside: Option<Arc<Vec<Entry>>>) {
     let Walk { examiner, watch, .. } = walk;
-    if watch.cancelled() || examiner.guard.closed(path).is_some() {
+    if watch.cancelled() || examiner.guard.closed(&path).is_some() {
         return;
     }
-    let Ok(inside) = examiner.disk.list(path) else {
+    let Ok(inside) = examiner.disk.list(&path) else {
         return;
     };
     let files = inside.iter().filter(|e| !e.folder);
-    watch.folder(path, files.clone().count() as u64, files.map(|e| e.size).sum());
-    let look = Look::already(&*examiner.disk, path, inside, beside);
+    watch.folder(&path, files.clone().count() as u64, files.map(|e| e.size).sum());
+    let look = Look::already(&*examiner.disk, &path, inside, beside);
     let mut answers = Vec::new();
     let mut found = false;
     for &rule in &walk.rules {
-        if !rule.fits(name_of(path)) {
+        if !rule.fits(name_of(&path)) {
             continue;
         }
         if rule.names.is_empty() && !rule.seen(&look) {
             continue; // a rule for any name is silent until the evidence is there
         }
-        let Some(answer) = examiner.watched(rule, path, &look, watch) else {
+        let Some(answer) = examiner.watched(rule, &path, &look, watch) else {
             return;
         };
         if let Answer::Find(_) = &answer {
@@ -97,24 +97,25 @@ fn visit(walk: &Walk, path: &str, beside: Option<Arc<Vec<Entry>>>, out: &mut Vec
         }
         answers.push(answer);
     }
-    out.extend(answers);
+    if !answers.is_empty() {
+        walk.out
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .extend(answers);
+    }
     if found {
         return;
     }
     let inside = look.into_inside();
-    if SEALED.contains(&name_of(path).to_lowercase().as_str())
+    if SEALED.contains(&name_of(&path).to_lowercase().as_str())
         || inside.iter().any(|e| e.name.to_lowercase() == "pyvenv.cfg")
     {
         return;
     }
     let inside = Arc::new(inside);
-    let mut below: Vec<&Entry> = inside
-        .iter()
-        .filter(|e| e.folder && e.link == Link::Plain)
-        .collect();
-    below.sort_by_cached_key(|e| e.name.to_lowercase());
-    for entry in below {
-        visit(walk, &entry.path, Some(inside.clone()), out);
+    for entry in inside.iter().filter(|e| e.folder && e.link == Link::Plain) {
+        let (path, beside) = (entry.path.clone(), inside.clone());
+        scope.spawn(move |scope| visit(scope, walk, path, Some(beside)));
     }
 }
 
