@@ -15,11 +15,14 @@ use crate::watch::{pool, Cancelled, Counts, Watch};
 const SEALED: [&str; 2] = [".git", "node_modules"];
 const TICK: Duration = Duration::from_millis(100);
 
+/// Where a folder stands in the order of a walk that goes one by one.
+type Place = Vec<u32>;
+
 struct Walk<'a> {
     examiner: &'a Examiner,
     watch: &'a Watch<'a>,
     rules: Vec<&'static Rule>,
-    out: Mutex<Vec<Answer>>,
+    out: Mutex<Vec<(Place, Vec<Answer>)>>,
 }
 
 fn name_of(path: &str) -> &str {
@@ -59,15 +62,23 @@ pub fn scan(
         out: Mutex::default(),
     };
     report(&watch, progress, || {
-        rayon::scope(|scope| visit(scope, &walk, root.to_string(), None));
+        rayon::scope(|scope| visit(scope, &walk, root.to_string(), None, Vec::new()));
     });
     if watch.cancelled() {
         return Err(Cancelled);
     }
-    Ok(walk.out.into_inner().unwrap_or_else(PoisonError::into_inner))
+    let mut out = walk.out.into_inner().unwrap_or_else(PoisonError::into_inner);
+    out.sort_by(|a, b| a.0.cmp(&b.0));
+    Ok(out.into_iter().flat_map(|(_, answers)| answers).collect())
 }
 
-fn visit<'s>(scope: &rayon::Scope<'s>, walk: &'s Walk<'s>, path: String, beside: Option<Arc<Vec<Entry>>>) {
+fn visit<'s>(
+    scope: &rayon::Scope<'s>,
+    walk: &'s Walk<'s>,
+    path: String,
+    beside: Option<Arc<Vec<Entry>>>,
+    place: Place,
+) {
     let Walk { examiner, watch, .. } = walk;
     if watch.cancelled() || examiner.guard.closed(&path).is_some() {
         return;
@@ -101,7 +112,7 @@ fn visit<'s>(scope: &rayon::Scope<'s>, walk: &'s Walk<'s>, path: String, beside:
         walk.out
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
-            .extend(answers);
+            .push((place.clone(), answers));
     }
     if found {
         return;
@@ -113,9 +124,16 @@ fn visit<'s>(scope: &rayon::Scope<'s>, walk: &'s Walk<'s>, path: String, beside:
         return;
     }
     let inside = Arc::new(inside);
-    for entry in inside.iter().filter(|e| e.folder && e.link == Link::Plain) {
+    let mut below: Vec<&Entry> = inside
+        .iter()
+        .filter(|e| e.folder && e.link == Link::Plain)
+        .collect();
+    below.sort_by_cached_key(|e| e.name.to_lowercase());
+    for (n, entry) in below.into_iter().enumerate() {
         let (path, beside) = (entry.path.clone(), inside.clone());
-        scope.spawn(move |scope| visit(scope, walk, path, Some(beside)));
+        let mut place = place.clone();
+        place.push(n as u32);
+        scope.spawn(move |scope| visit(scope, walk, path, Some(beside), place));
     }
 }
 
