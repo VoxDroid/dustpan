@@ -5,6 +5,8 @@ use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
+use rayon::prelude::*;
+
 use crate::disk::{Entry, Link};
 use crate::examine::{Answer, Examiner};
 use crate::paths;
@@ -168,19 +170,22 @@ pub fn scan_homes(
             };
             // A temp folder can hold tens of thousands of things, nearly all of them too new.
             let newest = examiner.now - rule.days.max(examiner.days).saturating_mul(crate::ages::DAY) as f64;
-            for entry in &spots {
-                if watch.cancelled() {
-                    break;
-                }
-                if rule.each
-                    && (entry.changed > newest || !rule.seen(&Look::new(&*examiner.disk, &entry.path)))
-                {
-                    continue;
-                }
-                watch.folder(&entry.path, 0, 0);
-                let look = Look::new(&*examiner.disk, &entry.path);
-                out.extend(examiner.watched(rule, &entry.path, &look, &watch));
-            }
+            let answers: Vec<Answer> = spots
+                .par_iter()
+                .filter_map(|entry| {
+                    if watch.cancelled()
+                        || rule.each
+                            && (entry.changed > newest
+                                || !rule.seen(&Look::new(&*examiner.disk, &entry.path)))
+                    {
+                        return None;
+                    }
+                    watch.folder(&entry.path, 0, 0);
+                    let look = Look::new(&*examiner.disk, &entry.path);
+                    examiner.watched(rule, &entry.path, &look, &watch)
+                })
+                .collect();
+            out.extend(answers);
         }
         out
     });
