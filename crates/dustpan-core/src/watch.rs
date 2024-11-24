@@ -18,7 +18,6 @@ impl std::fmt::Display for Cancelled {
 impl std::error::Error for Cancelled {}
 
 /// What has been read so far. A folder that is looked at twice counts twice.
-/// Told a few times a second, always on the thread that started the job.
 #[derive(Debug, Clone, Default)]
 pub struct Counts {
     pub folders: u64,
@@ -26,6 +25,13 @@ pub struct Counts {
     pub bytes: u64,
     /// The folder that is being read.
     pub current: String,
+}
+
+/// What a long job tells while it runs. Always called on the thread that started it.
+#[derive(Debug)]
+pub enum Progress {
+    /// A few times a second.
+    Counts(Counts),
 }
 
 #[derive(Debug)]

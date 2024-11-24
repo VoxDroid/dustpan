@@ -9,7 +9,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use dustpan_core::examine::now;
-use dustpan_core::{biggest, scan, scan_homes, Answer, Counts, Examiner, Guard, Places, RealDisk};
+use dustpan_core::{biggest, scan, scan_homes, Answer, Examiner, Guard, Places, Progress, RealDisk};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let places = Places::from_system()?;
@@ -18,7 +18,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let examiner = Examiner::new(disk.clone(), Guard::new(places), now());
     let cancel = AtomicBool::new(false);
     let seen = Cell::new((0, 0));
-    let progress = |counts: Counts| seen.set((counts.folders, counts.files));
+    let progress = |p: Progress| {
+        let Progress::Counts(counts) = p;
+        seen.set((counts.folders, counts.files));
+    };
 
     let start = Instant::now();
     let mut answers = scan(&examiner, &profile, &progress, &cancel)?;

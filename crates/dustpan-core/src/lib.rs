@@ -33,7 +33,7 @@ pub use memory::MemoryDisk;
 pub use places::{NoPlaces, Places};
 pub use rules::{rules, Level, Rule};
 pub use scan::{scan, scan_all, scan_homes};
-pub use watch::{Cancelled, Counts};
+pub use watch::{Cancelled, Counts, Progress};
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 

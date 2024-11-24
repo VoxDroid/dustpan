@@ -7,7 +7,7 @@ use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 
 use crate::disk::{Disk, Entry, Link};
-use crate::watch::{pool, Counts, Watch};
+use crate::watch::{pool, Progress, Watch};
 
 /// Smaller files only count in their folder.
 pub const SMALL_FILE: u64 = 1 << 20;
@@ -145,7 +145,7 @@ fn count(watch: &Watch, path: &str, inside: &[Entry]) {
 pub fn tree(
     disk: &dyn Disk,
     root: &str,
-    progress: &dyn Fn(Counts),
+    progress: &dyn Fn(Progress),
     cancel: &AtomicBool,
 ) -> Result<Tree, TreeError> {
     if cancel.load(Ordering::SeqCst) {
@@ -172,10 +172,10 @@ pub fn tree(
             receive.recv_timeout(Duration::from_millis(100)),
             Err(RecvTimeoutError::Timeout)
         ) {
-            progress(build.watch.counts());
+            progress(Progress::Counts(build.watch.counts()));
         }
     });
-    progress(watch.counts());
+    progress(Progress::Counts(watch.counts()));
     if build.stopped.load(Ordering::SeqCst) || watch.cancelled() {
         return Err(TreeError::Cancelled);
     }

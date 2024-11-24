@@ -11,7 +11,7 @@ use crate::disk::{Entry, Link};
 use crate::examine::{Answer, Examiner};
 use crate::paths;
 use crate::rules::{rules, Look, Rule};
-use crate::watch::{pool, Cancelled, Counts, Watch};
+use crate::watch::{pool, Cancelled, Progress, Watch};
 
 /// Never looked into: what is in there belongs to whatever made it.
 const SEALED: [&str; 2] = [".git", "node_modules"];
@@ -32,7 +32,7 @@ fn name_of(path: &str) -> &str {
 }
 
 /// Run `work` on our threads while this thread tells how far it is.
-fn report<R: Send>(watch: &Watch, progress: &dyn Fn(Counts), work: impl FnOnce() -> R + Send) -> R {
+fn report<R: Send>(watch: &Watch, progress: &dyn Fn(Progress), work: impl FnOnce() -> R + Send) -> R {
     let (send, receive) = mpsc::channel::<()>();
     let mut result = None;
     pool().in_place_scope(|scope| {
@@ -42,10 +42,10 @@ fn report<R: Send>(watch: &Watch, progress: &dyn Fn(Counts), work: impl FnOnce()
             drop(send);
         });
         while matches!(receive.recv_timeout(TICK), Err(RecvTimeoutError::Timeout)) {
-            progress(watch.counts());
+            progress(Progress::Counts(watch.counts()));
         }
     });
-    progress(watch.counts());
+    progress(Progress::Counts(watch.counts()));
     result.expect("the work ran")
 }
 
@@ -53,7 +53,7 @@ fn report<R: Send>(watch: &Watch, progress: &dyn Fn(Counts), work: impl FnOnce()
 pub fn scan(
     examiner: &Examiner,
     root: &str,
-    progress: &dyn Fn(Counts),
+    progress: &dyn Fn(Progress),
     cancel: &AtomicBool,
 ) -> Result<Vec<Answer>, Cancelled> {
     let watch = Watch::new(cancel);
@@ -142,7 +142,7 @@ fn visit<'s>(
 /// The rules that are about one known place, such as the temp folder.
 pub fn scan_homes(
     examiner: &Examiner,
-    progress: &dyn Fn(Counts),
+    progress: &dyn Fn(Progress),
     cancel: &AtomicBool,
 ) -> Result<Vec<Answer>, Cancelled> {
     let watch = Watch::new(cancel);
@@ -201,7 +201,7 @@ pub fn scan_all(
     examiner: &Examiner,
     roots: &[String],
     homes: bool,
-    progress: &dyn Fn(Counts),
+    progress: &dyn Fn(Progress),
     cancel: &AtomicBool,
 ) -> Result<Vec<Answer>, Cancelled> {
     let mut out: Vec<Answer> = Vec::new();

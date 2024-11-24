@@ -18,7 +18,7 @@ use dustpan_core::rules::{by_key, Look};
 use dustpan_core::table::{columns, shorten};
 use dustpan_core::{
     advice, biggest, measure_until, paths, rules, scan_all, sizes, strerror, Answer, Examiner, Find, Guard,
-    NoPlaces, Places, RealDisk,
+    NoPlaces, Places, Progress, RealDisk,
 };
 
 const DEFAULT_MIN: u64 = 10 << 20;
@@ -67,6 +67,11 @@ impl Line<'_> {
             let _ = write!(err, "\r{:<75}", shorten(&visible(folder), 70));
             let _ = err.flush();
         }
+    }
+
+    fn progress(&self, progress: Progress) {
+        let Progress::Counts(counts) = progress;
+        self.show(&counts.current);
     }
 
     fn clear(&self) {
@@ -180,7 +185,7 @@ impl Run<'_> {
             examiner,
             &roots,
             args.paths.is_empty(),
-            &|counts| self.line.show(&counts.current),
+            &|p| self.line.progress(p),
             self.cancel,
         );
         self.line.clear();
@@ -268,12 +273,7 @@ impl Run<'_> {
 
     fn top(&mut self, args: &Args) -> Result<u8, End> {
         let root = full(args.paths.first().map_or(".", String::as_str));
-        let tree = biggest::tree(
-            &RealDisk::new(),
-            &root,
-            &|counts| self.line.show(&counts.current),
-            self.cancel,
-        );
+        let tree = biggest::tree(&RealDisk::new(), &root, &|p| self.line.progress(p), self.cancel);
         let tree = tree.map_err(|error| match error {
             biggest::TreeError::Cancelled => End::Stopped(String::new()),
             biggest::TreeError::Io(error) => End::Exit(format!("{}: {}", strerror(&error), visible(&root))),
