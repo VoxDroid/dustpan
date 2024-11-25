@@ -10,8 +10,8 @@ use common::{disk, examiner, places, small, DAY, HOME, NOW};
 use dustpan_core::memory::index;
 use dustpan_core::rules::{by_key, Look};
 use dustpan_core::{
-    advice, biggest, measure, report, rules, scan, scan_all, scan_homes, Answer, Cancelled, Counts, Disk,
-    Find, Guard, Level, Measure, MemoryDisk,
+    advice, biggest, measure, report, rules, scan, scan_all, scan_homes, Answer, Cancelled, Disk, Find,
+    Guard, Level, Measure, MemoryDisk, Progress,
 };
 
 const MB: u64 = 1 << 20;
@@ -394,7 +394,10 @@ fn scanning() {
     let examiner = examiner(Arc::new(disk));
     let cancel = AtomicBool::new(false);
     let told = std::sync::atomic::AtomicU64::new(0);
-    let progress = |counts: Counts| told.store(counts.folders, Ordering::SeqCst);
+    let progress = |p: Progress| {
+        let Progress::Counts(counts) = p;
+        told.store(counts.folders, Ordering::SeqCst);
+    };
     for _ in 0..20 {
         let answers = scan(&examiner, "D:\\w", &progress, &cancel).unwrap();
         assert_eq!(paths_of(&answers), ["D:\\w\\a\\target", "D:\\w\\b\\c\\target"]);
@@ -415,7 +418,7 @@ fn a_cancel_during_a_scan_gives_no_answer() {
     }
     let examiner = examiner(Arc::new(disk));
     let cancel = AtomicBool::new(false);
-    let progress = |_: Counts| cancel.store(true, Ordering::SeqCst);
+    let progress = |_: Progress| cancel.store(true, Ordering::SeqCst);
     assert_eq!(
         scan(&examiner, "D:\\w", &progress, &cancel).err(),
         Some(Cancelled)
