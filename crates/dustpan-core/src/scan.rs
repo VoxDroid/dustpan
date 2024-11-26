@@ -1,14 +1,14 @@
 //! Walk through folders and collect what the rules recognise.
 
 use std::sync::atomic::AtomicBool;
-use std::sync::mpsc::{self, RecvTimeoutError};
+use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use rayon::prelude::*;
 
 use crate::disk::{Entry, Link};
-use crate::examine::{Answer, Examiner};
+use crate::examine::{Answer, Examiner, Find};
 use crate::paths;
 use crate::rules::{rules, Look, Rule};
 use crate::watch::{pool, Cancelled, Progress, Watch};
@@ -31,18 +31,28 @@ fn name_of(path: &str) -> &str {
     path.trim_end_matches('\\').rsplit('\\').next().unwrap_or("")
 }
 
-/// Run `work` on our threads while this thread tells how far it is.
-fn report<R: Send>(watch: &Watch, progress: &dyn Fn(Progress), work: impl FnOnce() -> R + Send) -> R {
-    let (send, receive) = mpsc::channel::<()>();
+/// Run `work` on our threads while this thread reports what they find.
+fn report<R: Send>(
+    watch: &Watch,
+    progress: &dyn Fn(Progress),
+    work: impl FnOnce(Sender<Find>) -> R + Send,
+) -> R {
+    let (send, receive) = mpsc::channel::<Find>();
     let mut result = None;
     pool().in_place_scope(|scope| {
         let result = &mut result;
-        scope.spawn(move |_| {
-            *result = Some(work());
-            drop(send);
-        });
-        while matches!(receive.recv_timeout(TICK), Err(RecvTimeoutError::Timeout)) {
-            progress(Progress::Counts(watch.counts()));
+        scope.spawn(move |_| *result = Some(work(send)));
+        let mut told = Instant::now();
+        loop {
+            match receive.recv_timeout(TICK) {
+                Ok(find) => progress(Progress::Found { find: &find }),
+                Err(RecvTimeoutError::Timeout) => {}
+                Err(RecvTimeoutError::Disconnected) => break,
+            }
+            if told.elapsed() >= TICK {
+                told = Instant::now();
+                progress(Progress::Counts(watch.counts()));
+            }
         }
     });
     progress(Progress::Counts(watch.counts()));
@@ -63,8 +73,8 @@ pub fn scan(
         rules: rules().iter().filter(|rule| rule.home.is_none()).collect(),
         out: Mutex::default(),
     };
-    report(&watch, progress, || {
-        rayon::scope(|scope| visit(scope, &walk, root.to_string(), None, Vec::new()));
+    report(&watch, progress, |send| {
+        rayon::scope(|scope| visit(scope, &walk, root.to_string(), None, Vec::new(), send));
     });
     if watch.cancelled() {
         return Err(Cancelled);
@@ -80,6 +90,7 @@ fn visit<'s>(
     path: String,
     beside: Option<Arc<Vec<Entry>>>,
     place: Place,
+    send: Sender<Find>,
 ) {
     let Walk { examiner, watch, .. } = walk;
     if watch.cancelled() || examiner.guard.closed(&path).is_some() {
@@ -103,7 +114,8 @@ fn visit<'s>(
         let Some(answer) = examiner.watched(rule, &path, &look, watch) else {
             return;
         };
-        if let Answer::Find(_) = &answer {
+        if let Answer::Find(find) = &answer {
+            let _ = send.send(find.clone());
             answers = vec![answer];
             found = true;
             break;
@@ -132,10 +144,10 @@ fn visit<'s>(
         .collect();
     below.sort_by_cached_key(|e| e.name.to_lowercase());
     for (n, entry) in below.into_iter().enumerate() {
-        let (path, beside) = (entry.path.clone(), inside.clone());
+        let (path, beside, send) = (entry.path.clone(), inside.clone(), send.clone());
         let mut place = place.clone();
         place.push(n as u32);
-        scope.spawn(move |scope| visit(scope, walk, path, Some(beside), place));
+        scope.spawn(move |scope| visit(scope, walk, path, Some(beside), place, send));
     }
 }
 
@@ -146,7 +158,7 @@ pub fn scan_homes(
     cancel: &AtomicBool,
 ) -> Result<Vec<Answer>, Cancelled> {
     let watch = Watch::new(cancel);
-    let out = report(&watch, progress, || {
+    let out = report(&watch, progress, |send| {
         let mut out = Vec::new();
         for rule in rules() {
             let Some(home) = rule
@@ -182,7 +194,11 @@ pub fn scan_homes(
                     }
                     watch.folder(&entry.path, 0, 0);
                     let look = Look::new(&*examiner.disk, &entry.path);
-                    examiner.watched(rule, &entry.path, &look, &watch)
+                    let answer = examiner.watched(rule, &entry.path, &look, &watch)?;
+                    if let Answer::Find(find) = &answer {
+                        let _ = send.send(find.clone());
+                    }
+                    Some(answer)
                 })
                 .collect();
             out.extend(answers);

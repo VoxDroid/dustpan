@@ -19,8 +19,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let cancel = AtomicBool::new(false);
     let seen = Cell::new((0, 0));
     let progress = |p: Progress| {
-        let Progress::Counts(counts) = p;
-        seen.set((counts.folders, counts.files));
+        if let Progress::Counts(counts) = p {
+            seen.set((counts.folders, counts.files));
+        }
     };
 
     let start = Instant::now();

@@ -70,8 +70,9 @@ impl Line<'_> {
     }
 
     fn progress(&self, progress: Progress) {
-        let Progress::Counts(counts) = progress;
-        self.show(&counts.current);
+        if let Progress::Counts(counts) = progress {
+            self.show(&counts.current);
+        }
     }
 
     fn clear(&self) {

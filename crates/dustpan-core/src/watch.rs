@@ -5,6 +5,8 @@ use std::sync::{LazyLock, Mutex};
 
 use rayon::{ThreadPool, ThreadPoolBuilder};
 
+use crate::examine::Find;
+
 /// The cancel flag was set; there is no answer, not even a partial one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Cancelled;
@@ -29,9 +31,11 @@ pub struct Counts {
 
 /// What a long job tells while it runs. Always called on the thread that started it.
 #[derive(Debug)]
-pub enum Progress {
+pub enum Progress<'a> {
     /// A few times a second.
     Counts(Counts),
+    /// Each find, as soon as it is known.
+    Found { find: &'a Find },
 }
 
 #[derive(Debug)]
