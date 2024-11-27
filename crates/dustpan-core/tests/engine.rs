@@ -393,15 +393,19 @@ fn scanning() {
     }
     let examiner = examiner(Arc::new(disk));
     let cancel = AtomicBool::new(false);
-    let told = std::sync::atomic::AtomicU64::new(0);
-    let progress = |p: Progress| {
-        let Progress::Counts(counts) = p;
-        told.store(counts.folders, Ordering::SeqCst);
+    let told = std::sync::Mutex::new((Vec::new(), 0));
+    let progress = |p: Progress| match p {
+        Progress::Found { find } => told.lock().unwrap().0.push(find.path.clone()),
+        Progress::Counts(counts) => told.lock().unwrap().1 = counts.folders,
     };
     for _ in 0..20 {
+        told.lock().unwrap().0.clear();
         let answers = scan(&examiner, "D:\\w", &progress, &cancel).unwrap();
         assert_eq!(paths_of(&answers), ["D:\\w\\a\\target", "D:\\w\\b\\c\\target"]);
-        assert!(told.load(Ordering::SeqCst) > 0);
+        let mut early = told.lock().unwrap().0.clone();
+        early.sort();
+        assert_eq!(early, paths_of(&answers));
+        assert!(told.lock().unwrap().1 > 0);
     }
     let answers = scan(&examiner, "D:\\w\\a\\target", &|_| {}, &cancel).unwrap();
     assert_eq!(paths_of(&answers), ["D:\\w\\a\\target"]);
