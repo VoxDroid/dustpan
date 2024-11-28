@@ -6,6 +6,8 @@ use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 
+use serde::Serialize;
+
 use crate::disk::{Disk, Entry, Link};
 use crate::watch::{pool, Progress, Watch};
 
@@ -30,7 +32,8 @@ pub struct Tree {
     nodes: Vec<Node>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct NodeView {
     pub name: String,
     pub size: u64,
@@ -39,7 +42,8 @@ pub struct NodeView {
 }
 
 /// One line of `top`.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Line {
     pub level: usize,
     pub name: String,

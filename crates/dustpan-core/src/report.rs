@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 
+use serde::{Serialize, Serializer};
 use unicode_general_category::{get_general_category, GeneralCategory as Category};
 
 use crate::examine::Find;
@@ -43,6 +44,18 @@ pub fn visible(text: &str) -> String {
 #[derive(Debug, Clone)]
 pub struct Row {
     pub finds: Vec<Find>,
+}
+
+impl Serialize for Row {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        use serde::ser::SerializeStruct;
+        let mut out = serializer.serialize_struct("Row", 4)?;
+        out.serialize_field("rule", self.rule())?;
+        out.serialize_field("size", &self.size())?;
+        out.serialize_field("changed", &self.changed())?;
+        out.serialize_field("finds", &self.finds)?;
+        out.end()
+    }
 }
 
 impl Row {

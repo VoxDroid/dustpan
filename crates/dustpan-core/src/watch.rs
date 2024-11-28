@@ -4,6 +4,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{LazyLock, Mutex};
 
 use rayon::{ThreadPool, ThreadPoolBuilder};
+use serde::Serialize;
 
 use crate::examine::Find;
 
@@ -20,7 +21,8 @@ impl std::fmt::Display for Cancelled {
 impl std::error::Error for Cancelled {}
 
 /// What has been read so far. A folder that is looked at twice counts twice.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Counts {
     pub folders: u64,
     pub files: u64,
@@ -30,7 +32,8 @@ pub struct Counts {
 }
 
 /// What a long job tells while it runs. Always called on the thread that started it.
-#[derive(Debug)]
+#[derive(Debug, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Progress<'a> {
     /// A few times a second.
     Counts(Counts),

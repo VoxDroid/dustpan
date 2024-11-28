@@ -6,10 +6,13 @@
 
 use std::io;
 
+use serde::Serialize;
+
 use crate::disk::{Disk, Entry, Link};
 use crate::{paths, places::Places};
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Cache {
     pub title: &'static str,
     /// True when it is below the local application data, else below the profile.
