@@ -124,7 +124,7 @@ impl Guard {
             return Ok(Some("a link"));
         }
         for folder in paths::above(path) {
-            if disk.look(&folder)?.map_or(true, |step| step.link != Link::Plain) {
+            if disk.look(&folder)?.is_none_or(|step| step.link != Link::Plain) {
                 return Ok(Some("reached through a link"));
             }
         }

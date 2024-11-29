@@ -415,7 +415,7 @@ fn cmake_home(look: &Look) -> io::Result<bool> {
         None
     };
     let here_too = files(look.inside()?).any(|e| e.name.to_lowercase() == "cmakelists.txt");
-    if found.map_or(true, |found| found.folder) || here_too {
+    if found.is_none_or(|found| found.folder) || here_too {
         return Ok(false);
     }
     // The same folder can have two spellings, so ask the disk which folder it is.

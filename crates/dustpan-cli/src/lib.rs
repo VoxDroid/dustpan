@@ -60,7 +60,7 @@ impl Line<'_> {
         let due = self
             .last
             .borrow()
-            .map_or(true, |last| last.elapsed() > Duration::from_millis(200));
+            .is_none_or(|last| last.elapsed() > Duration::from_millis(200));
         if self.on && !folder.is_empty() && due {
             *self.last.borrow_mut() = Some(Instant::now());
             let mut err = self.err.borrow_mut();
