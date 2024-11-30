@@ -675,7 +675,7 @@ static RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
                 inside(&["build-manifest.json", "BUILD_ID"]),
             ],
             "next build",
-            "https://nextjs.org/docs/app/api-reference/next-config-js/distDir",
+            "https://nextjs.org/docs/app/api-reference/config/next-config-js/distDir",
         ),
         Rule {
             level: Level::Check,
@@ -715,7 +715,7 @@ static RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
                     inside(&["ArtifactDB"]),
                 ],
                 "open the project in Unity; importing everything again can take hours",
-                "https://docs.unity3d.com/Manual/SpecialFolders.html",
+                "https://docs.unity3d.com/6000.0/Documentation/Manual/SpecialFolders.html",
             )
         },
         Rule {
