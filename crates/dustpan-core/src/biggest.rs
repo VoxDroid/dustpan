@@ -35,10 +35,12 @@ pub struct Tree {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NodeView {
+    pub id: u32,
     pub name: String,
     pub size: u64,
     pub folder: bool,
     pub locked: u64,
+    pub has_children: bool,
 }
 
 /// One line of `top`.
@@ -210,15 +212,24 @@ impl Tree {
     fn view(&self, id: u32) -> NodeView {
         let n = &self.nodes[id as usize];
         NodeView {
+            id,
             name: n.name.to_string(),
             size: n.size,
             folder: n.folder,
             locked: n.locked,
+            has_children: !n.children.is_empty(),
         }
     }
 
     pub fn node(&self, id: u32) -> Option<NodeView> {
         ((id as usize) < self.nodes.len()).then(|| self.view(id))
+    }
+
+    /// Largest first. Empty for a file or an unknown id.
+    pub fn children(&self, id: u32) -> Vec<NodeView> {
+        self.nodes
+            .get(id as usize)
+            .map_or_else(Vec::new, |n| n.children.iter().map(|&c| self.view(c)).collect())
     }
 
     /// Everything below `id` of at least `least` bytes.
