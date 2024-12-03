@@ -232,6 +232,40 @@ impl Tree {
             .map_or_else(Vec::new, |n| n.children.iter().map(|&c| self.view(c)).collect())
     }
 
+    /// The full path of a node.
+    pub fn path(&self, mut id: u32) -> Option<String> {
+        let mut names = Vec::new();
+        while id != Self::ROOT {
+            let n = self.nodes.get(id as usize)?;
+            names.push(&*n.name);
+            id = n.parent;
+        }
+        let root = self.nodes[0].name.to_string();
+        Some(
+            names
+                .iter()
+                .rev()
+                .fold(root, |path, name| crate::paths::join(&path, name)),
+        )
+    }
+
+    /// The node of a folder or large file, by its full path.
+    pub fn find(&self, path: &str) -> Option<u32> {
+        let root = crate::paths::key(&self.nodes[0].name);
+        let wanted = crate::paths::key(path);
+        if wanted == root {
+            return Some(Self::ROOT);
+        }
+        let below = wanted.strip_prefix(&format!("{}\\", root.trim_end_matches('\\')))?;
+        below.split('\\').try_fold(Self::ROOT, |at, name| {
+            self.nodes[at as usize]
+                .children
+                .iter()
+                .copied()
+                .find(|&c| self.nodes[c as usize].name.to_lowercase() == name)
+        })
+    }
+
     /// Everything below `id` of at least `least` bytes.
     ///
     /// A folder that is nearly all one thing goes on one line with that thing.
