@@ -14,11 +14,64 @@ use crate::watch::{pool, Progress, Watch};
 /// Smaller files only count in their folder.
 pub const SMALL_FILE: u64 = 1 << 20;
 
+/// What sort of file something is, told by its ending.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Sort {
+    Video,
+    Pictures,
+    Sound,
+    Programs,
+    Archives,
+    Disks,
+    Documents,
+    Code,
+}
+
+/// The sorts and their endings.
+const SORTS: [(Sort, &str); 8] = [
+    (
+        Sort::Video,
+        "mp4 mkv avi mov wmv flv webm m4v mpg mpeg m2ts mts 3gp vob ogv",
+    ),
+    (
+        Sort::Pictures,
+        "jpg jpeg png gif bmp tif tiff webp heic heif avif raw cr2 cr3 nef arw dng orf rw2 psd svg ico",
+    ),
+    (
+        Sort::Sound,
+        "mp3 wav flac aac ogg oga m4a wma opus aif aiff mid midi",
+    ),
+    (Sort::Programs, "exe dll sys msi pyd node so lib pdb"),
+    (Sort::Archives, "zip 7z rar tar gz tgz bz2 xz zst cab jar"),
+    (Sort::Disks, "vhd vhdx vmdk vdi iso qcow2"),
+    (
+        Sort::Documents,
+        "pdf doc docx xls xlsx ppt pptx odt ods odp txt rtf epub csv",
+    ),
+    (
+        Sort::Code,
+        "rs py ts tsx js jsx c cpp cc h hpp cs java kt go rb php swift lua sh ps1 sql json toml yaml yml \
+         xml html htm css md",
+    ),
+];
+
+/// The sort of a file, told by its ending.
+fn sort_of(name: &str) -> Option<Sort> {
+    let (_, ending) = name.rsplit_once('.')?;
+    let ending = ending.to_ascii_lowercase();
+    SORTS
+        .iter()
+        .find(|(_, endings)| endings.split_ascii_whitespace().any(|known| known == ending))
+        .map(|(sort, _)| *sort)
+}
+
 #[derive(Debug)]
 struct Node {
     name: Box<str>,
     size: u64,
     folder: bool,
+    sort: Option<Sort>,
     /// Folders in here, itself included, that could not be read.
     locked: u64,
     parent: u32,
@@ -41,6 +94,8 @@ pub struct NodeView {
     pub folder: bool,
     pub locked: u64,
     pub has_children: bool,
+    /// The sort of a large file.
+    pub sort: Option<Sort>,
 }
 
 /// One line of `top`.
@@ -83,6 +138,7 @@ fn node(name: &str, size: u64, folder: bool, parent: u32) -> Node {
         name: name.into(),
         size,
         folder,
+        sort: None,
         locked: 0,
         parent,
         children: Vec::new(),
@@ -103,7 +159,9 @@ fn add<'s>(scope: &rayon::Scope<'s>, build: &'s Build<'s>, id: u32, inside: Vec<
         }
         own = own.saturating_add(item.size);
         if item.size >= SMALL_FILE {
-            new.push(node(&item.name, item.size, false, id));
+            let mut file = node(&item.name, item.size, false, id);
+            file.sort = sort_of(&item.name);
+            new.push(file);
         }
     }
     let below: Vec<(u32, String)> = {
@@ -218,6 +276,7 @@ impl Tree {
             folder: n.folder,
             locked: n.locked,
             has_children: !n.children.is_empty(),
+            sort: n.sort,
         }
     }
 
