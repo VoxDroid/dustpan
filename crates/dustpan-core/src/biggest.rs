@@ -59,7 +59,11 @@ const SORTS: [(Sort, &str); 8] = [
 /// The sort of a file, told by its ending.
 fn sort_of(name: &str) -> Option<Sort> {
     let (_, ending) = name.rsplit_once('.')?;
-    let ending = ending.to_ascii_lowercase();
+    let mut small = [0u8; 8];
+    let small = small.get_mut(..ending.len())?;
+    small.copy_from_slice(ending.as_bytes());
+    small.make_ascii_lowercase();
+    let ending = std::str::from_utf8(small).ok()?;
     SORTS
         .iter()
         .find(|(_, endings)| endings.split_ascii_whitespace().any(|known| known == ending))
