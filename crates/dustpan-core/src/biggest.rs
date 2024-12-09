@@ -28,7 +28,7 @@ pub enum Sort {
     Code,
 }
 
-/// The sorts and their endings.
+/// The sorts and their endings, in the order of `Sort`.
 const SORTS: [(Sort, &str); 8] = [
     (
         Sort::Video,
@@ -56,8 +56,12 @@ const SORTS: [(Sort, &str); 8] = [
     ),
 ];
 
-/// The sort of a file, told by its ending.
-fn sort_of(name: &str) -> Option<Sort> {
+/// Bytes of each sort.
+type Sorted = [u64; 8];
+
+/// Which place in `SORTS` a file belongs to. Looks at the name only, without
+/// making anything.
+fn sort_of(name: &str) -> Option<usize> {
     let (_, ending) = name.rsplit_once('.')?;
     let mut small = [0u8; 8];
     let small = small.get_mut(..ending.len())?;
@@ -66,8 +70,13 @@ fn sort_of(name: &str) -> Option<Sort> {
     let ending = std::str::from_utf8(small).ok()?;
     SORTS
         .iter()
-        .find(|(_, endings)| endings.split_ascii_whitespace().any(|known| known == ending))
-        .map(|(sort, _)| *sort)
+        .position(|(_, endings)| endings.split_ascii_whitespace().any(|known| known == ending))
+}
+
+/// The sort that has more than 60 % of the bytes.
+fn mostly(sorted: &Sorted, size: u64) -> Option<Sort> {
+    let (at, &most) = sorted.iter().enumerate().max_by_key(|(_, bytes)| **bytes)?;
+    (u128::from(most) * 10 > u128::from(size) * 6).then(|| SORTS[at].0)
 }
 
 #[derive(Debug)]
@@ -75,7 +84,7 @@ struct Node {
     name: Box<str>,
     size: u64,
     folder: bool,
-    sort: Option<Sort>,
+    mostly: Option<Sort>,
     /// Folders in here, itself included, that could not be read.
     locked: u64,
     parent: u32,
@@ -98,8 +107,8 @@ pub struct NodeView {
     pub folder: bool,
     pub locked: u64,
     pub has_children: bool,
-    /// The sort of a large file.
-    pub sort: Option<Sort>,
+    /// Set when one sort of file has more than 60 % of the bytes.
+    pub mostly: Option<Sort>,
 }
 
 /// One line of `top`.
@@ -133,7 +142,8 @@ impl std::error::Error for TreeError {}
 struct Build<'a> {
     disk: &'a dyn Disk,
     watch: &'a Watch<'a>,
-    nodes: Mutex<Vec<Node>>,
+    /// The nodes, and next to each the bytes of each sort, which only live this long.
+    nodes: Mutex<(Vec<Node>, Vec<Sorted>)>,
     stopped: AtomicBool,
 }
 
@@ -142,7 +152,7 @@ fn node(name: &str, size: u64, folder: bool, parent: u32) -> Node {
         name: name.into(),
         size,
         folder,
-        sort: None,
+        mostly: None,
         locked: 0,
         parent,
         children: Vec::new(),
@@ -151,6 +161,7 @@ fn node(name: &str, size: u64, folder: bool, parent: u32) -> Node {
 
 fn add<'s>(scope: &rayon::Scope<'s>, build: &'s Build<'s>, id: u32, inside: Vec<Entry>) {
     let mut own = 0u64;
+    let mut sorted = Sorted::default();
     let mut new = Vec::new();
     let mut folders = Vec::new();
     for item in inside {
@@ -162,15 +173,21 @@ fn add<'s>(scope: &rayon::Scope<'s>, build: &'s Build<'s>, id: u32, inside: Vec<
             continue;
         }
         own = own.saturating_add(item.size);
+        let sort = sort_of(&item.name);
+        if let Some(at) = sort {
+            sorted[at] = sorted[at].saturating_add(item.size);
+        }
         if item.size >= SMALL_FILE {
             let mut file = node(&item.name, item.size, false, id);
-            file.sort = sort_of(&item.name);
+            file.mostly = sort.map(|at| SORTS[at].0);
             new.push(file);
         }
     }
     let below: Vec<(u32, String)> = {
-        let mut nodes = build.nodes.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut both = build.nodes.lock().unwrap_or_else(PoisonError::into_inner);
+        let (nodes, sorts) = &mut *both;
         nodes[id as usize].size = own;
+        sorts[id as usize] = sorted;
         let push = |nodes: &mut Vec<Node>, new: Node| {
             let at = u32::try_from(nodes.len()).expect("fewer than four thousand million things");
             nodes.push(new);
@@ -178,12 +195,14 @@ fn add<'s>(scope: &rayon::Scope<'s>, build: &'s Build<'s>, id: u32, inside: Vec<
             at
         };
         for file in new {
-            push(&mut nodes, file);
+            push(nodes, file);
         }
-        folders
+        let below = folders
             .into_iter()
-            .map(|e| (push(&mut nodes, node(&e.name, 0, true, id)), e.path))
-            .collect()
+            .map(|e| (push(nodes, node(&e.name, 0, true, id)), e.path))
+            .collect();
+        sorts.resize(nodes.len(), Sorted::default());
+        below
     };
     for (child, path) in below {
         scope.spawn(move |scope| {
@@ -197,7 +216,7 @@ fn add<'s>(scope: &rayon::Scope<'s>, build: &'s Build<'s>, id: u32, inside: Vec<
                     add(scope, build, child, inside);
                 }
                 Err(_) => {
-                    build.nodes.lock().unwrap_or_else(PoisonError::into_inner)[child as usize].locked = 1;
+                    build.nodes.lock().unwrap_or_else(PoisonError::into_inner).0[child as usize].locked = 1;
                 }
             }
         });
@@ -225,7 +244,7 @@ pub fn tree(
     let build = Build {
         disk,
         watch: &watch,
-        nodes: Mutex::new(vec![node(root, 0, true, 0)]),
+        nodes: Mutex::new((vec![node(root, 0, true, 0)], vec![Sorted::default()])),
         stopped: AtomicBool::new(false),
     };
     let (send, receive) = mpsc::channel::<()>();
@@ -247,7 +266,7 @@ pub fn tree(
     if build.stopped.load(Ordering::SeqCst) || watch.cancelled() {
         return Err(TreeError::Cancelled);
     }
-    let mut nodes = build.nodes.into_inner().unwrap_or_else(PoisonError::into_inner);
+    let (mut nodes, sorts) = build.nodes.into_inner().unwrap_or_else(PoisonError::into_inner);
     // A child always comes after its parent, so this adds up from the inside out.
     for at in (1..nodes.len()).rev() {
         if nodes[at].folder {
@@ -256,6 +275,10 @@ pub fn tree(
             nodes[parent].locked += locked;
         }
     }
+    for (node, sorted) in nodes.iter_mut().zip(&sorts).filter(|(node, _)| node.folder) {
+        node.mostly = mostly(sorted, node.size);
+    }
+    drop(sorts);
     // Largest first, then by name: the order everything is shown in.
     for at in 0..nodes.len() {
         let mut children = std::mem::take(&mut nodes[at].children);
@@ -280,7 +303,7 @@ impl Tree {
             folder: n.folder,
             locked: n.locked,
             has_children: !n.children.is_empty(),
-            sort: n.sort,
+            mostly: n.mostly,
         }
     }
 
