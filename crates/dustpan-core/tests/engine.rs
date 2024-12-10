@@ -608,20 +608,26 @@ fn a_missing_folder_reads_well() {
 }
 
 #[test]
-fn what_sort_a_large_file_is() {
+fn what_most_of_a_folder_is() {
     use dustpan_core::biggest::Sort;
     let disk = disk(&[
-        ("D:\\m\\a.MKV", Size(7 * MB)),
-        ("D:\\m\\notes.txt", Size(3 * MB)),
-        ("D:\\m\\x.averylongending", Size(2 * MB)),
+        ("D:\\m\\films\\a.MKV", Size(7 * MB)),
+        ("D:\\m\\films\\notes.txt", Size(3 * MB)),
+        ("D:\\m\\even\\a.zip", Size(600)),
+        ("D:\\m\\even\\b.iso", Size(400)),
+        ("D:\\m\\none\\README", Size(10)),
+        ("D:\\m\\none\\x.averylongending", Size(10)),
     ]);
+    disk.folder("D:\\m\\empty");
     let tree = biggest::tree(&disk, "D:\\m", &|_| {}, &go()).unwrap();
-    let sort = |path: &str| tree.node(tree.find(path).unwrap()).unwrap().sort;
-    assert_eq!(sort("D:\\m\\a.mkv"), Some(Sort::Video));
-    assert_eq!(sort("D:\\m\\notes.txt"), Some(Sort::Documents));
-    assert_eq!(sort("D:\\m\\x.averylongending"), None);
-    assert_eq!(sort("D:\\m"), None);
-    let film = tree.find("D:\\m\\a.mkv").unwrap();
-    let json = serde_json::to_string(&tree.node(film).unwrap()).unwrap();
-    assert!(json.contains("\"sort\":\"video\""), "{json}");
+    let mostly = |path: &str| tree.node(tree.find(path).unwrap()).unwrap().mostly;
+    assert_eq!(mostly("D:\\m\\films"), Some(Sort::Video));
+    assert_eq!(mostly("D:\\m\\films\\a.mkv"), Some(Sort::Video));
+    assert_eq!(mostly("D:\\m\\films\\notes.txt"), Some(Sort::Documents));
+    // 60 % is not more than 60 %.
+    assert_eq!(mostly("D:\\m\\even"), None);
+    assert_eq!(mostly("D:\\m\\none"), None);
+    assert_eq!(mostly("D:\\m\\empty"), None);
+    let json = serde_json::to_string(&tree.node(tree.find("D:\\m\\films").unwrap()).unwrap()).unwrap();
+    assert!(json.contains("\"mostly\":\"video\""), "{json}");
 }
