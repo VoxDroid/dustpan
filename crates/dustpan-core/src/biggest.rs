@@ -266,13 +266,17 @@ pub fn tree(
     if build.stopped.load(Ordering::SeqCst) || watch.cancelled() {
         return Err(TreeError::Cancelled);
     }
-    let (mut nodes, sorts) = build.nodes.into_inner().unwrap_or_else(PoisonError::into_inner);
+    let (mut nodes, mut sorts) = build.nodes.into_inner().unwrap_or_else(PoisonError::into_inner);
     // A child always comes after its parent, so this adds up from the inside out.
     for at in (1..nodes.len()).rev() {
         if nodes[at].folder {
             let (size, locked, parent) = (nodes[at].size, nodes[at].locked, nodes[at].parent as usize);
             nodes[parent].size = nodes[parent].size.saturating_add(size);
             nodes[parent].locked += locked;
+            let below = sorts[at];
+            for (sum, more) in sorts[parent].iter_mut().zip(below) {
+                *sum = sum.saturating_add(more);
+            }
         }
     }
     for (node, sorted) in nodes.iter_mut().zip(&sorts).filter(|(node, _)| node.folder) {
