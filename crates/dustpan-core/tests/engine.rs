@@ -613,6 +613,9 @@ fn what_most_of_a_folder_is() {
     let disk = disk(&[
         ("D:\\m\\films\\a.MKV", Size(7 * MB)),
         ("D:\\m\\films\\notes.txt", Size(3 * MB)),
+        ("D:\\m\\code\\a\\x.rs", Size(400)),
+        ("D:\\m\\code\\b\\y.ts", Size(300)),
+        ("D:\\m\\code\\z.bin", Size(100)),
         ("D:\\m\\even\\a.zip", Size(600)),
         ("D:\\m\\even\\b.iso", Size(400)),
         ("D:\\m\\none\\README", Size(10)),
@@ -624,10 +627,14 @@ fn what_most_of_a_folder_is() {
     assert_eq!(mostly("D:\\m\\films"), Some(Sort::Video));
     assert_eq!(mostly("D:\\m\\films\\a.mkv"), Some(Sort::Video));
     assert_eq!(mostly("D:\\m\\films\\notes.txt"), Some(Sort::Documents));
+    // Only small files, summed up through two folders.
+    assert_eq!(mostly("D:\\m\\code"), Some(Sort::Code));
     // 60 % is not more than 60 %.
     assert_eq!(mostly("D:\\m\\even"), None);
     assert_eq!(mostly("D:\\m\\none"), None);
     assert_eq!(mostly("D:\\m\\empty"), None);
-    let json = serde_json::to_string(&tree.node(tree.find("D:\\m\\films").unwrap()).unwrap()).unwrap();
+    // The films are nearly all of it.
+    assert_eq!(mostly("D:\\m"), Some(Sort::Video));
+    let json = serde_json::to_string(&tree.node(0).unwrap()).unwrap();
     assert!(json.contains("\"mostly\":\"video\""), "{json}");
 }
