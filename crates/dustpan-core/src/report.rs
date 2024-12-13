@@ -221,3 +221,31 @@ pub fn rules(known: &[Rule]) -> Vec<String> {
     lines.pop();
     lines
 }
+
+/// What was chosen, once more, with names for what was taken together.
+pub fn chosen(rows: &[&Row], base: &str) -> Vec<String> {
+    let mut lines = Vec::new();
+    for row in rows {
+        lines.push(format!(
+            "  {}  {}  {}",
+            sizes::show(row.size()),
+            row.rule().title,
+            row.where_(base)
+        ));
+        if row.finds.len() > 1 {
+            lines.extend(
+                row.finds
+                    .iter()
+                    .take(3)
+                    .map(|f| format!("      {}  {}", sizes::show(f.measure.size), short(&f.path, base))),
+            );
+            if row.finds.len() > 3 {
+                lines.push(format!(
+                    "      and {} more; --each lists them all",
+                    thousands(row.finds.len() - 3)
+                ));
+            }
+        }
+    }
+    lines
+}
