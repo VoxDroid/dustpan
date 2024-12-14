@@ -558,6 +558,12 @@ fn reports() {
     let shown = report::rows(finds, false);
     let wheres: Vec<_> = shown.iter().map(|r| r.where_("")).collect();
     assert_eq!(wheres, [format!("{temp}\\my thesis"), format!("5 in {temp}")]);
+    let text = report::chosen(&shown.iter().collect::<Vec<_>>(), "").join("\n");
+    assert!(
+        text.contains(&format!("{temp}\\2")) && text.contains("and 2 more; --each"),
+        "{text}"
+    );
+
     assert_eq!(report::short("D:\\w\\a", "D:\\w"), "a");
     assert_eq!(report::short("D:\\work\\a", "D:\\w"), "D:\\work\\a");
     assert_eq!(report::short("D:\\a", "D:\\"), "a");
