@@ -644,3 +644,14 @@ fn what_most_of_a_folder_is() {
     let json = serde_json::to_string(&tree.node(0).unwrap()).unwrap();
     assert!(json.contains("\"mostly\":\"video\""), "{json}");
 }
+
+/// An app hands these from thread to thread.
+#[test]
+fn everything_an_app_keeps_can_cross_threads() {
+    fn crosses<T: Send + Sync>() {}
+    crosses::<dustpan_core::Examiner>();
+    crosses::<Answer>();
+    crosses::<report::Row>();
+    crosses::<biggest::Tree>();
+    crosses::<MemoryDisk>();
+}
