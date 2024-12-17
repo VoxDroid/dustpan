@@ -590,7 +590,7 @@ fn rule(
     }
 }
 
-const NPM_LOCK: &str = "https://docs.npmjs.com/cli/v10/configuring-npm/package-lock-json";
+const NPM_LOCK: &str = "https://docs.npmjs.com/cli/v11/configuring-npm/package-lock-json";
 const CARGO_CLEAN: &str = "https://doc.rust-lang.org/cargo/commands/cargo-clean.html";
 const CARGO_HOME: &str = "https://doc.rust-lang.org/cargo/guide/cargo-home.html";
 
@@ -846,7 +846,7 @@ static RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
                 &[],
                 vec![inside_folder(&["content-v2"]), inside_folder(&["index-v5"])],
                 "npm downloads what it needs",
-                "https://docs.npmjs.com/cli/v10/commands/npm-cache",
+                "https://docs.npmjs.com/cli/v11/commands/npm-cache",
             )
         },
         Rule {
