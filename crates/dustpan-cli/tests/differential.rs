@@ -1,12 +1,19 @@
-//! The same odd pieces of text, made at random, given to the reference implementation
+//! The same small folder trees, made at random, shown to the reference implementation
 //! and to this one: both must say the same, to the letter.
 //!
-//! Set DUSTPAN_REFERENCE to the folder that holds the reference package to run it.
+//! Set DUSTPAN_REFERENCE to the folder that holds the reference package to run it, and
+//! DUSTPAN_DIFF_TREES to change how many trees are made.
+
+#[path = "common/temp.rs"]
+mod temp;
 
 use std::io::Write as _;
 use std::process::{Command, Stdio};
+use std::sync::atomic::AtomicBool;
 
-use dustpan_core::paths;
+use dustpan_cli::{run, Env};
+use dustpan_core::{paths, Places};
+use temp::Temp;
 
 struct Random(u64);
 
@@ -21,6 +28,61 @@ impl Random {
     fn pick<'a, T>(&mut self, from: &'a [T]) -> &'a T {
         &from[self.below(from.len())]
     }
+}
+
+fn project(random: &mut Random) -> Vec<(String, Vec<u8>)> {
+    let templates: &[&[(&str, &str)]] = &[&[
+        ("Cargo.toml", "x"),
+        ("target/.rustc_info.json", "{}"),
+        ("target/debug/a.exe", "MZ"),
+    ]];
+    random
+        .pick(templates)
+        .iter()
+        .map(|&(path, data)| (path.to_string(), data.as_bytes().to_vec()))
+        .collect()
+}
+
+/// Make one home folder.
+fn make(temp: &Temp, number: usize, random: &mut Random) -> String {
+    let home = temp.folder(&format!("t{number}\\sam"));
+    let wanted = project(random).into_iter().map(|(p, c)| (format!("w/{p}"), c));
+    for (path, data) in wanted {
+        let full = format!("{home}\\{}", path.replace('/', "\\"));
+        // A file and a folder of one name cannot both be; the first one stays.
+        if std::fs::create_dir_all(paths::parent(&full)).is_ok() && !std::path::Path::new(&full).exists() {
+            std::fs::write(&full, data).unwrap();
+        }
+    }
+    home
+}
+
+fn ours(home: &str, words: &[String]) -> (u8, String) {
+    let found = Places {
+        profile: home.to_string(),
+        local: format!("{home}\\AppData\\Local"),
+        keep: vec![
+            ("profile".into(), home.into()),
+            ("documents".into(), format!("{home}\\Documents")),
+        ],
+        data: vec![format!("{home}\\AppData")],
+        ..Places::default()
+    };
+    let (mut out, mut err) = (Vec::new(), Vec::new());
+    let code = run(
+        words,
+        Env {
+            places: &|| Ok(found.clone()),
+            out: &mut out,
+            err: &mut err,
+            progress: false,
+            cancel: &AtomicBool::new(false),
+        },
+    );
+    (
+        code,
+        String::from_utf8(out).unwrap() + &String::from_utf8(err).unwrap(),
+    )
 }
 
 fn our_text(value: &str) -> Vec<String> {
@@ -48,10 +110,21 @@ fn says_what_the_reference_says() {
         eprintln!("skipped: DUSTPAN_REFERENCE is not set");
         return;
     };
+    let trees: usize = std::env::var("DUSTPAN_DIFF_TREES")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(400);
+    let temp = Temp::new();
     let mut random = Random(0x9E37_79B9_7F4A_7C15);
+    let words = |list: &[&str]| list.iter().map(ToString::to_string).collect::<Vec<_>>();
+    let mut commands: Vec<(String, Vec<String>)> = Vec::new();
+    for number in 0..trees {
+        let home = make(&temp, number, &mut random);
+        commands.push((home, words(&["scan", "--min", "0", "--each"])));
+    }
     let texts: Vec<String> = (0..20_000).map(|_| strange_text(&mut random)).collect();
 
-    let job = serde_json::json!({ "texts": texts }).to_string();
+    let job = serde_json::json!({ "commands": commands, "texts": texts }).to_string();
     let driver = concat!(env!("CARGO_MANIFEST_DIR"), "\\tests\\driver.py");
     let mut python = Command::new("python")
         .args(["-B", "-X", "utf8", driver])
@@ -69,6 +142,20 @@ fn says_what_the_reference_says() {
     let theirs: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
 
     let mut wrong = Vec::new();
+    for (i, (home, command)) in commands.iter().enumerate() {
+        let (code, text) = ours(home, command);
+        let their_code = theirs["commands"][i][0].as_u64().unwrap();
+        let their_text = theirs["commands"][i][1].as_str().unwrap();
+        if u64::from(code) != their_code || text != their_text {
+            let shown = |t: &str| t.replace(&temp.0, "<temp>");
+            wrong.push(format!(
+                "{}\n--- reference ({their_code})\n{}--- this ({code})\n{}",
+                shown(&command.join(" ")),
+                shown(their_text),
+                shown(&text)
+            ));
+        }
+    }
     for (i, value) in texts.iter().enumerate() {
         let mine = our_text(value);
         let their: Vec<String> = serde_json::from_value(theirs["texts"][i].clone()).unwrap();
@@ -76,7 +163,11 @@ fn says_what_the_reference_says() {
             wrong.push(format!("{value:?}\n  reference {their:?}\n  this      {mine:?}"));
         }
     }
-    println!("{} texts", texts.len());
+    println!(
+        "{trees} trees, {} commands, {} texts",
+        commands.len(),
+        texts.len()
+    );
     let count = wrong.len();
     wrong.truncate(8);
     assert!(
