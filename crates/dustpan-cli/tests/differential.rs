@@ -120,7 +120,12 @@ fn says_what_the_reference_says() {
     let mut commands: Vec<(String, Vec<String>)> = Vec::new();
     for number in 0..trees {
         let home = make(&temp, number, &mut random);
-        commands.push((home, words(&["scan", "--min", "0", "--each"])));
+        commands.push((home.clone(), words(&["scan", "--min", "0", "--each"])));
+        commands.push((home.clone(), words(&["scan", "--min", "0"])));
+        commands.push((
+            home.clone(),
+            words(&["scan", &home, "--min", "0", "--older", "30d"]),
+        ));
     }
     let texts: Vec<String> = (0..20_000).map(|_| strange_text(&mut random)).collect();
 
