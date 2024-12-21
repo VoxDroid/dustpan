@@ -43,10 +43,29 @@ fn project(random: &mut Random) -> Vec<(String, Vec<u8>)> {
         .collect()
 }
 
+const PLACES: &[&str] = &[
+    "w",
+    "w/a",
+    "w/b/c",
+    "code",
+    "Documents",
+    "Documents/p",
+    ".hidden",
+    "work/.old",
+    "UPPER/Lower",
+    "ünï",
+    "w/resources/app",
+];
+
 /// Make one home folder.
 fn make(temp: &Temp, number: usize, random: &mut Random) -> String {
     let home = temp.folder(&format!("t{number}\\sam"));
-    let wanted = project(random).into_iter().map(|(p, c)| (format!("w/{p}"), c));
+    let mut wanted: Vec<(String, Vec<u8>)> = Vec::new();
+    for _ in 0..1 + random.below(4) {
+        let place = *random.pick(PLACES);
+        let these = project(random);
+        wanted.extend(these.into_iter().map(|(p, c)| (format!("{place}/{p}"), c)));
+    }
     for (path, data) in wanted {
         let full = format!("{home}\\{}", path.replace('/', "\\"));
         // A file and a folder of one name cannot both be; the first one stays.
