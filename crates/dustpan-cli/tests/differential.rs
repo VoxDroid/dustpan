@@ -25,6 +25,10 @@ impl Random {
         (self.0 % limit as u64) as usize
     }
 
+    fn chance(&mut self, percent: usize) -> bool {
+        self.below(100) < percent
+    }
+
     fn pick<'a, T>(&mut self, from: &'a [T]) -> &'a T {
         &from[self.below(from.len())]
     }
@@ -63,7 +67,10 @@ fn make(temp: &Temp, number: usize, random: &mut Random) -> String {
     let mut wanted: Vec<(String, Vec<u8>)> = Vec::new();
     for _ in 0..1 + random.below(4) {
         let place = *random.pick(PLACES);
-        let these = project(random);
+        let mut these = project(random);
+        if random.chance(25) {
+            these.remove(random.below(these.len()));
+        }
         wanted.extend(these.into_iter().map(|(p, c)| (format!("{place}/{p}"), c)));
     }
     for (path, data) in wanted {
