@@ -35,11 +35,29 @@ impl Random {
 }
 
 fn project(random: &mut Random) -> Vec<(String, Vec<u8>)> {
-    let templates: &[&[(&str, &str)]] = &[&[
-        ("Cargo.toml", "x"),
-        ("target/.rustc_info.json", "{}"),
-        ("target/debug/a.exe", "MZ"),
-    ]];
+    let templates: &[&[(&str, &str)]] = &[
+        &[
+            ("Cargo.toml", "x"),
+            ("target/.rustc_info.json", "{}"),
+            ("target/debug/a.exe", "MZ"),
+        ],
+        &[
+            ("package.json", "{}"),
+            ("package-lock.json", "{}"),
+            ("node_modules/.package-lock.json", "{}"),
+            ("node_modules/left/index.js", "x"),
+        ],
+        &[
+            ("package.json", "{}"),
+            ("yarn.lock", ""),
+            ("node_modules/.yarn-integrity", "x"),
+        ],
+        &[
+            ("resources/app/package.json", "{}"),
+            ("resources/app/yarn.lock", ""),
+            ("resources/app/node_modules/.modules.yaml", "x"),
+        ],
+    ];
     random
         .pick(templates)
         .iter()
