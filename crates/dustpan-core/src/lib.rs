@@ -15,6 +15,7 @@ pub mod guard;
 pub mod measure;
 pub mod memory;
 pub mod paths;
+pub mod pick;
 pub mod places;
 pub mod report;
 pub mod rules;
