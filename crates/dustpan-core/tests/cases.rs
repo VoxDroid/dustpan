@@ -16,7 +16,8 @@ use std::sync::Arc;
 use common::{examiner, places, NOW};
 use dustpan_core::memory::index;
 use dustpan_core::{
-    ages, gitindex, paths, scan, scan_homes, sizes, table::shorten, Answer, Examiner, Find, Guard, MemoryDisk,
+    ages, gitindex, paths, pick::pick, scan, scan_homes, sizes, table::shorten, Answer, Examiner, Find,
+    Guard, MemoryDisk,
 };
 
 /// Returns how many cases there were.
@@ -89,6 +90,15 @@ fn paths_cases() {
             "tidy" => paths::tidy(rest),
             _ => if paths::odd(rest) { "odd" } else { "fine" }.into(),
         }
+    });
+}
+
+#[test]
+fn choices_cases() {
+    check("choices", |text| {
+        let (words, count) = text.split_once(" of ").unwrap();
+        let chosen = pick(words, count.parse().unwrap()).ok();
+        refused(chosen.map(|c| c.iter().map(usize::to_string).collect::<Vec<_>>().join(" ")))
     });
 }
 
@@ -331,5 +341,5 @@ fn every_case_is_run() {
                 .count()
         })
         .sum();
-    assert_eq!(lines, 2814);
+    assert_eq!(lines, 2830);
 }
