@@ -34,6 +34,8 @@ impl Random {
     }
 }
 
+const TAG: &str = "Signature: 8a477f597d28d172789f06886806bc55\n# made by ";
+
 fn project(random: &mut Random) -> Vec<(String, Vec<u8>)> {
     let templates: &[&[(&str, &str)]] = &[
         &[
@@ -57,11 +59,34 @@ fn project(random: &mut Random) -> Vec<(String, Vec<u8>)> {
             ("resources/app/yarn.lock", ""),
             ("resources/app/node_modules/.modules.yaml", "x"),
         ],
+        &[("__pycache__/m.cpython-39.pyc", "xxxx"), ("m.py", "x")],
+        &[
+            (".pytest_cache/CACHEDIR.TAG", "<tool>"),
+            (".pytest_cache/v/ids", "[]"),
+        ],
+        &[(".ruff_cache/CACHEDIR.TAG", "not a tag"), (".ruff_cache/x", "x")],
+        &[
+            ("requirements.txt", "six"),
+            (".venv/pyvenv.cfg", "home = x"),
+            (".venv/Lib/site-packages/six.py", "x"),
+        ],
+        &[
+            ("pyproject.toml", ""),
+            ("env/pyvenv.cfg", ""),
+            ("env/Scripts/python.exe", "MZ"),
+            ("env/.gitignore", "*"),
+        ],
     ];
     random
         .pick(templates)
         .iter()
-        .map(|&(path, data)| (path.to_string(), data.as_bytes().to_vec()))
+        .map(|&(path, data)| {
+            let data = match data {
+                "<tool>" => format!("{TAG}a tool"),
+                other => other.to_string(),
+            };
+            (path.to_string(), data.into_bytes())
+        })
         .collect()
 }
 
