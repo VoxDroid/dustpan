@@ -1,0 +1,154 @@
+//! IFileOperation with a listener that only lets one item go, and only to the bin.
+
+use windows::core::{implement, HRESULT, PCWSTR};
+use windows::Win32::Foundation::{E_ABORT, RPC_E_CHANGED_MODE};
+use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CLSCTX_ALL, COINIT_APARTMENTTHREADED};
+use windows::Win32::UI::Shell::{
+    FileOperation, IFileOperation, IFileOperationProgressSink, IFileOperationProgressSink_Impl, IShellItem,
+    SHCreateItemFromParsingName, FILEOPERATION_FLAGS,
+};
+
+use super::terminated;
+use crate::recycle::may_go;
+
+const FLAGS: u32 = 0x10             // FOF_NOCONFIRMATION
+    | 0x40                      // FOF_ALLOWUNDO
+    | 0x0008_0000; // FOFX_RECYCLEONDELETE
+
+#[implement(IFileOperationProgressSink)]
+struct Listener;
+
+fn refuse() -> windows::core::Result<()> {
+    Err(E_ABORT.into())
+}
+
+#[allow(non_snake_case)]
+impl IFileOperationProgressSink_Impl for Listener_Impl {
+    fn StartOperations(&self) -> windows::core::Result<()> {
+        Ok(())
+    }
+    fn FinishOperations(&self, _: HRESULT) -> windows::core::Result<()> {
+        Ok(())
+    }
+    fn PreRenameItem(&self, _: u32, _: Option<&IShellItem>, _: &PCWSTR) -> windows::core::Result<()> {
+        Ok(())
+    }
+    fn PostRenameItem(
+        &self,
+        _: u32,
+        _: Option<&IShellItem>,
+        _: &PCWSTR,
+        _: HRESULT,
+        _: Option<&IShellItem>,
+    ) -> windows::core::Result<()> {
+        Ok(())
+    }
+    fn PreMoveItem(
+        &self,
+        _: u32,
+        _: Option<&IShellItem>,
+        _: Option<&IShellItem>,
+        _: &PCWSTR,
+    ) -> windows::core::Result<()> {
+        Ok(())
+    }
+    fn PostMoveItem(
+        &self,
+        _: u32,
+        _: Option<&IShellItem>,
+        _: Option<&IShellItem>,
+        _: &PCWSTR,
+        _: HRESULT,
+        _: Option<&IShellItem>,
+    ) -> windows::core::Result<()> {
+        Ok(())
+    }
+    fn PreCopyItem(
+        &self,
+        _: u32,
+        _: Option<&IShellItem>,
+        _: Option<&IShellItem>,
+        _: &PCWSTR,
+    ) -> windows::core::Result<()> {
+        Ok(())
+    }
+    fn PostCopyItem(
+        &self,
+        _: u32,
+        _: Option<&IShellItem>,
+        _: Option<&IShellItem>,
+        _: &PCWSTR,
+        _: HRESULT,
+        _: Option<&IShellItem>,
+    ) -> windows::core::Result<()> {
+        Ok(())
+    }
+    fn PreDeleteItem(&self, flags: u32, _: Option<&IShellItem>) -> windows::core::Result<()> {
+        if may_go(flags) {
+            Ok(())
+        } else {
+            refuse()
+        }
+    }
+    fn PostDeleteItem(
+        &self,
+        _: u32,
+        _: Option<&IShellItem>,
+        _: HRESULT,
+        _: Option<&IShellItem>,
+    ) -> windows::core::Result<()> {
+        Ok(())
+    }
+    fn PreNewItem(&self, _: u32, _: Option<&IShellItem>, _: &PCWSTR) -> windows::core::Result<()> {
+        Ok(())
+    }
+    fn PostNewItem(
+        &self,
+        _: u32,
+        _: Option<&IShellItem>,
+        _: &PCWSTR,
+        _: &PCWSTR,
+        _: u32,
+        _: HRESULT,
+        _: Option<&IShellItem>,
+    ) -> windows::core::Result<()> {
+        Ok(())
+    }
+    fn UpdateProgress(&self, _: u32, _: u32) -> windows::core::Result<()> {
+        Ok(())
+    }
+    fn ResetTimer(&self) -> windows::core::Result<()> {
+        Ok(())
+    }
+    fn PauseTimer(&self) -> windows::core::Result<()> {
+        Ok(())
+    }
+    fn ResumeTimer(&self) -> windows::core::Result<()> {
+        Ok(())
+    }
+}
+
+/// Recycle one item.
+pub fn run(path: &str) -> Result<(), i32> {
+    // SAFETY: asks for the one-thread model that IFileOperation wants.
+    let started = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
+    if started.is_err() || started == RPC_E_CHANGED_MODE {
+        return Err(started.0);
+    }
+    // SAFETY: COM is ready on this thread, and no outer object is used.
+    let operation: IFileOperation =
+        unsafe { CoCreateInstance(&FileOperation, None, CLSCTX_ALL) }.map_err(|error| error.code().0)?;
+    let wide = terminated(path).map_err(|_| E_ABORT.0)?;
+    // SAFETY: the string is terminated and outlives the call.
+    let item: IShellItem = unsafe { SHCreateItemFromParsingName(PCWSTR(wide.as_ptr()), None) }
+        .map_err(|error| error.code().0)?;
+    let listener: IFileOperationProgressSink = Listener.into();
+    // SAFETY: all three objects are alive for the whole of these calls.
+    let done = unsafe {
+        operation
+            .SetOperationFlags(FILEOPERATION_FLAGS(FLAGS))
+            .and_then(|()| operation.DeleteItem(&item, &listener))
+            .and_then(|()| operation.PerformOperations())
+    };
+    done.map_err(|error| error.code().0)
+}

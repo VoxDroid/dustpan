@@ -1,5 +1,7 @@
 //! Every call into Windows. Nothing outside this module is unsafe.
 
+pub mod recycle;
+
 use std::ffi::c_void;
 use std::io;
 use std::sync::OnceLock;
