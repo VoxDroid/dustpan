@@ -12,9 +12,9 @@ use crate::win;
 /// TSF_DELETE_RECYCLE_IF_POSSIBLE
 pub const WILL_RECYCLE: u32 = 0x80;
 
-/// The one question before a deletion: is the item on its way to the bin?
-pub(crate) fn may_go(flags: u32) -> bool {
-    flags & WILL_RECYCLE != 0
+/// The one question before a deletion: is it this very item, on its way to the bin?
+pub(crate) fn may_go(wanted: &str, flags: u32, item: &str) -> bool {
+    flags & WILL_RECYCLE != 0 && item == wanted
 }
 
 /// Recycle one item.

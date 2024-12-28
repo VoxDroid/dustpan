@@ -5,7 +5,7 @@ use windows::Win32::Foundation::{E_ABORT, RPC_E_CHANGED_MODE};
 use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CLSCTX_ALL, COINIT_APARTMENTTHREADED};
 use windows::Win32::UI::Shell::{
     FileOperation, IFileOperation, IFileOperationProgressSink, IFileOperationProgressSink_Impl, IShellItem,
-    SHCreateItemFromParsingName, FILEOPERATION_FLAGS,
+    SHCreateItemFromParsingName, FILEOPERATION_FLAGS, SIGDN_FILESYSPATH,
 };
 
 use super::terminated;
@@ -15,8 +15,19 @@ const FLAGS: u32 = 0x10             // FOF_NOCONFIRMATION
     | 0x40                      // FOF_ALLOWUNDO
     | 0x0008_0000; // FOFX_RECYCLEONDELETE
 
+/// The path of a shell item, or '' when it has none.
+fn path_of(item: &IShellItem) -> String {
+    // SAFETY: the item is alive, and the string is read at once.
+    unsafe {
+        let Ok(text) = item.GetDisplayName(SIGDN_FILESYSPATH) else {
+            return String::new();
+        };
+        text.to_string().unwrap_or_default()
+    }
+}
+
 #[implement(IFileOperationProgressSink)]
-struct Listener;
+struct Listener(String);
 
 fn refuse() -> windows::core::Result<()> {
     Err(E_ABORT.into())
@@ -83,8 +94,9 @@ impl IFileOperationProgressSink_Impl for Listener_Impl {
     ) -> windows::core::Result<()> {
         Ok(())
     }
-    fn PreDeleteItem(&self, flags: u32, _: Option<&IShellItem>) -> windows::core::Result<()> {
-        if may_go(flags) {
+    fn PreDeleteItem(&self, flags: u32, item: Option<&IShellItem>) -> windows::core::Result<()> {
+        let allowed = may_go(&self.0, flags, &item.map(path_of).unwrap_or_default());
+        if allowed {
             Ok(())
         } else {
             refuse()
@@ -142,7 +154,7 @@ pub fn run(path: &str) -> Result<(), i32> {
     // SAFETY: the string is terminated and outlives the call.
     let item: IShellItem = unsafe { SHCreateItemFromParsingName(PCWSTR(wide.as_ptr()), None) }
         .map_err(|error| error.code().0)?;
-    let listener: IFileOperationProgressSink = Listener.into();
+    let listener: IFileOperationProgressSink = Listener(path.to_string()).into();
     // SAFETY: all three objects are alive for the whole of these calls.
     let done = unsafe {
         operation
