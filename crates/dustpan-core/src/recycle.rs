@@ -5,23 +5,27 @@
 //! along: just before the deletion it sees whether the item will be recycled, and
 //! stops everything when it will not.
 
-use std::path::Path;
-
 use crate::win;
 
 /// TSF_DELETE_RECYCLE_IF_POSSIBLE
 pub const WILL_RECYCLE: u32 = 0x80;
+
+/// What the listener was told.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Heard {
+    pub bin_path: String,
+}
 
 /// The one question before a deletion: is it this very item, on its way to the bin?
 pub(crate) fn may_go(wanted: &str, flags: u32, item: &str) -> bool {
     flags & WILL_RECYCLE != 0 && item == wanted
 }
 
-/// Recycle one item.
-pub fn recycle(path: &str) -> Result<(), String> {
+/// Recycle one item. Returns where it is in the bin.
+pub fn recycle(path: &str) -> Result<String, String> {
     match win::recycle::run(path) {
-        Ok(()) if !Path::new(path).exists() => Ok(()),
-        Ok(()) => Err("Windows did not move it to the Recycle Bin".into()),
+        Ok(heard) if !heard.bin_path.is_empty() => Ok(heard.bin_path),
+        Ok(_) => Err("Windows did not move it to the Recycle Bin".into()),
         Err(code) => Err(format!("Windows error {:#010x}", code as u32)),
     }
 }

@@ -1,5 +1,7 @@
 //! IFileOperation with a listener that only lets one item go, and only to the bin.
 
+use std::sync::{Arc, Mutex, PoisonError};
+
 use windows::core::{implement, HRESULT, PCWSTR};
 use windows::Win32::Foundation::{E_ABORT, RPC_E_CHANGED_MODE};
 use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CLSCTX_ALL, COINIT_APARTMENTTHREADED};
@@ -9,7 +11,7 @@ use windows::Win32::UI::Shell::{
 };
 
 use super::terminated;
-use crate::recycle::may_go;
+use crate::recycle::{may_go, Heard};
 
 const FLAGS: u32 = 0x10             // FOF_NOCONFIRMATION
     | 0x40                      // FOF_ALLOWUNDO
@@ -26,8 +28,28 @@ fn path_of(item: &IShellItem) -> String {
     }
 }
 
+/// What the listener and its caller both see.
+struct Shared {
+    path: String,
+    heard: Mutex<Heard>,
+}
+
+impl std::fmt::Debug for Shared {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Shared")
+            .field("path", &self.path)
+            .finish_non_exhaustive()
+    }
+}
+
+impl Shared {
+    fn heard(&self) -> std::sync::MutexGuard<'_, Heard> {
+        self.heard.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
 #[implement(IFileOperationProgressSink)]
-struct Listener(String);
+struct Listener(Arc<Shared>);
 
 fn refuse() -> windows::core::Result<()> {
     Err(E_ABORT.into())
@@ -95,7 +117,7 @@ impl IFileOperationProgressSink_Impl for Listener_Impl {
         Ok(())
     }
     fn PreDeleteItem(&self, flags: u32, item: Option<&IShellItem>) -> windows::core::Result<()> {
-        let allowed = may_go(&self.0, flags, &item.map(path_of).unwrap_or_default());
+        let allowed = may_go(&self.0.path, flags, &item.map(path_of).unwrap_or_default());
         if allowed {
             Ok(())
         } else {
@@ -107,8 +129,10 @@ impl IFileOperationProgressSink_Impl for Listener_Impl {
         _: u32,
         _: Option<&IShellItem>,
         _: HRESULT,
-        _: Option<&IShellItem>,
+        new: Option<&IShellItem>,
     ) -> windows::core::Result<()> {
+        let bin_path = new.map(path_of);
+        self.0.heard().bin_path = bin_path.unwrap_or_default();
         Ok(())
     }
     fn PreNewItem(&self, _: u32, _: Option<&IShellItem>, _: &PCWSTR) -> windows::core::Result<()> {
@@ -141,7 +165,11 @@ impl IFileOperationProgressSink_Impl for Listener_Impl {
 }
 
 /// Recycle one item.
-pub fn run(path: &str) -> Result<(), i32> {
+pub fn run(path: &str) -> Result<Heard, i32> {
+    let shared = Arc::new(Shared {
+        path: path.to_string(),
+        heard: Mutex::new(Heard::default()),
+    });
     // SAFETY: asks for the one-thread model that IFileOperation wants.
     let started = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
     if started.is_err() || started == RPC_E_CHANGED_MODE {
@@ -154,7 +182,7 @@ pub fn run(path: &str) -> Result<(), i32> {
     // SAFETY: the string is terminated and outlives the call.
     let item: IShellItem = unsafe { SHCreateItemFromParsingName(PCWSTR(wide.as_ptr()), None) }
         .map_err(|error| error.code().0)?;
-    let listener: IFileOperationProgressSink = Listener(path.to_string()).into();
+    let listener: IFileOperationProgressSink = Listener(shared.clone()).into();
     // SAFETY: all three objects are alive for the whole of these calls.
     let done = unsafe {
         operation
@@ -162,5 +190,8 @@ pub fn run(path: &str) -> Result<(), i32> {
             .and_then(|()| operation.DeleteItem(&item, &listener))
             .and_then(|()| operation.PerformOperations())
     };
-    done.map_err(|error| error.code().0)
+    match done {
+        Ok(()) => Ok(shared.heard().clone()),
+        Err(error) => Err(error.code().0),
+    }
 }
