@@ -29,3 +29,22 @@ pub fn recycle(path: &str) -> Result<String, String> {
         Err(code) => Err(format!("Windows error {:#010x}", code as u32)),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn nothing_goes_without_the_recycle_flag() {
+        let wanted = "D:\\a\\b";
+        assert!(!may_go(wanted, 0, "D:\\a\\b"));
+        assert!(may_go(wanted, WILL_RECYCLE, "D:\\a\\b"));
+    }
+
+    #[test]
+    fn a_path_that_is_not_there() {
+        let path = std::env::temp_dir().join("dustpan-nothing-here").join("nothing");
+        let answer = recycle(path.to_str().unwrap());
+        assert!(answer.is_err(), "{answer:?}");
+    }
+}
