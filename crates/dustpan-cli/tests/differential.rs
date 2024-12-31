@@ -155,12 +155,17 @@ fn ours(home: &str, words: &[String]) -> (u8, String) {
 }
 
 fn our_text(value: &str) -> Vec<String> {
+    let flag = |b: bool| if b { "True" } else { "False" }.to_string();
     vec![
         paths::tidy(value),
+        flag(paths::odd(value)),
+        paths::depth(value).to_string(),
+        flag(paths::lettered(value)),
         paths::parent(value),
         paths::name(value).to_string(),
         paths::join("C:\\a\\b", value),
         paths::key(value),
+        flag(paths::within(value, "D:\\a")),
     ]
 }
 

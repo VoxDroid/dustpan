@@ -36,8 +36,9 @@ def command(home, words):
 
 
 def text(value):
-    return [paths.tidy(value), 
-            paths.parent(value), paths.name(value), paths.join("C:\\a\\b", value), paths.key(value)]
+    return [paths.tidy(value), str(paths.odd(value)), str(paths.depth(value)), str(paths.lettered(value)),
+            paths.parent(value), paths.name(value), paths.join("C:\\a\\b", value), paths.key(value),
+            str(paths.within(value, "D:\\a"))]
 
 
 job = json.load(sys.stdin)
