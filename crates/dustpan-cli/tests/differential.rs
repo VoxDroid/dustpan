@@ -76,12 +76,39 @@ fn project(random: &mut Random) -> Vec<(String, Vec<u8>)> {
             ("env/Scripts/python.exe", "MZ"),
             ("env/.gitignore", "*"),
         ],
+        &[
+            ("Assets/a", "x"),
+            ("ProjectSettings/b", "x"),
+            ("Library/ArtifactDB", "x"),
+        ],
+        &[("game.uproject", "{}"), ("Intermediate/Build/a.obj", "x")],
+        &[
+            ("out-1/CACHEDIR.TAG", "<cargo>"),
+            ("out-1/.rustc_info.json", "{}"),
+            ("out-1/release/.cargo-lock", ""),
+        ],
+        &[
+            ("out-2/CACHEDIR.TAG", "<cargo>"),
+            ("out-2/.rustc_info.json", "{}"),
+            ("out-2/thumbv7em-none-eabi/x", "x"),
+        ],
+        &[
+            ("CMakeLists.txt", "x"),
+            (
+                "build/CMakeCache.txt",
+                "A=B\nCMAKE_HOME_DIRECTORY:INTERNAL=<home>\n",
+            ),
+            ("build/CMakeFiles/x", "x"),
+            ("build/app.dir/o", "x"),
+            ("build/sub/cmake_install.cmake", "x"),
+        ],
     ];
     random
         .pick(templates)
         .iter()
         .map(|&(path, data)| {
             let data = match data {
+                "<cargo>" => format!("{TAG}cargo"),
                 "<tool>" => format!("{TAG}a tool"),
                 other => other.to_string(),
             };
@@ -116,8 +143,20 @@ fn make(temp: &Temp, number: usize, random: &mut Random) -> String {
         }
         wanted.extend(these.into_iter().map(|(p, c)| (format!("{place}/{p}"), c)));
     }
-    for (path, data) in wanted {
+    for (path, mut data) in wanted {
         let full = format!("{home}\\{}", path.replace('/', "\\"));
+        if data.windows(6).any(|w| w == b"<home>") {
+            let source = match random.below(4) {
+                0 => paths::parent(&paths::parent(&full)),
+                1 => paths::parent(&full),
+                2 => format!("{home}\\gone"),
+                _ => home.clone(),
+            };
+            data = String::from_utf8(data)
+                .unwrap()
+                .replace("<home>", &source.replace('\\', "/"))
+                .into_bytes();
+        }
         // A file and a folder of one name cannot both be; the first one stays.
         if std::fs::create_dir_all(paths::parent(&full)).is_ok() && !std::path::Path::new(&full).exists() {
             std::fs::write(&full, data).unwrap();
