@@ -21,8 +21,23 @@ pub(crate) fn may_go(wanted: &str, flags: u32, item: &str) -> bool {
     flags & WILL_RECYCLE != 0 && item == wanted
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NotRecycled(pub String);
+
+impl std::fmt::Display for NotRecycled {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for NotRecycled {}
+
 /// Recycle one item. Returns where it is in the bin.
-pub fn recycle(path: &str) -> Result<String, String> {
+pub fn recycle(path: &str) -> Result<String, NotRecycled> {
+    on_windows(path).map_err(NotRecycled)
+}
+
+fn on_windows(path: &str) -> Result<String, String> {
     match win::recycle::run(path) {
         Ok(heard) if !heard.bin_path.is_empty() => Ok(heard.bin_path),
         Ok(_) => Err("Windows did not move it to the Recycle Bin".into()),
