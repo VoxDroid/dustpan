@@ -165,9 +165,9 @@ impl IFileOperationProgressSink_Impl for Listener_Impl {
 }
 
 /// Recycle one item.
-pub fn run(path: &str) -> Result<Heard, i32> {
+pub fn run(path: &str, key: String) -> Result<Heard, i32> {
     let shared = Arc::new(Shared {
-        path: path.to_string(),
+        path: key,
         heard: Mutex::new(Heard::default()),
     });
     // SAFETY: asks for the one-thread model that IFileOperation wants.

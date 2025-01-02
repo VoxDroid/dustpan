@@ -5,7 +5,7 @@
 //! along: just before the deletion it sees whether the item will be recycled, and
 //! stops everything when it will not.
 
-use crate::win;
+use crate::{paths, win};
 
 /// TSF_DELETE_RECYCLE_IF_POSSIBLE
 pub const WILL_RECYCLE: u32 = 0x80;
@@ -17,8 +17,8 @@ pub(crate) struct Heard {
 }
 
 /// The one question before a deletion: is it this very item, on its way to the bin?
-pub(crate) fn may_go(wanted: &str, flags: u32, item: &str) -> bool {
-    flags & WILL_RECYCLE != 0 && item == wanted
+pub(crate) fn may_go(wanted_key: &str, flags: u32, item: &str) -> bool {
+    flags & WILL_RECYCLE != 0 && paths::key(item) == wanted_key
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -38,7 +38,7 @@ pub fn recycle(path: &str) -> Result<String, NotRecycled> {
 }
 
 fn on_windows(path: &str) -> Result<String, String> {
-    match win::recycle::run(path) {
+    match win::recycle::run(path, paths::key(path)) {
         Ok(heard) if !heard.bin_path.is_empty() => Ok(heard.bin_path),
         Ok(_) => Err("Windows did not move it to the Recycle Bin".into()),
         Err(code) => Err(format!("Windows error {:#010x}", code as u32)),
@@ -51,9 +51,10 @@ mod tests {
 
     #[test]
     fn nothing_goes_without_the_recycle_flag() {
-        let wanted = "D:\\a\\b";
-        assert!(!may_go(wanted, 0, "D:\\a\\b"));
-        assert!(may_go(wanted, WILL_RECYCLE, "D:\\a\\b"));
+        let wanted = paths::key("D:\\a\\b");
+        assert!(!may_go(&wanted, 0, "D:\\a\\b"));
+        assert!(may_go(&wanted, WILL_RECYCLE, "D:\\a\\b"));
+        assert!(may_go(&wanted, WILL_RECYCLE, "d:\\A\\B"));
     }
 
     #[test]
