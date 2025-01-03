@@ -12,7 +12,7 @@ use std::process::{Command, Stdio};
 use std::sync::atomic::AtomicBool;
 
 use dustpan_cli::{run, Env};
-use dustpan_core::{paths, Places};
+use dustpan_core::{paths, table::shorten, Places};
 use temp::Temp;
 
 struct Random(u64);
@@ -205,6 +205,7 @@ fn our_text(value: &str) -> Vec<String> {
         paths::join("C:\\a\\b", value),
         paths::key(value),
         flag(paths::within(value, "D:\\a")),
+        shorten(value, 8),
     ]
 }
 

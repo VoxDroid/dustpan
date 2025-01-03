@@ -8,7 +8,7 @@ import sys
 
 sys.path.insert(0, sys.argv[1])
 
-from dustpan import cli, paths  # noqa: E402
+from dustpan import cli, paths, table  # noqa: E402
 from dustpan.places import Places  # noqa: E402
 
 
@@ -38,7 +38,8 @@ def command(home, words):
 def text(value):
     return [paths.tidy(value), str(paths.odd(value)), str(paths.depth(value)), str(paths.lettered(value)),
             paths.parent(value), paths.name(value), paths.join("C:\\a\\b", value), paths.key(value),
-            str(paths.within(value, "D:\\a"))]
+            str(paths.within(value, "D:\\a")),
+            table.shorten(value, 8)]
 
 
 job = json.load(sys.stdin)
