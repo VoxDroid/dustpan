@@ -66,6 +66,17 @@ fn project(random: &mut Random) -> Vec<(String, Vec<u8>)> {
         ],
         &[(".ruff_cache/CACHEDIR.TAG", "not a tag"), (".ruff_cache/x", "x")],
         &[
+            ("app.csproj", "<p/>"),
+            ("obj/project.assets.json", "{}"),
+            ("obj/Debug/a.dll", "MZ"),
+        ],
+        &[("pom.xml", "<p/>"), ("target/maven-status/x", "x")],
+        &[
+            ("package.json", "{}"),
+            (".next/BUILD_ID", "1"),
+            (".next/server/a.js", "x"),
+        ],
+        &[
             ("requirements.txt", "six"),
             (".venv/pyvenv.cfg", "home = x"),
             (".venv/Lib/site-packages/six.py", "x"),
