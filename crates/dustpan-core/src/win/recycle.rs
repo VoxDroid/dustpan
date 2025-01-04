@@ -63,8 +63,9 @@ impl IFileOperationProgressSink_Impl for Listener_Impl {
     fn FinishOperations(&self, _: HRESULT) -> windows::core::Result<()> {
         Ok(())
     }
+    // Renames, moves, copies and new items are not what was asked for.
     fn PreRenameItem(&self, _: u32, _: Option<&IShellItem>, _: &PCWSTR) -> windows::core::Result<()> {
-        Ok(())
+        refuse()
     }
     fn PostRenameItem(
         &self,
@@ -83,7 +84,7 @@ impl IFileOperationProgressSink_Impl for Listener_Impl {
         _: Option<&IShellItem>,
         _: &PCWSTR,
     ) -> windows::core::Result<()> {
-        Ok(())
+        refuse()
     }
     fn PostMoveItem(
         &self,
@@ -103,7 +104,7 @@ impl IFileOperationProgressSink_Impl for Listener_Impl {
         _: Option<&IShellItem>,
         _: &PCWSTR,
     ) -> windows::core::Result<()> {
-        Ok(())
+        refuse()
     }
     fn PostCopyItem(
         &self,
@@ -136,7 +137,7 @@ impl IFileOperationProgressSink_Impl for Listener_Impl {
         Ok(())
     }
     fn PreNewItem(&self, _: u32, _: Option<&IShellItem>, _: &PCWSTR) -> windows::core::Result<()> {
-        Ok(())
+        refuse()
     }
     fn PostNewItem(
         &self,
