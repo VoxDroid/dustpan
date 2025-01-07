@@ -8,7 +8,7 @@ import sys
 
 sys.path.insert(0, sys.argv[1])
 
-from dustpan import cli, paths, table  # noqa: E402
+from dustpan import ages, cli, paths, sizes, table  # noqa: E402
 from dustpan.places import Places  # noqa: E402
 
 
@@ -35,10 +35,17 @@ def command(home, words):
     return [code, reworded(out.getvalue())]
 
 
+def answer(function, *args):
+    try:
+        return str(function(*args))
+    except ValueError:
+        return "refused"
+
+
 def text(value):
     return [paths.tidy(value), str(paths.odd(value)), str(paths.depth(value)), str(paths.lettered(value)),
             paths.parent(value), paths.name(value), paths.join("C:\\a\\b", value), paths.key(value),
-            str(paths.within(value, "D:\\a")),
+            str(paths.within(value, "D:\\a")), answer(sizes.read, value), answer(ages.read, value),
             table.shorten(value, 8)]
 
 

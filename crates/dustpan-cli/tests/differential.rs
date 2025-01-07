@@ -12,7 +12,7 @@ use std::process::{Command, Stdio};
 use std::sync::atomic::AtomicBool;
 
 use dustpan_cli::{run, Env};
-use dustpan_core::{paths, table::shorten, Places};
+use dustpan_core::{ages, paths, sizes, table::shorten, Places};
 use temp::Temp;
 
 struct Random(u64);
@@ -206,6 +206,7 @@ fn ours(home: &str, words: &[String]) -> (u8, String) {
 
 fn our_text(value: &str) -> Vec<String> {
     let flag = |b: bool| if b { "True" } else { "False" }.to_string();
+    let number = |n: Option<u64>| n.map_or_else(|| "refused".into(), |n| n.to_string());
     vec![
         paths::tidy(value),
         flag(paths::odd(value)),
@@ -216,6 +217,8 @@ fn our_text(value: &str) -> Vec<String> {
         paths::join("C:\\a\\b", value),
         paths::key(value),
         flag(paths::within(value, "D:\\a")),
+        number(sizes::read(value)),
+        number(ages::read(value)),
         shorten(value, 8),
     ]
 }
