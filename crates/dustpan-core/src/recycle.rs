@@ -58,6 +58,14 @@ mod tests {
     }
 
     #[test]
+    fn nothing_else_goes() {
+        let wanted = paths::key("D:\\a\\b");
+        for other in ["D:\\a", "D:\\a\\bc", ""] {
+            assert!(!may_go(&wanted, WILL_RECYCLE, other), "{other}");
+        }
+    }
+
+    #[test]
     fn a_path_that_is_not_there() {
         let path = std::env::temp_dir().join("dustpan-nothing-here").join("nothing");
         let answer = recycle(path.to_str().unwrap());
