@@ -11,7 +11,7 @@ use dustpan_core::memory::index;
 use dustpan_core::rules::{by_key, Look};
 use dustpan_core::{
     advice, biggest, measure, report, rules, scan, scan_all, scan_homes, Answer, Cancelled, Disk, Find,
-    Guard, Level, Measure, MemoryDisk, Progress,
+    Guard, Level, Log, Measure, MemoryDisk, Progress,
 };
 
 const MB: u64 = 1 << 20;
@@ -654,4 +654,5 @@ fn everything_an_app_keeps_can_cross_threads() {
     crosses::<report::Row>();
     crosses::<biggest::Tree>();
     crosses::<MemoryDisk>();
+    crosses::<Log>();
 }
