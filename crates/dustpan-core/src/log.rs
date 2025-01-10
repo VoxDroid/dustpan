@@ -19,7 +19,7 @@ impl Log {
 }
 
 fn quoted(text: &str) -> String {
-    format!("\"{text}\"")
+    format!("\"{}\"", text.replace('\\', "\\\\").replace('"', "\\\""))
 }
 
 fn line(how: &str, find: &Find) -> String {
