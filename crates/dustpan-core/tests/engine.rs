@@ -10,8 +10,8 @@ use common::{disk, examiner, places, small, DAY, HOME, NOW};
 use dustpan_core::memory::index;
 use dustpan_core::rules::{by_key, Look};
 use dustpan_core::{
-    advice, biggest, measure, report, rules, scan, scan_all, scan_homes, Answer, Cancelled, Disk, Find,
-    Guard, Level, Log, Measure, MemoryDisk, Progress,
+    advice, biggest, measure, paths, report, rules, scan, scan_all, scan_homes, Answer, Cancelled, Disk,
+    Find, Guard, Level, Log, Measure, MemoryDisk, Progress,
 };
 
 const MB: u64 = 1 << 20;
@@ -568,6 +568,23 @@ fn reports() {
     assert_eq!(report::short("D:\\work\\a", "D:\\w"), "D:\\work\\a");
     assert_eq!(report::short("D:\\a", "D:\\"), "a");
     assert_eq!(report::visible("a\u{202e}exe.txt\x1b"), "a\\u202eexe.txt\\u001b");
+}
+
+#[test]
+fn log_lines_come_back() {
+    let folder = std::env::temp_dir().join(format!("dustpan-log-{}", std::process::id()));
+    let log = Log::new(&paths::join(folder.to_str().unwrap(), "new"));
+    log.add("recycled", &[&a_find("D:\\ü\\target", 5, "rust-target", 0.0)])
+        .unwrap();
+    log.add("failed", &[&a_find("D:\\b\\\u{1F600}", 5, "rust-target", 0.0)])
+        .unwrap();
+    let text = std::fs::read_to_string(&log.path).unwrap();
+    std::fs::remove_dir_all(&folder).unwrap();
+    let lines: Vec<serde_json::Value> = text.lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+    assert_eq!(lines[0]["how"], "recycled");
+    assert_eq!(lines[0]["path"], "D:\\ü\\target");
+    assert_eq!(lines[1]["path"], "D:\\b\\\u{1F600}");
+    assert_eq!(lines[1]["how"], "failed");
 }
 
 fn go() -> AtomicBool {
