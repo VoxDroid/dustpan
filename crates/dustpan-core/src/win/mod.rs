@@ -18,6 +18,7 @@ use windows::Win32::Storage::FileSystem::{
 };
 use windows::Win32::System::Com::CoTaskMemFree;
 use windows::Win32::System::Console::{SetConsoleCtrlHandler, CTRL_BREAK_EVENT, CTRL_C_EVENT};
+use windows::Win32::System::SystemInformation::GetLocalTime;
 use windows::Win32::UI::Shell::{SHGetKnownFolderPath, KF_FLAG_DEFAULT};
 
 /// What a folder listing or a handle says about one thing, links not followed.
@@ -273,6 +274,20 @@ unsafe extern "system" {
 
 pub fn show_cloud_files() {
     RtlSetProcessPlaceholderCompatibilityMode(2);
+}
+
+/// Year, month, day, hour, minute and second on this computer's clock.
+pub fn local_time() -> [u16; 6] {
+    // SAFETY: takes nothing and only answers.
+    let now = unsafe { GetLocalTime() };
+    [
+        now.wYear,
+        now.wMonth,
+        now.wDay,
+        now.wHour,
+        now.wMinute,
+        now.wSecond,
+    ]
 }
 
 static STOP: OnceLock<fn()> = OnceLock::new();
