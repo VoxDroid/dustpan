@@ -4,7 +4,9 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use windows::core::{implement, HRESULT, PCWSTR};
 use windows::Win32::Foundation::{E_ABORT, RPC_E_CHANGED_MODE};
-use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CLSCTX_ALL, COINIT_APARTMENTTHREADED};
+use windows::Win32::System::Com::{
+    CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_ALL, COINIT_APARTMENTTHREADED,
+};
 use windows::Win32::UI::Shell::{
     FileOperation, IFileOperation, IFileOperationProgressSink, IFileOperationProgressSink_Impl, IShellItem,
     SHCreateItemFromParsingName, FILEOPERATION_FLAGS, SIGDN_FILESYSPATH,
@@ -165,6 +167,16 @@ impl IFileOperationProgressSink_Impl for Listener_Impl {
     }
 }
 
+/// CoInitializeEx that is undone when dropped.
+struct Apartment;
+
+impl Drop for Apartment {
+    fn drop(&mut self) {
+        // SAFETY: pairs with the successful CoInitializeEx on this thread.
+        unsafe { CoUninitialize() };
+    }
+}
+
 /// Recycle one item.
 pub fn run(path: &str, key: String) -> Result<Heard, i32> {
     let shared = Arc::new(Shared {
@@ -176,6 +188,8 @@ pub fn run(path: &str, key: String) -> Result<Heard, i32> {
     if started.is_err() || started == RPC_E_CHANGED_MODE {
         return Err(started.0);
     }
+    // Declared first, so that it is left last.
+    let _apartment = Apartment;
     // SAFETY: COM is ready on this thread, and no outer object is used.
     let operation: IFileOperation =
         unsafe { CoCreateInstance(&FileOperation, None, CLSCTX_ALL) }.map_err(|error| error.code().0)?;
