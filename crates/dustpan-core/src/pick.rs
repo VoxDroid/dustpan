@@ -7,6 +7,7 @@ use crate::sizes::space;
 /// '1 3-5' -> [1, 3, 4, 5]. An error for anything doubtful.
 pub fn pick(text: &str, count: usize) -> Result<Vec<usize>, String> {
     let mut out = BTreeSet::new();
+    let text = text.replace(',', " ");
     for word in text.split(space).filter(|w| !w.is_empty()) {
         let (first, last) = match word.split_once('-') {
             Some((first, last)) => (first, Some(last)),
