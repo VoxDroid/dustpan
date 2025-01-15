@@ -15,9 +15,12 @@ use windows::Win32::UI::Shell::{
 use super::terminated;
 use crate::recycle::{may_go, Heard};
 
-const FLAGS: u32 = 0x10             // FOF_NOCONFIRMATION
+const FLAGS: u32 = 0x4          // FOF_SILENT
+    | 0x10                      // FOF_NOCONFIRMATION
     | 0x40                      // FOF_ALLOWUNDO
-    | 0x0008_0000; // FOFX_RECYCLEONDELETE
+    | 0x400                     // FOF_NOERRORUI
+    | 0x0008_0000               // FOFX_RECYCLEONDELETE
+    | 0x0010_0000; // FOFX_EARLYFAILURE
 
 /// The path of a shell item, or '' when it has none.
 fn path_of(item: &IShellItem) -> String {
