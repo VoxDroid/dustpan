@@ -49,9 +49,7 @@ impl Log {
             .create(true)
             .append(true)
             .open(&self.path)?;
-        for find in finds {
-            writeln!(file, "{}", line(&now, how, find))?;
-        }
-        Ok(())
+        let text: String = finds.iter().map(|find| line(&now, how, find) + "\n").collect();
+        file.write_all(text.as_bytes())
     }
 }
