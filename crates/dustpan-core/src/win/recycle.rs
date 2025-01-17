@@ -2,7 +2,7 @@
 
 use std::sync::{Arc, Mutex, PoisonError};
 
-use windows::core::{implement, HRESULT, PCWSTR};
+use windows::core::{implement, Ref, HRESULT, PCWSTR};
 use windows::Win32::Foundation::{E_ABORT, RPC_E_CHANGED_MODE};
 use windows::Win32::System::Com::{
     CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_ALL, COINIT_APARTMENTTHREADED,
@@ -69,24 +69,24 @@ impl IFileOperationProgressSink_Impl for Listener_Impl {
         Ok(())
     }
     // Renames, moves, copies and new items are not what was asked for.
-    fn PreRenameItem(&self, _: u32, _: Option<&IShellItem>, _: &PCWSTR) -> windows::core::Result<()> {
+    fn PreRenameItem(&self, _: u32, _: Ref<'_, IShellItem>, _: &PCWSTR) -> windows::core::Result<()> {
         refuse()
     }
     fn PostRenameItem(
         &self,
         _: u32,
-        _: Option<&IShellItem>,
+        _: Ref<'_, IShellItem>,
         _: &PCWSTR,
         _: HRESULT,
-        _: Option<&IShellItem>,
+        _: Ref<'_, IShellItem>,
     ) -> windows::core::Result<()> {
         Ok(())
     }
     fn PreMoveItem(
         &self,
         _: u32,
-        _: Option<&IShellItem>,
-        _: Option<&IShellItem>,
+        _: Ref<'_, IShellItem>,
+        _: Ref<'_, IShellItem>,
         _: &PCWSTR,
     ) -> windows::core::Result<()> {
         refuse()
@@ -94,19 +94,19 @@ impl IFileOperationProgressSink_Impl for Listener_Impl {
     fn PostMoveItem(
         &self,
         _: u32,
-        _: Option<&IShellItem>,
-        _: Option<&IShellItem>,
+        _: Ref<'_, IShellItem>,
+        _: Ref<'_, IShellItem>,
         _: &PCWSTR,
         _: HRESULT,
-        _: Option<&IShellItem>,
+        _: Ref<'_, IShellItem>,
     ) -> windows::core::Result<()> {
         Ok(())
     }
     fn PreCopyItem(
         &self,
         _: u32,
-        _: Option<&IShellItem>,
-        _: Option<&IShellItem>,
+        _: Ref<'_, IShellItem>,
+        _: Ref<'_, IShellItem>,
         _: &PCWSTR,
     ) -> windows::core::Result<()> {
         refuse()
@@ -114,16 +114,20 @@ impl IFileOperationProgressSink_Impl for Listener_Impl {
     fn PostCopyItem(
         &self,
         _: u32,
-        _: Option<&IShellItem>,
-        _: Option<&IShellItem>,
+        _: Ref<'_, IShellItem>,
+        _: Ref<'_, IShellItem>,
         _: &PCWSTR,
         _: HRESULT,
-        _: Option<&IShellItem>,
+        _: Ref<'_, IShellItem>,
     ) -> windows::core::Result<()> {
         Ok(())
     }
-    fn PreDeleteItem(&self, flags: u32, item: Option<&IShellItem>) -> windows::core::Result<()> {
-        let allowed = may_go(&self.0.path, flags, &item.map(path_of).unwrap_or_default());
+    fn PreDeleteItem(&self, flags: u32, item: Ref<'_, IShellItem>) -> windows::core::Result<()> {
+        let allowed = may_go(
+            &self.0.path,
+            flags,
+            &item.as_ref().map(path_of).unwrap_or_default(),
+        );
         if allowed {
             Ok(())
         } else {
@@ -133,26 +137,26 @@ impl IFileOperationProgressSink_Impl for Listener_Impl {
     fn PostDeleteItem(
         &self,
         _: u32,
-        _: Option<&IShellItem>,
+        _: Ref<'_, IShellItem>,
         _: HRESULT,
-        new: Option<&IShellItem>,
+        new: Ref<'_, IShellItem>,
     ) -> windows::core::Result<()> {
-        let bin_path = new.map(path_of);
+        let bin_path = new.as_ref().map(path_of);
         self.0.heard().bin_path = bin_path.unwrap_or_default();
         Ok(())
     }
-    fn PreNewItem(&self, _: u32, _: Option<&IShellItem>, _: &PCWSTR) -> windows::core::Result<()> {
+    fn PreNewItem(&self, _: u32, _: Ref<'_, IShellItem>, _: &PCWSTR) -> windows::core::Result<()> {
         refuse()
     }
     fn PostNewItem(
         &self,
         _: u32,
-        _: Option<&IShellItem>,
+        _: Ref<'_, IShellItem>,
         _: &PCWSTR,
         _: &PCWSTR,
         _: u32,
         _: HRESULT,
-        _: Option<&IShellItem>,
+        _: Ref<'_, IShellItem>,
     ) -> windows::core::Result<()> {
         Ok(())
     }

@@ -305,5 +305,5 @@ unsafe extern "system" fn control(event: u32) -> BOOL {
 pub fn on_ctrl_c(stop: fn()) -> io::Result<()> {
     let _ = STOP.set(stop);
     // SAFETY: `control` has the shape of a handler and stays for as long as the program.
-    unsafe { SetConsoleCtrlHandler(Some(control), true) }.map_err(failed)
+    unsafe { SetConsoleCtrlHandler(Some(Some(control)), true) }.map_err(failed)
 }
