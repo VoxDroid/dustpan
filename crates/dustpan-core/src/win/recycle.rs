@@ -174,6 +174,21 @@ impl IFileOperationProgressSink_Impl for Listener_Impl {
     }
 }
 
+/// Recycle one item on a thread of its own, so that the caller's thread may be anything.
+pub fn run(path: &str, key: String) -> Result<Heard, i32> {
+    let shared = Arc::new(Shared {
+        path: key,
+        heard: Mutex::new(Heard::default()),
+    });
+    std::thread::scope(|scope| {
+        let shared = shared.clone();
+        std::thread::Builder::new()
+            .stack_size(4 << 20)
+            .spawn_scoped(scope, move || on_this_thread(path, &shared))
+            .map_or(Err(E_ABORT.0), |thread| thread.join().unwrap_or(Err(E_ABORT.0)))
+    })
+}
+
 /// CoInitializeEx that is undone when dropped.
 struct Apartment;
 
@@ -184,13 +199,8 @@ impl Drop for Apartment {
     }
 }
 
-/// Recycle one item.
-pub fn run(path: &str, key: String) -> Result<Heard, i32> {
-    let shared = Arc::new(Shared {
-        path: key,
-        heard: Mutex::new(Heard::default()),
-    });
-    // SAFETY: asks for the one-thread model that IFileOperation wants.
+fn on_this_thread(path: &str, shared: &Arc<Shared>) -> Result<Heard, i32> {
+    // SAFETY: a new thread asks for the one-thread model that IFileOperation wants.
     let started = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
     if started.is_err() || started == RPC_E_CHANGED_MODE {
         return Err(started.0);
