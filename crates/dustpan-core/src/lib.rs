@@ -35,7 +35,7 @@ pub use log::Log;
 pub use measure::{measure, measure_until, Measure};
 pub use memory::MemoryDisk;
 pub use places::{NoPlaces, Places};
-pub use recycle::NotRecycled;
+pub use recycle::{Hands, NotRecycled, System};
 pub use rules::{rules, Level, Rule};
 pub use scan::{scan, scan_all, scan_homes};
 pub use watch::{Cancelled, Counts, Progress};

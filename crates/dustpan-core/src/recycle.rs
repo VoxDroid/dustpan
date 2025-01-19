@@ -45,6 +45,22 @@ fn on_windows(path: &str) -> Result<String, String> {
     }
 }
 
+/// Everything that changes a disk. The real one is `System`; `MemoryDisk` has its own,
+/// so that a demo can never reach the real disk.
+pub trait Hands: Sync {
+    fn recycle(&self, path: &str) -> Result<String, NotRecycled>;
+}
+
+/// The real computer.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct System;
+
+impl Hands for System {
+    fn recycle(&self, path: &str) -> Result<String, NotRecycled> {
+        recycle(path)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

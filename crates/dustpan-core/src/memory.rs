@@ -1,4 +1,5 @@
 //! A disk that only exists in memory: the tests use it, and a demo can run on it.
+//! It is also its own `Hands`, so that cleaning it changes it and nothing else.
 
 use std::collections::{HashMap, HashSet};
 use std::io;
@@ -8,6 +9,7 @@ use std::sync::{PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 use crate::ages::DAY;
 use crate::disk::{Disk, Entry, Identity, Link};
 use crate::paths;
+use crate::recycle::{Hands, NotRecycled};
 
 #[derive(Debug, Clone)]
 struct Node {
@@ -262,6 +264,15 @@ impl Disk for MemoryDisk {
             .get(&paths::key(path))
             .cloned()
             .unwrap_or_else(|| path.to_string()))
+    }
+}
+
+impl Hands for MemoryDisk {
+    fn recycle(&self, path: &str) -> Result<String, NotRecycled> {
+        if !self.delete_all(path) {
+            return Err(NotRecycled("Windows cannot find it".into()));
+        }
+        Ok(format!("Recycle Bin\\{}", paths::name(path)))
     }
 }
 
