@@ -13,13 +13,14 @@ pub fn pick(text: &str, count: usize) -> Result<Vec<usize>, String> {
             Some((first, last)) => (first, Some(last)),
             None => (word, None),
         };
-        let read = |text: &str| text.parse::<usize>().map_err(|_| format!("not a number: {word}"));
-        let low = read(first)?;
-        let high = match last {
-            Some(last) => read(last)?,
-            None => low,
-        };
-        if low < 1 || high > count {
+        let number = |text: &str| !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit());
+        if !number(first) || last.is_some_and(|last| !number(last)) {
+            return Err(format!("not a number: {word}"));
+        }
+        let read = |text: &str| text.parse::<usize>().unwrap_or(usize::MAX);
+        let low = read(first);
+        let high = last.map_or(low, read);
+        if !(1 <= low && low <= high && high <= count) {
             return Err(format!("not in the list: {word}"));
         }
         out.extend(low..=high);
