@@ -8,6 +8,7 @@
 pub mod advice;
 pub mod ages;
 pub mod biggest;
+pub mod clean;
 pub mod disk;
 pub mod examine;
 pub mod gitindex;
@@ -28,6 +29,7 @@ mod watch;
 #[allow(unsafe_code)]
 mod win;
 
+pub use clean::{Cleaner, Outcome};
 pub use disk::{Disk, Entry, Identity, Link, RealDisk};
 pub use examine::{Answer, Evidence, Examiner, Find, Left};
 pub use guard::Guard;

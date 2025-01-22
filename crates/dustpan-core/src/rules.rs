@@ -1,4 +1,4 @@
-//! What can go, and the evidence each kind needs.
+//! What may be cleaned, and the evidence each kind needs.
 //!
 //! A name alone is never enough: every rule also asks for evidence in or next to
 //! the folder. Each rule names the page or the source it rests on.
