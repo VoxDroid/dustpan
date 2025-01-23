@@ -1,8 +1,9 @@
 //! A made-up computer to go with `MemoryDisk`, as in the reference tests.
 #![allow(dead_code)]
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
+use dustpan_core::recycle::{Hands, NotRecycled};
 use dustpan_core::{Disk, Examiner, Guard, MemoryDisk, Places};
 
 pub const NOW: f64 = 1_600_000_000.0;
@@ -69,4 +70,27 @@ pub fn small<S: AsRef<str>>(paths: &[S]) -> MemoryDisk {
 
 pub fn examiner(disk: Arc<dyn Disk>) -> Examiner {
     Examiner::new(disk, Guard::new(places()), NOW)
+}
+
+/// Records what would go, and changes nothing.
+#[derive(Default)]
+pub struct Recorder {
+    pub gone: Mutex<Vec<(&'static str, String)>>,
+    pub refuse: Option<String>,
+}
+
+impl Recorder {
+    pub fn gone(&self) -> Vec<(&'static str, String)> {
+        self.gone.lock().unwrap().clone()
+    }
+}
+
+impl Hands for Recorder {
+    fn recycle(&self, path: &str) -> Result<String, NotRecycled> {
+        if let Some(why) = &self.refuse {
+            return Err(NotRecycled(why.clone()));
+        }
+        self.gone.lock().unwrap().push(("bin", path.to_string()));
+        Ok("bin".into())
+    }
 }

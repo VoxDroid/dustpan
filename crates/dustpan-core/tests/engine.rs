@@ -6,12 +6,12 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use common::What::{Size, Text};
-use common::{disk, examiner, places, small, DAY, HOME, NOW};
+use common::{disk, examiner, places, small, Recorder, DAY, HOME, NOW};
 use dustpan_core::memory::index;
 use dustpan_core::rules::{by_key, Look};
 use dustpan_core::{
-    advice, biggest, measure, paths, report, rules, scan, scan_all, scan_homes, Answer, Cancelled, Disk,
-    Find, Guard, Level, Log, Measure, MemoryDisk, Progress,
+    advice, biggest, measure, paths, report, rules, scan, scan_all, scan_homes, Answer, Cancelled, Cleaner,
+    Disk, Find, Guard, Level, Log, Measure, MemoryDisk, Progress,
 };
 
 const MB: u64 = 1 << 20;
@@ -589,6 +589,29 @@ fn log_lines_come_back() {
 
 fn go() -> AtomicBool {
     AtomicBool::new(false)
+}
+
+#[test]
+fn recycles_what_was_found() {
+    let examiner = examiner(Arc::new(rust()));
+    let hands = Recorder::default();
+    let find = found(examiner.examine(by_key("rust-target").unwrap(), TARGET));
+    let done = Cleaner::new(&examiner, &hands).clean(&[find]);
+    assert!(done[0].done);
+    assert_eq!(hands.gone().len(), 1);
+}
+
+#[test]
+fn what_the_bin_says_is_told() {
+    let examiner = examiner(Arc::new(rust()));
+    let find = found(examiner.examine(by_key("rust-target").unwrap(), TARGET));
+    let finds = std::slice::from_ref(&find);
+    let hands = Recorder {
+        refuse: Some("in use".into()),
+        ..Recorder::default()
+    };
+    let done = Cleaner::new(&examiner, &hands).clean(finds);
+    assert_eq!((done[0].done, done[0].text.as_str()), (false, "in use"));
 }
 
 #[test]
