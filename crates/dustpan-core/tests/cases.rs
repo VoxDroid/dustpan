@@ -13,11 +13,11 @@ use std::path::Path;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 
-use common::{examiner, places, NOW};
+use common::{examiner, places, Recorder, NOW};
 use dustpan_core::memory::index;
 use dustpan_core::{
-    ages, gitindex, paths, pick::pick, scan, scan_homes, sizes, table::shorten, Answer, Examiner, Find,
-    Guard, MemoryDisk,
+    ages, gitindex, paths, pick::pick, scan, scan_homes, sizes, table::shorten, Answer, Cleaner, Examiner,
+    Find, Guard, MemoryDisk,
 };
 
 /// Returns how many cases there were.
@@ -329,6 +329,21 @@ fn older_cases() {
     });
 }
 
+/// Scanned as in the first part, cleaned as in the second.
+#[test]
+fn again_cases() {
+    check("again", |text| {
+        let parts: Vec<&str> = text.split(" | ").collect();
+        let hands = Recorder::default();
+        let mut examiner = examiner(Arc::new(made_up(parts[0], "D:\\p")));
+        let before = finds(scanned(&examiner, "D:\\p"));
+        examiner.disk = Arc::new(made_up(parts[1], "D:\\p"));
+        Cleaner::new(&examiner, &hands).clean(&before);
+        let goes = hands.gone() == [("bin", format!("D:\\p\\{}", parts[2]))];
+        if goes { "goes" } else { "stays" }.into()
+    });
+}
+
 #[test]
 fn every_case_is_run() {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/cases");
@@ -341,5 +356,5 @@ fn every_case_is_run() {
                 .count()
         })
         .sum();
-    assert_eq!(lines, 2865);
+    assert_eq!(lines, 2883);
 }
