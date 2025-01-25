@@ -59,7 +59,13 @@ impl<'a> Cleaner<'a> {
     fn again(&self, find: &Find) -> String {
         match self.examiner.examine(find.rule, &find.path) {
             Answer::Left(left) => left.why,
-            Answer::Find(_) => String::new(),
+            Answer::Find(now) => {
+                if now.measure.size != find.measure.size {
+                    "it changed after you saw it".into()
+                } else {
+                    String::new()
+                }
+            }
         }
     }
 }
