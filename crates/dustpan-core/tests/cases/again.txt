@@ -1,4 +1,5 @@
 Cargo.toml target/.rustc_info.json target/debug/app.exe | Cargo.toml target/.rustc_info.json target/debug/app.exe | target => goes
+Cargo.toml target/.rustc_info.json target/debug/app.exe | Cargo.toml target/.rustc_info.json target/debug/app.exe target/debug/new.txt | target => stays
 Cargo.toml target/.rustc_info.json target/debug/app.exe | Cargo.toml target/.rustc_info.json target/debug/app.exe readme.md | target => goes
 Cargo.toml target/.rustc_info.json target/debug/app.exe | Cargo.toml target/.rustc_info.json target/debug/app.exe target/debug/.git/HEAD | target => stays
 Cargo.toml target/.rustc_info.json target/debug/app.exe | Cargo.toml target/.rustc_info.json target/debug/app.exe target/.dustpan-keep | target => stays
@@ -8,6 +9,7 @@ Cargo.toml target/.rustc_info.json target/debug/app.exe | Cargo.toml readme.md |
 Cargo.toml target/.rustc_info.json target/debug/app.exe | Cargo.toml link:target | target => stays
 Cargo.toml target/.rustc_info.json target/debug/app.exe | target/.rustc_info.json target/debug/app.exe | target => stays
 package-lock.json package.json node_modules/.package-lock.json node_modules/left-pad/index.js | package-lock.json package.json node_modules/.package-lock.json node_modules/left-pad/index.js | node_modules => goes
+package-lock.json package.json node_modules/.package-lock.json node_modules/left-pad/index.js | package-lock.json package.json node_modules/.package-lock.json node_modules/left-pad/index.js node_modules/left-pad/new.txt | node_modules => stays
 package-lock.json package.json node_modules/.package-lock.json node_modules/left-pad/index.js | package-lock.json package.json node_modules/.package-lock.json node_modules/left-pad/index.js readme.md | node_modules => goes
 package-lock.json package.json node_modules/.package-lock.json node_modules/left-pad/index.js | package-lock.json package.json node_modules/.package-lock.json node_modules/left-pad/index.js node_modules/left-pad/.git/HEAD | node_modules => stays
 package-lock.json package.json node_modules/.package-lock.json node_modules/left-pad/index.js | package-lock.json package.json node_modules/.package-lock.json node_modules/left-pad/index.js node_modules/.dustpan-keep | node_modules => stays
