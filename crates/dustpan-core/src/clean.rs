@@ -60,7 +60,7 @@ impl<'a> Cleaner<'a> {
         match self.examiner.examine(find.rule, &find.path) {
             Answer::Left(left) => left.why,
             Answer::Find(now) => {
-                if now.measure.size != find.measure.size {
+                if now.measure != find.measure {
                     "it changed after you saw it".into()
                 } else {
                     String::new()
