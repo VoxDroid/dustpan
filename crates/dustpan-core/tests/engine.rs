@@ -602,6 +602,26 @@ fn recycles_what_was_found() {
 }
 
 #[test]
+fn looks_again_first() {
+    let find = found(ask(rust(), TARGET, "rust-target"));
+    let changes: [&dyn Fn(&MemoryDisk); 4] = [
+        &|d| assert!(d.delete_all("D:\\w\\a\\Cargo.toml")),
+        &|d| d.file("D:\\w\\a\\target\\new", 1),
+        &|d| d.file("D:\\w\\a\\target\\.git\\HEAD", 1),
+        &|d| assert!(d.delete_all(TARGET)),
+    ];
+    for change in changes {
+        let disk = rust();
+        change(&disk);
+        let examiner = examiner(Arc::new(disk));
+        let hands = Recorder::default();
+        let done = Cleaner::new(&examiner, &hands).clean(std::slice::from_ref(&find));
+        assert!(!done[0].done);
+        assert!(hands.gone().is_empty());
+    }
+}
+
+#[test]
 fn what_the_bin_says_is_told() {
     let examiner = examiner(Arc::new(rust()));
     let find = found(examiner.examine(by_key("rust-target").unwrap(), TARGET));
