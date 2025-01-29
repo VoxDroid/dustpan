@@ -635,6 +635,24 @@ fn what_the_bin_says_is_told() {
 }
 
 #[test]
+fn a_demo_cleaning_changes_the_demo() {
+    let disk = MemoryDisk::new(NOW);
+    project(&disk, &format!("{HOME}\\code\\a"));
+    project(&disk, &format!("{HOME}\\code\\b"));
+    let disk = Arc::new(disk);
+    let examiner = examiner(disk.clone());
+    let scanned = |root| scan(&examiner, root, &|_| {}, &go()).unwrap();
+    let finds: Vec<Find> = scanned(HOME).iter().filter_map(Answer::find).cloned().collect();
+    assert_eq!(finds.len(), 2);
+    let cleaner = Cleaner::new(&examiner, &*disk);
+    for find in &finds {
+        let done = cleaner.clean(std::slice::from_ref(find));
+        assert!(done[0].done, "{done:?}");
+    }
+    assert!(scanned(HOME).is_empty());
+}
+
+#[test]
 fn a_demo_disk_with_shown_sizes_and_old_folders() {
     let disk = MemoryDisk::new(NOW);
     disk.file_sized("D:\\w\\a\\target\\.rustc_info.json", 5 * MB, b"{}");
