@@ -1,5 +1,6 @@
 //! Keeps a list of everything that was cleaned.
 
+use std::fmt::Write as _;
 use std::io::{self, Write as _};
 
 use crate::examine::Find;
@@ -18,8 +19,26 @@ impl Log {
     }
 }
 
+/// A JSON string with only plain characters in it, as Python writes it.
 fn quoted(text: &str) -> String {
-    format!("\"{}\"", text.replace('\\', "\\\\").replace('"', "\\\""))
+    let mut out = String::from('"');
+    for unit in text.encode_utf16() {
+        match unit {
+            0x22 => out.push_str("\\\""),
+            0x5C => out.push_str("\\\\"),
+            0x0A => out.push_str("\\n"),
+            0x0D => out.push_str("\\r"),
+            0x09 => out.push_str("\\t"),
+            0x08 => out.push_str("\\b"),
+            0x0C => out.push_str("\\f"),
+            0x20..=0x7F => out.push(char::from(unit as u8)),
+            _ => {
+                let _ = write!(out, "\\u{unit:04x}");
+            }
+        }
+    }
+    out.push('"');
+    out
 }
 
 fn line(time: &str, how: &str, find: &Find) -> String {
@@ -49,7 +68,7 @@ impl Log {
             .create(true)
             .append(true)
             .open(&self.path)?;
-        let text: String = finds.iter().map(|find| line(&now, how, find) + "\n").collect();
+        let text: String = finds.iter().map(|find| line(&now, how, find) + "\r\n").collect();
         file.write_all(text.as_bytes())
     }
 }
