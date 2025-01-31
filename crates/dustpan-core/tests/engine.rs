@@ -580,6 +580,7 @@ fn log_lines_come_back() {
         .unwrap();
     let text = std::fs::read_to_string(&log.path).unwrap();
     std::fs::remove_dir_all(&folder).unwrap();
+    assert!(text.is_ascii() && text.ends_with("\r\n"), "{text}");
     let lines: Vec<serde_json::Value> = text.lines().map(|l| serde_json::from_str(l).unwrap()).collect();
     assert_eq!(lines[0]["how"], "recycled");
     assert_eq!(lines[0]["path"], "D:\\ü\\target");
