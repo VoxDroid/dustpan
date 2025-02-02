@@ -13,6 +13,7 @@ pub const WILL_RECYCLE: u32 = 0x80;
 /// What the listener was told.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Heard {
+    pub result: Option<i32>,
     pub bin_path: String,
 }
 
@@ -39,7 +40,7 @@ pub fn recycle(path: &str) -> Result<String, NotRecycled> {
 
 fn on_windows(path: &str) -> Result<String, String> {
     match win::recycle::run(path, paths::key(path)) {
-        Ok(heard) if !heard.bin_path.is_empty() => Ok(heard.bin_path),
+        Ok(heard) if heard.result.is_some_and(|r| r >= 0) && !heard.bin_path.is_empty() => Ok(heard.bin_path),
         Ok(_) => Err("Windows did not move it to the Recycle Bin".into()),
         Err(code) => Err(format!("Windows error {:#010x}", code as u32)),
     }

@@ -138,11 +138,13 @@ impl IFileOperationProgressSink_Impl for Listener_Impl {
         &self,
         _: u32,
         _: Ref<'_, IShellItem>,
-        _: HRESULT,
+        result: HRESULT,
         new: Ref<'_, IShellItem>,
     ) -> windows::core::Result<()> {
         let bin_path = new.as_ref().map(path_of);
-        self.0.heard().bin_path = bin_path.unwrap_or_default();
+        let mut heard = self.0.heard();
+        heard.result = Some(result.0);
+        heard.bin_path = bin_path.unwrap_or_default();
         Ok(())
     }
     fn PreNewItem(&self, _: u32, _: Ref<'_, IShellItem>, _: &PCWSTR) -> windows::core::Result<()> {
