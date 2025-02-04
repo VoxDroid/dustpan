@@ -1,7 +1,7 @@
 //! Cleans what was chosen, after looking at it all over again.
 
 use crate::examine::{Answer, Examiner, Find};
-use crate::recycle::{Hands, NotRecycled};
+use crate::recycle::{Hands, NotRecycled, System};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Outcome {
@@ -26,6 +26,11 @@ impl<'a> Cleaner<'a> {
     /// `hands` must belong to the same disk as `examiner`.
     pub fn new(examiner: &'a Examiner, hands: &'a dyn Hands) -> Self {
         Cleaner { examiner, hands }
+    }
+
+    /// For the real computer.
+    pub fn real(examiner: &'a Examiner) -> Self {
+        Self::new(examiner, &System)
     }
 
     /// An outcome for each of the finds of one rule. What goes wrong on the disk is
