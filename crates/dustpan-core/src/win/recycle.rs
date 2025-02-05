@@ -176,8 +176,18 @@ impl IFileOperationProgressSink_Impl for Listener_Impl {
     }
 }
 
+/// How far Windows got.
+#[derive(Debug)]
+pub enum Trouble {
+    NotReady,
+    NoBin,
+    NotFound,
+    /// An HRESULT from setting up or doing the operation.
+    Failed(i32),
+}
+
 /// Recycle one item on a thread of its own, so that the caller's thread may be anything.
-pub fn run(path: &str, key: String) -> Result<Heard, i32> {
+pub fn run(path: &str, key: String) -> Result<Heard, Trouble> {
     let shared = Arc::new(Shared {
         path: key,
         heard: Mutex::new(Heard::default()),
@@ -187,7 +197,9 @@ pub fn run(path: &str, key: String) -> Result<Heard, i32> {
         std::thread::Builder::new()
             .stack_size(4 << 20)
             .spawn_scoped(scope, move || on_this_thread(path, &shared))
-            .map_or(Err(E_ABORT.0), |thread| thread.join().unwrap_or(Err(E_ABORT.0)))
+            .map_or(Err(Trouble::NotReady), |thread| {
+                thread.join().unwrap_or(Err(Trouble::NotReady))
+            })
     })
 }
 
@@ -201,21 +213,21 @@ impl Drop for Apartment {
     }
 }
 
-fn on_this_thread(path: &str, shared: &Arc<Shared>) -> Result<Heard, i32> {
+fn on_this_thread(path: &str, shared: &Arc<Shared>) -> Result<Heard, Trouble> {
     // SAFETY: a new thread asks for the one-thread model that IFileOperation wants.
     let started = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
     if started.is_err() || started == RPC_E_CHANGED_MODE {
-        return Err(started.0);
+        return Err(Trouble::NotReady);
     }
     // Declared first, so that it is left last.
     let _apartment = Apartment;
     // SAFETY: COM is ready on this thread, and no outer object is used.
     let operation: IFileOperation =
-        unsafe { CoCreateInstance(&FileOperation, None, CLSCTX_ALL) }.map_err(|error| error.code().0)?;
-    let wide = terminated(path).map_err(|_| E_ABORT.0)?;
+        unsafe { CoCreateInstance(&FileOperation, None, CLSCTX_ALL) }.map_err(|_| Trouble::NoBin)?;
+    let wide = terminated(path).map_err(|_| Trouble::NotFound)?;
     // SAFETY: the string is terminated and outlives the call.
-    let item: IShellItem = unsafe { SHCreateItemFromParsingName(PCWSTR(wide.as_ptr()), None) }
-        .map_err(|error| error.code().0)?;
+    let item: IShellItem =
+        unsafe { SHCreateItemFromParsingName(PCWSTR(wide.as_ptr()), None) }.map_err(|_| Trouble::NotFound)?;
     let listener: IFileOperationProgressSink = Listener(shared.clone()).into();
     // SAFETY: all three objects are alive for the whole of these calls.
     let done = unsafe {
@@ -226,6 +238,6 @@ fn on_this_thread(path: &str, shared: &Arc<Shared>) -> Result<Heard, i32> {
     };
     match done {
         Ok(()) => Ok(shared.heard().clone()),
-        Err(error) => Err(error.code().0),
+        Err(error) => Err(Trouble::Failed(error.code().0)),
     }
 }

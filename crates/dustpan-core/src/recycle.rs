@@ -39,10 +39,17 @@ pub fn recycle(path: &str) -> Result<String, NotRecycled> {
 }
 
 fn on_windows(path: &str) -> Result<String, String> {
+    use win::recycle::Trouble;
     match win::recycle::run(path, paths::key(path)) {
         Ok(heard) if heard.result.is_some_and(|r| r >= 0) && !heard.bin_path.is_empty() => Ok(heard.bin_path),
         Ok(_) => Err("Windows did not move it to the Recycle Bin".into()),
-        Err(code) => Err(format!("Windows error {:#010x}", code as u32)),
+        Err(Trouble::NotReady) => Err("Windows could not get ready".into()),
+        Err(Trouble::NoBin) => Err("the Recycle Bin cannot be reached".into()),
+        Err(Trouble::NotFound) => Err("Windows cannot find it; the path may be too long".into()),
+        Err(Trouble::Failed(code)) => Err(format!(
+            "it may be in use, or hold paths that are too long (Windows error {:#010x})",
+            code as u32
+        )),
     }
 }
 
