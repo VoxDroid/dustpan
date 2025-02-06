@@ -574,10 +574,14 @@ fn reports() {
 fn log_lines_come_back() {
     let folder = std::env::temp_dir().join(format!("dustpan-log-{}", std::process::id()));
     let log = Log::new(&paths::join(folder.to_str().unwrap(), "new"));
-    log.add("recycled", &[&a_find("D:\\ü\\target", 5, "rust-target", 0.0)])
+    log.add("recycled", &[&a_find("D:\\ü\\target", 5, "rust-target", 0.0)], "")
         .unwrap();
-    log.add("failed", &[&a_find("D:\\b\\\u{1F600}", 5, "rust-target", 0.0)])
-        .unwrap();
+    log.add(
+        "failed",
+        &[&a_find("D:\\b\\\u{1F600}", 5, "rust-target", 0.0)],
+        "in use",
+    )
+    .unwrap();
     let text = std::fs::read_to_string(&log.path).unwrap();
     std::fs::remove_dir_all(&folder).unwrap();
     assert!(text.is_ascii() && text.ends_with("\r\n"), "{text}");
@@ -585,7 +589,7 @@ fn log_lines_come_back() {
     assert_eq!(lines[0]["how"], "recycled");
     assert_eq!(lines[0]["path"], "D:\\ü\\target");
     assert_eq!(lines[1]["path"], "D:\\b\\\u{1F600}");
-    assert_eq!(lines[1]["how"], "failed");
+    assert_eq!(lines[1]["note"], "in use");
 }
 
 fn go() -> AtomicBool {
