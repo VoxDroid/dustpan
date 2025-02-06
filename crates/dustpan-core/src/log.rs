@@ -41,7 +41,7 @@ fn quoted(text: &str) -> String {
     out
 }
 
-fn line(time: &str, how: &str, find: &Find) -> String {
+fn line(time: &str, how: &str, find: &Find, note: &str) -> String {
     let mut out = format!(
         "{{\"time\": {}, \"how\": {}, \"rule\": {}, \"path\": {}, \"size\": {}",
         quoted(time),
@@ -50,6 +50,9 @@ fn line(time: &str, how: &str, find: &Find) -> String {
         quoted(&find.path),
         find.measure.size
     );
+    if !note.is_empty() {
+        let _ = write!(out, ", \"note\": {}", quoted(note));
+    }
     out.push('}');
     out
 }
@@ -61,14 +64,17 @@ fn stamp() -> String {
 
 impl Log {
     /// Called before and after, so a crash leaves a trace.
-    pub fn add(&self, how: &str, finds: &[&Find]) -> io::Result<()> {
+    pub fn add(&self, how: &str, finds: &[&Find], note: &str) -> io::Result<()> {
         std::fs::create_dir_all(paths::parent(&self.path))?;
         let now = stamp();
         let mut file = std::fs::OpenOptions::new()
             .create(true)
             .append(true)
             .open(&self.path)?;
-        let text: String = finds.iter().map(|find| line(&now, how, find) + "\r\n").collect();
+        let text: String = finds
+            .iter()
+            .map(|find| line(&now, how, find, note) + "\r\n")
+            .collect();
         file.write_all(text.as_bytes())
     }
 }
