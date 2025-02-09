@@ -9,6 +9,7 @@
 
 mod common;
 
+use std::io;
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
@@ -16,8 +17,8 @@ use std::sync::Arc;
 use common::{examiner, places, Recorder, NOW};
 use dustpan_core::memory::index;
 use dustpan_core::{
-    ages, gitindex, paths, pick::pick, scan, scan_homes, sizes, table::shorten, Answer, Cleaner, Examiner,
-    Find, Guard, MemoryDisk,
+    ages, gitindex, paths, pick::pick, scan, scan_homes, sizes, table::shorten, Answer, Cleaner, Disk, Entry,
+    Examiner, Find, Guard, Identity, MemoryDisk,
 };
 
 /// Returns how many cases there were.
@@ -329,15 +330,42 @@ fn older_cases() {
     });
 }
 
+/// The same folder on both disks, whatever is in it.
+struct SameFolder(MemoryDisk);
+
+impl Disk for SameFolder {
+    fn list(&self, folder: &str) -> io::Result<Vec<Entry>> {
+        self.0.list(folder)
+    }
+    fn look(&self, path: &str) -> io::Result<Option<Entry>> {
+        self.0.look(path)
+    }
+    fn read(&self, path: &str, limit: usize) -> io::Result<Vec<u8>> {
+        self.0.read(path, limit)
+    }
+    fn identity(&self, path: &str) -> io::Result<Identity> {
+        let hash = paths::key(path)
+            .bytes()
+            .fold(0u128, |h, b| h.wrapping_mul(1099511628211) ^ u128::from(b));
+        Ok(Identity(0, hash))
+    }
+    fn is_local(&self, path: &str) -> bool {
+        self.0.is_local(path)
+    }
+    fn real(&self, path: &str) -> io::Result<String> {
+        self.0.real(path)
+    }
+}
+
 /// Scanned as in the first part, cleaned as in the second.
 #[test]
 fn again_cases() {
     check("again", |text| {
         let parts: Vec<&str> = text.split(" | ").collect();
         let hands = Recorder::default();
-        let mut examiner = examiner(Arc::new(made_up(parts[0], "D:\\p")));
+        let mut examiner = examiner(Arc::new(SameFolder(made_up(parts[0], "D:\\p"))));
         let before = finds(scanned(&examiner, "D:\\p"));
-        examiner.disk = Arc::new(made_up(parts[1], "D:\\p"));
+        examiner.disk = Arc::new(SameFolder(made_up(parts[1], "D:\\p")));
         Cleaner::new(&examiner, &hands).clean(&before);
         let goes = hands.gone() == [("bin", format!("D:\\p\\{}", parts[2]))];
         if goes { "goes" } else { "stays" }.into()

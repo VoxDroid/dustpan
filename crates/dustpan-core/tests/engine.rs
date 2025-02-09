@@ -609,11 +609,12 @@ fn recycles_what_was_found() {
 #[test]
 fn looks_again_first() {
     let find = found(ask(rust(), TARGET, "rust-target"));
-    let changes: [&dyn Fn(&MemoryDisk); 4] = [
+    let changes: [&dyn Fn(&MemoryDisk); 5] = [
         &|d| assert!(d.delete_all("D:\\w\\a\\Cargo.toml")),
         &|d| d.file("D:\\w\\a\\target\\new", 1),
         &|d| d.file("D:\\w\\a\\target\\.git\\HEAD", 1),
         &|d| assert!(d.delete_all(TARGET)),
+        &|_| {}, // looks the same, is another folder
     ];
     for change in changes {
         let disk = rust();
