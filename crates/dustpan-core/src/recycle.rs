@@ -42,7 +42,11 @@ fn on_windows(path: &str) -> Result<String, String> {
     use win::recycle::Trouble;
     match win::recycle::run(path, paths::key(path)) {
         Ok(heard) if heard.result.is_some_and(|r| r >= 0) && !heard.bin_path.is_empty() => Ok(heard.bin_path),
-        Ok(_) => Err("Windows did not move it to the Recycle Bin".into()),
+        Ok(_) => Err(if win::exists(&paths::wide(path)) {
+            "Windows did not move it to the Recycle Bin".into()
+        } else {
+            "it is gone, but Windows does not say that it is in the Recycle Bin".into()
+        }),
         Err(Trouble::NotReady) => Err("Windows could not get ready".into()),
         Err(Trouble::NoBin) => Err("the Recycle Bin cannot be reached".into()),
         Err(Trouble::NotFound) => Err("Windows cannot find it; the path may be too long".into()),
