@@ -2,9 +2,16 @@
 
 use std::fmt::Write as _;
 use std::io::{self, Write as _};
+use std::sync::{Mutex, PoisonError};
 
 use crate::examine::Find;
 use crate::{paths, win};
+
+/// Where the cleaner writes down what it does. Called before and after, so a crash
+/// leaves a trace.
+pub trait History: Sync {
+    fn add(&self, how: &str, finds: &[&Find], note: &str) -> io::Result<()>;
+}
 
 #[derive(Debug, Clone)]
 pub struct Log {
@@ -62,9 +69,8 @@ fn stamp() -> String {
     format!("{year:04}-{month:02}-{day:02} {hour:02}:{minute:02}:{second:02}")
 }
 
-impl Log {
-    /// Called before and after, so a crash leaves a trace.
-    pub fn add(&self, how: &str, finds: &[&Find], note: &str) -> io::Result<()> {
+impl History for Log {
+    fn add(&self, how: &str, finds: &[&Find], note: &str) -> io::Result<()> {
         std::fs::create_dir_all(paths::parent(&self.path))?;
         let now = stamp();
         let mut file = std::fs::OpenOptions::new()
@@ -76,5 +82,24 @@ impl Log {
             .map(|find| line(&now, how, find, note) + "\r\n")
             .collect();
         file.write_all(text.as_bytes())
+    }
+}
+
+/// Keeps the lines in memory, for a demo.
+#[derive(Debug, Default)]
+pub struct MemoryLog(Mutex<Vec<String>>);
+
+impl MemoryLog {
+    pub fn lines(&self) -> Vec<String> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).clone()
+    }
+}
+
+impl History for MemoryLog {
+    fn add(&self, how: &str, finds: &[&Find], note: &str) -> io::Result<()> {
+        let now = stamp();
+        let mut lines = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        lines.extend(finds.iter().map(|find| line(&now, how, find, note)));
+        Ok(())
     }
 }

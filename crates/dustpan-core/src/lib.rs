@@ -33,7 +33,7 @@ pub use clean::{Cleaner, Outcome};
 pub use disk::{Disk, Entry, Identity, Link, RealDisk};
 pub use examine::{Answer, Evidence, Examiner, Find, Left};
 pub use guard::Guard;
-pub use log::Log;
+pub use log::{History, Log, MemoryLog};
 pub use measure::{measure, measure_until, Measure};
 pub use memory::MemoryDisk;
 pub use places::{NoPlaces, Places};
