@@ -1,6 +1,7 @@
 //! Cleans what was chosen, after looking at it all over again.
 
 use crate::examine::{Answer, Examiner, Find};
+use crate::log::History;
 use crate::recycle::{Hands, NotRecycled, System};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -11,6 +12,7 @@ pub struct Outcome {
 
 pub struct Cleaner<'a> {
     examiner: &'a Examiner,
+    log: &'a dyn History,
     hands: &'a dyn Hands,
 }
 
@@ -24,13 +26,13 @@ impl std::fmt::Debug for Cleaner<'_> {
 
 impl<'a> Cleaner<'a> {
     /// `hands` must belong to the same disk as `examiner`.
-    pub fn new(examiner: &'a Examiner, hands: &'a dyn Hands) -> Self {
-        Cleaner { examiner, hands }
+    pub fn new(examiner: &'a Examiner, log: &'a dyn History, hands: &'a dyn Hands) -> Self {
+        Cleaner { examiner, log, hands }
     }
 
     /// For the real computer.
-    pub fn real(examiner: &'a Examiner) -> Self {
-        Self::new(examiner, &System)
+    pub fn real(examiner: &'a Examiner, log: &'a dyn History) -> Self {
+        Self::new(examiner, log, &System)
     }
 
     /// An outcome for each of the finds of one rule. What goes wrong on the disk is
@@ -54,9 +56,17 @@ impl<'a> Cleaner<'a> {
         if let Err(NotRecycled(why)) = self.hands.recycle(&find.path) {
             return failed(why);
         }
+        self.note("recycled", &[find], "");
         Outcome {
             done: true,
             text: "recycled".into(),
+        }
+    }
+
+    /// Log something that already happened; a full disk must not hide it.
+    fn note(&self, how: &str, finds: &[&Find], note: &str) {
+        if !finds.is_empty() {
+            let _ = self.log.add(how, finds, note);
         }
     }
 
