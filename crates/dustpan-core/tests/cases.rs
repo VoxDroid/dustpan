@@ -18,7 +18,7 @@ use common::{examiner, places, Recorder, NOW};
 use dustpan_core::memory::index;
 use dustpan_core::{
     ages, gitindex, paths, pick::pick, scan, scan_homes, sizes, table::shorten, Answer, Cleaner, Disk, Entry,
-    Examiner, Find, Guard, Identity, MemoryDisk,
+    Examiner, Find, Guard, Identity, MemoryDisk, MemoryLog,
 };
 
 /// Returns how many cases there were.
@@ -362,11 +362,11 @@ impl Disk for SameFolder {
 fn again_cases() {
     check("again", |text| {
         let parts: Vec<&str> = text.split(" | ").collect();
-        let hands = Recorder::default();
+        let (log, hands) = (MemoryLog::default(), Recorder::default());
         let mut examiner = examiner(Arc::new(SameFolder(made_up(parts[0], "D:\\p"))));
         let before = finds(scanned(&examiner, "D:\\p"));
         examiner.disk = Arc::new(SameFolder(made_up(parts[1], "D:\\p")));
-        Cleaner::new(&examiner, &hands).clean(&before);
+        Cleaner::new(&examiner, &log, &hands).clean(&before);
         let goes = hands.gone() == [("bin", format!("D:\\p\\{}", parts[2]))];
         if goes { "goes" } else { "stays" }.into()
     });

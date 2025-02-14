@@ -596,14 +596,30 @@ fn go() -> AtomicBool {
     AtomicBool::new(false)
 }
 
+fn how(log: &MemoryLog) -> Vec<String> {
+    log.lines()
+        .iter()
+        .map(|l| {
+            l.split("\"how\": \"")
+                .nth(1)
+                .unwrap()
+                .split('"')
+                .next()
+                .unwrap()
+                .into()
+        })
+        .collect()
+}
+
 #[test]
 fn recycles_what_was_found() {
     let examiner = examiner(Arc::new(rust()));
-    let hands = Recorder::default();
+    let (log, hands) = (MemoryLog::default(), Recorder::default());
     let find = found(examiner.examine(by_key("rust-target").unwrap(), TARGET));
-    let done = Cleaner::new(&examiner, &hands).clean(&[find]);
+    let done = Cleaner::new(&examiner, &log, &hands).clean(&[find]);
     assert!(done[0].done);
     assert_eq!(hands.gone().len(), 1);
+    assert_eq!(how(&log), ["recycled"]);
 }
 
 #[test]
@@ -620,10 +636,10 @@ fn looks_again_first() {
         let disk = rust();
         change(&disk);
         let examiner = examiner(Arc::new(disk));
-        let hands = Recorder::default();
-        let done = Cleaner::new(&examiner, &hands).clean(std::slice::from_ref(&find));
+        let (log, hands) = (MemoryLog::default(), Recorder::default());
+        let done = Cleaner::new(&examiner, &log, &hands).clean(std::slice::from_ref(&find));
         assert!(!done[0].done);
-        assert!(hands.gone().is_empty());
+        assert!(hands.gone().is_empty() && log.lines().is_empty());
     }
 }
 
@@ -632,11 +648,12 @@ fn what_the_bin_says_is_told() {
     let examiner = examiner(Arc::new(rust()));
     let find = found(examiner.examine(by_key("rust-target").unwrap(), TARGET));
     let finds = std::slice::from_ref(&find);
+    let log = MemoryLog::default();
     let hands = Recorder {
         refuse: Some("in use".into()),
         ..Recorder::default()
     };
-    let done = Cleaner::new(&examiner, &hands).clean(finds);
+    let done = Cleaner::new(&examiner, &log, &hands).clean(finds);
     assert_eq!((done[0].done, done[0].text.as_str()), (false, "in use"));
 }
 
@@ -650,12 +667,14 @@ fn a_demo_cleaning_changes_the_demo() {
     let scanned = |root| scan(&examiner, root, &|_| {}, &go()).unwrap();
     let finds: Vec<Find> = scanned(HOME).iter().filter_map(Answer::find).cloned().collect();
     assert_eq!(finds.len(), 2);
-    let cleaner = Cleaner::new(&examiner, &*disk);
+    let log = MemoryLog::default();
+    let cleaner = Cleaner::new(&examiner, &log, &*disk);
     for find in &finds {
         let done = cleaner.clean(std::slice::from_ref(find));
         assert!(done[0].done, "{done:?}");
     }
     assert!(scanned(HOME).is_empty());
+    assert_eq!(how(&log), ["recycled", "recycled"]);
 }
 
 #[test]
