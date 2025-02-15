@@ -53,6 +53,7 @@ impl<'a> Cleaner<'a> {
             done: false,
             text: why,
         };
+        self.note("recycling", &[find], "");
         if let Err(NotRecycled(why)) = self.hands.recycle(&find.path) {
             return failed(why);
         }

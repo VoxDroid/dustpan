@@ -619,7 +619,7 @@ fn recycles_what_was_found() {
     let done = Cleaner::new(&examiner, &log, &hands).clean(&[find]);
     assert!(done[0].done);
     assert_eq!(hands.gone().len(), 1);
-    assert_eq!(how(&log), ["recycled"]);
+    assert_eq!(how(&log), ["recycling", "recycled"]);
 }
 
 #[test]
@@ -674,7 +674,7 @@ fn a_demo_cleaning_changes_the_demo() {
         assert!(done[0].done, "{done:?}");
     }
     assert!(scanned(HOME).is_empty());
-    assert_eq!(how(&log), ["recycled", "recycled"]);
+    assert_eq!(how(&log), ["recycling", "recycled", "recycling", "recycled"]);
 }
 
 #[test]
