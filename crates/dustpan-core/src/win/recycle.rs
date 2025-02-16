@@ -19,6 +19,7 @@ const FLAGS: u32 = 0x4          // FOF_SILENT
     | 0x10                      // FOF_NOCONFIRMATION
     | 0x40                      // FOF_ALLOWUNDO
     | 0x400                     // FOF_NOERRORUI
+    | 0x2000                    // FOF_NO_CONNECTED_ELEMENTS: page.htm must not take page_files along
     | 0x0008_0000               // FOFX_RECYCLEONDELETE
     | 0x0010_0000; // FOFX_EARLYFAILURE
 
