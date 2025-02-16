@@ -5,7 +5,7 @@ mod temp;
 
 use dustpan_core::recycle::recycle;
 use dustpan_core::{Guard, Places};
-use temp::{junction, Temp};
+use temp::{exists, junction, Temp};
 
 #[test]
 fn this_computer() {
@@ -73,4 +73,19 @@ fn in_use() {
     drop(open);
     assert!(answer.is_err(), "{answer:?}");
     assert_eq!(top.names("dustpan-test"), ["file"]);
+}
+
+#[test]
+fn a_page_and_its_files_are_two_things() {
+    if !real_bin() {
+        return;
+    }
+    let top = Temp::new();
+    top.write("page_files\\x", b"");
+    top.write("page.htm", b"");
+    let there = recycle(&top.path("page.htm")).unwrap();
+    assert_eq!(top.names(""), ["page_files"]);
+    assert!(exists(&there));
+    std::fs::remove_file(&there).unwrap();
+    forget(&there);
 }
