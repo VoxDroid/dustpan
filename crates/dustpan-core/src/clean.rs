@@ -3,6 +3,7 @@
 use crate::examine::{Answer, Examiner, Find};
 use crate::log::History;
 use crate::recycle::{Hands, NotRecycled, System};
+use crate::strerror;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Outcome {
@@ -53,7 +54,9 @@ impl<'a> Cleaner<'a> {
             done: false,
             text: why,
         };
-        self.note("recycling", &[find], "");
+        if let Err(error) = self.log.add("recycling", &[find], "") {
+            return failed(strerror(&error));
+        }
         if let Err(NotRecycled(why)) = self.hands.recycle(&find.path) {
             return failed(why);
         }
