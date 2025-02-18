@@ -2,6 +2,7 @@
 
 mod common;
 
+use std::io;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
@@ -643,8 +644,16 @@ fn looks_again_first() {
     }
 }
 
+struct Full;
+
+impl History for Full {
+    fn add(&self, _: &str, _: &[&Find], _: &str) -> io::Result<()> {
+        Err(io::Error::other("disk full"))
+    }
+}
+
 #[test]
-fn what_the_bin_says_is_told() {
+fn errors_are_told_and_no_log_means_no_cleaning() {
     let examiner = examiner(Arc::new(rust()));
     let find = found(examiner.examine(by_key("rust-target").unwrap(), TARGET));
     let finds = std::slice::from_ref(&find);
@@ -655,6 +664,9 @@ fn what_the_bin_says_is_told() {
     };
     let done = Cleaner::new(&examiner, &log, &hands).clean(finds);
     assert_eq!((done[0].done, done[0].text.as_str()), (false, "in use"));
+    let hands = Recorder::default();
+    let done = Cleaner::new(&examiner, &Full, &hands).clean(finds);
+    assert!(!done[0].done && hands.gone().is_empty());
 }
 
 #[test]
