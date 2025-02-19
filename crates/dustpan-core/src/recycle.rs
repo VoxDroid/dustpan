@@ -50,6 +50,7 @@ fn on_windows(path: &str) -> Result<String, String> {
         Err(Trouble::NotReady) => Err("Windows could not get ready".into()),
         Err(Trouble::NoBin) => Err("the Recycle Bin cannot be reached".into()),
         Err(Trouble::NotFound) => Err("Windows cannot find it; the path may be too long".into()),
+        Err(Trouble::OtherPath) => Err("Windows understands this path differently".into()),
         Err(Trouble::Failed(code)) => Err(format!(
             "it may be in use, or hold paths that are too long (Windows error {:#010x})",
             code as u32

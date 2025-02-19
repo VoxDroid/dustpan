@@ -183,6 +183,8 @@ pub enum Trouble {
     NotReady,
     NoBin,
     NotFound,
+    /// The path of the shell item; the caller decides that it is another one.
+    OtherPath,
     /// An HRESULT from setting up or doing the operation.
     Failed(i32),
 }
@@ -229,6 +231,9 @@ fn on_this_thread(path: &str, shared: &Arc<Shared>) -> Result<Heard, Trouble> {
     // SAFETY: the string is terminated and outlives the call.
     let item: IShellItem =
         unsafe { SHCreateItemFromParsingName(PCWSTR(wide.as_ptr()), None) }.map_err(|_| Trouble::NotFound)?;
+    if crate::paths::key(&path_of(&item)) != crate::paths::key(path) {
+        return Err(Trouble::OtherPath);
+    }
     let listener: IFileOperationProgressSink = Listener(shared.clone()).into();
     // SAFETY: all three objects are alive for the whole of these calls.
     let done = unsafe {
