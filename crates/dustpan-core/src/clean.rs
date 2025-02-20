@@ -50,9 +50,12 @@ impl<'a> Cleaner<'a> {
                 text: now,
             };
         }
-        let failed = |why: String| Outcome {
-            done: false,
-            text: why,
+        let failed = |why: String| {
+            self.note("failed", &[find], &why);
+            Outcome {
+                done: false,
+                text: why,
+            }
         };
         if let Err(error) = self.log.add("recycling", &[find], "") {
             return failed(strerror(&error));
