@@ -13,6 +13,7 @@ pub const WILL_RECYCLE: u32 = 0x80;
 /// What the listener was told.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Heard {
+    pub allowed: bool,
     pub result: Option<i32>,
     pub bin_path: String,
 }
@@ -51,10 +52,14 @@ fn on_windows(path: &str) -> Result<String, String> {
         Err(Trouble::NoBin) => Err("the Recycle Bin cannot be reached".into()),
         Err(Trouble::NotFound) => Err("Windows cannot find it; the path may be too long".into()),
         Err(Trouble::OtherPath) => Err("Windows understands this path differently".into()),
-        Err(Trouble::Failed(code)) => Err(format!(
-            "it may be in use, or hold paths that are too long (Windows error {:#010x})",
-            code as u32
-        )),
+        Err(Trouble::Failed(code, heard)) => Err(if heard.allowed || heard.result.is_some() {
+            format!(
+                "it may be in use, or hold paths that are too long (Windows error {:#010x})",
+                code as u32
+            )
+        } else {
+            "it does not go to the Recycle Bin, it may be too big for it".into()
+        }),
     }
 }
 

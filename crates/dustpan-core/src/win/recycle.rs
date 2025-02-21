@@ -129,6 +129,7 @@ impl IFileOperationProgressSink_Impl for Listener_Impl {
             flags,
             &item.as_ref().map(path_of).unwrap_or_default(),
         );
+        self.0.heard().allowed = allowed;
         if allowed {
             Ok(())
         } else {
@@ -185,8 +186,8 @@ pub enum Trouble {
     NotFound,
     /// The path of the shell item; the caller decides that it is another one.
     OtherPath,
-    /// An HRESULT from setting up or doing the operation.
-    Failed(i32),
+    /// An HRESULT from setting up or doing the operation, and what was heard by then.
+    Failed(i32, Heard),
 }
 
 /// Recycle one item on a thread of its own, so that the caller's thread may be anything.
@@ -242,8 +243,9 @@ fn on_this_thread(path: &str, shared: &Arc<Shared>) -> Result<Heard, Trouble> {
             .and_then(|()| operation.DeleteItem(&item, &listener))
             .and_then(|()| operation.PerformOperations())
     };
+    let heard = shared.heard().clone();
     match done {
-        Ok(()) => Ok(shared.heard().clone()),
-        Err(error) => Err(Trouble::Failed(error.code().0)),
+        Ok(()) => Ok(heard),
+        Err(error) => Err(Trouble::Failed(error.code().0, heard)),
     }
 }
