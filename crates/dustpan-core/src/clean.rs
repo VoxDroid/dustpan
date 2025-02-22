@@ -1,9 +1,13 @@
 //! Cleans what was chosen, after looking at it all over again.
 
+use std::sync::atomic::AtomicBool;
+
 use crate::examine::{Answer, Examiner, Find};
 use crate::log::History;
 use crate::recycle::{Hands, NotRecycled, System};
+use crate::rules::Look;
 use crate::strerror;
+use crate::watch::Watch;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Outcome {
@@ -38,12 +42,12 @@ impl<'a> Cleaner<'a> {
 
     /// An outcome for each of the finds of one rule. What goes wrong on the disk is
     /// told in the outcome.
-    pub fn clean(&self, finds: &[Find]) -> Vec<Outcome> {
-        finds.iter().map(|find| self.clean_one(find)).collect()
+    pub fn clean(&self, finds: &[Find], cancel: &AtomicBool) -> Vec<Outcome> {
+        finds.iter().map(|find| self.clean_one(find, cancel)).collect()
     }
 
-    fn clean_one(&self, find: &Find) -> Outcome {
-        let now = self.again(find);
+    fn clean_one(&self, find: &Find, cancel: &AtomicBool) -> Outcome {
+        let now = self.again(find, cancel);
         if !now.is_empty() {
             return Outcome {
                 done: false,
@@ -78,10 +82,13 @@ impl<'a> Cleaner<'a> {
     }
 
     /// The reason this find is no longer what was shown, or ''.
-    fn again(&self, find: &Find) -> String {
-        match self.examiner.examine(find.rule, &find.path) {
-            Answer::Left(left) => left.why,
-            Answer::Find(now) => {
+    fn again(&self, find: &Find, cancel: &AtomicBool) -> String {
+        let watch = Watch::new(cancel);
+        let look = Look::new(&*self.examiner.disk, &find.path);
+        match self.examiner.watched(find.rule, &find.path, &look, &watch) {
+            None => "stopped".into(),
+            Some(Answer::Left(left)) => left.why,
+            Some(Answer::Find(now)) => {
                 if now.identity != find.identity || now.measure != find.measure {
                     "it changed after you saw it".into()
                 } else {
