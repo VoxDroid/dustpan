@@ -3,13 +3,13 @@
 
 use std::collections::{HashMap, HashSet};
 use std::io;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
 use crate::ages::DAY;
 use crate::disk::{Disk, Entry, Identity, Link};
 use crate::paths;
-use crate::recycle::{Hands, NotRecycled};
+use crate::recycle::{Hands, NotRecycled, RecycleError};
 
 #[derive(Debug, Clone)]
 struct Node {
@@ -268,9 +268,12 @@ impl Disk for MemoryDisk {
 }
 
 impl Hands for MemoryDisk {
-    fn recycle(&self, path: &str) -> Result<String, NotRecycled> {
+    fn recycle(&self, path: &str, cancel: &AtomicBool) -> Result<String, RecycleError> {
+        if cancel.load(Ordering::SeqCst) {
+            return Err(RecycleError::Stopped);
+        }
         if !self.delete_all(path) {
-            return Err(NotRecycled("Windows cannot find it".into()));
+            return Err(RecycleError::Not(NotRecycled("Windows cannot find it".into())));
         }
         Ok(format!("Recycle Bin\\{}", paths::name(path)))
     }

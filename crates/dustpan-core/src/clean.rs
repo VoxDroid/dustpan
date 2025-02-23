@@ -4,7 +4,7 @@ use std::sync::atomic::AtomicBool;
 
 use crate::examine::{Answer, Examiner, Find};
 use crate::log::History;
-use crate::recycle::{Hands, NotRecycled, System};
+use crate::recycle::{Hands, NotRecycled, RecycleError, System};
 use crate::rules::Look;
 use crate::strerror;
 use crate::watch::Watch;
@@ -64,8 +64,10 @@ impl<'a> Cleaner<'a> {
         if let Err(error) = self.log.add("recycling", &[find], "") {
             return failed(strerror(&error));
         }
-        if let Err(NotRecycled(why)) = self.hands.recycle(&find.path) {
-            return failed(why);
+        match self.hands.recycle(&find.path, cancel) {
+            Ok(_) => {}
+            Err(RecycleError::Stopped) => return failed("stopped".into()),
+            Err(RecycleError::Not(NotRecycled(why))) => return failed(why),
         }
         self.note("recycled", &[find], "");
         Outcome {

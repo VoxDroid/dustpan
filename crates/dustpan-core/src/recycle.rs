@@ -5,6 +5,8 @@
 //! along: just before the deletion it sees whether the item will be recycled, and
 //! stops everything when it will not.
 
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use crate::{paths, win};
 
 /// TSF_DELETE_RECYCLE_IF_POSSIBLE
@@ -26,6 +28,13 @@ pub(crate) fn may_go(wanted_key: &str, flags: u32, item: &str) -> bool {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NotRecycled(pub String);
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RecycleError {
+    Not(NotRecycled),
+    /// The cancel flag was set. Whether the item went has to be looked up.
+    Stopped,
+}
+
 impl std::fmt::Display for NotRecycled {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(&self.0)
@@ -35,8 +44,11 @@ impl std::fmt::Display for NotRecycled {
 impl std::error::Error for NotRecycled {}
 
 /// Recycle one item. Returns where it is in the bin.
-pub fn recycle(path: &str) -> Result<String, NotRecycled> {
-    on_windows(path).map_err(NotRecycled)
+pub fn recycle(path: &str, cancel: &AtomicBool) -> Result<String, RecycleError> {
+    if cancel.load(Ordering::SeqCst) {
+        return Err(RecycleError::Stopped);
+    }
+    on_windows(path).map_err(|why| RecycleError::Not(NotRecycled(why)))
 }
 
 fn on_windows(path: &str) -> Result<String, String> {
@@ -66,7 +78,7 @@ fn on_windows(path: &str) -> Result<String, String> {
 /// Everything that changes a disk. The real one is `System`; `MemoryDisk` has its own,
 /// so that a demo can never reach the real disk.
 pub trait Hands: Sync {
-    fn recycle(&self, path: &str) -> Result<String, NotRecycled>;
+    fn recycle(&self, path: &str, cancel: &AtomicBool) -> Result<String, RecycleError>;
 }
 
 /// The real computer.
@@ -74,8 +86,8 @@ pub trait Hands: Sync {
 pub struct System;
 
 impl Hands for System {
-    fn recycle(&self, path: &str) -> Result<String, NotRecycled> {
-        recycle(path)
+    fn recycle(&self, path: &str, cancel: &AtomicBool) -> Result<String, RecycleError> {
+        recycle(path, cancel)
     }
 }
 
@@ -102,7 +114,13 @@ mod tests {
     #[test]
     fn a_path_that_is_not_there() {
         let path = std::env::temp_dir().join("dustpan-nothing-here").join("nothing");
-        let answer = recycle(path.to_str().unwrap());
-        assert!(answer.is_err(), "{answer:?}");
+        let answer = recycle(path.to_str().unwrap(), &AtomicBool::new(false));
+        assert!(matches!(answer, Err(RecycleError::Not(_))), "{answer:?}");
+    }
+
+    #[test]
+    fn a_set_flag_means_nothing_is_tried() {
+        let answer = recycle("D:\\a\\b", &AtomicBool::new(true));
+        assert_eq!(answer, Err(RecycleError::Stopped));
     }
 }
