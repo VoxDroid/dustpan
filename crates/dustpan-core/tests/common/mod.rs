@@ -1,9 +1,10 @@
 //! A made-up computer to go with `MemoryDisk`, as in the reference tests.
 #![allow(dead_code)]
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use dustpan_core::recycle::{Hands, NotRecycled};
+use dustpan_core::recycle::{Hands, RecycleError};
 use dustpan_core::{Disk, Examiner, Guard, MemoryDisk, Places};
 
 pub const NOW: f64 = 1_600_000_000.0;
@@ -86,9 +87,12 @@ impl Recorder {
 }
 
 impl Hands for Recorder {
-    fn recycle(&self, path: &str) -> Result<String, NotRecycled> {
+    fn recycle(&self, path: &str, cancel: &AtomicBool) -> Result<String, RecycleError> {
+        if cancel.load(Ordering::SeqCst) {
+            return Err(RecycleError::Stopped);
+        }
         if let Some(why) = &self.refuse {
-            return Err(NotRecycled(why.clone()));
+            return Err(RecycleError::Not(dustpan_core::NotRecycled(why.clone())));
         }
         self.gone.lock().unwrap().push(("bin", path.to_string()));
         Ok("bin".into())

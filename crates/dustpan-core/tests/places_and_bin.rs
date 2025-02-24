@@ -3,7 +3,9 @@
 #[path = "common/temp.rs"]
 mod temp;
 
-use dustpan_core::recycle::recycle;
+use std::sync::atomic::AtomicBool;
+
+use dustpan_core::recycle::{recycle, RecycleError};
 use dustpan_core::{Guard, Places};
 use temp::{exists, junction, Temp};
 
@@ -44,7 +46,7 @@ fn there_and_away_again() {
     top.folder("dustpan-test\\sub");
     top.write("stays\\file", b"");
     junction(&top.path("stays"), &top.path("dustpan-test\\door"));
-    let there = recycle(&top.path("dustpan-test")).unwrap();
+    let there = recycle(&top.path("dustpan-test"), &AtomicBool::new(false)).unwrap();
     assert_eq!(top.names(""), ["stays"]);
     assert!(there.to_lowercase().contains("$recycle.bin"));
     assert!(std::path::Path::new(&format!("{there}\\sub")).is_dir());
@@ -69,9 +71,9 @@ fn in_use() {
         .share_mode(3)
         .open(file)
         .unwrap();
-    let answer = recycle(&top.path("dustpan-test"));
+    let answer = recycle(&top.path("dustpan-test"), &AtomicBool::new(false));
     drop(open);
-    assert!(answer.is_err(), "{answer:?}");
+    assert!(matches!(answer, Err(RecycleError::Not(_))), "{answer:?}");
     assert_eq!(top.names("dustpan-test"), ["file"]);
 }
 
@@ -83,7 +85,7 @@ fn a_page_and_its_files_are_two_things() {
     let top = Temp::new();
     top.write("page_files\\x", b"");
     top.write("page.htm", b"");
-    let there = recycle(&top.path("page.htm")).unwrap();
+    let there = recycle(&top.path("page.htm"), &AtomicBool::new(false)).unwrap();
     assert_eq!(top.names(""), ["page_files"]);
     assert!(exists(&there));
     std::fs::remove_file(&there).unwrap();
