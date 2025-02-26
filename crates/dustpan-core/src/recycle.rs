@@ -21,8 +21,8 @@ pub(crate) struct Heard {
 }
 
 /// The one question before a deletion: is it this very item, on its way to the bin?
-pub(crate) fn may_go(wanted_key: &str, flags: u32, item: &str) -> bool {
-    flags & WILL_RECYCLE != 0 && paths::key(item) == wanted_key
+pub(crate) fn may_go(wanted_key: &str, stopped: bool, flags: u32, item: &str) -> bool {
+    !stopped && flags & WILL_RECYCLE != 0 && paths::key(item) == wanted_key
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -44,16 +44,19 @@ impl std::fmt::Display for NotRecycled {
 impl std::error::Error for NotRecycled {}
 
 /// Recycle one item. Returns where it is in the bin.
+///
+/// The cancel flag is looked at by the listener, so that setting it stops Windows
+/// before the deletion.
 pub fn recycle(path: &str, cancel: &AtomicBool) -> Result<String, RecycleError> {
     if cancel.load(Ordering::SeqCst) {
         return Err(RecycleError::Stopped);
     }
-    on_windows(path).map_err(|why| RecycleError::Not(NotRecycled(why)))
+    on_windows(path, cancel).map_err(|why| RecycleError::Not(NotRecycled(why)))
 }
 
-fn on_windows(path: &str) -> Result<String, String> {
+fn on_windows(path: &str, cancel: &AtomicBool) -> Result<String, String> {
     use win::recycle::Trouble;
-    match win::recycle::run(path, paths::key(path)) {
+    match win::recycle::run(path, paths::key(path), cancel) {
         Ok(heard) if heard.result.is_some_and(|r| r >= 0) && !heard.bin_path.is_empty() => Ok(heard.bin_path),
         Ok(_) => Err(if win::exists(&paths::wide(path)) {
             "Windows did not move it to the Recycle Bin".into()
@@ -98,17 +101,18 @@ mod tests {
     #[test]
     fn nothing_goes_without_the_recycle_flag() {
         let wanted = paths::key("D:\\a\\b");
-        assert!(!may_go(&wanted, 0, "D:\\a\\b"));
-        assert!(may_go(&wanted, WILL_RECYCLE, "D:\\a\\b"));
-        assert!(may_go(&wanted, WILL_RECYCLE, "d:\\A\\B"));
+        assert!(!may_go(&wanted, false, 0, "D:\\a\\b"));
+        assert!(may_go(&wanted, false, WILL_RECYCLE, "D:\\a\\b"));
+        assert!(may_go(&wanted, false, WILL_RECYCLE, "d:\\A\\B"));
     }
 
     #[test]
-    fn nothing_else_goes() {
+    fn nothing_else_goes_and_nothing_after_a_stop() {
         let wanted = paths::key("D:\\a\\b");
         for other in ["D:\\a", "D:\\a\\bc", ""] {
-            assert!(!may_go(&wanted, WILL_RECYCLE, other), "{other}");
+            assert!(!may_go(&wanted, false, WILL_RECYCLE, other), "{other}");
         }
+        assert!(!may_go(&wanted, true, WILL_RECYCLE, "D:\\a\\b"));
     }
 
     #[test]

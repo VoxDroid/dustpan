@@ -1,5 +1,7 @@
 //! IFileOperation with a listener that only lets one item go, and only to the bin.
 
+use std::ptr::NonNull;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use windows::core::{implement, Ref, HRESULT, PCWSTR};
@@ -34,9 +36,19 @@ fn path_of(item: &IShellItem) -> String {
     }
 }
 
+/// A borrowed cancel flag, without its lifetime: COM objects cannot carry one.
+#[derive(Clone, Copy)]
+struct Flag(NonNull<AtomicBool>);
+
+// SAFETY: it only points at an AtomicBool, which any thread may read.
+unsafe impl Send for Flag {}
+// SAFETY: as above.
+unsafe impl Sync for Flag {}
+
 /// What the listener and its caller both see.
 struct Shared {
     path: String,
+    cancel: Flag,
     heard: Mutex<Heard>,
 }
 
@@ -49,6 +61,11 @@ impl std::fmt::Debug for Shared {
 }
 
 impl Shared {
+    fn stopped(&self) -> bool {
+        // SAFETY: `run` borrows the flag until the operation is over.
+        unsafe { self.cancel.0.as_ref() }.load(Ordering::SeqCst)
+    }
+
     fn heard(&self) -> std::sync::MutexGuard<'_, Heard> {
         self.heard.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -126,6 +143,7 @@ impl IFileOperationProgressSink_Impl for Listener_Impl {
     fn PreDeleteItem(&self, flags: u32, item: Ref<'_, IShellItem>) -> windows::core::Result<()> {
         let allowed = may_go(
             &self.0.path,
+            self.0.stopped(),
             flags,
             &item.as_ref().map(path_of).unwrap_or_default(),
         );
@@ -191,9 +209,10 @@ pub enum Trouble {
 }
 
 /// Recycle one item on a thread of its own, so that the caller's thread may be anything.
-pub fn run(path: &str, key: String) -> Result<Heard, Trouble> {
+pub fn run(path: &str, key: String, cancel: &AtomicBool) -> Result<Heard, Trouble> {
     let shared = Arc::new(Shared {
         path: key,
+        cancel: Flag(NonNull::from(cancel)),
         heard: Mutex::new(Heard::default()),
     });
     std::thread::scope(|scope| {
