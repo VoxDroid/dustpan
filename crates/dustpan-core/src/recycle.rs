@@ -122,6 +122,33 @@ mod tests {
         assert!(matches!(answer, Err(RecycleError::Not(_))), "{answer:?}");
     }
 
+    /// Windows asks the listener for real; a no must leave the file where it is.
+    #[test]
+    fn a_no_from_the_listener_leaves_the_file() {
+        if std::env::var_os("DUSTPAN_TEST_RECYCLE").is_none_or(|v| v.is_empty()) {
+            eprintln!("skipped: DUSTPAN_TEST_RECYCLE is not set");
+            return;
+        }
+        let folder = std::env::temp_dir().join(format!("dustpan-listener-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let folder = crate::disk::real_path(folder.to_str().unwrap());
+        let file = format!("{folder}\\dustpan-test");
+        std::fs::write(&file, b"x").unwrap();
+        // Stopped, and a listener that waits for another path.
+        for (stopped, wanted) in [(true, paths::key(&file)), (false, paths::key(&folder))] {
+            let answer = win::recycle::run(&file, wanted, &AtomicBool::new(stopped));
+            let heard = match answer {
+                Ok(heard) => heard,
+                Err(win::recycle::Trouble::Failed(_, heard)) => heard,
+                Err(other) => panic!("{other:?}"),
+            };
+            assert!(!heard.allowed && heard.bin_path.is_empty(), "{heard:?}");
+            assert!(std::path::Path::new(&file).is_file());
+        }
+        std::fs::remove_file(&file).unwrap();
+        std::fs::remove_dir(&folder).unwrap();
+    }
+
     #[test]
     fn a_set_flag_means_nothing_is_tried() {
         let answer = recycle("D:\\a\\b", &AtomicBool::new(true));
