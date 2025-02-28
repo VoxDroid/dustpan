@@ -48,7 +48,8 @@ unsafe impl Sync for Flag {}
 /// What the listener and its caller both see.
 struct Shared {
     path: String,
-    cancel: Flag,
+    /// The caller's cancel flag, taken away before the caller lets go of it.
+    cancel: Mutex<Option<Flag>>,
     heard: Mutex<Heard>,
 }
 
@@ -62,8 +63,10 @@ impl std::fmt::Debug for Shared {
 
 impl Shared {
     fn stopped(&self) -> bool {
-        // SAFETY: `run` borrows the flag until the operation is over.
-        unsafe { self.cancel.0.as_ref() }.load(Ordering::SeqCst)
+        let cancel = self.cancel.lock().unwrap_or_else(PoisonError::into_inner);
+        // SAFETY: a pointer that is still here points to the flag `run` borrows; `run`
+        // takes it away under this lock before it returns.
+        cancel.is_none_or(|flag| unsafe { flag.0.as_ref() }.load(Ordering::SeqCst))
     }
 
     fn heard(&self) -> std::sync::MutexGuard<'_, Heard> {
@@ -212,10 +215,10 @@ pub enum Trouble {
 pub fn run(path: &str, key: String, cancel: &AtomicBool) -> Result<Heard, Trouble> {
     let shared = Arc::new(Shared {
         path: key,
-        cancel: Flag(NonNull::from(cancel)),
+        cancel: Mutex::new(Some(Flag(NonNull::from(cancel)))),
         heard: Mutex::new(Heard::default()),
     });
-    std::thread::scope(|scope| {
+    let heard = std::thread::scope(|scope| {
         let shared = shared.clone();
         std::thread::Builder::new()
             .stack_size(4 << 20)
@@ -223,7 +226,9 @@ pub fn run(path: &str, key: String, cancel: &AtomicBool) -> Result<Heard, Troubl
             .map_or(Err(Trouble::NotReady), |thread| {
                 thread.join().unwrap_or(Err(Trouble::NotReady))
             })
-    })
+    });
+    *shared.cancel.lock().unwrap_or_else(PoisonError::into_inner) = None;
+    heard
 }
 
 /// CoInitializeEx that is undone when dropped.
