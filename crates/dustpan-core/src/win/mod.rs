@@ -20,7 +20,7 @@ use windows::Win32::Storage::FileSystem::{
 use windows::Win32::System::Com::CoTaskMemFree;
 use windows::Win32::System::Console::{SetConsoleCtrlHandler, CTRL_BREAK_EVENT, CTRL_C_EVENT};
 use windows::Win32::System::SystemInformation::GetLocalTime;
-use windows::Win32::UI::Shell::{SHGetKnownFolderPath, KF_FLAG_DEFAULT};
+use windows::Win32::UI::Shell::{IsUserAnAdmin, SHGetKnownFolderPath, KF_FLAG_DEFAULT};
 
 /// What a folder listing or a handle says about one thing, links not followed.
 #[derive(Debug, Clone)]
@@ -274,6 +274,11 @@ pub fn known_folder(id: u128) -> Option<String> {
         CoTaskMemFree(Some(found.0.cast::<c_void>().cast_const()));
         text
     }
+}
+
+pub fn is_admin() -> bool {
+    // SAFETY: takes nothing and only answers.
+    unsafe { IsUserAnAdmin() }.as_bool()
 }
 
 #[link(name = "ntdll")]

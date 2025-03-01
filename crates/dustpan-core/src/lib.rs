@@ -50,6 +50,11 @@ pub fn show_cloud_files() {
     win::show_cloud_files();
 }
 
+/// True when this process runs with administrator rights.
+pub fn is_admin() -> bool {
+    win::is_admin()
+}
+
 /// Calls `stop` whenever Ctrl+C or Ctrl+Break is pressed in the console, instead of
 /// letting Windows end the process.
 pub fn on_ctrl_c(stop: fn()) -> std::io::Result<()> {
