@@ -43,6 +43,16 @@ impl<'a> Cleaner<'a> {
     /// An outcome for each of the finds of one rule. What goes wrong on the disk is
     /// told in the outcome.
     pub fn clean(&self, finds: &[Find], cancel: &AtomicBool) -> Vec<Outcome> {
+        if self.hands.elevated() {
+            let text = "run this without administrator rights";
+            return finds
+                .iter()
+                .map(|_| Outcome {
+                    done: false,
+                    text: text.into(),
+                })
+                .collect();
+        }
         finds.iter().map(|find| self.clean_one(find, cancel)).collect()
     }
 

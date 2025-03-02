@@ -81,6 +81,8 @@ fn on_windows(path: &str, cancel: &AtomicBool) -> Result<String, String> {
 /// Everything that changes a disk. The real one is `System`; `MemoryDisk` has its own,
 /// so that a demo can never reach the real disk.
 pub trait Hands: Sync {
+    /// True when nothing may be cleaned because of administrator rights.
+    fn elevated(&self) -> bool;
     fn recycle(&self, path: &str, cancel: &AtomicBool) -> Result<String, RecycleError>;
 }
 
@@ -89,6 +91,10 @@ pub trait Hands: Sync {
 pub struct System;
 
 impl Hands for System {
+    fn elevated(&self) -> bool {
+        win::is_admin()
+    }
+
     fn recycle(&self, path: &str, cancel: &AtomicBool) -> Result<String, RecycleError> {
         recycle(path, cancel)
     }
