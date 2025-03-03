@@ -87,6 +87,9 @@ impl Recorder {
 }
 
 impl Hands for Recorder {
+    fn elevated(&self) -> bool {
+        false
+    }
     fn recycle(&self, path: &str, cancel: &AtomicBool) -> Result<String, RecycleError> {
         if cancel.load(Ordering::SeqCst) {
             return Err(RecycleError::Stopped);

@@ -9,6 +9,7 @@ use std::sync::Arc;
 use common::What::{Size, Text};
 use common::{disk, examiner, places, small, Recorder, DAY, HOME, NOW};
 use dustpan_core::memory::index;
+use dustpan_core::recycle::{Hands, RecycleError};
 use dustpan_core::rules::{by_key, Look};
 use dustpan_core::{
     advice, biggest, measure, paths, report, rules, scan, scan_all, scan_homes, Answer, Cancelled, Cleaner,
@@ -687,6 +688,26 @@ fn a_demo_cleaning_changes_the_demo() {
     }
     assert!(scanned(HOME).is_empty());
     assert_eq!(how(&log), ["recycling", "recycled", "recycling", "recycled"]);
+}
+
+struct Admin;
+
+impl Hands for Admin {
+    fn elevated(&self) -> bool {
+        true
+    }
+    fn recycle(&self, _: &str, _: &AtomicBool) -> Result<String, RecycleError> {
+        unreachable!()
+    }
+}
+
+#[test]
+fn nothing_is_cleaned_with_administrator_rights() {
+    let examiner = examiner(Arc::new(rust()));
+    let find = found(examiner.examine(by_key("rust-target").unwrap(), TARGET));
+    let log = MemoryLog::default();
+    let done = Cleaner::new(&examiner, &log, &Admin).clean(&[find], &go());
+    assert!(!done[0].done && log.lines().is_empty());
 }
 
 #[test]
