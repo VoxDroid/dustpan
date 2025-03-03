@@ -46,12 +46,16 @@ impl std::error::Error for NotRecycled {}
 /// Recycle one item. Returns where it is in the bin.
 ///
 /// The cancel flag is looked at by the listener, so that setting it stops Windows
-/// before the deletion.
+/// before the deletion; either way the answer is then `Stopped`.
 pub fn recycle(path: &str, cancel: &AtomicBool) -> Result<String, RecycleError> {
     if cancel.load(Ordering::SeqCst) {
         return Err(RecycleError::Stopped);
     }
-    on_windows(path, cancel).map_err(|why| RecycleError::Not(NotRecycled(why)))
+    let answer = on_windows(path, cancel);
+    if cancel.load(Ordering::SeqCst) {
+        return Err(RecycleError::Stopped);
+    }
+    answer.map_err(|why| RecycleError::Not(NotRecycled(why)))
 }
 
 fn on_windows(path: &str, cancel: &AtomicBool) -> Result<String, String> {
