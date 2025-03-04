@@ -6,7 +6,7 @@ mod args;
 
 use std::cell::RefCell;
 use std::io::Write;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -17,8 +17,8 @@ use dustpan_core::report::{self, visible, Row};
 use dustpan_core::rules::{by_key, Look};
 use dustpan_core::table::{columns, shorten};
 use dustpan_core::{
-    advice, biggest, measure_until, paths, rules, scan_all, sizes, strerror, Answer, Examiner, Find, Guard,
-    NoPlaces, Places, Progress, RealDisk,
+    advice, biggest, measure_until, paths, rules, scan_all, sizes, strerror, Answer, Cleaner, Examiner, Find,
+    Guard, Hands, MemoryLog, NoPlaces, Places, Progress, RealDisk,
 };
 
 const DEFAULT_MIN: u64 = 10 << 20;
@@ -28,8 +28,11 @@ pub struct Env<'a> {
     pub places: &'a dyn Fn() -> Result<Places, NoPlaces>,
     pub out: &'a mut dyn Write,
     pub err: &'a mut dyn Write,
+    /// A line that somebody typed, or None at the end of input.
+    pub input: &'a mut dyn FnMut() -> Option<String>,
     /// Standard error is a console, which gets the progress line.
     pub progress: bool,
+    pub hands: &'a dyn Hands,
     pub cancel: &'a AtomicBool,
 }
 
@@ -88,6 +91,8 @@ struct Run<'a> {
     places: &'a dyn Fn() -> Result<Places, NoPlaces>,
     out: &'a mut dyn Write,
     line: Line<'a>,
+    input: &'a mut dyn FnMut() -> Option<String>,
+    hands: &'a dyn Hands,
     cancel: &'a AtomicBool,
 }
 
@@ -102,7 +107,9 @@ pub fn run(words: &[String], env: Env) -> u8 {
         places,
         out,
         err,
+        input,
         progress,
+        hands,
         cancel,
     } = env;
     let line = Line {
@@ -114,6 +121,8 @@ pub fn run(words: &[String], env: Env) -> u8 {
         places,
         out,
         line,
+        input,
+        hands,
         cancel,
     };
     let args = match args::parse(words) {
@@ -133,6 +142,7 @@ pub fn run(words: &[String], env: Env) -> u8 {
     };
     let done = match command {
         "scan" => run.scan(&args),
+        "clean" => run.clean(&args),
         "top" => run.top(&args),
         "why" => run.why(&args),
         _ => run.rules(),
@@ -159,6 +169,14 @@ fn is_dir(path: &str) -> bool {
 type Looked = (Vec<Row>, Vec<Row>, String);
 
 impl Run<'_> {
+    fn stop_here(&self) -> Result<(), End> {
+        if self.cancel.load(Ordering::SeqCst) {
+            Err(End::Stopped(String::new()))
+        } else {
+            Ok(())
+        }
+    }
+
     fn examiner(&self, args: &Args) -> Result<Examiner, End> {
         let places = (self.places)().map_err(|e| End::Exit(e.to_string()))?;
         let mut examiner = Examiner::new(Arc::new(RealDisk::new()), Guard::new(places), now());
@@ -270,6 +288,42 @@ impl Run<'_> {
             say!(self, "\n{total} in all. Nothing was changed.");
         }
         Ok(0)
+    }
+
+    fn clean(&mut self, args: &Args) -> Result<u8, End> {
+        let examiner = self.examiner(args)?;
+        let (rows, everything, base) = self.look_around(&examiner, args)?;
+        self.show(&examiner, args, &rows, &everything, &base);
+        if rows.is_empty() {
+            return Ok(0);
+        }
+        let chosen = self.choose(&rows)?;
+        let log = MemoryLog::default();
+        let cleaner = Cleaner::new(&examiner, &log, self.hands);
+        for row in chosen {
+            cleaner.clean(&row.finds, self.cancel);
+        }
+        self.stop_here()?;
+        Ok(0)
+    }
+
+    fn ask(&mut self, question: &str) -> Result<String, End> {
+        let _ = write!(self.out, "{question}");
+        let _ = self.out.flush();
+        let answer = (self.input)();
+        self.stop_here()?;
+        Ok(answer.unwrap_or_default())
+    }
+
+    /// Ask which one.
+    fn choose<'r>(&mut self, rows: &'r [Row]) -> Result<Vec<&'r Row>, End> {
+        let words = self.ask("\nWhich number? (Enter for none) ")?;
+        let number: usize = words.trim().parse().unwrap_or(0);
+        Ok(number
+            .checked_sub(1)
+            .and_then(|n| rows.get(n))
+            .into_iter()
+            .collect())
     }
 
     fn top(&mut self, args: &Args) -> Result<u8, End> {

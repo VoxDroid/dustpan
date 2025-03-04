@@ -1,13 +1,14 @@
 //! `dustpan`: the command line.
 
-use std::io::{self, IsTerminal};
+use std::io::{self, BufRead, IsTerminal};
 use std::process::ExitCode;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use dustpan_cli::{run, Env};
-use dustpan_core::Places;
+use dustpan_core::{Places, System};
 
 static CANCEL: AtomicBool = AtomicBool::new(false);
+
 fn stop() {
     CANCEL.store(true, Ordering::SeqCst);
 }
@@ -26,6 +27,14 @@ fn main() -> ExitCode {
         eprintln!("A name that is not valid text cannot be looked at.");
         return ExitCode::from(2);
     };
+    let mut input = || {
+        let mut line = String::new();
+        let read = io::stdin().lock().read_line(&mut line);
+        match read {
+            Ok(0) | Err(_) => None,
+            Ok(_) => Some(line.trim_end_matches(['\r', '\n']).to_string()),
+        }
+    };
     let (mut out, mut err) = (io::stdout(), io::stderr());
     let code = run(
         &args,
@@ -33,7 +42,9 @@ fn main() -> ExitCode {
             places: &Places::from_system,
             out: &mut out,
             err: &mut err,
+            input: &mut input,
             progress: io::stderr().is_terminal(),
+            hands: &System,
             cancel: &CANCEL,
         },
     );

@@ -2,7 +2,7 @@
 
 use dustpan_core::{ages, sizes};
 
-pub const COMMANDS: [&str; 4] = ["scan", "top", "rules", "why"];
+pub const COMMANDS: [&str; 5] = ["scan", "clean", "top", "rules", "why"];
 
 #[derive(Debug, Default)]
 pub struct Args {
@@ -30,6 +30,7 @@ Find what eats a Windows drive.
 positional arguments:
   command
     scan      Show what could be cleaned. Changes nothing.
+    clean     Show the same list, let you choose from it, and clean that.
     top       Show what takes the most space in a folder.
     rules     List what can be cleaned, the evidence it needs and the source.
     why       Explain why a folder would or would not be offered.
@@ -51,6 +52,7 @@ options:
 fn usage(command: &str) -> &'static str {
     match command {
         "scan" => "usage: dustpan scan [-h] [--min SIZE] [--older AGE] [--each] [paths ...]",
+        "clean" => "usage: dustpan clean [-h] [--min SIZE] [--older AGE] [--each] [paths ...]",
         "top" => "usage: dustpan top [-h] [--min SIZE] [path]",
         "rules" => "usage: dustpan rules [-h]",
         "why" => "usage: dustpan why [-h] path",
@@ -62,6 +64,9 @@ fn help(command: &str) -> String {
     let usage = usage(command);
     match command {
         "scan" => format!("{usage}\n\nShow what could be cleaned. Changes nothing.\n\n{LOOKS}"),
+        "clean" => {
+            format!("{usage}\n\nShow the same list, let you choose from it, and clean that.\n\n{LOOKS}")
+        }
         "top" => format!(
             "{usage}\n\nShow what takes the most space in a folder.\n\npositional arguments:\n  path\n
 options:\n  -h, --help  show this help message and exit
@@ -82,6 +87,7 @@ fn options(command: Option<&str>) -> &'static [&'static str] {
     match command {
         None => &["--help", "--version"],
         Some("scan") => &["--help", "--min", "--older", "--each"],
+        Some("clean") => &["--help", "--min", "--older", "--each"],
         Some("top") => &["--help", "--min"],
         Some(_) => &["--help"],
     }
@@ -194,7 +200,7 @@ pub fn parse(words: &[String]) -> Result<Args, Instead> {
             continue;
         };
         let room = match command {
-            "scan" => !paths_done,
+            "scan" | "clean" => !paths_done,
             "top" | "why" => args.paths.is_empty(),
             _ => false,
         };
