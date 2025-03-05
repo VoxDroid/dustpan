@@ -4,15 +4,34 @@
 mod temp;
 
 use std::sync::atomic::AtomicBool;
+use std::sync::Mutex;
 
 use dustpan_cli::{run, Env};
+use dustpan_core::recycle::{Hands, RecycleError};
 use dustpan_core::Places;
 use temp::{exists, Temp};
+
+/// Recycling is only written down.
+#[derive(Default)]
+struct Noting {
+    gone: Mutex<Vec<String>>,
+}
+
+impl Hands for Noting {
+    fn elevated(&self) -> bool {
+        false
+    }
+    fn recycle(&self, path: &str, _: &AtomicBool) -> Result<String, RecycleError> {
+        self.gone.lock().unwrap().push(path.to_string());
+        Ok("bin".into())
+    }
+}
 
 struct Computer {
     temp: Temp,
     home: String,
     target: String,
+    hands: Noting,
     code: u8,
 }
 
@@ -26,6 +45,7 @@ fn computer() -> Computer {
         temp,
         home,
         target,
+        hands: Noting::default(),
         code: 0,
     }
 }
@@ -35,8 +55,8 @@ impl Computer {
         self.temp.write(&format!("sam\\{name}"), &vec![b'x'; size])
     }
 
-    /// Run a command; returns both outputs together.
-    fn run(&mut self, args: &[&str]) -> String {
+    /// Run a command with somebody typing `answers`; returns both outputs together.
+    fn typed(&mut self, args: &[&str], answers: &[&str]) -> String {
         let home = self.home.clone();
         let places = move || {
             Ok(Places {
@@ -49,17 +69,29 @@ impl Computer {
         };
         let words: Vec<String> = args.iter().map(ToString::to_string).collect();
         let (mut out, mut err) = (Vec::new(), Vec::new());
+        let mut answers = answers.iter();
+        let mut input = || answers.next().map(ToString::to_string);
         self.code = run(
             &words,
             Env {
                 places: &places,
                 out: &mut out,
                 err: &mut err,
+                input: &mut input,
                 progress: false,
+                hands: &self.hands,
                 cancel: &AtomicBool::new(false),
             },
         );
         String::from_utf8(out).unwrap() + &String::from_utf8(err).unwrap()
+    }
+
+    fn run(&mut self, args: &[&str]) -> String {
+        self.typed(args, &[])
+    }
+
+    fn gone(&self) -> Vec<String> {
+        std::mem::take(&mut *self.hands.gone.lock().unwrap())
     }
 }
 
@@ -91,6 +123,18 @@ fn errors_are_one_plain_line() {
     let text = c.run(&["top", &path]);
     assert_eq!((c.code, text.matches('\n').count()), (1, 1), "{text}");
     assert!(text.ends_with(&format!(": {path}\n")), "{text}");
+}
+
+#[test]
+fn clean_takes_only_what_is_in_the_list() {
+    let mut c = computer();
+    c.typed(&["clean"], &["1"]);
+    assert_eq!(c.gone(), [c.target.clone()]);
+    for answers in [&[""][..], &["2"], &["x"], &[]] {
+        c.typed(&["clean"], answers);
+        assert!(c.gone().is_empty(), "{answers:?}");
+    }
+    assert!(exists(&c.target));
 }
 
 #[test]
@@ -142,12 +186,21 @@ fn known_places() {
 }
 
 #[test]
-fn small_things_are_shown_together() {
+fn small_things_are_shown_and_cleaned_together() {
     let mut c = computer();
-    for part in ["a", "b"] {
-        c.write(&format!("app\\{part}\\__pycache__\\m.cpython-39.pyc"), 6_000_000);
-    }
+    let names: Vec<String> = ["a", "b"]
+        .map(|p| c.write(&format!("app\\{p}\\__pycache__\\m.cpython-39.pyc"), 6_000_000))
+        .to_vec();
     assert!(c.run(&["scan"]).contains("2 in app"));
+    c.typed(&["clean"], &["2"]);
+    let mut folders: Vec<String> = names.iter().map(|n| dustpan_core::paths::parent(n)).collect();
+    let mut gone = c.gone();
+    folders.sort();
+    gone.sort();
+    assert_eq!(gone, folders);
+    assert!(c
+        .run(&["scan", "--each", "--min", "0"])
+        .contains("a\\__pycache__"));
 }
 
 #[test]

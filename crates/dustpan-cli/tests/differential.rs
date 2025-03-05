@@ -12,7 +12,7 @@ use std::process::{Command, Stdio};
 use std::sync::atomic::AtomicBool;
 
 use dustpan_cli::{run, Env};
-use dustpan_core::{ages, paths, pick::pick, sizes, table::shorten, Places};
+use dustpan_core::{ages, paths, pick::pick, sizes, table::shorten, Places, System};
 use temp::Temp;
 
 struct Random(u64);
@@ -194,7 +194,9 @@ fn ours(home: &str, words: &[String]) -> (u8, String) {
             places: &|| Ok(found.clone()),
             out: &mut out,
             err: &mut err,
+            input: &mut || None,
             progress: false,
+            hands: &System,
             cancel: &AtomicBool::new(false),
         },
     );
