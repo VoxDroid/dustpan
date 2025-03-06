@@ -17,8 +17,8 @@ use dustpan_core::report::{self, visible, Row};
 use dustpan_core::rules::{by_key, Look};
 use dustpan_core::table::{columns, shorten};
 use dustpan_core::{
-    advice, biggest, measure_until, paths, rules, scan_all, sizes, strerror, Answer, Cleaner, Examiner, Find,
-    Guard, Hands, MemoryLog, NoPlaces, Places, Progress, RealDisk,
+    advice, biggest, measure_until, paths, pick::pick, rules, scan_all, sizes, strerror, Answer, Cleaner,
+    Examiner, Find, Guard, Hands, MemoryLog, NoPlaces, Places, Progress, RealDisk,
 };
 
 const DEFAULT_MIN: u64 = 10 << 20;
@@ -315,15 +315,11 @@ impl Run<'_> {
         Ok(answer.unwrap_or_default())
     }
 
-    /// Ask which one.
+    /// Ask which ones.
     fn choose<'r>(&mut self, rows: &'r [Row]) -> Result<Vec<&'r Row>, End> {
-        let words = self.ask("\nWhich number? (Enter for none) ")?;
-        let number: usize = words.trim().parse().unwrap_or(0);
-        Ok(number
-            .checked_sub(1)
-            .and_then(|n| rows.get(n))
-            .into_iter()
-            .collect())
+        let words = self.ask("\nWhich numbers? (like 1 3-5, Enter for none) ")?;
+        let numbers = pick(&words, rows.len()).unwrap_or_default();
+        Ok(numbers.into_iter().map(|n| &rows[n - 1]).collect())
     }
 
     fn top(&mut self, args: &Args) -> Result<u8, End> {
