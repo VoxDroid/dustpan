@@ -18,7 +18,7 @@ use dustpan_core::rules::{by_key, Look};
 use dustpan_core::table::{columns, shorten};
 use dustpan_core::{
     advice, biggest, measure_until, paths, pick::pick, rules, scan_all, sizes, strerror, Answer, Cleaner,
-    Examiner, Find, Guard, Hands, MemoryLog, NoPlaces, Places, Progress, RealDisk,
+    Examiner, Find, Guard, Hands, Log, NoPlaces, Places, Progress, RealDisk,
 };
 
 const DEFAULT_MIN: u64 = 10 << 20;
@@ -298,7 +298,7 @@ impl Run<'_> {
             return Ok(0);
         }
         let chosen = self.choose(&rows)?;
-        let log = MemoryLog::default();
+        let log = Log::new(&paths::join(&examiner.guard.places.local, "dustpan"));
         let cleaner = Cleaner::new(&examiner, &log, self.hands);
         for row in chosen {
             cleaner.clean(&row.finds, self.cancel);
