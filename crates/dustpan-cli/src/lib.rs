@@ -301,7 +301,12 @@ impl Run<'_> {
         let log = Log::new(&paths::join(&examiner.guard.places.local, "dustpan"));
         let cleaner = Cleaner::new(&examiner, &log, self.hands);
         for row in chosen {
-            cleaner.clean(&row.finds, self.cancel);
+            let results = cleaner.clean(&row.finds, self.cancel);
+            for (find, result) in row.finds.iter().zip(&results) {
+                if !result.done {
+                    say!(self, "{} stayed.", report::short(&find.path, &base));
+                }
+            }
         }
         self.stop_here()?;
         Ok(0)
