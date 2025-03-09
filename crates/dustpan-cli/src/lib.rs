@@ -301,6 +301,10 @@ impl Run<'_> {
             return Ok(0);
         }
         let chosen = self.choose(&rows)?;
+        if chosen.is_empty() {
+            say!(self, "Nothing was changed.");
+            return Ok(0);
+        }
         let log = Log::new(&paths::join(&examiner.guard.places.local, "dustpan"));
         let cleaner = Cleaner::new(&examiner, &log, self.hands);
         for row in chosen {
