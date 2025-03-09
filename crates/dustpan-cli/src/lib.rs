@@ -285,7 +285,10 @@ impl Run<'_> {
         }
         if !rows.is_empty() {
             let total = report::total(&rows);
-            say!(self, "\n{total} in all. Nothing was changed.");
+            say!(
+                self,
+                "\n{total} in all. Nothing was changed; clean lets you choose from this list."
+            );
         }
         Ok(0)
     }

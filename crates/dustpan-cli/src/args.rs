@@ -25,7 +25,7 @@ pub enum Instead {
 const TOP_USAGE: &str = "usage: dustpan [-h] [--version] command ...";
 pub const HELP: &str = "usage: dustpan [-h] [--version] command ...
 
-Find what eats a Windows drive.
+Find what eats a Windows drive, and clean only what you confirm.
 
 positional arguments:
   command

@@ -1,4 +1,4 @@
-//! Finds what eats a Windows drive.
+//! Finds what eats a Windows drive, and cleans only what somebody confirms.
 //!
 //! When in doubt it refuses: a folder that stays costs some space, a folder that
 //! goes by mistake costs somebody's work.
