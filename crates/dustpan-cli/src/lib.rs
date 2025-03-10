@@ -327,11 +327,20 @@ impl Run<'_> {
         Ok(answer.unwrap_or_default())
     }
 
-    /// Ask which ones.
+    /// Ask which ones, and ask for the word that means yes.
     fn choose<'r>(&mut self, rows: &'r [Row]) -> Result<Vec<&'r Row>, End> {
         let words = self.ask("\nWhich numbers? (like 1 3-5, Enter for none) ")?;
         let numbers = pick(&words, rows.len()).unwrap_or_default();
-        Ok(numbers.into_iter().map(|n| &rows[n - 1]).collect())
+        let chosen: Vec<&Row> = numbers.into_iter().map(|n| &rows[n - 1]).collect();
+        if chosen.is_empty() {
+            return Ok(chosen);
+        }
+        let typed = self.ask("\nType 'yes' to put these in the Recycle Bin: ")?;
+        Ok(if typed.trim().to_lowercase() == "yes" {
+            chosen
+        } else {
+            Vec::new()
+        })
     }
 
     fn top(&mut self, args: &Args) -> Result<u8, End> {
