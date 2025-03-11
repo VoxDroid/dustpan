@@ -300,7 +300,7 @@ impl Run<'_> {
         if rows.is_empty() {
             return Ok(0);
         }
-        let chosen = self.choose(&rows)?;
+        let chosen = self.choose(&rows, &base)?;
         if chosen.is_empty() {
             say!(self, "Nothing was changed.");
             return Ok(0);
@@ -327,15 +327,20 @@ impl Run<'_> {
         Ok(answer.unwrap_or_default())
     }
 
-    /// Ask which ones, and ask for the word that means yes.
-    fn choose<'r>(&mut self, rows: &'r [Row]) -> Result<Vec<&'r Row>, End> {
+    /// Ask which ones, show them again, and ask for the word that means yes.
+    fn choose<'r>(&mut self, rows: &'r [Row], base: &str) -> Result<Vec<&'r Row>, End> {
         let words = self.ask("\nWhich numbers? (like 1 3-5, Enter for none) ")?;
         let numbers = pick(&words, rows.len()).unwrap_or_default();
         let chosen: Vec<&Row> = numbers.into_iter().map(|n| &rows[n - 1]).collect();
+        if !chosen.is_empty() {
+            say!(self, "\nThis goes to the Recycle Bin:");
+            say!(self, "{}", report::chosen(&chosen, base).join("\n"));
+        }
         if chosen.is_empty() {
             return Ok(chosen);
         }
-        let typed = self.ask("\nType 'yes' to put these in the Recycle Bin: ")?;
+        let total = report::total(chosen.iter().copied());
+        let typed = self.ask(&format!("\n{total} in all. Type 'yes' to go on: "))?;
         Ok(if typed.trim().to_lowercase() == "yes" {
             chosen
         } else {
