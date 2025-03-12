@@ -29,7 +29,7 @@ mod watch;
 #[allow(unsafe_code)]
 mod win;
 
-pub use clean::{Cleaner, Outcome};
+pub use clean::{Cleaner, Outcome, Stopped};
 pub use disk::{Disk, Entry, Identity, Link, RealDisk};
 pub use examine::{Answer, Evidence, Examiner, Find, Left};
 pub use guard::Guard;

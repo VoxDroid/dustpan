@@ -309,6 +309,7 @@ impl Run<'_> {
         let cleaner = Cleaner::new(&examiner, &log, self.hands);
         for row in chosen {
             let results = cleaner.clean(&row.finds, self.cancel);
+            let results = results.map_err(|stopped| End::Stopped(stopped.message))?;
             for (find, result) in row.finds.iter().zip(&results) {
                 if !result.done {
                     say!(self, "{} stayed.", report::short(&find.path, &base));

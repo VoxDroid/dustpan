@@ -1,6 +1,6 @@
 //! Cleans what was chosen, after looking at it all over again.
 
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::examine::{Answer, Examiner, Find};
 use crate::log::History;
@@ -14,6 +14,23 @@ pub struct Outcome {
     pub done: bool,
     pub text: String,
 }
+
+/// The cancel flag was set while cleaning.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Stopped {
+    /// What somebody has to know, such as where something is left; may be empty.
+    pub message: String,
+    /// What was finished before, in the order of the finds.
+    pub outcomes: Vec<Outcome>,
+}
+
+impl std::fmt::Display for Stopped {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.message)
+    }
+}
+
+impl std::error::Error for Stopped {}
 
 pub struct Cleaner<'a> {
     examiner: &'a Examiner,
@@ -29,6 +46,13 @@ impl std::fmt::Debug for Cleaner<'_> {
     }
 }
 
+fn stopped(message: impl Into<String>, outcomes: Vec<Outcome>) -> Stopped {
+    Stopped {
+        message: message.into(),
+        outcomes,
+    }
+}
+
 impl<'a> Cleaner<'a> {
     /// `hands` must belong to the same disk as `examiner`.
     pub fn new(examiner: &'a Examiner, log: &'a dyn History, hands: &'a dyn Hands) -> Self {
@@ -41,49 +65,69 @@ impl<'a> Cleaner<'a> {
     }
 
     /// An outcome for each of the finds of one rule. What goes wrong on the disk is
-    /// told in the outcome.
-    pub fn clean(&self, finds: &[Find], cancel: &AtomicBool) -> Vec<Outcome> {
+    /// told in the outcome; only the cancel flag ends it early.
+    pub fn clean(&self, finds: &[Find], cancel: &AtomicBool) -> Result<Vec<Outcome>, Stopped> {
+        if cancel.load(Ordering::SeqCst) {
+            return Err(stopped("", Vec::new()));
+        }
         if self.hands.elevated() {
             let text = "run this without administrator rights";
-            return finds
+            return Ok(finds
                 .iter()
                 .map(|_| Outcome {
                     done: false,
                     text: text.into(),
                 })
-                .collect();
+                .collect());
         }
-        finds.iter().map(|find| self.clean_one(find, cancel)).collect()
+        let mut outcomes = Vec::new();
+        for find in finds {
+            if cancel.load(Ordering::SeqCst) {
+                return Err(stopped("", outcomes));
+            }
+            match self.clean_one(find, cancel) {
+                Ok(outcome) => outcomes.push(outcome),
+                Err(message) => return Err(stopped(message, outcomes)),
+            }
+        }
+        Ok(outcomes)
     }
 
-    fn clean_one(&self, find: &Find, cancel: &AtomicBool) -> Outcome {
+    /// An error is the message of a stop.
+    fn clean_one(&self, find: &Find, cancel: &AtomicBool) -> Result<Outcome, String> {
         let now = self.again(find, cancel);
+        if cancel.load(Ordering::SeqCst) {
+            return Err(String::new());
+        }
         if !now.is_empty() {
-            return Outcome {
+            return Ok(Outcome {
                 done: false,
                 text: now,
-            };
+            });
         }
         let failed = |why: String| {
             self.note("failed", &[find], &why);
-            Outcome {
+            Ok(Outcome {
                 done: false,
                 text: why,
-            }
+            })
         };
         if let Err(error) = self.log.add("recycling", &[find], "") {
             return failed(strerror(&error));
         }
         match self.hands.recycle(&find.path, cancel) {
             Ok(_) => {}
-            Err(RecycleError::Stopped) => return failed("stopped".into()),
+            Err(RecycleError::Stopped) => {
+                self.note("stopped", &[find], "");
+                return Err(String::new());
+            }
             Err(RecycleError::Not(NotRecycled(why))) => return failed(why),
         }
         self.note("recycled", &[find], "");
-        Outcome {
+        Ok(Outcome {
             done: true,
             text: "recycled".into(),
-        }
+        })
     }
 
     /// Log something that already happened; a full disk must not hide it.
