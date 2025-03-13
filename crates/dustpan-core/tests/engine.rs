@@ -618,7 +618,9 @@ fn recycles_what_was_found() {
     let examiner = examiner(Arc::new(rust()));
     let (log, hands) = (MemoryLog::default(), Recorder::default());
     let find = found(examiner.examine(by_key("rust-target").unwrap(), TARGET));
-    let done = Cleaner::new(&examiner, &log, &hands).clean(&[find], &go());
+    let done = Cleaner::new(&examiner, &log, &hands)
+        .clean(&[find], &go())
+        .unwrap();
     assert!(done[0].done);
     assert_eq!(hands.gone().len(), 1);
     assert_eq!(how(&log), ["recycling", "recycled"]);
@@ -639,7 +641,9 @@ fn looks_again_first() {
         change(&disk);
         let examiner = examiner(Arc::new(disk));
         let (log, hands) = (MemoryLog::default(), Recorder::default());
-        let done = Cleaner::new(&examiner, &log, &hands).clean(std::slice::from_ref(&find), &go());
+        let done = Cleaner::new(&examiner, &log, &hands)
+            .clean(std::slice::from_ref(&find), &go())
+            .unwrap();
         assert!(!done[0].done);
         assert!(hands.gone().is_empty() && log.lines().is_empty());
     }
@@ -663,10 +667,12 @@ fn errors_are_told_and_no_log_means_no_cleaning() {
         refuse: Some("in use".into()),
         ..Recorder::default()
     };
-    let done = Cleaner::new(&examiner, &log, &hands).clean(finds, &go());
+    let done = Cleaner::new(&examiner, &log, &hands).clean(finds, &go()).unwrap();
     assert_eq!((done[0].done, done[0].text.as_str()), (false, "in use"));
     let hands = Recorder::default();
-    let done = Cleaner::new(&examiner, &Full, &hands).clean(finds, &go());
+    let done = Cleaner::new(&examiner, &Full, &hands)
+        .clean(finds, &go())
+        .unwrap();
     assert!(!done[0].done && hands.gone().is_empty());
 }
 
@@ -683,7 +689,7 @@ fn a_demo_cleaning_changes_the_demo() {
     let log = MemoryLog::default();
     let cleaner = Cleaner::new(&examiner, &log, &*disk);
     for find in &finds {
-        let done = cleaner.clean(std::slice::from_ref(find), &go());
+        let done = cleaner.clean(std::slice::from_ref(find), &go()).unwrap();
         assert!(done[0].done, "{done:?}");
     }
     assert!(scanned(HOME).is_empty());
@@ -706,7 +712,9 @@ fn nothing_is_cleaned_with_administrator_rights() {
     let examiner = examiner(Arc::new(rust()));
     let find = found(examiner.examine(by_key("rust-target").unwrap(), TARGET));
     let log = MemoryLog::default();
-    let done = Cleaner::new(&examiner, &log, &Admin).clean(&[find], &go());
+    let done = Cleaner::new(&examiner, &log, &Admin)
+        .clean(&[find], &go())
+        .unwrap();
     assert!(!done[0].done && log.lines().is_empty());
 }
 
