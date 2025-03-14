@@ -118,7 +118,8 @@ impl<'a> Cleaner<'a> {
         match self.hands.recycle(&find.path, cancel) {
             Ok(_) => {}
             Err(RecycleError::Stopped) => {
-                self.note("stopped", &[find], "");
+                let gone = matches!(self.examiner.disk.look(&find.path), Ok(None));
+                self.note(if gone { "recycled" } else { "stopped" }, &[find], "");
                 return Err(String::new());
             }
             Err(RecycleError::Not(NotRecycled(why))) => return failed(why),
