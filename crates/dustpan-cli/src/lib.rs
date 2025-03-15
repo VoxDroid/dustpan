@@ -340,9 +340,13 @@ impl Run<'_> {
         if chosen.is_empty() {
             return Ok(chosen);
         }
+        let count: usize = chosen.iter().map(|row| row.finds.len()).sum();
+        let word = format!("recycle {count}");
         let total = report::total(chosen.iter().copied());
-        let typed = self.ask(&format!("\n{total} in all. Type 'yes' to go on: "))?;
-        Ok(if typed.trim().to_lowercase() == "yes" {
+        let typed = self.ask(&format!(
+            "\n{total} in all. Type '{word}', the number of things, to go on: "
+        ))?;
+        Ok(if typed.trim().to_lowercase() == word {
             chosen
         } else {
             Vec::new()
