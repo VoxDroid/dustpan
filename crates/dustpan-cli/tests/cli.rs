@@ -128,9 +128,9 @@ fn errors_are_one_plain_line() {
 #[test]
 fn clean_asks_twice() {
     let mut c = computer();
-    c.typed(&["clean"], &["1", "yes"]);
+    c.typed(&["clean"], &["1", "recycle 1"]);
     assert_eq!(c.gone(), [c.target.clone()]);
-    for answers in [&["1", "no"][..], &["1", ""], &[""], &["2"], &["1"], &[]] {
+    for answers in [&["1", "yes"][..], &["1", ""], &[""], &["2"], &["1"], &[]] {
         c.typed(&["clean"], answers);
         assert!(c.gone().is_empty(), "{answers:?}");
     }
@@ -192,9 +192,9 @@ fn small_things_are_shown_and_cleaned_together() {
         .map(|p| c.write(&format!("app\\{p}\\__pycache__\\m.cpython-39.pyc"), 6_000_000))
         .to_vec();
     assert!(c.run(&["scan"]).contains("2 in app"));
-    c.typed(&["clean"], &["2", "y"]);
+    c.typed(&["clean"], &["2", "recycle 1"]);
     assert!(c.gone().is_empty());
-    c.typed(&["clean"], &["2", "yes"]);
+    c.typed(&["clean"], &["2", "recycle 2"]);
     let mut folders: Vec<String> = names.iter().map(|n| dustpan_core::paths::parent(n)).collect();
     let mut gone = c.gone();
     folders.sort();
