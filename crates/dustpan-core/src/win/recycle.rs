@@ -1,5 +1,6 @@
 //! IFileOperation with a listener that only lets one item go, and only to the bin.
 
+use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::ptr::NonNull;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -144,12 +145,16 @@ impl IFileOperationProgressSink_Impl for Listener_Impl {
         Ok(())
     }
     fn PreDeleteItem(&self, flags: u32, item: Ref<'_, IShellItem>) -> windows::core::Result<()> {
-        let allowed = may_go(
-            &self.0.path,
-            self.0.stopped(),
-            flags,
-            &item.as_ref().map(path_of).unwrap_or_default(),
-        );
+        // Anything that goes wrong in here is a no.
+        let allowed = catch_unwind(AssertUnwindSafe(|| {
+            may_go(
+                &self.0.path,
+                self.0.stopped(),
+                flags,
+                &item.as_ref().map(path_of).unwrap_or_default(),
+            )
+        }))
+        .unwrap_or(false);
         self.0.heard().allowed = allowed;
         if allowed {
             Ok(())
@@ -164,7 +169,9 @@ impl IFileOperationProgressSink_Impl for Listener_Impl {
         result: HRESULT,
         new: Ref<'_, IShellItem>,
     ) -> windows::core::Result<()> {
-        let bin_path = new.as_ref().map(path_of);
+        let bin_path = catch_unwind(AssertUnwindSafe(|| new.as_ref().map(path_of)))
+            .ok()
+            .flatten();
         let mut heard = self.0.heard();
         heard.result = Some(result.0);
         heard.bin_path = bin_path.unwrap_or_default();
