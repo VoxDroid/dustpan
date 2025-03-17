@@ -66,7 +66,12 @@ impl<'a> Cleaner<'a> {
 
     /// An outcome for each of the finds of one rule. What goes wrong on the disk is
     /// told in the outcome; only the cancel flag ends it early.
-    pub fn clean(&self, finds: &[Find], cancel: &AtomicBool) -> Result<Vec<Outcome>, Stopped> {
+    pub fn clean(
+        &self,
+        finds: &[Find],
+        progress: &dyn Fn(&str),
+        cancel: &AtomicBool,
+    ) -> Result<Vec<Outcome>, Stopped> {
         if cancel.load(Ordering::SeqCst) {
             return Err(stopped("", Vec::new()));
         }
@@ -85,6 +90,7 @@ impl<'a> Cleaner<'a> {
             if cancel.load(Ordering::SeqCst) {
                 return Err(stopped("", outcomes));
             }
+            progress(&find.path);
             match self.clean_one(find, cancel) {
                 Ok(outcome) => outcomes.push(outcome),
                 Err(message) => return Err(stopped(message, outcomes)),
