@@ -18,7 +18,10 @@ use windows::Win32::Storage::FileSystem::{
     WIN32_FIND_DATAW,
 };
 use windows::Win32::System::Com::CoTaskMemFree;
-use windows::Win32::System::Console::{SetConsoleCtrlHandler, CTRL_BREAK_EVENT, CTRL_C_EVENT};
+use windows::Win32::System::Console::{
+    GetConsoleMode, GetStdHandle, SetConsoleCtrlHandler, CONSOLE_MODE, CTRL_BREAK_EVENT, CTRL_C_EVENT,
+    STD_INPUT_HANDLE, STD_OUTPUT_HANDLE,
+};
 use windows::Win32::System::SystemInformation::GetLocalTime;
 use windows::Win32::UI::Shell::{IsUserAnAdmin, SHGetKnownFolderPath, KF_FLAG_DEFAULT};
 
@@ -302,6 +305,14 @@ pub fn local_time() -> [u16; 6] {
         now.wMinute,
         now.wSecond,
     ]
+}
+
+pub fn at_a_console() -> bool {
+    [STD_INPUT_HANDLE, STD_OUTPUT_HANDLE].into_iter().all(|which| {
+        let mut mode = CONSOLE_MODE(0);
+        // SAFETY: only reads the mode of a standard handle into a local.
+        unsafe { GetStdHandle(which).and_then(|handle| GetConsoleMode(handle, &mut mode)) }.is_ok()
+    })
 }
 
 static STOP: OnceLock<fn()> = OnceLock::new();

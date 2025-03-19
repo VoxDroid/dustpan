@@ -30,6 +30,8 @@ pub struct Env<'a> {
     pub err: &'a mut dyn Write,
     /// A line that somebody typed, or None at the end of input.
     pub input: &'a mut dyn FnMut() -> Option<String>,
+    /// Somebody sits at a console: needed for cleaning.
+    pub console: bool,
     /// Standard error is a console, which gets the progress line.
     pub progress: bool,
     pub hands: &'a dyn Hands,
@@ -39,7 +41,7 @@ pub struct Env<'a> {
 impl std::fmt::Debug for Env<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Env")
-            .field("progress", &self.progress)
+            .field("console", &self.console)
             .finish_non_exhaustive()
     }
 }
@@ -92,6 +94,7 @@ struct Run<'a> {
     out: &'a mut dyn Write,
     line: Line<'a>,
     input: &'a mut dyn FnMut() -> Option<String>,
+    console: bool,
     hands: &'a dyn Hands,
     cancel: &'a AtomicBool,
 }
@@ -108,6 +111,7 @@ pub fn run(words: &[String], env: Env) -> u8 {
         out,
         err,
         input,
+        console,
         progress,
         hands,
         cancel,
@@ -122,6 +126,7 @@ pub fn run(words: &[String], env: Env) -> u8 {
         out,
         line,
         input,
+        console,
         hands,
         cancel,
     };
@@ -294,6 +299,11 @@ impl Run<'_> {
     }
 
     fn clean(&mut self, args: &Args) -> Result<u8, End> {
+        if !self.console {
+            return Err(End::Exit(
+                "Cleaning needs a person at the keyboard. Use scan to only look.".into(),
+            ));
+        }
         let examiner = self.examiner(args)?;
         let (rows, everything, base) = self.look_around(&examiner, args)?;
         self.show(&examiner, args, &rows, &everything, &base);

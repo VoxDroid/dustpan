@@ -43,6 +43,7 @@ fn main() -> ExitCode {
             out: &mut out,
             err: &mut err,
             input: &mut input,
+            console: dustpan_core::at_a_console(),
             progress: io::stderr().is_terminal(),
             hands: &System,
             cancel: &CANCEL,

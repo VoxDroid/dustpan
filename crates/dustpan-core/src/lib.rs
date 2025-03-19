@@ -55,6 +55,11 @@ pub fn is_admin() -> bool {
     win::is_admin()
 }
 
+/// True when both input and output are a console window, so that somebody is there.
+pub fn at_a_console() -> bool {
+    win::at_a_console()
+}
+
 /// Calls `stop` whenever Ctrl+C or Ctrl+Break is pressed in the console, instead of
 /// letting Windows end the process.
 pub fn on_ctrl_c(stop: fn()) -> std::io::Result<()> {
