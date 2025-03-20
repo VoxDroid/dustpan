@@ -32,6 +32,7 @@ struct Computer {
     home: String,
     target: String,
     hands: Noting,
+    console: bool,
     code: u8,
 }
 
@@ -46,6 +47,7 @@ fn computer() -> Computer {
         home,
         target,
         hands: Noting::default(),
+        console: true,
         code: 0,
     }
 }
@@ -78,6 +80,7 @@ impl Computer {
                 out: &mut out,
                 err: &mut err,
                 input: &mut input,
+                console: self.console,
                 progress: false,
                 hands: &self.hands,
                 cancel: &AtomicBool::new(false),
@@ -135,6 +138,16 @@ fn clean_asks_twice() {
         assert!(c.gone().is_empty(), "{answers:?}");
     }
     assert!(exists(&c.target));
+}
+
+#[test]
+fn clean_needs_a_person() {
+    let mut c = computer();
+    c.console = false;
+    assert!(c
+        .typed(&["clean"], &["1", "recycle 1"])
+        .contains("needs a person"));
+    assert!(c.gone().is_empty());
 }
 
 #[test]

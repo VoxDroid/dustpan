@@ -195,6 +195,7 @@ fn ours(home: &str, words: &[String]) -> (u8, String) {
             out: &mut out,
             err: &mut err,
             input: &mut || None,
+            console: false,
             progress: false,
             hands: &System,
             cancel: &AtomicBool::new(false),
