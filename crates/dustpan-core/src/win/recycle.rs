@@ -1,5 +1,6 @@
 //! IFileOperation with a listener that only lets one item go, and only to the bin.
 
+use std::ffi::c_void;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::ptr::NonNull;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -8,7 +9,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use windows::core::{implement, Ref, HRESULT, PCWSTR};
 use windows::Win32::Foundation::{E_ABORT, RPC_E_CHANGED_MODE};
 use windows::Win32::System::Com::{
-    CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_ALL, COINIT_APARTMENTTHREADED,
+    CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, CLSCTX_ALL, COINIT_APARTMENTTHREADED,
 };
 use windows::Win32::UI::Shell::{
     FileOperation, IFileOperation, IFileOperationProgressSink, IFileOperationProgressSink_Impl, IShellItem,
@@ -28,12 +29,14 @@ const FLAGS: u32 = 0x4          // FOF_SILENT
 
 /// The path of a shell item, or '' when it has none.
 fn path_of(item: &IShellItem) -> String {
-    // SAFETY: the item is alive, and the string is read at once.
+    // SAFETY: the item is alive. The string is read before it is freed, exactly once.
     unsafe {
         let Ok(text) = item.GetDisplayName(SIGDN_FILESYSPATH) else {
             return String::new();
         };
-        text.to_string().unwrap_or_default()
+        let path = text.to_string().unwrap_or_default();
+        CoTaskMemFree(Some(text.0.cast::<c_void>().cast_const()));
+        path
     }
 }
 
