@@ -343,7 +343,8 @@ impl Run<'_> {
     /// Ask which ones, show them again, and ask for the word that means yes.
     fn choose<'r>(&mut self, rows: &'r [Row], base: &str) -> Result<Vec<&'r Row>, End> {
         let words = self.ask("\nWhich numbers? (like 1 3-5, Enter for none) ")?;
-        let numbers = pick(&words, rows.len()).unwrap_or_default();
+        let numbers =
+            pick(&words, rows.len()).map_err(|error| End::Exit(format!("{error}. Nothing was changed.")))?;
         let chosen: Vec<&Row> = numbers.into_iter().map(|n| &rows[n - 1]).collect();
         if !chosen.is_empty() {
             say!(self, "\nThis goes to the Recycle Bin:");
