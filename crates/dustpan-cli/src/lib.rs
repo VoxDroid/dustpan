@@ -304,6 +304,10 @@ impl Run<'_> {
                 "Cleaning needs a person at the keyboard. Use scan to only look.".into(),
             ));
         }
+        if self.hands.elevated() {
+            let text = "Please run this without administrator rights. Nothing it cleans needs them.";
+            return Err(End::Exit(text.into()));
+        }
         let examiner = self.examiner(args)?;
         let (rows, everything, base) = self.look_around(&examiner, args)?;
         self.show(&examiner, args, &rows, &everything, &base);
