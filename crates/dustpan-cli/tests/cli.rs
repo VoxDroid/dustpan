@@ -15,11 +15,12 @@ use temp::{exists, Temp};
 #[derive(Default)]
 struct Noting {
     gone: Mutex<Vec<String>>,
+    admin: bool,
 }
 
 impl Hands for Noting {
     fn elevated(&self) -> bool {
-        false
+        self.admin
     }
     fn recycle(&self, path: &str, _: &AtomicBool) -> Result<String, RecycleError> {
         self.gone.lock().unwrap().push(path.to_string());
@@ -141,12 +142,15 @@ fn clean_asks_twice() {
 }
 
 #[test]
-fn clean_needs_a_person() {
+fn clean_needs_a_person_without_admin_rights() {
     let mut c = computer();
     c.console = false;
     assert!(c
         .typed(&["clean"], &["1", "recycle 1"])
         .contains("needs a person"));
+    c.console = true;
+    c.hands.admin = true;
+    assert!(c.typed(&["clean"], &["1", "recycle 1"]).contains("administrator"));
     assert!(c.gone().is_empty());
 }
 
