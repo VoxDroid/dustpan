@@ -341,7 +341,7 @@ impl Run<'_> {
         let _ = self.out.flush();
         let answer = (self.input)();
         self.stop_here()?;
-        Ok(answer.unwrap_or_default())
+        answer.ok_or_else(|| End::Stopped(String::new()))
     }
 
     /// Ask which ones, show them again, and ask for the word that means yes.
