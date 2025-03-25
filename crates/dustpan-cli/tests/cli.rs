@@ -138,6 +138,7 @@ fn clean_asks_twice() {
         c.typed(&["clean"], answers);
         assert!(c.gone().is_empty(), "{answers:?}");
     }
+    assert_eq!(c.code, 130);
     assert!(exists(&c.target));
 }
 
