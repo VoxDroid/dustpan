@@ -326,10 +326,14 @@ impl Run<'_> {
             let results = cleaner.clean(&row.finds, &|path| line.show(path), self.cancel);
             line.clear();
             let results = results.map_err(|stopped| End::Stopped(stopped.message))?;
-            for (find, result) in row.finds.iter().zip(&results) {
-                if !result.done {
-                    say!(self, "{} stayed.", report::short(&find.path, &base));
-                }
+            let failed: Vec<_> = row.finds.iter().zip(&results).filter(|(_, r)| !r.done).collect();
+            for (find, result) in &failed {
+                say!(
+                    self,
+                    "      {}: {}",
+                    report::short(&find.path, &base),
+                    result.text
+                );
             }
         }
         self.stop_here()?;
