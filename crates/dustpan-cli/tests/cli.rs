@@ -7,7 +7,7 @@ use std::sync::atomic::AtomicBool;
 use std::sync::Mutex;
 
 use dustpan_cli::{run, Env};
-use dustpan_core::recycle::{Hands, RecycleError};
+use dustpan_core::recycle::{Hands, NotRecycled, RecycleError};
 use dustpan_core::Places;
 use temp::{exists, Temp};
 
@@ -15,6 +15,7 @@ use temp::{exists, Temp};
 #[derive(Default)]
 struct Noting {
     gone: Mutex<Vec<String>>,
+    refuse: Vec<String>,
     admin: bool,
 }
 
@@ -23,6 +24,9 @@ impl Hands for Noting {
         self.admin
     }
     fn recycle(&self, path: &str, _: &AtomicBool) -> Result<String, RecycleError> {
+        if self.refuse.iter().any(|end| path.ends_with(end)) {
+            return Err(RecycleError::Not(NotRecycled("in use".into())));
+        }
         self.gone.lock().unwrap().push(path.to_string());
         Ok("bin".into())
     }
@@ -221,6 +225,17 @@ fn small_things_are_shown_and_cleaned_together() {
     assert!(c
         .run(&["scan", "--each", "--min", "0"])
         .contains("a\\__pycache__"));
+}
+
+#[test]
+fn what_stayed_is_named_with_its_reason() {
+    let mut c = computer();
+    c.write("app\\__pycache__\\m.cpython-39.pyc", 20);
+    c.write("app\\b\\__pycache__\\m.cpython-39.pyc", 10);
+    c.hands.refuse = vec!["b\\__pycache__".into(), c.target.clone()];
+    let text = c.typed(&["clean", "--min", "0"], &["1-2", "recycle 3"]);
+    assert!(text.contains("      app\\target: in use"), "{text}");
+    assert!(text.contains("      app\\b\\__pycache__: in use"), "{text}");
 }
 
 #[test]
