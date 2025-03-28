@@ -321,12 +321,14 @@ impl Run<'_> {
         }
         let log = Log::new(&paths::join(&examiner.guard.places.local, "dustpan"));
         let cleaner = Cleaner::new(&examiner, &log, self.hands);
+        let mut left = 0;
         for row in chosen {
             let line = &self.line;
             let results = cleaner.clean(&row.finds, &|path| line.show(path), self.cancel);
             line.clear();
             let results = results.map_err(|stopped| End::Stopped(stopped.message))?;
             let failed: Vec<_> = row.finds.iter().zip(&results).filter(|(_, r)| !r.done).collect();
+            left += failed.len();
             for (find, result) in &failed {
                 say!(
                     self,
@@ -337,7 +339,7 @@ impl Run<'_> {
             }
         }
         self.stop_here()?;
-        Ok(0)
+        Ok(u8::from(left > 0))
     }
 
     fn ask(&mut self, question: &str) -> Result<String, End> {
