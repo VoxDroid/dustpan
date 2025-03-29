@@ -236,6 +236,7 @@ fn what_stayed_is_named_with_its_reason() {
     let text = c.typed(&["clean", "--min", "0"], &["1-2", "recycle 3"]);
     assert!(text.contains("      app\\target: in use"), "{text}");
     assert!(text.contains("      app\\b\\__pycache__: in use"), "{text}");
+    assert_eq!(c.code, 1);
 }
 
 #[test]
