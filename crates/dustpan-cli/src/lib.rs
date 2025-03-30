@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 use args::{Args, Instead, HELP};
 use dustpan_core::disk::real_path;
 use dustpan_core::examine::now;
-use dustpan_core::report::{self, visible, Row};
+use dustpan_core::report::{self, thousands, visible, Row};
 use dustpan_core::rules::{by_key, Look};
 use dustpan_core::table::{columns, shorten};
 use dustpan_core::{
@@ -329,6 +329,19 @@ impl Run<'_> {
             let results = results.map_err(|stopped| End::Stopped(stopped.message))?;
             let failed: Vec<_> = row.finds.iter().zip(&results).filter(|(_, r)| !r.done).collect();
             left += failed.len();
+            let word = if failed.is_empty() {
+                "done"
+            } else if failed.len() < row.finds.len() {
+                "part"
+            } else {
+                "left"
+            };
+            let stayed = if word == "part" {
+                format!(", {} of them stayed", thousands(failed.len()))
+            } else {
+                String::new()
+            };
+            say!(self, "{word}  {}{stayed}", row.where_(&base));
             for (find, result) in &failed {
                 say!(
                     self,
