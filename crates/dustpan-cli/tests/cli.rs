@@ -234,8 +234,14 @@ fn what_stayed_is_named_with_its_reason() {
     c.write("app\\b\\__pycache__\\m.cpython-39.pyc", 10);
     c.hands.refuse = vec!["b\\__pycache__".into(), c.target.clone()];
     let text = c.typed(&["clean", "--min", "0"], &["1-2", "recycle 3"]);
-    assert!(text.contains("      app\\target: in use"), "{text}");
-    assert!(text.contains("      app\\b\\__pycache__: in use"), "{text}");
+    assert!(
+        text.contains("left  app\\target\n      app\\target: in use"),
+        "{text}"
+    );
+    assert!(
+        text.contains("part  2 in app, 1 of them stayed\n      app\\b\\__pycache__: in use"),
+        "{text}"
+    );
     assert_eq!(c.code, 1);
 }
 
