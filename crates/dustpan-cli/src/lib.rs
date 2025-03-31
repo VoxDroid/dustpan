@@ -342,12 +342,20 @@ impl Run<'_> {
                 String::new()
             };
             say!(self, "{word}  {}{stayed}", row.where_(&base));
-            for (find, result) in &failed {
+            for (find, result) in failed.iter().take(5) {
                 say!(
                     self,
                     "      {}: {}",
                     report::short(&find.path, &base),
                     result.text
+                );
+            }
+            if failed.len() > 5 {
+                say!(
+                    self,
+                    "      and {} more, see {}",
+                    thousands(failed.len() - 5),
+                    visible(&log.path)
                 );
             }
         }
