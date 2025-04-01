@@ -321,7 +321,7 @@ impl Run<'_> {
         }
         let log = Log::new(&paths::join(&examiner.guard.places.local, "dustpan"));
         let cleaner = Cleaner::new(&examiner, &log, self.hands);
-        let mut left = 0;
+        let (mut left, mut bin_used) = (0, false);
         for row in chosen {
             let line = &self.line;
             let results = cleaner.clean(&row.finds, &|path| line.show(path), self.cancel);
@@ -329,6 +329,7 @@ impl Run<'_> {
             let results = results.map_err(|stopped| End::Stopped(stopped.message))?;
             let failed: Vec<_> = row.finds.iter().zip(&results).filter(|(_, r)| !r.done).collect();
             left += failed.len();
+            bin_used |= results.iter().any(|r| r.text == "recycled");
             let word = if failed.is_empty() {
                 "done"
             } else if failed.len() < row.finds.len() {
@@ -360,6 +361,12 @@ impl Run<'_> {
             }
         }
         self.stop_here()?;
+        if bin_used {
+            say!(
+                self,
+                "\nThe space of recycled things comes back when you empty the Recycle Bin."
+            );
+        }
         Ok(u8::from(left > 0))
     }
 
