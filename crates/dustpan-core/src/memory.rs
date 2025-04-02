@@ -281,6 +281,19 @@ impl Hands for MemoryDisk {
         }
         Ok(format!("Recycle Bin\\{}", paths::name(path)))
     }
+
+    fn delete(&self, path: &str, folder: bool) -> io::Result<()> {
+        let mut state = self.write();
+        let inside = state.below.get(&paths::key(path));
+        if folder && inside.is_some_and(|inside| !inside.is_empty()) {
+            return Err(io::ErrorKind::DirectoryNotEmpty.into());
+        }
+        if state.take(path).is_empty() {
+            Err(missing())
+        } else {
+            Ok(())
+        }
+    }
 }
 
 /// The bytes of a git index of version 2, 3 or 4 that holds these names.

@@ -5,6 +5,7 @@
 //! along: just before the deletion it sees whether the item will be recycled, and
 //! stops everything when it will not.
 
+use std::io;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::{paths, win};
@@ -88,6 +89,8 @@ pub trait Hands: Sync {
     /// True when nothing may be cleaned because of administrator rights.
     fn elevated(&self) -> bool;
     fn recycle(&self, path: &str, cancel: &AtomicBool) -> Result<String, RecycleError>;
+    /// Delete one file, one empty folder or one link for good.
+    fn delete(&self, path: &str, folder: bool) -> io::Result<()>;
 }
 
 /// The real computer.
@@ -101,6 +104,15 @@ impl Hands for System {
 
     fn recycle(&self, path: &str, cancel: &AtomicBool) -> Result<String, RecycleError> {
         recycle(path, cancel)
+    }
+
+    fn delete(&self, path: &str, folder: bool) -> io::Result<()> {
+        let path = paths::wide(path);
+        if folder {
+            std::fs::remove_dir(path)
+        } else {
+            std::fs::remove_file(path)
+        }
     }
 }
 
