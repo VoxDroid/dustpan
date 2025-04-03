@@ -707,6 +707,9 @@ impl Hands for Admin {
     fn recycle(&self, _: &str, _: &AtomicBool) -> Result<String, RecycleError> {
         unreachable!()
     }
+    fn delete(&self, _: &str, _: bool) -> io::Result<()> {
+        unreachable!()
+    }
 }
 
 #[test]

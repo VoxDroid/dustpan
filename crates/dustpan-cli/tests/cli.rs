@@ -3,15 +3,16 @@
 #[path = "common/temp.rs"]
 mod temp;
 
+use std::io;
 use std::sync::atomic::AtomicBool;
 use std::sync::Mutex;
 
 use dustpan_cli::{run, Env};
 use dustpan_core::recycle::{Hands, NotRecycled, RecycleError};
-use dustpan_core::Places;
+use dustpan_core::{Places, System};
 use temp::{exists, Temp};
 
-/// Recycling is only written down.
+/// Deleting is real; recycling is only written down.
 #[derive(Default)]
 struct Noting {
     gone: Mutex<Vec<String>>,
@@ -29,6 +30,9 @@ impl Hands for Noting {
         }
         self.gone.lock().unwrap().push(path.to_string());
         Ok("bin".into())
+    }
+    fn delete(&self, path: &str, folder: bool) -> io::Result<()> {
+        System.delete(path, folder)
     }
 }
 

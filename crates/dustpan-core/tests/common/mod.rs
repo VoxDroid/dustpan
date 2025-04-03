@@ -1,6 +1,7 @@
 //! A made-up computer to go with `MemoryDisk`, as in the reference tests.
 #![allow(dead_code)]
 
+use std::io;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -99,5 +100,8 @@ impl Hands for Recorder {
         }
         self.gone.lock().unwrap().push(("bin", path.to_string()));
         Ok("bin".into())
+    }
+    fn delete(&self, _: &str, _: bool) -> io::Result<()> {
+        Ok(())
     }
 }
