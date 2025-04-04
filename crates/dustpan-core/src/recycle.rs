@@ -91,11 +91,16 @@ pub trait Hands: Sync {
     fn recycle(&self, path: &str, cancel: &AtomicBool) -> Result<String, RecycleError>;
     /// Delete one file, one empty folder or one link for good.
     fn delete(&self, path: &str, folder: bool) -> io::Result<()>;
+    /// `(path, is it a folder)` with what is inside a folder before the folder.
+    fn everything(&self, top: &str) -> io::Result<Vec<(String, bool)>>;
 }
 
 /// The real computer.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct System;
+
+const FOLDER: u32 = 0x10;
+const REPARSE: u32 = 0x400;
 
 impl Hands for System {
     fn elevated(&self) -> bool {
@@ -114,6 +119,32 @@ impl Hands for System {
             std::fs::remove_file(path)
         }
     }
+
+    fn everything(&self, top: &str) -> io::Result<Vec<(String, bool)>> {
+        let mut out = Vec::new();
+        walk(top, &mut out)?;
+        Ok(out)
+    }
+}
+
+/// What is inside a folder goes on the list before the folder.
+fn walk(path: &str, out: &mut Vec<(String, bool)>) -> io::Result<()> {
+    let attributes = win::stat(&paths::wide(path))?.attributes;
+    if attributes & REPARSE != 0 {
+        return Err(io::Error::other("there is a link inside"));
+    }
+    let folder = attributes & FOLDER != 0;
+    if folder {
+        let pattern = format!("{}\\*", paths::wide(path).trim_end_matches('\\'));
+        for item in win::search(&pattern)? {
+            // A name that cannot be written down cannot be checked either.
+            let name = String::from_utf16(&item.name)
+                .map_err(|_| io::Error::other("a name that is not valid text"))?;
+            walk(&paths::join(path, &name), out)?;
+        }
+    }
+    out.push((path.to_string(), folder));
+    Ok(())
 }
 
 #[cfg(test)]

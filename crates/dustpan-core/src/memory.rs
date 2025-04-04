@@ -294,6 +294,19 @@ impl Hands for MemoryDisk {
             Ok(())
         }
     }
+
+    fn everything(&self, top: &str) -> io::Result<Vec<(String, bool)>> {
+        let state = self.read_state();
+        let mut out = Vec::new();
+        let mut todo = vec![paths::key(top)];
+        while let Some(key) = todo.pop() {
+            let node = state.nodes.get(&key).ok_or_else(missing)?;
+            out.push((node.entry.path.clone(), node.entry.folder));
+            todo.extend(state.below.get(&key).into_iter().flatten().cloned());
+        }
+        out.reverse();
+        Ok(out)
+    }
 }
 
 /// The bytes of a git index of version 2, 3 or 4 that holds these names.
