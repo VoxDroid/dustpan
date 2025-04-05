@@ -104,4 +104,9 @@ impl Hands for Recorder {
     fn delete(&self, _: &str, _: bool) -> io::Result<()> {
         Ok(())
     }
+    /// Deleting for good starts by listing what there is.
+    fn everything(&self, top: &str) -> io::Result<Vec<(String, bool)>> {
+        self.gone.lock().unwrap().push(("ever", top.to_string()));
+        Err(io::ErrorKind::PermissionDenied.into())
+    }
 }

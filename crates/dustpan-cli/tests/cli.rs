@@ -34,6 +34,9 @@ impl Hands for Noting {
     fn delete(&self, path: &str, folder: bool) -> io::Result<()> {
         System.delete(path, folder)
     }
+    fn everything(&self, top: &str) -> io::Result<Vec<(String, bool)>> {
+        System.everything(top)
+    }
 }
 
 struct Computer {

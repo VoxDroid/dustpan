@@ -710,6 +710,9 @@ impl Hands for Admin {
     fn delete(&self, _: &str, _: bool) -> io::Result<()> {
         unreachable!()
     }
+    fn everything(&self, _: &str) -> io::Result<Vec<(String, bool)>> {
+        unreachable!()
+    }
 }
 
 #[test]
