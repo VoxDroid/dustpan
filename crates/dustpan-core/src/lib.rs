@@ -20,6 +20,7 @@ pub mod paths;
 pub mod pick;
 pub mod places;
 pub mod recycle;
+pub mod remove;
 pub mod report;
 pub mod rules;
 pub mod scan;
