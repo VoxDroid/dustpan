@@ -324,7 +324,7 @@ impl Run<'_> {
         let (mut left, mut bin_used) = (0, false);
         for row in chosen {
             let line = &self.line;
-            let results = cleaner.clean(&row.finds, &|path| line.show(path), self.cancel);
+            let results = cleaner.clean(&row.finds, false, &|path| line.show(path), self.cancel);
             line.clear();
             let results = results.map_err(|stopped| End::Stopped(stopped.message))?;
             let failed: Vec<_> = row.finds.iter().zip(&results).filter(|(_, r)| !r.done).collect();

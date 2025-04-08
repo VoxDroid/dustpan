@@ -5,6 +5,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use crate::examine::{Answer, Examiner, Find};
 use crate::log::History;
 use crate::recycle::{Hands, NotRecycled, RecycleError, System};
+use crate::remove::remove;
 use crate::rules::Look;
 use crate::strerror;
 use crate::watch::Watch;
@@ -69,6 +70,7 @@ impl<'a> Cleaner<'a> {
     pub fn clean(
         &self,
         finds: &[Find],
+        permanent: bool,
         progress: &dyn Fn(&str),
         cancel: &AtomicBool,
     ) -> Result<Vec<Outcome>, Stopped> {
@@ -91,7 +93,7 @@ impl<'a> Cleaner<'a> {
                 return Err(stopped("", outcomes));
             }
             progress(&find.path);
-            match self.clean_one(find, cancel) {
+            match self.clean_one(find, permanent, cancel) {
                 Ok(outcome) => outcomes.push(outcome),
                 Err(message) => return Err(stopped(message, outcomes)),
             }
@@ -100,7 +102,7 @@ impl<'a> Cleaner<'a> {
     }
 
     /// An error is the message of a stop.
-    fn clean_one(&self, find: &Find, cancel: &AtomicBool) -> Result<Outcome, String> {
+    fn clean_one(&self, find: &Find, permanent: bool, cancel: &AtomicBool) -> Result<Outcome, String> {
         let now = self.again(find, cancel);
         if cancel.load(Ordering::SeqCst) {
             return Err(String::new());
@@ -111,6 +113,7 @@ impl<'a> Cleaner<'a> {
                 text: now,
             });
         }
+        let done = if permanent { "deleted" } else { "recycled" };
         let failed = |why: String| {
             self.note("failed", &[find], &why);
             Ok(Outcome {
@@ -121,19 +124,26 @@ impl<'a> Cleaner<'a> {
         if let Err(error) = self.log.add("recycling", &[find], "") {
             return failed(strerror(&error));
         }
-        match self.hands.recycle(&find.path, cancel) {
-            Ok(_) => {}
-            Err(RecycleError::Stopped) => {
-                let gone = matches!(self.examiner.disk.look(&find.path), Ok(None));
-                self.note(if gone { "recycled" } else { "stopped" }, &[find], "");
-                return Err(String::new());
+        if permanent {
+            match remove(self.hands, &find.path) {
+                Ok(()) => {}
+                Err(why) => return failed(why),
             }
-            Err(RecycleError::Not(NotRecycled(why))) => return failed(why),
+        } else {
+            match self.hands.recycle(&find.path, cancel) {
+                Ok(_) => {}
+                Err(RecycleError::Stopped) => {
+                    let gone = matches!(self.examiner.disk.look(&find.path), Ok(None));
+                    self.note(if gone { "recycled" } else { "stopped" }, &[find], "");
+                    return Err(String::new());
+                }
+                Err(RecycleError::Not(NotRecycled(why))) => return failed(why),
+            }
         }
         self.note("recycled", &[find], "");
         Ok(Outcome {
             done: true,
-            text: "recycled".into(),
+            text: done.into(),
         })
     }
 
