@@ -367,7 +367,7 @@ fn again_cases() {
         let before = finds(scanned(&examiner, "D:\\p"));
         examiner.disk = Arc::new(SameFolder(made_up(parts[1], "D:\\p")));
         Cleaner::new(&examiner, &log, &hands)
-            .clean(&before, &|_| {}, &AtomicBool::new(false))
+            .clean(&before, false, &|_| {}, &AtomicBool::new(false))
             .unwrap();
         let goes = hands.gone() == [("bin", format!("D:\\p\\{}", parts[2]))];
         if goes { "goes" } else { "stays" }.into()
