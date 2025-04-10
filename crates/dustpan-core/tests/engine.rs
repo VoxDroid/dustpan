@@ -697,7 +697,7 @@ fn a_demo_cleaning_changes_the_demo() {
         assert!(done[0].done, "{done:?}");
     }
     assert!(scanned(HOME).is_empty());
-    assert_eq!(how(&log), ["recycling", "recycled", "recycling", "recycled"]);
+    assert_eq!(how(&log), ["recycling", "recycled", "deleting", "deleted"]);
 }
 
 struct Admin;

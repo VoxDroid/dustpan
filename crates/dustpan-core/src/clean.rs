@@ -113,7 +113,11 @@ impl<'a> Cleaner<'a> {
                 text: now,
             });
         }
-        let done = if permanent { "deleted" } else { "recycled" };
+        let (doing, done) = if permanent {
+            ("deleting", "deleted")
+        } else {
+            ("recycling", "recycled")
+        };
         let failed = |why: String| {
             self.note("failed", &[find], &why);
             Ok(Outcome {
@@ -121,7 +125,7 @@ impl<'a> Cleaner<'a> {
                 text: why,
             })
         };
-        if let Err(error) = self.log.add("recycling", &[find], "") {
+        if let Err(error) = self.log.add(doing, &[find], "") {
             return failed(strerror(&error));
         }
         if permanent {
@@ -134,13 +138,13 @@ impl<'a> Cleaner<'a> {
                 Ok(_) => {}
                 Err(RecycleError::Stopped) => {
                     let gone = matches!(self.examiner.disk.look(&find.path), Ok(None));
-                    self.note(if gone { "recycled" } else { "stopped" }, &[find], "");
+                    self.note(if gone { done } else { "stopped" }, &[find], "");
                     return Err(String::new());
                 }
                 Err(RecycleError::Not(NotRecycled(why))) => return failed(why),
             }
         }
-        self.note("recycled", &[find], "");
+        self.note(done, &[find], "");
         Ok(Outcome {
             done: true,
             text: done.into(),
