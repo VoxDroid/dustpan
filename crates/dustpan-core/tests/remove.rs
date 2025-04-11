@@ -3,10 +3,39 @@
 #[path = "common/temp.rs"]
 mod temp;
 
-use dustpan_core::recycle::Hands;
+use std::io;
+use std::sync::atomic::AtomicBool;
+
+use dustpan_core::recycle::{Hands, RecycleError};
 use dustpan_core::remove::remove;
 use dustpan_core::System;
 use temp::Temp;
+
+type Hook = Box<dyn Fn(&str) -> io::Result<()> + Sync>;
+
+/// The real hands, with something in the way.
+#[derive(Default)]
+struct Meddling {
+    delete: Option<Hook>,
+}
+
+impl Hands for Meddling {
+    fn elevated(&self) -> bool {
+        false
+    }
+    fn recycle(&self, _: &str, _: &AtomicBool) -> Result<String, RecycleError> {
+        unreachable!("nothing here recycles")
+    }
+    fn delete(&self, path: &str, folder: bool) -> io::Result<()> {
+        if let Some(hook) = &self.delete {
+            hook(path)?;
+        }
+        System.delete(path, folder)
+    }
+    fn everything(&self, top: &str) -> io::Result<Vec<(String, bool)>> {
+        System.everything(top)
+    }
+}
 
 /// `top\goes\sub\file`
 fn setup() -> (Temp, String) {
@@ -48,4 +77,24 @@ fn one_file() {
     let (top, _) = setup();
     gone(&top.write("goes\\single", b"x")).unwrap();
     assert_eq!(top.names("goes"), ["sub"]);
+}
+
+#[test]
+fn what_is_left_is_said() {
+    let (top, goes) = setup();
+    let stubborn: Hook = Box::new(|path| {
+        if path.ends_with("file") {
+            Err(io::ErrorKind::PermissionDenied.into())
+        } else {
+            Ok(())
+        }
+    });
+    let hands = Meddling {
+        delete: Some(stubborn),
+        ..Meddling::default()
+    };
+    let answer = gone_with(&hands, &goes);
+    let left = top.names("");
+    let Err(why) = answer else { panic!("{answer:?}") };
+    assert!(why.contains(&left[0]), "{why}");
 }
