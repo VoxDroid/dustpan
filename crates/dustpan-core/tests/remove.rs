@@ -8,8 +8,8 @@ use std::sync::atomic::AtomicBool;
 
 use dustpan_core::recycle::{Hands, RecycleError};
 use dustpan_core::remove::remove;
-use dustpan_core::System;
-use temp::Temp;
+use dustpan_core::{paths, System};
+use temp::{exists, Temp};
 
 type Hook = Box<dyn Fn(&str) -> io::Result<()> + Sync>;
 
@@ -77,6 +77,15 @@ fn one_file() {
     let (top, _) = setup();
     gone(&top.write("goes\\single", b"x")).unwrap();
     assert_eq!(top.names("goes"), ["sub"]);
+}
+
+#[test]
+fn long_paths() {
+    let (_top, goes) = setup();
+    let deep = format!("{goes}\\{}", ["folder-with-a-long-name"; 14].join("\\"));
+    std::fs::create_dir_all(paths::wide(&deep)).unwrap();
+    gone(&goes).unwrap();
+    assert!(!exists(&goes));
 }
 
 #[test]
