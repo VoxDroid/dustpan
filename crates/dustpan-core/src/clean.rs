@@ -6,7 +6,7 @@ use crate::examine::{Answer, Examiner, Find};
 use crate::log::History;
 use crate::recycle::{Hands, NotRecycled, RecycleError, System};
 use crate::remove::remove;
-use crate::rules::Look;
+use crate::rules::{Level, Look};
 use crate::strerror;
 use crate::watch::Watch;
 
@@ -113,6 +113,8 @@ impl<'a> Cleaner<'a> {
                 text: now,
             });
         }
+        // What is not made again by itself only ever goes to the bin.
+        let permanent = permanent && find.rule.level == Level::Safe;
         let (doing, done) = if permanent {
             ("deleting", "deleted")
         } else {
