@@ -679,6 +679,23 @@ fn errors_are_told_and_no_log_means_no_cleaning() {
 }
 
 #[test]
+fn permanent_is_only_for_what_comes_back() {
+    let disk = rust();
+    disk.file("D:\\w\\a\\setup.py", 1);
+    disk.file("D:\\w\\a\\venv\\pyvenv.cfg", 10);
+    let examiner = examiner(Arc::new(disk));
+    let (log, hands) = (MemoryLog::default(), Recorder::default());
+    for (key, name) in [("rust-target", "target"), ("python-venv", "venv")] {
+        let find = found(examiner.examine(by_key(key).unwrap(), &format!("D:\\w\\a\\{name}")));
+        Cleaner::new(&examiner, &log, &hands)
+            .clean(&[find], true, &|_| {}, &go())
+            .unwrap();
+    }
+    let ways: Vec<_> = hands.gone().into_iter().map(|(way, _)| way).collect();
+    assert_eq!(ways, ["ever", "bin"]);
+}
+
+#[test]
 fn a_demo_cleaning_changes_the_demo() {
     let disk = MemoryDisk::new(NOW);
     project(&disk, &format!("{HOME}\\code\\a"));
