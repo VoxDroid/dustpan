@@ -11,6 +11,7 @@ pub struct Args {
     pub min: Option<u64>,
     pub older: u64,
     pub each: bool,
+    pub permanent: bool,
 }
 
 /// What to print instead of running anything.
@@ -52,7 +53,10 @@ options:
 fn usage(command: &str) -> &'static str {
     match command {
         "scan" => "usage: dustpan scan [-h] [--min SIZE] [--older AGE] [--each] [paths ...]",
-        "clean" => "usage: dustpan clean [-h] [--min SIZE] [--older AGE] [--each] [paths ...]",
+        "clean" => {
+            "usage: dustpan clean [-h] [--min SIZE] [--older AGE] [--each] [--permanent]
+                     [paths ...]"
+        }
         "top" => "usage: dustpan top [-h] [--min SIZE] [path]",
         "rules" => "usage: dustpan rules [-h]",
         "why" => "usage: dustpan why [-h] path",
@@ -64,9 +68,11 @@ fn help(command: &str) -> String {
     let usage = usage(command);
     match command {
         "scan" => format!("{usage}\n\nShow what could be cleaned. Changes nothing.\n\n{LOOKS}"),
-        "clean" => {
-            format!("{usage}\n\nShow the same list, let you choose from it, and clean that.\n\n{LOOKS}")
-        }
+        "clean" => format!(
+            "{usage}\n\nShow the same list, let you choose from it, and clean that.\n\n{LOOKS}
+  --permanent  delete for good instead of recycling; only for what is marked
+               safe"
+        ),
         "top" => format!(
             "{usage}\n\nShow what takes the most space in a folder.\n\npositional arguments:\n  path\n
 options:\n  -h, --help  show this help message and exit
@@ -87,7 +93,7 @@ fn options(command: Option<&str>) -> &'static [&'static str] {
     match command {
         None => &["--help", "--version"],
         Some("scan") => &["--help", "--min", "--older", "--each"],
-        Some("clean") => &["--help", "--min", "--older", "--each"],
+        Some("clean") => &["--help", "--min", "--older", "--each", "--permanent"],
         Some("top") => &["--help", "--min"],
         Some(_) => &["--help"],
     }
@@ -153,7 +159,7 @@ pub fn parse(words: &[String]) -> Result<Args, Instead> {
                 unknown.push(word);
                 continue;
             }
-            if let ("--help" | "--version" | "--each", Some(value)) = (name, value) {
+            if let ("--help" | "--version" | "--each" | "--permanent", Some(value)) = (name, value) {
                 let shown = if name == "--help" { "-h/--help" } else { name };
                 return Err(wrong(
                     args.command,
@@ -166,6 +172,7 @@ pub fn parse(words: &[String]) -> Result<Args, Instead> {
                 }
                 "--version" => return Err(Instead::Show(dustpan_core::VERSION.into())),
                 "--each" => args.each = true,
+                "--permanent" => args.permanent = true,
                 _ => {
                     let value = match value {
                         Some(value) => value,
