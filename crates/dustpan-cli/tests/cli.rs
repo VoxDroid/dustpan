@@ -167,6 +167,20 @@ fn clean_needs_a_person_without_admin_rights() {
 }
 
 #[test]
+fn permanent() {
+    let mut c = computer();
+    c.typed(&["clean", "--permanent"], &["1", "recycle 1"]);
+    assert!(exists(&c.target) && c.gone().is_empty());
+    let text = c.typed(&["clean", "--permanent"], &["1", "delete 1"]);
+    assert!(!exists(&c.target), "{text}");
+    assert!(exists(&format!("{}\\app\\Cargo.toml", c.home)));
+    assert!(exists(&format!(
+        "{}\\AppData\\Local\\dustpan\\history.jsonl",
+        c.home
+    )));
+}
+
+#[test]
 fn top() {
     let mut c = computer();
     let home = c.home.clone();
