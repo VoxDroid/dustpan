@@ -14,7 +14,7 @@ use args::{Args, Instead, HELP};
 use dustpan_core::disk::real_path;
 use dustpan_core::examine::now;
 use dustpan_core::report::{self, thousands, visible, Row};
-use dustpan_core::rules::{by_key, Look};
+use dustpan_core::rules::{by_key, Level, Look};
 use dustpan_core::table::{columns, shorten};
 use dustpan_core::{
     advice, biggest, measure_until, paths, pick::pick, rules, scan_all, sizes, strerror, Answer, Cleaner,
@@ -384,20 +384,23 @@ impl Run<'_> {
         let numbers =
             pick(&words, rows.len()).map_err(|error| End::Exit(format!("{error}. Nothing was changed.")))?;
         let chosen: Vec<&Row> = numbers.into_iter().map(|n| &rows[n - 1]).collect();
-        let text = if permanent {
-            "This is deleted for good where it can be made again:"
-        } else {
-            "This goes to the Recycle Bin:"
-        };
-        if !chosen.is_empty() {
-            say!(self, "\n{text}");
-            say!(self, "{}", report::chosen(&chosen, base).join("\n"));
+        let (gone, kept): (Vec<&Row>, Vec<&Row>) = chosen
+            .iter()
+            .partition(|row| permanent && row.rule().level == Level::Safe);
+        for (part, text) in [
+            (&kept, "This goes to the Recycle Bin:"),
+            (&gone, "This is DELETED FOR GOOD:"),
+        ] {
+            if !part.is_empty() {
+                say!(self, "\n{text}");
+                say!(self, "{}", report::chosen(part, base).join("\n"));
+            }
         }
         if chosen.is_empty() {
             return Ok(chosen);
         }
         let count: usize = chosen.iter().map(|row| row.finds.len()).sum();
-        let word = format!("{} {count}", if permanent { "delete" } else { "recycle" });
+        let word = format!("{} {count}", if gone.is_empty() { "recycle" } else { "delete" });
         let total = report::total(chosen.iter().copied());
         let typed = self.ask(&format!(
             "\n{total} in all. Type '{word}', the number of things, to go on: "
