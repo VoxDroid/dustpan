@@ -101,6 +101,9 @@ impl Hands for Recorder {
         self.gone.lock().unwrap().push(("bin", path.to_string()));
         Ok("bin".into())
     }
+    fn rename(&self, _: &str, _: &str) -> io::Result<()> {
+        Ok(())
+    }
     fn delete(&self, _: &str, _: bool) -> io::Result<()> {
         Ok(())
     }

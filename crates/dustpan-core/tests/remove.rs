@@ -26,6 +26,9 @@ impl Hands for Meddling {
     fn recycle(&self, _: &str, _: &AtomicBool) -> Result<String, RecycleError> {
         unreachable!("nothing here recycles")
     }
+    fn rename(&self, from: &str, to: &str) -> io::Result<()> {
+        System.rename(from, to)
+    }
     fn delete(&self, path: &str, folder: bool) -> io::Result<()> {
         if let Some(hook) = &self.delete {
             hook(path)?;
