@@ -11,11 +11,11 @@ use windows::Win32::Foundation::{CloseHandle, BOOL, HANDLE};
 use windows::Win32::Storage::FileSystem::{
     CreateFileW, FileAttributeTagInfo, FileIdInfo, FindClose, FindExInfoBasic, FindExSearchNameMatch,
     FindFirstFileExW, FindNextFileW, GetDriveTypeW, GetFileAttributesW, GetFileInformationByHandle,
-    GetFileInformationByHandleEx, GetFinalPathNameByHandleW, BY_HANDLE_FILE_INFORMATION,
+    GetFileInformationByHandleEx, GetFinalPathNameByHandleW, MoveFileExW, BY_HANDLE_FILE_INFORMATION,
     FILE_ATTRIBUTE_REPARSE_POINT, FILE_ATTRIBUTE_TAG_INFO, FILE_FLAGS_AND_ATTRIBUTES,
     FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT, FILE_ID_INFO, FILE_READ_ATTRIBUTES,
-    FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, FIND_FIRST_EX_LARGE_FETCH, OPEN_EXISTING,
-    WIN32_FIND_DATAW,
+    FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, FIND_FIRST_EX_LARGE_FETCH, MOVE_FILE_FLAGS,
+    OPEN_EXISTING, WIN32_FIND_DATAW,
 };
 use windows::Win32::System::Com::CoTaskMemFree;
 use windows::Win32::System::Console::{
@@ -256,6 +256,13 @@ pub fn final_path(path: &str) -> io::Result<String> {
     }
     let text = String::from_utf16_lossy(&text[..length]);
     Ok(text.strip_prefix(r"\\?\").map(str::to_string).unwrap_or(text))
+}
+
+/// Gives another name. Unlike `std::fs::rename`, never replaces what is there.
+pub fn rename(from: &str, to: &str) -> io::Result<()> {
+    let (from, to) = (terminated(from)?, terminated(to)?);
+    // SAFETY: both strings are terminated and outlive the call.
+    unsafe { MoveFileExW(PCWSTR(from.as_ptr()), PCWSTR(to.as_ptr()), MOVE_FILE_FLAGS(0)) }.map_err(failed)
 }
 
 /// False only when Windows says that nothing is there.

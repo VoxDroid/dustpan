@@ -282,6 +282,38 @@ impl Hands for MemoryDisk {
         Ok(format!("Recycle Bin\\{}", paths::name(path)))
     }
 
+    fn rename(&self, from: &str, to: &str) -> io::Result<()> {
+        let mut state = self.write();
+        if !state.nodes.contains_key(&paths::key(from)) {
+            return Err(missing());
+        }
+        if state.nodes.contains_key(&paths::key(to))
+            || !state.below.contains_key(&paths::key(&paths::parent(to)))
+        {
+            return Err(io::ErrorKind::AlreadyExists.into());
+        }
+        let mut taken = state.take(from);
+        // Folders come before what is in them.
+        taken.sort_by_key(|(key, _)| key.len());
+        let cut = paths::tidy(from).chars().count();
+        for (_, mut node) in taken {
+            let rest: String = node.entry.path.chars().skip(cut).collect();
+            node.entry.path = format!("{to}{rest}");
+            node.entry.name = paths::name(&node.entry.path).to_string();
+            let key = paths::key(&node.entry.path);
+            if node.entry.folder && node.entry.link == Link::Plain {
+                state.below.entry(key.clone()).or_default();
+            }
+            state
+                .below
+                .entry(paths::key(&paths::parent(&node.entry.path)))
+                .or_default()
+                .push(key.clone());
+            state.nodes.insert(key, node);
+        }
+        Ok(())
+    }
+
     fn delete(&self, path: &str, folder: bool) -> io::Result<()> {
         let mut state = self.write();
         let inside = state.below.get(&paths::key(path));
