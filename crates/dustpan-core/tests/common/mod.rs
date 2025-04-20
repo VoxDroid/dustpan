@@ -101,15 +101,15 @@ impl Hands for Recorder {
         self.gone.lock().unwrap().push(("bin", path.to_string()));
         Ok("bin".into())
     }
-    fn rename(&self, _: &str, _: &str) -> io::Result<()> {
-        Ok(())
+    /// Deleting for good starts by giving another name.
+    fn rename(&self, from: &str, _: &str) -> io::Result<()> {
+        self.gone.lock().unwrap().push(("ever", from.to_string()));
+        Err(io::ErrorKind::PermissionDenied.into())
     }
     fn delete(&self, _: &str, _: bool) -> io::Result<()> {
         Ok(())
     }
-    /// Deleting for good starts by listing what there is.
-    fn everything(&self, top: &str) -> io::Result<Vec<(String, bool)>> {
-        self.gone.lock().unwrap().push(("ever", top.to_string()));
-        Err(io::ErrorKind::PermissionDenied.into())
+    fn everything(&self, _: &str) -> io::Result<Vec<(String, bool)>> {
+        Ok(Vec::new())
     }
 }

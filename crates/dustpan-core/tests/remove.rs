@@ -4,6 +4,7 @@
 mod temp;
 
 use std::io;
+use std::os::windows::fs::OpenOptionsExt;
 use std::sync::atomic::AtomicBool;
 
 use dustpan_core::recycle::{Hands, RecycleError};
@@ -89,6 +90,27 @@ fn long_paths() {
     std::fs::create_dir_all(paths::wide(&deep)).unwrap();
     gone(&goes).unwrap();
     assert!(!exists(&goes));
+}
+
+#[test]
+fn a_folder_in_use_stays_whole() {
+    let (top, goes) = setup();
+    // Shared for reading and writing only, as most programs open their files.
+    let open = std::fs::OpenOptions::new()
+        .read(true)
+        .share_mode(3)
+        .open(top.path("goes\\sub\\file"))
+        .unwrap();
+    let answer = gone_with(&System, &goes);
+    drop(open);
+    assert!(
+        matches!(&answer, Err(why) if why.starts_with("in use")),
+        "{answer:?}"
+    );
+    assert_eq!(
+        (top.names(""), top.names("goes")),
+        (vec!["goes".to_string()], vec!["sub".to_string()])
+    );
 }
 
 #[test]
