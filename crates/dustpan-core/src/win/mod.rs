@@ -8,6 +8,7 @@ use std::sync::OnceLock;
 
 use windows::core::{GUID, PCWSTR};
 use windows::Win32::Foundation::{CloseHandle, BOOL, HANDLE};
+use windows::Win32::Security::Cryptography::{BCryptGenRandom, BCRYPT_USE_SYSTEM_PREFERRED_RNG};
 use windows::Win32::Storage::FileSystem::{
     CreateFileW, FileAttributeTagInfo, FileIdInfo, FindClose, FindExInfoBasic, FindExSearchNameMatch,
     FindFirstFileExW, FindNextFileW, GetDriveTypeW, GetFileAttributesW, GetFileInformationByHandle,
@@ -312,6 +313,16 @@ pub fn local_time() -> [u16; 6] {
         now.wMinute,
         now.wSecond,
     ]
+}
+
+pub fn random(bytes: &mut [u8]) -> io::Result<()> {
+    // SAFETY: the slice carries its own length.
+    let status = unsafe { BCryptGenRandom(None, bytes, BCRYPT_USE_SYSTEM_PREFERRED_RNG) };
+    if status.is_ok() {
+        Ok(())
+    } else {
+        Err(io::Error::other("Windows gave no random number"))
+    }
 }
 
 pub fn at_a_console() -> bool {

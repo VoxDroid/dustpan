@@ -1,7 +1,9 @@
 //! Deletes one file or folder for good, without ever leaving it.
 
+use std::fmt::Write as _;
+
 use crate::recycle::Hands;
-use crate::{paths, strerror};
+use crate::{paths, strerror, win};
 
 /// Delete `path` and everything in it.
 ///
@@ -10,7 +12,7 @@ use crate::{paths, strerror};
 /// When something is in use, the old name comes back and nothing is lost.
 pub fn remove(hands: &dyn Hands, path: &str) -> Result<(), String> {
     let in_use = |error: std::io::Error| format!("in use or not allowed: {}", strerror(&error));
-    let aside = aside_name(path);
+    let aside = aside_name(path).map_err(in_use)?;
     hands.rename(path, &aside).map_err(in_use)?;
     let back = || {
         hands
@@ -32,7 +34,12 @@ pub fn remove(hands: &dyn Hands, path: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn aside_name(path: &str) -> String {
-    let name = format!(".dustpan-{}", std::process::id());
-    paths::join(&paths::parent(path), &name)
+fn aside_name(path: &str) -> std::io::Result<String> {
+    let mut random = [0u8; 8];
+    win::random(&mut random)?;
+    let mut name = String::from(".dustpan-");
+    for byte in random {
+        let _ = write!(name, "{byte:02x}");
+    }
+    Ok(paths::join(&paths::parent(path), &name))
 }
