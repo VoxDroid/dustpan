@@ -2,15 +2,16 @@
 
 use std::fmt::Write as _;
 
+use crate::disk::{Disk, Identity};
 use crate::recycle::Hands;
 use crate::{paths, strerror, win};
 
-/// Delete `path` and everything in it.
+/// Delete `path` if it still is the thing that was looked at.
 ///
 /// It gets another name first. Windows refuses that while a program has a
 /// file in it open.
 /// When something is in use, the old name comes back and nothing is lost.
-pub fn remove(hands: &dyn Hands, path: &str) -> Result<(), String> {
+pub fn remove(hands: &dyn Hands, disk: &dyn Disk, path: &str, identity: Identity) -> Result<(), String> {
     let in_use = |error: std::io::Error| format!("in use or not allowed: {}", strerror(&error));
     let aside = aside_name(path).map_err(in_use)?;
     hands.rename(path, &aside).map_err(in_use)?;
@@ -19,9 +20,20 @@ pub fn remove(hands: &dyn Hands, path: &str) -> Result<(), String> {
             .rename(&aside, path)
             .map_err(|_| format!("nothing was deleted, but it is now called {aside}"))
     };
-    let doomed = match hands.everything(&aside) {
-        Ok(doomed) => doomed,
+    let checked = (|| {
+        if disk.identity(&aside)? != identity {
+            return Ok(None);
+        }
+        hands.everything(&aside).map(Some)
+    })();
+    let doomed = match checked {
+        Ok(Some(doomed)) => doomed,
+        Ok(None) => {
+            back()?;
+            return Err("something else has taken its place".into());
+        }
         Err(error) => {
+            let error: std::io::Error = error;
             back()?;
             return Err(format!("cannot be read: {}", strerror(&error)));
         }

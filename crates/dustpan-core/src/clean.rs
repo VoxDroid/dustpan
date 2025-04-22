@@ -131,7 +131,7 @@ impl<'a> Cleaner<'a> {
             return failed(strerror(&error));
         }
         if permanent {
-            match remove(self.hands, &find.path) {
+            match remove(self.hands, &*self.examiner.disk, &find.path, find.identity) {
                 Ok(()) => {}
                 Err(why) => return failed(why),
             }
