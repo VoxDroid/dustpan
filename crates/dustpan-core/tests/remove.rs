@@ -9,7 +9,7 @@ use std::sync::atomic::AtomicBool;
 
 use dustpan_core::recycle::{Hands, RecycleError};
 use dustpan_core::remove::remove;
-use dustpan_core::{paths, System};
+use dustpan_core::{paths, Disk, RealDisk, System};
 use temp::{exists, Temp};
 
 type Hook = Box<dyn Fn(&str) -> io::Result<()> + Sync>;
@@ -50,7 +50,8 @@ fn setup() -> (Temp, String) {
 }
 
 fn gone_with(hands: &dyn Hands, path: &str) -> Result<(), String> {
-    remove(hands, path)
+    let identity = RealDisk::new().identity(path).unwrap();
+    remove(hands, &RealDisk::new(), path, identity)
 }
 
 fn gone(path: &str) -> Result<(), String> {
@@ -111,6 +112,17 @@ fn a_folder_in_use_stays_whole() {
         (top.names(""), top.names("goes")),
         (vec!["goes".to_string()], vec!["sub".to_string()])
     );
+}
+
+#[test]
+fn something_else_in_its_place() {
+    let (top, goes) = setup();
+    let before = RealDisk::new().identity(&goes).unwrap();
+    std::fs::rename(&goes, top.path("moved")).unwrap();
+    let kept = top.write("goes\\new", b"x");
+    let answer = remove(&System, &RealDisk::new(), &goes, before);
+    assert!(matches!(answer, Err(_)), "{answer:?}");
+    assert!(exists(&kept));
 }
 
 #[test]
