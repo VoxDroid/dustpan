@@ -142,6 +142,45 @@ const PLACES: &[&str] = &[
     "w/resources/app",
 ];
 
+const HOMES: &[&[(&str, &str)]] = &[
+    &[
+        ("AppData/Local/Temp/old/x", "x"),
+        ("AppData/Local/Temp/old.tmp", "x"),
+    ],
+    &[
+        ("AppData/Local/Temp/repo/.git/HEAD", "x"),
+        ("AppData/Local/Temp/other/a/b", "x"),
+    ],
+    &[
+        ("AppData/Local/CrashDumps/a.exe.1.dmp", "MDMP...."),
+        ("AppData/Local/CrashDumps/no.dmp", "text"),
+    ],
+    &[
+        ("Downloads/app-setup.exe", "MZ.."),
+        ("Downloads/tool.exe", "MZ.."),
+        ("Downloads/x.msi", "MZ.."),
+    ],
+    &[
+        ("AppData/Local/npm-cache/_cacache/content-v2/a", "x"),
+        ("AppData/Local/npm-cache/_cacache/index-v5/b", "x"),
+    ],
+    &[
+        (".cargo/registry/index/x", "x"),
+        (
+            ".cargo/registry/cache/index.crates.io-1949cf8c6b5b557f/a.crate",
+            "x",
+        ),
+    ],
+    &[
+        (".cargo/registry/index/x", "x"),
+        (".cargo/registry/src/mine/a.rs", "x"),
+    ],
+    &[
+        ("AppData/Local/pip/Cache/http/a", "xxxxxxxx"),
+        ("AppData/Local/uv/cache/b", "x"),
+    ],
+];
+
 /// Make one home folder.
 fn make(temp: &Temp, number: usize, random: &mut Random) -> String {
     let home = temp.folder(&format!("t{number}\\sam"));
@@ -153,6 +192,10 @@ fn make(temp: &Temp, number: usize, random: &mut Random) -> String {
             these.remove(random.below(these.len()));
         }
         wanted.extend(these.into_iter().map(|(p, c)| (format!("{place}/{p}"), c)));
+    }
+    for _ in 0..random.below(4) {
+        let these = random.pick(HOMES);
+        wanted.extend(these.iter().map(|(p, c)| (p.to_string(), c.as_bytes().to_vec())));
     }
     for (path, mut data) in wanted {
         let full = format!("{home}\\{}", path.replace('/', "\\"));
@@ -185,6 +228,7 @@ fn ours(home: &str, words: &[String]) -> (u8, String) {
             ("documents".into(), format!("{home}\\Documents")),
         ],
         data: vec![format!("{home}\\AppData")],
+        downloads: format!("{home}\\Downloads"),
         ..Places::default()
     };
     let (mut out, mut err) = (Vec::new(), Vec::new());

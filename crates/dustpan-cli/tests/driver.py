@@ -22,7 +22,7 @@ def reworded(text):
 def command(home, words):
     local = home + "\\AppData\\Local"
     here = Places(profile=home, local=local, keep={"profile": home, "documents": home + "\\Documents"},
-                  data=(home + "\\AppData",))
+                  data=(home + "\\AppData",), downloads=home + "\\Downloads")
     cli.places.from_system = lambda: here
     out = io.StringIO()
     out.reconfigure = lambda **_: None
