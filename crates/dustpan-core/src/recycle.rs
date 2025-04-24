@@ -95,6 +95,8 @@ pub trait Hands: Sync {
     fn delete(&self, path: &str, folder: bool) -> io::Result<()>;
     /// `(path, is it a folder)` with what is inside a folder before the folder.
     fn everything(&self, top: &str) -> io::Result<Vec<(String, bool)>>;
+    /// True for a program or library that cannot be written, as while it runs.
+    fn is_busy(&self, path: &str) -> bool;
 }
 
 /// The real computer.
@@ -130,6 +132,10 @@ impl Hands for System {
         let mut out = Vec::new();
         walk(top, &mut out)?;
         Ok(out)
+    }
+
+    fn is_busy(&self, path: &str) -> bool {
+        win::open_for_writing(&paths::wide(path)).is_err()
     }
 }
 

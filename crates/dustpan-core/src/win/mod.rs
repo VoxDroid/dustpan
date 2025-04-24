@@ -259,6 +259,11 @@ pub fn final_path(path: &str) -> io::Result<String> {
     Ok(text.strip_prefix(r"\\?\").map(str::to_string).unwrap_or(text))
 }
 
+/// Fails for a program or library that cannot be written, as while it runs.
+pub fn open_for_writing(path: &str) -> io::Result<()> {
+    open(path, 0x4000_0000, FILE_FLAG_OPEN_REPARSE_POINT).map(drop) // GENERIC_WRITE
+}
+
 /// Gives another name. Unlike `std::fs::rename`, never replaces what is there.
 pub fn rename(from: &str, to: &str) -> io::Result<()> {
     let (from, to) = (terminated(from)?, terminated(to)?);

@@ -339,6 +339,10 @@ impl Hands for MemoryDisk {
         out.reverse();
         Ok(out)
     }
+
+    fn is_busy(&self, _: &str) -> bool {
+        false
+    }
 }
 
 /// The bytes of a git index of version 2, 3 or 4 that holds these names.
