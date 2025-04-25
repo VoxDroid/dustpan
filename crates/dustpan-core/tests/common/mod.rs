@@ -112,4 +112,7 @@ impl Hands for Recorder {
     fn everything(&self, _: &str) -> io::Result<Vec<(String, bool)>> {
         Ok(Vec::new())
     }
+    fn is_busy(&self, _: &str) -> bool {
+        false
+    }
 }

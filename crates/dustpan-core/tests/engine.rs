@@ -735,6 +735,9 @@ impl Hands for Admin {
     fn everything(&self, _: &str) -> io::Result<Vec<(String, bool)>> {
         unreachable!()
     }
+    fn is_busy(&self, _: &str) -> bool {
+        unreachable!()
+    }
 }
 
 #[test]

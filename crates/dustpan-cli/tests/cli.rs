@@ -40,6 +40,9 @@ impl Hands for Noting {
     fn everything(&self, top: &str) -> io::Result<Vec<(String, bool)>> {
         System.everything(top)
     }
+    fn is_busy(&self, path: &str) -> bool {
+        System.is_busy(path)
+    }
 }
 
 struct Computer {

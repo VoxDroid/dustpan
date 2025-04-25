@@ -39,6 +39,9 @@ impl Hands for Meddling {
     fn everything(&self, top: &str) -> io::Result<Vec<(String, bool)>> {
         System.everything(top)
     }
+    fn is_busy(&self, path: &str) -> bool {
+        System.is_busy(path)
+    }
 }
 
 /// `top\goes\sub\file`
