@@ -9,7 +9,7 @@ use crate::{paths, strerror, win};
 /// Delete `path` if it still is the thing that was looked at.
 ///
 /// It gets another name first. Windows refuses that while a program has a
-/// file in it open.
+/// file in it open. Running programs do not stop it, so they are looked for.
 /// When something is in use, the old name comes back and nothing is lost.
 pub fn remove(hands: &dyn Hands, disk: &dyn Disk, path: &str, identity: Identity) -> Result<(), String> {
     let in_use = |error: std::io::Error| format!("in use or not allowed: {}", strerror(&error));
@@ -22,22 +22,23 @@ pub fn remove(hands: &dyn Hands, disk: &dyn Disk, path: &str, identity: Identity
     };
     let checked = (|| {
         if disk.identity(&aside)? != identity {
-            return Ok(None);
+            return Ok((String::from("something else has taken its place"), Vec::new()));
         }
-        hands.everything(&aside).map(Some)
+        let doomed = hands.everything(&aside)?;
+        Ok((running(hands, &doomed), doomed))
     })();
-    let doomed = match checked {
-        Ok(Some(doomed)) => doomed,
-        Ok(None) => {
-            back()?;
-            return Err("something else has taken its place".into());
-        }
+    let (why, doomed) = match checked {
+        Ok(checked) => checked,
         Err(error) => {
             let error: std::io::Error = error;
             back()?;
             return Err(format!("cannot be read: {}", strerror(&error)));
         }
     };
+    if !why.is_empty() {
+        back()?;
+        return Err(why);
+    }
     for (item, folder) in doomed {
         hands
             .delete(&item, folder)
@@ -54,4 +55,19 @@ fn aside_name(path: &str) -> std::io::Result<String> {
         let _ = write!(name, "{byte:02x}");
     }
     Ok(paths::join(&paths::parent(path), &name))
+}
+
+fn is_program(name: &str) -> bool {
+    let name = name.to_lowercase();
+    [".exe", ".dll"].iter().any(|ending| name.ends_with(ending))
+}
+
+/// Why a program or library among these cannot go now, or ''.
+pub(crate) fn running(hands: &dyn Hands, items: &[(String, bool)]) -> String {
+    for (item, _) in items {
+        if is_program(item) && hands.is_busy(item) {
+            return format!("{} is running or read-only", paths::name(item));
+        }
+    }
+    String::new()
 }
