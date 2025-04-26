@@ -57,9 +57,12 @@ fn aside_name(path: &str) -> std::io::Result<String> {
     Ok(paths::join(&paths::parent(path), &name))
 }
 
+/// Programs that update themselves rename what is running to .old or the like.
 fn is_program(name: &str) -> bool {
     let name = name.to_lowercase();
-    [".exe", ".dll"].iter().any(|ending| name.ends_with(ending))
+    [".exe", ".dll", ".old", ".bak", ".tmp"]
+        .iter()
+        .any(|ending| name.ends_with(ending))
 }
 
 /// Why a program or library among these cannot go now, or ''.
