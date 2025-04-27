@@ -88,6 +88,27 @@ fn one_file() {
 }
 
 #[test]
+fn a_running_program_stays_whole() {
+    let (top, goes) = setup();
+    let program = top.path("goes\\waiting.exe.old");
+    let system = std::env::var("SystemRoot").unwrap();
+    std::fs::copy(format!("{system}\\System32\\more.com"), &program).unwrap();
+    let mut running = std::process::Command::new(&program)
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::null())
+        .spawn()
+        .unwrap();
+    let answer = gone_with(&System, &goes);
+    let inside = top.names("goes");
+    drop(running.stdin.take());
+    running.wait().unwrap();
+    assert!(matches!(answer, Err(_)), "{answer:?}");
+    assert_eq!(inside, ["sub", "waiting.exe.old"]);
+    gone(&goes).unwrap();
+    assert!(!exists(&goes));
+}
+
+#[test]
 fn long_paths() {
     let (_top, goes) = setup();
     let deep = format!("{goes}\\{}", ["folder-with-a-long-name"; 14].join("\\"));
