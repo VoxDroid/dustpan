@@ -59,10 +59,21 @@ fn aside_name(path: &str) -> std::io::Result<String> {
 
 /// Programs that update themselves rename what is running to .old or the like.
 fn is_program(name: &str) -> bool {
-    let name = name.to_lowercase();
-    [".exe", ".dll", ".old", ".bak", ".tmp"]
+    // Python's case blind match also takes the long s for an s.
+    let name = name.to_lowercase().replace('\u{17f}', "s");
+    let inside = ["exe", "dll", "pyd", "node", "ocx", "scr", "com", "sys"]
         .iter()
-        .any(|ending| name.ends_with(ending))
+        .any(|ending| {
+            let ending = format!(".{ending}");
+            name.match_indices(&ending).any(|(at, _)| {
+                let after = &name[at + ending.len()..];
+                after.is_empty() || after.starts_with('.')
+            })
+        });
+    inside
+        || [".old", ".bak", ".tmp"]
+            .iter()
+            .any(|ending| name.ends_with(ending))
 }
 
 /// Why a program or library among these cannot go now, or ''.
@@ -73,4 +84,25 @@ pub(crate) fn running(hands: &dyn Hands, items: &[(String, bool)]) -> String {
         }
     }
     String::new()
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn what_counts_as_a_program() {
+        for name in [
+            "a.exe",
+            "a.EXE",
+            "a.dll.1",
+            "a.exe.old",
+            "x.tmp",
+            "more.com",
+            "a.sys",
+        ] {
+            assert!(super::is_program(name), "{name}");
+        }
+        for name in ["shop-com.au.txt", "exe", "a.exes", "a.old.txt", "notes.txt"] {
+            assert!(!super::is_program(name), "{name}");
+        }
+    }
 }
