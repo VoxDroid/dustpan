@@ -128,6 +128,31 @@ fn project(random: &mut Random) -> Vec<(String, Vec<u8>)> {
         .collect()
 }
 
+const EXTRA: &[&str] = &[
+    "notes.txt",
+    ".dustpan-keep",
+    ".DUSTPAN-KEEP.txt",
+    "mine/thesis.docx",
+    "CMakeLists.txt",
+    "x.pyc",
+    "sub/.git/HEAD",
+    "bare.git/HEAD",
+    "bare.git/objects/a",
+    "bare.git/refs/b",
+    "ünï/日本.txt",
+    "a b/c",
+    "Cargo.toml",
+    "package.json",
+    "setup.py",
+    "yarn.lock",
+    "pyvenv.cfg",
+    ".cargo-lock",
+    "debug/y",
+    "node_modules/z",
+    ".git/config",
+    "big.bin",
+];
+
 const PLACES: &[&str] = &[
     "w",
     "w/a",
@@ -191,6 +216,15 @@ fn make(temp: &Temp, number: usize, random: &mut Random) -> String {
         if random.chance(25) {
             these.remove(random.below(these.len()));
         }
+        if random.chance(45) && !these.is_empty() {
+            for _ in 0..1 + random.below(2) {
+                let beside = random.pick(&these).0.clone();
+                let folder = beside
+                    .rsplit_once('/')
+                    .map_or_else(String::new, |(f, _)| format!("{f}/"));
+                these.push((format!("{folder}{}", random.pick(EXTRA)), b"x".to_vec()));
+            }
+        }
         wanted.extend(these.into_iter().map(|(p, c)| (format!("{place}/{p}"), c)));
     }
     for _ in 0..random.below(4) {
@@ -210,6 +244,9 @@ fn make(temp: &Temp, number: usize, random: &mut Random) -> String {
                 .unwrap()
                 .replace("<home>", &source.replace('\\', "/"))
                 .into_bytes();
+        }
+        if path.ends_with("big.bin") {
+            data = vec![0; 11 << 20];
         }
         // A file and a folder of one name cannot both be; the first one stays.
         if std::fs::create_dir_all(paths::parent(&full)).is_ok() && !std::path::Path::new(&full).exists() {
