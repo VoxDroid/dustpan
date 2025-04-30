@@ -142,11 +142,8 @@ impl Hands for System {
 /// What is inside a folder goes on the list before the folder.
 fn walk(path: &str, out: &mut Vec<(String, bool)>) -> io::Result<()> {
     let attributes = win::stat(&paths::wide(path))?.attributes;
-    if attributes & REPARSE != 0 {
-        return Err(io::Error::other("there is a link inside"));
-    }
     let folder = attributes & FOLDER != 0;
-    if folder {
+    if folder && attributes & REPARSE == 0 {
         let pattern = format!("{}\\*", paths::wide(path).trim_end_matches('\\'));
         for item in win::search(&pattern)? {
             // A name that cannot be written down cannot be checked either.

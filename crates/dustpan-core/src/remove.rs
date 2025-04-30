@@ -1,4 +1,6 @@
 //! Deletes one file or folder for good, without ever leaving it.
+//!
+//! Links and junctions inside are removed as links; what they point to stays.
 
 use std::fmt::Write as _;
 
