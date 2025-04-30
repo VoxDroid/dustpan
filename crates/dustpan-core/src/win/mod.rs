@@ -6,8 +6,8 @@ use std::ffi::c_void;
 use std::io;
 use std::sync::OnceLock;
 
-use windows::core::{GUID, PCWSTR};
-use windows::Win32::Foundation::{CloseHandle, BOOL, HANDLE};
+use windows::core::{BOOL, GUID, PCWSTR};
+use windows::Win32::Foundation::{CloseHandle, HANDLE};
 use windows::Win32::Security::Cryptography::{BCryptGenRandom, BCRYPT_USE_SYSTEM_PREFERRED_RNG};
 use windows::Win32::Storage::FileSystem::{
     CreateFileW, FileAttributeTagInfo, FileIdInfo, FindClose, FindExInfoBasic, FindExSearchNameMatch,
@@ -353,5 +353,5 @@ unsafe extern "system" fn control(event: u32) -> BOOL {
 pub fn on_ctrl_c(stop: fn()) -> io::Result<()> {
     let _ = STOP.set(stop);
     // SAFETY: `control` has the shape of a handler and stays for as long as the program.
-    unsafe { SetConsoleCtrlHandler(Some(Some(control)), true) }.map_err(failed)
+    unsafe { SetConsoleCtrlHandler(Some(control), true) }.map_err(failed)
 }
