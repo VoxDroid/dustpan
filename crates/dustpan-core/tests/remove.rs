@@ -10,7 +10,7 @@ use std::sync::atomic::AtomicBool;
 use dustpan_core::recycle::{Hands, RecycleError};
 use dustpan_core::remove::remove;
 use dustpan_core::{paths, Disk, RealDisk, System};
-use temp::{exists, Temp};
+use temp::{exists, junction, Temp};
 
 type Hook = Box<dyn Fn(&str) -> io::Result<()> + Sync>;
 
@@ -85,6 +85,33 @@ fn one_file() {
     let (top, _) = setup();
     gone(&top.write("goes\\single", b"x")).unwrap();
     assert_eq!(top.names("goes"), ["sub"]);
+}
+
+#[test]
+fn what_a_junction_points_to_stays() {
+    let (top, goes) = setup();
+    let kept = top.write("stays\\file", b"x");
+    junction(&top.path("stays"), &top.path("goes\\sub\\door"));
+    top.folder("nowhere");
+    junction(&top.path("nowhere"), &top.path("goes\\broken"));
+    std::fs::remove_dir(top.path("nowhere")).unwrap();
+    gone(&goes).unwrap();
+    assert!(!exists(&goes));
+    assert!(exists(&kept));
+}
+
+#[test]
+fn what_a_symlink_points_to_stays() {
+    let (top, goes) = setup();
+    let kept = top.write("stays\\file", b"x");
+    let made = std::os::windows::fs::symlink_file(&kept, top.path("goes\\link"))
+        .and_then(|()| std::os::windows::fs::symlink_dir(top.path("stays"), top.path("goes\\folder")));
+    if made.is_err() {
+        eprintln!("skipped: symlinks are not allowed here");
+        return;
+    }
+    gone(&goes).unwrap();
+    assert!(exists(&kept));
 }
 
 #[test]
