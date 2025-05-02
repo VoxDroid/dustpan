@@ -10,13 +10,13 @@ use windows::core::{BOOL, GUID, PCWSTR};
 use windows::Win32::Foundation::{CloseHandle, HANDLE};
 use windows::Win32::Security::Cryptography::{BCryptGenRandom, BCRYPT_USE_SYSTEM_PREFERRED_RNG};
 use windows::Win32::Storage::FileSystem::{
-    CreateFileW, FileAttributeTagInfo, FileIdInfo, FindClose, FindExInfoBasic, FindExSearchNameMatch,
-    FindFirstFileExW, FindNextFileW, GetDriveTypeW, GetFileAttributesW, GetFileInformationByHandle,
-    GetFileInformationByHandleEx, GetFinalPathNameByHandleW, MoveFileExW, BY_HANDLE_FILE_INFORMATION,
-    FILE_ATTRIBUTE_REPARSE_POINT, FILE_ATTRIBUTE_TAG_INFO, FILE_FLAGS_AND_ATTRIBUTES,
-    FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT, FILE_ID_INFO, FILE_READ_ATTRIBUTES,
-    FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, FIND_FIRST_EX_LARGE_FETCH, MOVE_FILE_FLAGS,
-    OPEN_EXISTING, WIN32_FIND_DATAW,
+    CreateFileW, FileAttributeTagInfo, FileDispositionInfoEx, FileIdInfo, FindClose, FindExInfoBasic,
+    FindExSearchNameMatch, FindFirstFileExW, FindNextFileW, GetDriveTypeW, GetFileAttributesW,
+    GetFileInformationByHandle, GetFileInformationByHandleEx, GetFinalPathNameByHandleW, MoveFileExW,
+    SetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION, DELETE, FILE_ATTRIBUTE_REPARSE_POINT,
+    FILE_ATTRIBUTE_TAG_INFO, FILE_FLAGS_AND_ATTRIBUTES, FILE_FLAG_BACKUP_SEMANTICS,
+    FILE_FLAG_OPEN_REPARSE_POINT, FILE_ID_INFO, FILE_READ_ATTRIBUTES, FILE_SHARE_DELETE, FILE_SHARE_READ,
+    FILE_SHARE_WRITE, FIND_FIRST_EX_LARGE_FETCH, MOVE_FILE_FLAGS, OPEN_EXISTING, WIN32_FIND_DATAW,
 };
 use windows::Win32::System::Com::CoTaskMemFree;
 use windows::Win32::System::Console::{
@@ -257,6 +257,25 @@ pub fn final_path(path: &str) -> io::Result<String> {
     }
     let text = String::from_utf16_lossy(&text[..length]);
     Ok(text.strip_prefix(r"\\?\").map(str::to_string).unwrap_or(text))
+}
+
+/// Delete one file, one empty folder or one link.
+///
+/// This way Windows skips the read-only mark. Taking the mark off first would
+/// also take it off every other name (hard link) of the same file.
+pub fn delete_by_handle(path: &str) -> io::Result<()> {
+    let handle = open(path, DELETE.0, FILE_FLAG_OPEN_REPARSE_POINT)?;
+    let flags: u32 = 0x1 | 0x2 | 0x10; // delete, at once, even when read-only
+                                       // SAFETY: the buffer is the one flags word this class takes, with its true size.
+    unsafe {
+        SetFileInformationByHandle(
+            handle.0,
+            FileDispositionInfoEx,
+            std::ptr::from_ref(&flags).cast::<c_void>(),
+            size_of::<u32>() as u32,
+        )
+    }
+    .map_err(failed)
 }
 
 /// Fails for a program or library that cannot be written, as while it runs.

@@ -119,13 +119,8 @@ impl Hands for System {
         win::rename(&paths::wide(from), &paths::wide(to))
     }
 
-    fn delete(&self, path: &str, folder: bool) -> io::Result<()> {
-        let path = paths::wide(path);
-        if folder {
-            std::fs::remove_dir(path)
-        } else {
-            std::fs::remove_file(path)
-        }
+    fn delete(&self, path: &str, _: bool) -> io::Result<()> {
+        win::delete_by_handle(&paths::wide(path))
     }
 
     fn everything(&self, top: &str) -> io::Result<Vec<(String, bool)>> {
