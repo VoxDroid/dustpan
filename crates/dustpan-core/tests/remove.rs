@@ -115,6 +115,25 @@ fn what_a_symlink_points_to_stays() {
 }
 
 #[test]
+fn read_only_files_and_their_other_names() {
+    let (top, goes) = setup();
+    let kept = top.write("stays\\file", b"x");
+    std::fs::hard_link(&kept, top.path("goes\\same")).unwrap();
+    let mut mode = std::fs::metadata(&kept).unwrap().permissions();
+    mode.set_readonly(true);
+    std::fs::set_permissions(&kept, mode.clone()).unwrap();
+    gone(&goes).unwrap();
+    assert!(!exists(&goes));
+    assert!(
+        std::fs::metadata(&kept).unwrap().permissions().readonly(),
+        "the mark stays on the other name"
+    );
+    #[allow(clippy::permissions_set_readonly_false)]
+    mode.set_readonly(false);
+    std::fs::set_permissions(&kept, mode).unwrap();
+}
+
+#[test]
 fn a_running_program_stays_whole() {
     let (top, goes) = setup();
     let program = top.path("goes\\waiting.exe.old");
