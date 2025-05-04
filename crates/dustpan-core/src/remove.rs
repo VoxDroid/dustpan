@@ -81,7 +81,7 @@ fn is_program(name: &str) -> bool {
 /// Why a program or library among these cannot go now, or ''.
 pub(crate) fn running(hands: &dyn Hands, items: &[(String, bool)]) -> String {
     for (item, _) in items {
-        if is_program(item) && hands.is_busy(item) {
+        if is_program(paths::name(item)) && hands.is_busy(item) {
             return format!("{} is running or read-only", paths::name(item));
         }
     }
