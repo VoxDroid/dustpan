@@ -164,6 +164,17 @@ fn long_paths() {
 }
 
 #[test]
+fn a_folder_name_does_not_make_a_program() {
+    let (top, goes) = setup();
+    let path = top.write("goes\\shop.com.au\\notes.txt", b"x");
+    let mut mode = std::fs::metadata(&path).unwrap().permissions();
+    mode.set_readonly(true);
+    std::fs::set_permissions(&path, mode).unwrap();
+    gone(&goes).unwrap();
+    assert!(!exists(&goes));
+}
+
+#[test]
 fn a_folder_in_use_stays_whole() {
     let (top, goes) = setup();
     // Shared for reading and writing only, as most programs open their files.
