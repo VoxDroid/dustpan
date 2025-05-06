@@ -119,8 +119,20 @@ impl Hands for System {
         win::rename(&paths::wide(from), &paths::wide(to))
     }
 
-    fn delete(&self, path: &str, _: bool) -> io::Result<()> {
-        win::delete_by_handle(&paths::wide(path))
+    fn delete(&self, path: &str, folder: bool) -> io::Result<()> {
+        let path = paths::wide(path);
+        match win::delete_by_handle(&path) {
+            // Drives that do not know this call. A folder with something in it is refused
+            // here too, and so is a read-only file.
+            Err(error) if matches!(error.raw_os_error(), Some(1 | 50 | 87)) => {
+                if folder {
+                    win::remove_empty_folder(&path)
+                } else {
+                    win::delete_file(&path)
+                }
+            }
+            other => other,
+        }
     }
 
     fn everything(&self, top: &str) -> io::Result<Vec<(String, bool)>> {

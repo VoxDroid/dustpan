@@ -10,13 +10,14 @@ use windows::core::{BOOL, GUID, PCWSTR};
 use windows::Win32::Foundation::{CloseHandle, HANDLE};
 use windows::Win32::Security::Cryptography::{BCryptGenRandom, BCRYPT_USE_SYSTEM_PREFERRED_RNG};
 use windows::Win32::Storage::FileSystem::{
-    CreateFileW, FileAttributeTagInfo, FileDispositionInfoEx, FileIdInfo, FindClose, FindExInfoBasic,
-    FindExSearchNameMatch, FindFirstFileExW, FindNextFileW, GetDriveTypeW, GetFileAttributesW,
-    GetFileInformationByHandle, GetFileInformationByHandleEx, GetFinalPathNameByHandleW, MoveFileExW,
-    SetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION, DELETE, FILE_ATTRIBUTE_REPARSE_POINT,
-    FILE_ATTRIBUTE_TAG_INFO, FILE_FLAGS_AND_ATTRIBUTES, FILE_FLAG_BACKUP_SEMANTICS,
-    FILE_FLAG_OPEN_REPARSE_POINT, FILE_ID_INFO, FILE_READ_ATTRIBUTES, FILE_SHARE_DELETE, FILE_SHARE_READ,
-    FILE_SHARE_WRITE, FIND_FIRST_EX_LARGE_FETCH, MOVE_FILE_FLAGS, OPEN_EXISTING, WIN32_FIND_DATAW,
+    CreateFileW, DeleteFileW, FileAttributeTagInfo, FileDispositionInfoEx, FileIdInfo, FindClose,
+    FindExInfoBasic, FindExSearchNameMatch, FindFirstFileExW, FindNextFileW, GetDriveTypeW,
+    GetFileAttributesW, GetFileInformationByHandle, GetFileInformationByHandleEx, GetFinalPathNameByHandleW,
+    MoveFileExW, RemoveDirectoryW, SetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION, DELETE,
+    FILE_ATTRIBUTE_REPARSE_POINT, FILE_ATTRIBUTE_TAG_INFO, FILE_FLAGS_AND_ATTRIBUTES,
+    FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT, FILE_ID_INFO, FILE_READ_ATTRIBUTES,
+    FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, FIND_FIRST_EX_LARGE_FETCH, MOVE_FILE_FLAGS,
+    OPEN_EXISTING, WIN32_FIND_DATAW,
 };
 use windows::Win32::System::Com::CoTaskMemFree;
 use windows::Win32::System::Console::{
@@ -288,6 +289,19 @@ pub fn rename(from: &str, to: &str) -> io::Result<()> {
     let (from, to) = (terminated(from)?, terminated(to)?);
     // SAFETY: both strings are terminated and outlive the call.
     unsafe { MoveFileExW(PCWSTR(from.as_ptr()), PCWSTR(to.as_ptr()), MOVE_FILE_FLAGS(0)) }.map_err(failed)
+}
+
+/// Refused while something is still in the folder.
+pub fn remove_empty_folder(path: &str) -> io::Result<()> {
+    let path = terminated(path)?;
+    // SAFETY: the string is terminated and outlives the call.
+    unsafe { RemoveDirectoryW(PCWSTR(path.as_ptr())) }.map_err(failed)
+}
+
+pub fn delete_file(path: &str) -> io::Result<()> {
+    let path = terminated(path)?;
+    // SAFETY: the string is terminated and outlives the call.
+    unsafe { DeleteFileW(PCWSTR(path.as_ptr())) }.map_err(failed)
 }
 
 /// False only when Windows says that nothing is there.
