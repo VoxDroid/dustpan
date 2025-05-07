@@ -137,30 +137,29 @@ impl Hands for System {
 
     fn everything(&self, top: &str) -> io::Result<Vec<(String, bool)>> {
         let mut out = Vec::new();
-        walk(top, &mut out)?;
+        let mut todo = vec![top.to_string()];
+        while let Some(path) = todo.pop() {
+            let attributes = win::stat(&paths::wide(&path))?.attributes;
+            let folder = attributes & FOLDER != 0;
+            out.push((path.clone(), folder));
+            if folder && attributes & REPARSE == 0 {
+                let pattern = format!("{}\\*", paths::wide(&path).trim_end_matches('\\'));
+                for item in win::search(&pattern)? {
+                    // A name that cannot be written down cannot be checked either.
+                    let name = String::from_utf16(&item.name)
+                        .map_err(|_| io::Error::other("a name that is not valid text"))?;
+                    let below = paths::join(&path, &name);
+                    todo.push(below);
+                }
+            }
+        }
+        out.reverse();
         Ok(out)
     }
 
     fn is_busy(&self, path: &str) -> bool {
         win::open_for_writing(&paths::wide(path)).is_err()
     }
-}
-
-/// What is inside a folder goes on the list before the folder.
-fn walk(path: &str, out: &mut Vec<(String, bool)>) -> io::Result<()> {
-    let attributes = win::stat(&paths::wide(path))?.attributes;
-    let folder = attributes & FOLDER != 0;
-    if folder && attributes & REPARSE == 0 {
-        let pattern = format!("{}\\*", paths::wide(path).trim_end_matches('\\'));
-        for item in win::search(&pattern)? {
-            // A name that cannot be written down cannot be checked either.
-            let name = String::from_utf16(&item.name)
-                .map_err(|_| io::Error::other("a name that is not valid text"))?;
-            walk(&paths::join(path, &name), out)?;
-        }
-    }
-    out.push((path.to_string(), folder));
-    Ok(())
 }
 
 #[cfg(test)]
