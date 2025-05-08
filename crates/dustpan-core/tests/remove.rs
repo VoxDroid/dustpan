@@ -155,6 +155,18 @@ fn a_running_program_stays_whole() {
 }
 
 #[test]
+fn very_deep_folders() {
+    let (_top, goes) = setup();
+    let mut path = paths::wide(&goes);
+    for _ in 0..1200 {
+        path.push_str("\\d");
+        std::fs::create_dir(&path).unwrap();
+    }
+    gone(&goes).unwrap();
+    assert!(!exists(&goes));
+}
+
+#[test]
 fn long_paths() {
     let (_top, goes) = setup();
     let deep = format!("{goes}\\{}", ["folder-with-a-long-name"; 14].join("\\"));
