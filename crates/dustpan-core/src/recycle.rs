@@ -149,7 +149,12 @@ impl Hands for System {
                     let name = String::from_utf16(&item.name)
                         .map_err(|_| io::Error::other("a name that is not valid text"))?;
                     let below = paths::join(&path, &name);
-                    todo.push(below);
+                    // Plain files need no second look; anything else goes on the list.
+                    if item.attributes & (FOLDER | REPARSE) != 0 {
+                        todo.push(below);
+                    } else {
+                        out.push((below, false));
+                    }
                 }
             }
         }
