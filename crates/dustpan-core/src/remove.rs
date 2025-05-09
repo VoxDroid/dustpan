@@ -41,10 +41,15 @@ pub fn remove(hands: &dyn Hands, disk: &dyn Disk, path: &str, identity: Identity
         back()?;
         return Err(why);
     }
+    let mut failed = 0u64;
     for (item, folder) in doomed {
-        hands
-            .delete(&item, folder)
-            .map_err(|error| format!("what is left is in {aside}: {}", strerror(&error)))?;
+        if hands.delete(&item, folder).is_err() {
+            failed += 1;
+        }
+    }
+    if failed > 0 {
+        let message = format!("{failed} items could not be deleted, what is left is in {aside}");
+        return Err(message);
     }
     Ok(())
 }
