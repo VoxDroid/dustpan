@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use crate::examine::{Answer, Examiner, Find};
 use crate::log::History;
 use crate::recycle::{Hands, NotRecycled, RecycleError, System};
-use crate::remove::remove;
+use crate::remove::{remove, RemoveError};
 use crate::rules::{Level, Look};
 use crate::strerror;
 use crate::watch::Watch;
@@ -133,7 +133,7 @@ impl<'a> Cleaner<'a> {
         if permanent {
             match remove(self.hands, &*self.examiner.disk, &find.path, find.identity) {
                 Ok(()) => {}
-                Err(why) => return failed(why),
+                Err(RemoveError::NotRemoved(why) | RemoveError::Partly(why)) => return failed(why),
             }
         } else {
             match self.hands.recycle(&find.path, cancel) {

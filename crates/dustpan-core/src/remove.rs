@@ -8,19 +8,39 @@ use crate::disk::{Disk, Identity};
 use crate::recycle::Hands;
 use crate::{paths, strerror, win};
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RemoveError {
+    /// Nothing was deleted.
+    NotRemoved(String),
+    /// It did not work out completely; the message says what is left where.
+    Partly(String),
+}
+
+impl std::fmt::Display for RemoveError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            RemoveError::NotRemoved(why) | RemoveError::Partly(why) => f.write_str(why),
+        }
+    }
+}
+
+impl std::error::Error for RemoveError {}
+
 /// Delete `path` if it still is the thing that was looked at.
 ///
 /// It gets another name first. Windows refuses that while a program has a
 /// file in it open. Running programs do not stop it, so they are looked for.
 /// When something is in use, the old name comes back and nothing is lost.
-pub fn remove(hands: &dyn Hands, disk: &dyn Disk, path: &str, identity: Identity) -> Result<(), String> {
-    let in_use = |error: std::io::Error| format!("in use or not allowed: {}", strerror(&error));
+pub fn remove(hands: &dyn Hands, disk: &dyn Disk, path: &str, identity: Identity) -> Result<(), RemoveError> {
+    let in_use = |error: std::io::Error| {
+        RemoveError::NotRemoved(format!("in use or not allowed: {}", strerror(&error)))
+    };
     let aside = aside_name(path).map_err(in_use)?;
     hands.rename(path, &aside).map_err(in_use)?;
     let back = || {
         hands
             .rename(&aside, path)
-            .map_err(|_| format!("nothing was deleted, but it is now called {aside}"))
+            .map_err(|_| RemoveError::Partly(format!("nothing was deleted, but it is now called {aside}")))
     };
     let checked = (|| {
         if disk.identity(&aside)? != identity {
@@ -34,12 +54,15 @@ pub fn remove(hands: &dyn Hands, disk: &dyn Disk, path: &str, identity: Identity
         Err(error) => {
             let error: std::io::Error = error;
             back()?;
-            return Err(format!("cannot be read: {}", strerror(&error)));
+            return Err(RemoveError::NotRemoved(format!(
+                "cannot be read: {}",
+                strerror(&error)
+            )));
         }
     };
     if !why.is_empty() {
         back()?;
-        return Err(why);
+        return Err(RemoveError::NotRemoved(why));
     }
     let mut failed = 0u64;
     for (item, folder) in doomed {
@@ -49,7 +72,7 @@ pub fn remove(hands: &dyn Hands, disk: &dyn Disk, path: &str, identity: Identity
     }
     if failed > 0 {
         let message = format!("{failed} items could not be deleted, what is left is in {aside}");
-        return Err(message);
+        return Err(RemoveError::Partly(message));
     }
     Ok(())
 }
