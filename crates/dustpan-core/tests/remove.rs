@@ -8,7 +8,7 @@ use std::os::windows::fs::OpenOptionsExt;
 use std::sync::atomic::AtomicBool;
 
 use dustpan_core::recycle::{Hands, RecycleError};
-use dustpan_core::remove::remove;
+use dustpan_core::remove::{remove, RemoveError};
 use dustpan_core::{paths, Disk, RealDisk, System};
 use temp::{exists, junction, Temp};
 
@@ -52,17 +52,17 @@ fn setup() -> (Temp, String) {
     (top, goes)
 }
 
-fn gone_with(hands: &dyn Hands, path: &str) -> Result<(), String> {
+fn gone_with(hands: &dyn Hands, path: &str) -> Result<(), RemoveError> {
     let identity = RealDisk::new().identity(path).unwrap();
     remove(hands, &RealDisk::new(), path, identity)
 }
 
-fn gone(path: &str) -> Result<(), String> {
+fn gone(path: &str) -> Result<(), RemoveError> {
     let mut tries = 0;
     loop {
         match gone_with(&System, path) {
             // A virus scanner may hold a new file for a moment.
-            Err(why) if tries < 3 => {
+            Err(RemoveError::NotRemoved(why)) if tries < 3 => {
                 eprintln!("again: {why}");
                 std::thread::sleep(std::time::Duration::from_millis(200));
                 tries += 1;
@@ -148,7 +148,7 @@ fn a_running_program_stays_whole() {
     let inside = top.names("goes");
     drop(running.stdin.take());
     running.wait().unwrap();
-    assert!(matches!(answer, Err(_)), "{answer:?}");
+    assert!(matches!(answer, Err(RemoveError::NotRemoved(_))), "{answer:?}");
     assert_eq!(inside, ["sub", "waiting.exe.old"]);
     gone(&goes).unwrap();
     assert!(!exists(&goes));
@@ -198,7 +198,7 @@ fn a_folder_in_use_stays_whole() {
     let answer = gone_with(&System, &goes);
     drop(open);
     assert!(
-        matches!(&answer, Err(why) if why.starts_with("in use")),
+        matches!(&answer, Err(RemoveError::NotRemoved(why)) if why.starts_with("in use")),
         "{answer:?}"
     );
     assert_eq!(
@@ -214,7 +214,7 @@ fn something_else_in_its_place() {
     std::fs::rename(&goes, top.path("moved")).unwrap();
     let kept = top.write("goes\\new", b"x");
     let answer = remove(&System, &RealDisk::new(), &goes, before);
-    assert!(matches!(answer, Err(_)), "{answer:?}");
+    assert!(matches!(answer, Err(RemoveError::NotRemoved(_))), "{answer:?}");
     assert!(exists(&kept));
 }
 
@@ -234,6 +234,8 @@ fn what_is_left_is_said() {
     };
     let answer = gone_with(&hands, &goes);
     let left = top.names("");
-    let Err(why) = answer else { panic!("{answer:?}") };
+    let Err(RemoveError::Partly(why)) = answer else {
+        panic!("{answer:?}")
+    };
     assert!(why.contains(&left[0]), "{why}");
 }
