@@ -131,8 +131,18 @@ impl<'a> Cleaner<'a> {
             return failed(strerror(&error));
         }
         if permanent {
-            match remove(self.hands, &*self.examiner.disk, &find.path, find.identity) {
+            match remove(
+                self.hands,
+                &*self.examiner.disk,
+                &find.path,
+                find.identity,
+                cancel,
+            ) {
                 Ok(()) => {}
+                Err(RemoveError::Stopped { message }) => {
+                    self.note("stopped", &[find], &message);
+                    return Err(message);
+                }
                 Err(RemoveError::NotRemoved(why) | RemoveError::Partly(why)) => return failed(why),
             }
         } else {

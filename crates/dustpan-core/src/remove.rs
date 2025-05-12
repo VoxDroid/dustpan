@@ -3,6 +3,7 @@
 //! Links and junctions inside are removed as links; what they point to stays.
 
 use std::fmt::Write as _;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::disk::{Disk, Identity};
 use crate::recycle::Hands;
@@ -14,12 +15,15 @@ pub enum RemoveError {
     NotRemoved(String),
     /// It did not work out completely; the message says what is left where.
     Partly(String),
+    /// The cancel flag was set; the message says what is left where.
+    Stopped { message: String },
 }
 
 impl std::fmt::Display for RemoveError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             RemoveError::NotRemoved(why) | RemoveError::Partly(why) => f.write_str(why),
+            RemoveError::Stopped { message, .. } => f.write_str(message),
         }
     }
 }
@@ -31,16 +35,43 @@ impl std::error::Error for RemoveError {}
 /// It gets another name first. Windows refuses that while a program has a
 /// file in it open. Running programs do not stop it, so they are looked for.
 /// When something is in use, the old name comes back and nothing is lost.
-pub fn remove(hands: &dyn Hands, disk: &dyn Disk, path: &str, identity: Identity) -> Result<(), RemoveError> {
+pub fn remove(
+    hands: &dyn Hands,
+    disk: &dyn Disk,
+    path: &str,
+    identity: Identity,
+    cancel: &AtomicBool,
+) -> Result<(), RemoveError> {
+    let held = || cancel.load(Ordering::SeqCst);
+    if held() {
+        return Err(RemoveError::Stopped {
+            message: String::new(),
+        });
+    }
+    delete(hands, disk, path, identity)
+}
+
+fn aside_name(path: &str) -> std::io::Result<String> {
+    let mut random = [0u8; 8];
+    win::random(&mut random)?;
+    let mut name = String::from(".dustpan-");
+    for byte in random {
+        let _ = write!(name, "{byte:02x}");
+    }
+    Ok(paths::join(&paths::parent(path), &name))
+}
+
+fn delete(hands: &dyn Hands, disk: &dyn Disk, path: &str, identity: Identity) -> Result<(), RemoveError> {
     let in_use = |error: std::io::Error| {
         RemoveError::NotRemoved(format!("in use or not allowed: {}", strerror(&error)))
     };
     let aside = aside_name(path).map_err(in_use)?;
     hands.rename(path, &aside).map_err(in_use)?;
     let back = || {
-        hands
-            .rename(&aside, path)
-            .map_err(|_| RemoveError::Partly(format!("nothing was deleted, but it is now called {aside}")))
+        hands.rename(&aside, path).map_err(|_| {
+            let message = format!("nothing was deleted, but it is now called {aside}");
+            RemoveError::Partly(message)
+        })
     };
     let checked = (|| {
         if disk.identity(&aside)? != identity {
@@ -75,16 +106,6 @@ pub fn remove(hands: &dyn Hands, disk: &dyn Disk, path: &str, identity: Identity
         return Err(RemoveError::Partly(message));
     }
     Ok(())
-}
-
-fn aside_name(path: &str) -> std::io::Result<String> {
-    let mut random = [0u8; 8];
-    win::random(&mut random)?;
-    let mut name = String::from(".dustpan-");
-    for byte in random {
-        let _ = write!(name, "{byte:02x}");
-    }
-    Ok(paths::join(&paths::parent(path), &name))
 }
 
 /// Programs that update themselves rename what is running to .old or the like.
