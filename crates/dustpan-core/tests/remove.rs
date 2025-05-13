@@ -52,15 +52,15 @@ fn setup() -> (Temp, String) {
     (top, goes)
 }
 
-fn gone_with(hands: &dyn Hands, path: &str) -> Result<(), RemoveError> {
+fn gone_with(hands: &dyn Hands, path: &str, cancel: &AtomicBool) -> Result<(), RemoveError> {
     let identity = RealDisk::new().identity(path).unwrap();
-    remove(hands, &RealDisk::new(), path, identity)
+    remove(hands, &RealDisk::new(), path, identity, cancel)
 }
 
 fn gone(path: &str) -> Result<(), RemoveError> {
     let mut tries = 0;
     loop {
-        match gone_with(&System, path) {
+        match gone_with(&System, path, &AtomicBool::new(false)) {
             // A virus scanner may hold a new file for a moment.
             Err(RemoveError::NotRemoved(why)) if tries < 3 => {
                 eprintln!("again: {why}");
@@ -144,7 +144,7 @@ fn a_running_program_stays_whole() {
         .stdout(std::process::Stdio::null())
         .spawn()
         .unwrap();
-    let answer = gone_with(&System, &goes);
+    let answer = gone_with(&System, &goes, &AtomicBool::new(false));
     let inside = top.names("goes");
     drop(running.stdin.take());
     running.wait().unwrap();
@@ -195,7 +195,7 @@ fn a_folder_in_use_stays_whole() {
         .share_mode(3)
         .open(top.path("goes\\sub\\file"))
         .unwrap();
-    let answer = gone_with(&System, &goes);
+    let answer = gone_with(&System, &goes, &AtomicBool::new(false));
     drop(open);
     assert!(
         matches!(&answer, Err(RemoveError::NotRemoved(why)) if why.starts_with("in use")),
@@ -213,7 +213,7 @@ fn something_else_in_its_place() {
     let before = RealDisk::new().identity(&goes).unwrap();
     std::fs::rename(&goes, top.path("moved")).unwrap();
     let kept = top.write("goes\\new", b"x");
-    let answer = remove(&System, &RealDisk::new(), &goes, before);
+    let answer = remove(&System, &RealDisk::new(), &goes, before, &AtomicBool::new(false));
     assert!(matches!(answer, Err(RemoveError::NotRemoved(_))), "{answer:?}");
     assert!(exists(&kept));
 }
@@ -232,10 +232,18 @@ fn what_is_left_is_said() {
         delete: Some(stubborn),
         ..Meddling::default()
     };
-    let answer = gone_with(&hands, &goes);
+    let answer = gone_with(&hands, &goes, &AtomicBool::new(false));
     let left = top.names("");
     let Err(RemoveError::Partly(why)) = answer else {
         panic!("{answer:?}")
     };
     assert!(why.contains(&left[0]), "{why}");
+}
+
+#[test]
+fn nothing_happens_when_stopped_before() {
+    let (top, goes) = setup();
+    let answer = gone_with(&System, &goes, &AtomicBool::new(true));
+    assert!(matches!(answer, Err(RemoveError::Stopped { .. })), "{answer:?}");
+    assert_eq!(top.names("goes"), ["sub"]);
 }
