@@ -48,7 +48,7 @@ pub fn remove(
             message: String::new(),
         });
     }
-    delete(hands, disk, path, identity)
+    delete(hands, disk, path, identity, cancel)
 }
 
 fn aside_name(path: &str) -> std::io::Result<String> {
@@ -61,7 +61,14 @@ fn aside_name(path: &str) -> std::io::Result<String> {
     Ok(paths::join(&paths::parent(path), &name))
 }
 
-fn delete(hands: &dyn Hands, disk: &dyn Disk, path: &str, identity: Identity) -> Result<(), RemoveError> {
+fn delete(
+    hands: &dyn Hands,
+    disk: &dyn Disk,
+    path: &str,
+    identity: Identity,
+    cancel: &AtomicBool,
+) -> Result<(), RemoveError> {
+    let held = || cancel.load(Ordering::SeqCst);
     let in_use = |error: std::io::Error| {
         RemoveError::NotRemoved(format!("in use or not allowed: {}", strerror(&error)))
     };
@@ -97,6 +104,10 @@ fn delete(hands: &dyn Hands, disk: &dyn Disk, path: &str, identity: Identity) ->
     }
     let mut failed = 0u64;
     for (item, folder) in doomed {
+        if held() {
+            let message = format!("What is left of {path} is in {aside}");
+            return Err(RemoveError::Stopped { message });
+        }
         if hands.delete(&item, folder).is_err() {
             failed += 1;
         }
