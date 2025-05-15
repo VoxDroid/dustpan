@@ -5,7 +5,7 @@ mod temp;
 
 use std::io;
 use std::os::windows::fs::OpenOptionsExt;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use dustpan_core::recycle::{Hands, RecycleError};
 use dustpan_core::remove::{remove, RemoveError};
@@ -238,6 +238,30 @@ fn what_is_left_is_said() {
         panic!("{answer:?}")
     };
     assert!(why.contains(&left[0]), "{why}");
+}
+
+/// A hook that presses Ctrl+C.
+fn press(flag: &'static AtomicBool) -> Hook {
+    Box::new(move |_| {
+        flag.store(true, Ordering::SeqCst);
+        Ok(())
+    })
+}
+
+#[test]
+fn a_stop_says_what_is_left() {
+    static FLAG: AtomicBool = AtomicBool::new(false);
+    let (top, goes) = setup();
+    let hands = Meddling {
+        delete: Some(press(&FLAG)),
+        ..Meddling::default()
+    };
+    let answer = gone_with(&hands, &goes, &FLAG);
+    let left = top.names("");
+    let Err(RemoveError::Stopped { message }) = answer else {
+        panic!("{answer:?}")
+    };
+    assert!(message.contains(&left[0]), "{message}");
 }
 
 #[test]
