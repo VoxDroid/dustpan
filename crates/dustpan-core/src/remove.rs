@@ -48,7 +48,13 @@ pub fn remove(
             message: String::new(),
         });
     }
-    delete(hands, disk, path, identity, cancel)
+    match delete(hands, disk, path, identity, cancel) {
+        Err(RemoveError::NotRemoved(message) | RemoveError::Partly(message)) if held() => {
+            Err(RemoveError::Stopped { message })
+        }
+        Err(error) => Err(error),
+        Ok(()) => Ok(()),
+    }
 }
 
 fn aside_name(path: &str) -> std::io::Result<String> {
@@ -77,7 +83,11 @@ fn delete(
     let back = || {
         hands.rename(&aside, path).map_err(|_| {
             let message = format!("nothing was deleted, but it is now called {aside}");
-            RemoveError::Partly(message)
+            if held() {
+                RemoveError::Stopped { message }
+            } else {
+                RemoveError::Partly(message)
+            }
         })
     };
     let checked = (|| {
