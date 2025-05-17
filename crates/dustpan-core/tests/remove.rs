@@ -17,6 +17,7 @@ type Hook = Box<dyn Fn(&str) -> io::Result<()> + Sync>;
 /// The real hands, with something in the way.
 #[derive(Default)]
 struct Meddling {
+    rename: Option<Hook>,
     delete: Option<Hook>,
 }
 
@@ -28,6 +29,9 @@ impl Hands for Meddling {
         unreachable!("nothing here recycles")
     }
     fn rename(&self, from: &str, to: &str) -> io::Result<()> {
+        if let Some(hook) = &self.rename {
+            hook(from)?;
+        }
         System.rename(from, to)
     }
     fn delete(&self, path: &str, folder: bool) -> io::Result<()> {
@@ -241,10 +245,15 @@ fn what_is_left_is_said() {
 }
 
 /// A hook that presses Ctrl+C.
-fn press(flag: &'static AtomicBool) -> Hook {
+fn press(flag: &'static AtomicBool, then: io::Result<()>) -> Hook {
+    let failing = then.is_err();
     Box::new(move |_| {
         flag.store(true, Ordering::SeqCst);
-        Ok(())
+        if failing {
+            Err(io::ErrorKind::PermissionDenied.into())
+        } else {
+            Ok(())
+        }
     })
 }
 
@@ -253,7 +262,7 @@ fn a_stop_says_what_is_left() {
     static FLAG: AtomicBool = AtomicBool::new(false);
     let (top, goes) = setup();
     let hands = Meddling {
-        delete: Some(press(&FLAG)),
+        delete: Some(press(&FLAG, Ok(()))),
         ..Meddling::default()
     };
     let answer = gone_with(&hands, &goes, &FLAG);
@@ -262,6 +271,22 @@ fn a_stop_says_what_is_left() {
         panic!("{answer:?}")
     };
     assert!(message.contains(&left[0]), "{message}");
+}
+
+#[test]
+fn a_stop_is_not_lost_behind_an_error() {
+    static FLAG: AtomicBool = AtomicBool::new(false);
+    let (_top, goes) = setup();
+    let hands = Meddling {
+        rename: Some(press(&FLAG, Err(io::ErrorKind::Other.into()))),
+        ..Meddling::default()
+    };
+    let answer = gone_with(&hands, &goes, &FLAG);
+    let Err(RemoveError::Stopped { message, .. }) = answer else {
+        panic!("{answer:?}")
+    };
+    assert!(message.contains("in use"), "{message}");
+    assert!(exists(&goes));
 }
 
 #[test]
