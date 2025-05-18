@@ -108,6 +108,12 @@ fn delete(
             )));
         }
     };
+    if held() {
+        back()?;
+        return Err(RemoveError::Stopped {
+            message: String::new(),
+        });
+    }
     if !why.is_empty() {
         back()?;
         return Err(RemoveError::NotRemoved(why));

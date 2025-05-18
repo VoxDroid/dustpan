@@ -18,6 +18,7 @@ type Hook = Box<dyn Fn(&str) -> io::Result<()> + Sync>;
 #[derive(Default)]
 struct Meddling {
     rename: Option<Hook>,
+    after_rename: Option<Hook>,
     delete: Option<Hook>,
 }
 
@@ -32,7 +33,8 @@ impl Hands for Meddling {
         if let Some(hook) = &self.rename {
             hook(from)?;
         }
-        System.rename(from, to)
+        System.rename(from, to)?;
+        self.after_rename.as_ref().map_or(Ok(()), |hook| hook(to))
     }
     fn delete(&self, path: &str, folder: bool) -> io::Result<()> {
         if let Some(hook) = &self.delete {
@@ -287,6 +289,23 @@ fn a_stop_is_not_lost_behind_an_error() {
     };
     assert!(message.contains("in use"), "{message}");
     assert!(exists(&goes));
+}
+
+#[test]
+fn a_stop_before_the_first_deletion_changes_nothing() {
+    static FLAG: AtomicBool = AtomicBool::new(false);
+    let (top, goes) = setup();
+    let hands = Meddling {
+        after_rename: Some(press(&FLAG, Ok(()))),
+        ..Meddling::default()
+    };
+    // Only the first rename presses; the one that brings the name back finds the flag set.
+    let answer = gone_with(&hands, &goes, &FLAG);
+    assert!(matches!(answer, Err(RemoveError::Stopped { .. })), "{answer:?}");
+    assert_eq!(
+        (top.names(""), top.names("goes")),
+        (vec!["goes".to_string()], vec!["sub".to_string()])
+    );
 }
 
 #[test]
