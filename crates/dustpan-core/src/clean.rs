@@ -139,8 +139,11 @@ impl<'a> Cleaner<'a> {
                 cancel,
             ) {
                 Ok(()) => {}
-                Err(RemoveError::Stopped { message }) => {
-                    self.note("stopped", &[find], &message);
+                Err(RemoveError::Stopped {
+                    message,
+                    done: finished,
+                }) => {
+                    self.note(if finished { done } else { "stopped" }, &[find], &message);
                     return Err(message);
                 }
                 Err(RemoveError::NotRemoved(why) | RemoveError::Partly(why)) => return failed(why),

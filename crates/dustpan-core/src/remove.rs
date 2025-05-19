@@ -16,7 +16,7 @@ pub enum RemoveError {
     /// It did not work out completely; the message says what is left where.
     Partly(String),
     /// The cancel flag was set; the message says what is left where.
-    Stopped { message: String },
+    Stopped { message: String, done: bool },
 }
 
 impl std::fmt::Display for RemoveError {
@@ -46,13 +46,18 @@ pub fn remove(
     if held() {
         return Err(RemoveError::Stopped {
             message: String::new(),
+            done: false,
         });
     }
     match delete(hands, disk, path, identity, cancel) {
         Err(RemoveError::NotRemoved(message) | RemoveError::Partly(message)) if held() => {
-            Err(RemoveError::Stopped { message })
+            Err(RemoveError::Stopped { message, done: false })
         }
         Err(error) => Err(error),
+        Ok(()) if held() => Err(RemoveError::Stopped {
+            message: String::new(),
+            done: true,
+        }),
         Ok(()) => Ok(()),
     }
 }
@@ -84,7 +89,7 @@ fn delete(
         hands.rename(&aside, path).map_err(|_| {
             let message = format!("nothing was deleted, but it is now called {aside}");
             if held() {
-                RemoveError::Stopped { message }
+                RemoveError::Stopped { message, done: false }
             } else {
                 RemoveError::Partly(message)
             }
@@ -112,6 +117,7 @@ fn delete(
         back()?;
         return Err(RemoveError::Stopped {
             message: String::new(),
+            done: false,
         });
     }
     if !why.is_empty() {
@@ -122,7 +128,7 @@ fn delete(
     for (item, folder) in doomed {
         if held() {
             let message = format!("What is left of {path} is in {aside}");
-            return Err(RemoveError::Stopped { message });
+            return Err(RemoveError::Stopped { message, done: false });
         }
         if hands.delete(&item, folder).is_err() {
             failed += 1;
