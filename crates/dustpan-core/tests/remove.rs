@@ -269,7 +269,7 @@ fn a_stop_says_what_is_left() {
     };
     let answer = gone_with(&hands, &goes, &FLAG);
     let left = top.names("");
-    let Err(RemoveError::Stopped { message }) = answer else {
+    let Err(RemoveError::Stopped { message, done: false }) = answer else {
         panic!("{answer:?}")
     };
     assert!(message.contains(&left[0]), "{message}");
@@ -301,7 +301,10 @@ fn a_stop_before_the_first_deletion_changes_nothing() {
     };
     // Only the first rename presses; the one that brings the name back finds the flag set.
     let answer = gone_with(&hands, &goes, &FLAG);
-    assert!(matches!(answer, Err(RemoveError::Stopped { .. })), "{answer:?}");
+    assert!(
+        matches!(answer, Err(RemoveError::Stopped { done: false, .. })),
+        "{answer:?}"
+    );
     assert_eq!(
         (top.names(""), top.names("goes")),
         (vec!["goes".to_string()], vec!["sub".to_string()])
@@ -312,6 +315,9 @@ fn a_stop_before_the_first_deletion_changes_nothing() {
 fn nothing_happens_when_stopped_before() {
     let (top, goes) = setup();
     let answer = gone_with(&System, &goes, &AtomicBool::new(true));
-    assert!(matches!(answer, Err(RemoveError::Stopped { .. })), "{answer:?}");
+    assert!(
+        matches!(answer, Err(RemoveError::Stopped { done: false, .. })),
+        "{answer:?}"
+    );
     assert_eq!(top.names("goes"), ["sub"]);
 }
