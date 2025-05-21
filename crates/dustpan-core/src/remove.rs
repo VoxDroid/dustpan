@@ -100,7 +100,7 @@ fn delete(
             return Ok((String::from("something else has taken its place"), Vec::new()));
         }
         let doomed = hands.everything(&aside)?;
-        Ok((running(hands, &doomed), doomed))
+        Ok((running(hands, &doomed, cancel), doomed))
     })();
     let (why, doomed) = match checked {
         Ok(checked) => checked,
@@ -161,8 +161,11 @@ fn is_program(name: &str) -> bool {
 }
 
 /// Why a program or library among these cannot go now, or ''.
-pub(crate) fn running(hands: &dyn Hands, items: &[(String, bool)]) -> String {
+pub(crate) fn running(hands: &dyn Hands, items: &[(String, bool)], cancel: &AtomicBool) -> String {
     for (item, _) in items {
+        if cancel.load(Ordering::SeqCst) {
+            break;
+        }
         if is_program(paths::name(item)) && hands.is_busy(item) {
             return format!("{} is running or read-only", paths::name(item));
         }
