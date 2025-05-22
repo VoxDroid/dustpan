@@ -282,6 +282,14 @@ impl Hands for MemoryDisk {
         Ok(format!("Recycle Bin\\{}", paths::name(path)))
     }
 
+    fn create_folder(&self, path: &str) -> io::Result<()> {
+        if self.read_state().nodes.contains_key(&paths::key(path)) {
+            return Err(io::ErrorKind::AlreadyExists.into());
+        }
+        self.folder(path);
+        Ok(())
+    }
+
     fn rename(&self, from: &str, to: &str) -> io::Result<()> {
         let mut state = self.write();
         if !state.nodes.contains_key(&paths::key(from)) {
@@ -314,16 +322,29 @@ impl Hands for MemoryDisk {
         Ok(())
     }
 
-    fn delete(&self, path: &str, folder: bool) -> io::Result<()> {
+    fn remove_empty_folder(&self, path: &str) -> io::Result<()> {
         let mut state = self.write();
-        let inside = state.below.get(&paths::key(path));
-        if folder && inside.is_some_and(|inside| !inside.is_empty()) {
+        if state
+            .below
+            .get(&paths::key(path))
+            .is_some_and(|inside| !inside.is_empty())
+        {
             return Err(io::ErrorKind::DirectoryNotEmpty.into());
         }
         if state.take(path).is_empty() {
             Err(missing())
         } else {
             Ok(())
+        }
+    }
+
+    fn delete(&self, path: &str, folder: bool) -> io::Result<()> {
+        if folder {
+            self.remove_empty_folder(path)
+        } else if self.delete_all(path) {
+            Ok(())
+        } else {
+            Err(missing())
         }
     }
 

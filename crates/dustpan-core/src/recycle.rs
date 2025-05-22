@@ -89,8 +89,10 @@ pub trait Hands: Sync {
     /// True when nothing may be cleaned because of administrator rights.
     fn elevated(&self) -> bool;
     fn recycle(&self, path: &str, cancel: &AtomicBool) -> Result<String, RecycleError>;
+    fn create_folder(&self, path: &str) -> io::Result<()>;
     /// Another name, never replacing anything.
     fn rename(&self, from: &str, to: &str) -> io::Result<()>;
+    fn remove_empty_folder(&self, path: &str) -> io::Result<()>;
     /// Delete one file, one empty folder or one link for good.
     fn delete(&self, path: &str, folder: bool) -> io::Result<()>;
     /// `(path, is it a folder)` with what is inside a folder before the folder.
@@ -115,8 +117,16 @@ impl Hands for System {
         recycle(path, cancel)
     }
 
+    fn create_folder(&self, path: &str) -> io::Result<()> {
+        win::create_folder(&paths::wide(path))
+    }
+
     fn rename(&self, from: &str, to: &str) -> io::Result<()> {
         win::rename(&paths::wide(from), &paths::wide(to))
+    }
+
+    fn remove_empty_folder(&self, path: &str) -> io::Result<()> {
+        win::remove_empty_folder(&paths::wide(path))
     }
 
     fn delete(&self, path: &str, folder: bool) -> io::Result<()> {

@@ -10,8 +10,8 @@ use windows::core::{BOOL, GUID, PCWSTR};
 use windows::Win32::Foundation::{CloseHandle, HANDLE};
 use windows::Win32::Security::Cryptography::{BCryptGenRandom, BCRYPT_USE_SYSTEM_PREFERRED_RNG};
 use windows::Win32::Storage::FileSystem::{
-    CreateFileW, DeleteFileW, FileAttributeTagInfo, FileDispositionInfoEx, FileIdInfo, FindClose,
-    FindExInfoBasic, FindExSearchNameMatch, FindFirstFileExW, FindNextFileW, GetDriveTypeW,
+    CreateDirectoryW, CreateFileW, DeleteFileW, FileAttributeTagInfo, FileDispositionInfoEx, FileIdInfo,
+    FindClose, FindExInfoBasic, FindExSearchNameMatch, FindFirstFileExW, FindNextFileW, GetDriveTypeW,
     GetFileAttributesW, GetFileInformationByHandle, GetFileInformationByHandleEx, GetFinalPathNameByHandleW,
     MoveFileExW, RemoveDirectoryW, SetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION, DELETE,
     FILE_ATTRIBUTE_REPARSE_POINT, FILE_ATTRIBUTE_TAG_INFO, FILE_FLAGS_AND_ATTRIBUTES,
@@ -289,6 +289,12 @@ pub fn rename(from: &str, to: &str) -> io::Result<()> {
     let (from, to) = (terminated(from)?, terminated(to)?);
     // SAFETY: both strings are terminated and outlive the call.
     unsafe { MoveFileExW(PCWSTR(from.as_ptr()), PCWSTR(to.as_ptr()), MOVE_FILE_FLAGS(0)) }.map_err(failed)
+}
+
+pub fn create_folder(path: &str) -> io::Result<()> {
+    let path = terminated(path)?;
+    // SAFETY: the string is terminated and outlives the call.
+    unsafe { CreateDirectoryW(PCWSTR(path.as_ptr()), None) }.map_err(failed)
 }
 
 /// Refused while something is still in the folder.
