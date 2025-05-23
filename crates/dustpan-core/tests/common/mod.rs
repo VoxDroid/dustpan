@@ -101,10 +101,16 @@ impl Hands for Recorder {
         self.gone.lock().unwrap().push(("bin", path.to_string()));
         Ok("bin".into())
     }
+    fn create_folder(&self, _: &str) -> io::Result<()> {
+        Ok(())
+    }
     /// Deleting for good starts by giving another name.
     fn rename(&self, from: &str, _: &str) -> io::Result<()> {
         self.gone.lock().unwrap().push(("ever", from.to_string()));
         Err(io::ErrorKind::PermissionDenied.into())
+    }
+    fn remove_empty_folder(&self, _: &str) -> io::Result<()> {
+        Ok(())
     }
     fn delete(&self, _: &str, _: bool) -> io::Result<()> {
         Ok(())

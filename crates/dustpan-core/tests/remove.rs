@@ -29,12 +29,18 @@ impl Hands for Meddling {
     fn recycle(&self, _: &str, _: &AtomicBool) -> Result<String, RecycleError> {
         unreachable!("nothing here recycles")
     }
+    fn create_folder(&self, path: &str) -> io::Result<()> {
+        System.create_folder(path)
+    }
     fn rename(&self, from: &str, to: &str) -> io::Result<()> {
         if let Some(hook) = &self.rename {
             hook(from)?;
         }
         System.rename(from, to)?;
         self.after_rename.as_ref().map_or(Ok(()), |hook| hook(to))
+    }
+    fn remove_empty_folder(&self, path: &str) -> io::Result<()> {
+        System.remove_empty_folder(path)
     }
     fn delete(&self, path: &str, folder: bool) -> io::Result<()> {
         if let Some(hook) = &self.delete {

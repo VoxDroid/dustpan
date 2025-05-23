@@ -726,7 +726,13 @@ impl Hands for Admin {
     fn recycle(&self, _: &str, _: &AtomicBool) -> Result<String, RecycleError> {
         unreachable!()
     }
+    fn create_folder(&self, _: &str) -> io::Result<()> {
+        unreachable!()
+    }
     fn rename(&self, _: &str, _: &str) -> io::Result<()> {
+        unreachable!()
+    }
+    fn remove_empty_folder(&self, _: &str) -> io::Result<()> {
         unreachable!()
     }
     fn delete(&self, _: &str, _: bool) -> io::Result<()> {

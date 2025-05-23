@@ -31,8 +31,14 @@ impl Hands for Noting {
         self.gone.lock().unwrap().push(path.to_string());
         Ok("bin".into())
     }
+    fn create_folder(&self, path: &str) -> io::Result<()> {
+        System.create_folder(path)
+    }
     fn rename(&self, from: &str, to: &str) -> io::Result<()> {
         System.rename(from, to)
+    }
+    fn remove_empty_folder(&self, path: &str) -> io::Result<()> {
+        System.remove_empty_folder(path)
     }
     fn delete(&self, path: &str, folder: bool) -> io::Result<()> {
         System.delete(path, folder)
