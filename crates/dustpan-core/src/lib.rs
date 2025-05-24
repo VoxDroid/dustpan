@@ -26,6 +26,7 @@ pub mod rules;
 pub mod scan;
 pub mod sizes;
 pub mod table;
+mod together;
 mod watch;
 #[allow(unsafe_code)]
 mod win;
@@ -41,6 +42,7 @@ pub use places::{NoPlaces, Places};
 pub use recycle::{Hands, NotRecycled, RecycleError, System};
 pub use rules::{rules, Level, Rule};
 pub use scan::{scan, scan_all, scan_homes};
+pub use together::Together;
 pub use watch::{Cancelled, Counts, Progress};
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
