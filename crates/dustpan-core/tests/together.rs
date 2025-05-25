@@ -1,0 +1,115 @@
+//! Many things as one entry in the bin. Everything here is in temporary folders, and
+//! another folder there stands in for the Recycle Bin.
+
+#[path = "common/temp.rs"]
+mod temp;
+
+use std::io;
+use std::sync::atomic::AtomicBool;
+
+use dustpan_core::recycle::{Hands, RecycleError};
+use dustpan_core::rules::by_key;
+use dustpan_core::{Disk, Find, Measure, RealDisk, System, Together};
+use temp::Temp;
+
+type Bin = Box<dyn Fn(&str) -> Result<(), RecycleError> + Sync>;
+
+struct Fake {
+    bin: Bin,
+    cancel: AtomicBool,
+}
+
+impl Fake {
+    fn new(bin: Bin) -> Fake {
+        Fake {
+            bin,
+            cancel: false.into(),
+        }
+    }
+}
+
+impl Hands for Fake {
+    fn elevated(&self) -> bool {
+        false
+    }
+    fn recycle(&self, path: &str, _: &AtomicBool) -> Result<String, RecycleError> {
+        (self.bin)(path).map(|()| String::new())
+    }
+    fn create_folder(&self, path: &str) -> io::Result<()> {
+        System.create_folder(path)
+    }
+    fn rename(&self, from: &str, to: &str) -> io::Result<()> {
+        System.rename(from, to)
+    }
+    fn remove_empty_folder(&self, path: &str) -> io::Result<()> {
+        System.remove_empty_folder(path)
+    }
+    fn delete(&self, _: &str, _: bool) -> io::Result<()> {
+        unreachable!("nothing here deletes")
+    }
+    fn everything(&self, top: &str) -> io::Result<Vec<(String, bool)>> {
+        System.everything(top)
+    }
+    fn is_busy(&self, path: &str) -> bool {
+        System.is_busy(path)
+    }
+}
+
+struct Setup {
+    top: Temp,
+    bin: Temp,
+    finds: Vec<Find>,
+}
+
+fn setup() -> Setup {
+    let (top, bin) = (Temp::new(), Temp::new());
+    let finds = ["a", "b", "c"]
+        .map(|name| {
+            top.write(&format!("{name}\\file"), name.as_bytes());
+            let path = top.path(name);
+            let identity = RealDisk::new().identity(&path).unwrap();
+            let rule = by_key("old-temp").unwrap();
+            Find {
+                rule,
+                path,
+                measure: Measure::default(),
+                identity,
+                evidence: Vec::new(),
+            }
+        })
+        .to_vec();
+    Setup { top, bin, finds }
+}
+
+/// Moves what comes into the folder that stands for the bin.
+fn into(bin: &Temp) -> impl Fn(&str) -> Result<(), RecycleError> + Sync + 'static {
+    let bin = bin.0.clone();
+    move |path: &str| {
+        let number = std::fs::read_dir(&bin).unwrap().count();
+        std::fs::rename(path, format!("{bin}\\{number}")).unwrap();
+        Ok(())
+    }
+}
+
+impl Setup {
+    fn go_with(&self, hands: &Fake, again: &dyn Fn(&Find) -> String) -> Vec<String> {
+        Together::new(hands, again, &hands.cancel).clean(&self.finds)
+    }
+
+    fn go(&self, hands: &Fake) -> Vec<String> {
+        self.go_with(hands, &|_| String::new())
+    }
+
+    fn plain(&self) -> Fake {
+        Fake::new(Box::new(into(&self.bin)))
+    }
+}
+
+#[test]
+fn all_go_as_one() {
+    let s = setup();
+    assert_eq!(s.go(&s.plain()), ["", "", ""]);
+    assert_eq!(s.bin.names(""), ["0"]);
+    assert_eq!(s.bin.names("0"), ["a", "b", "c"]);
+    assert_eq!(s.top.names(""), Vec::<String>::new());
+}
