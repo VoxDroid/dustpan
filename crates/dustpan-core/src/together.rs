@@ -2,9 +2,11 @@
 //!
 //! The bin takes a good part of a second for every entry, which is too long for
 //! thousands of temp files. So they first move into a new folder next to them,
-//! and only that folder goes to the bin. When anything goes wrong, everything
-//! moves back.
+//! and only that folder goes to the bin. When the bin refuses, everything moves
+//! back.
 
+use std::collections::HashMap;
+use std::io;
 use std::sync::atomic::AtomicBool;
 
 use crate::examine::Find;
@@ -15,62 +17,120 @@ pub struct Together<'a> {
     hands: &'a dyn Hands,
     again: &'a dyn Fn(&Find) -> String,
     cancel: &'a AtomicBool,
+    answers: HashMap<String, String>,
 }
 
 impl std::fmt::Debug for Together<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Together").finish_non_exhaustive()
+        f.debug_struct("Together")
+            .field("answers", &self.answers)
+            .finish_non_exhaustive()
+    }
+}
+
+/// Whatever happens: nothing may be left behind in the box.
+struct Open<'a> {
+    hands: &'a dyn Hands,
+    path: String,
+    /// The paths of what is in it.
+    moved: Vec<String>,
+}
+
+impl Open<'_> {
+    /// Returns why each of them stayed.
+    fn put_back(&mut self, why: &str) -> Vec<(String, String)> {
+        let answers = std::mem::take(&mut self.moved)
+            .into_iter()
+            .map(|path| {
+                let inside = paths::join(&self.path, paths::name(&path));
+                let _ = self.hands.rename(&inside, &path);
+                (path, why.to_string())
+            })
+            .collect();
+        // Refused while something is still in it.
+        let _ = self.hands.remove_empty_folder(&self.path);
+        answers
     }
 }
 
 impl<'a> Together<'a> {
     /// `again` says why a find must stay after all, or ''.
     pub fn new(hands: &'a dyn Hands, again: &'a dyn Fn(&Find) -> String, cancel: &'a AtomicBool) -> Self {
-        Together { hands, again, cancel }
+        Together {
+            hands,
+            again,
+            cancel,
+            answers: HashMap::new(),
+        }
     }
 
     /// For each find, why it stayed, or '' when it went.
-    /// All finds must be in the same folder. They go together or not at all.
-    pub fn clean(self, finds: &[Find]) -> Vec<String> {
-        let mut answers: Vec<String> = finds.iter().map(|find| (self.again)(find)).collect();
-        let ready: Vec<usize> = (0..finds.len()).filter(|&i| answers[i].is_empty()).collect();
-        let all: Vec<&Find> = ready.iter().map(|&i| &finds[i]).collect();
-        if let Err(why) = self.all_of(&all) {
-            for i in ready {
-                answers[i] = why.clone();
-            }
-        }
-        answers
+    /// All finds must be in the same folder.
+    pub fn clean(mut self, finds: &[Find]) -> Vec<String> {
+        let ready = |find: &&Find| {
+            let why = (self.again)(find);
+            let ready = why.is_empty();
+            self.answers.insert(find.path.clone(), why);
+            ready
+        };
+        let all: Vec<&Find> = finds.iter().filter(ready).collect();
+        let _ = self.part(&all);
+        finds
+            .iter()
+            .map(|f| {
+                let why = self.answers.get(&f.path).cloned();
+                why.unwrap_or_else(|| "it did not come to its turn".into())
+            })
+            .collect()
     }
 
-    fn all_of(&self, finds: &[&Find]) -> Result<(), String> {
+    fn part(&mut self, finds: &[&Find]) -> io::Result<()> {
         let Some(first) = finds.first() else { return Ok(()) };
         let path = paths::join(&paths::parent(&first.path), "dustpan-temp");
-        self.hands
-            .create_folder(&path)
-            .map_err(|error| format!("no folder could be made for it: {}", strerror(&error)))?;
-        let mut moved = Vec::new();
-        let mut why = String::new();
-        for find in finds {
-            let inside = paths::join(&path, paths::name(&find.path));
-            if let Err(error) = self.hands.rename(&find.path, &inside) {
-                why = format!("in use or not allowed: {}", strerror(&error));
-                break;
+        self.hands.create_folder(&path)?;
+        let mut open = Open {
+            hands: self.hands,
+            path,
+            moved: Vec::new(),
+        };
+        let mut moved: Vec<&Find> = Vec::new();
+        let mut refused = String::new();
+        for &find in finds {
+            let why = self.move_in(find, &mut open);
+            if why.is_empty() {
+                moved.push(find);
             }
-            moved.push((inside, &find.path));
+            self.answers.insert(find.path.clone(), why);
         }
-        if why.is_empty() {
-            match self.hands.recycle(&path, self.cancel) {
-                Ok(_) => return Ok(()),
-                Err(RecycleError::Stopped) => why = "it did not come to its turn".into(),
-                Err(RecycleError::Not(NotRecycled(refused))) => why = refused,
-            }
+        let gone = !moved.is_empty()
+            && match self.hands.recycle(&open.path, self.cancel) {
+                Ok(_) => true,
+                Err(RecycleError::Stopped) => false,
+                Err(RecycleError::Not(NotRecycled(why))) => {
+                    refused = why;
+                    false
+                }
+            };
+        if gone {
+            open.moved.clear();
+        } else {
+            let why = if refused.is_empty() {
+                "it did not come to its turn"
+            } else {
+                &refused
+            };
+            self.answers.extend(open.put_back(why));
         }
-        for (inside, from) in moved {
-            let _ = self.hands.rename(&inside, from);
+        Ok(())
+    }
+
+    /// Put one thing in the box. Returns why it stayed, or ''.
+    fn move_in(&self, find: &Find, open: &mut Open) -> String {
+        let target = paths::join(&open.path, paths::name(&find.path));
+        if let Err(error) = self.hands.rename(&find.path, &target) {
+            return format!("in use or not allowed: {}", strerror(&error));
         }
-        // Refused while something is still in it.
-        let _ = self.hands.remove_empty_folder(&path);
-        Err(why)
+        open.moved.push(find.path.clone());
+        String::new()
     }
 }
