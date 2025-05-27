@@ -102,24 +102,22 @@ impl<'a> Together<'a> {
             }
             self.answers.insert(find.path.clone(), why);
         }
-        let gone = !moved.is_empty()
-            && match self.hands.recycle(&open.path, self.cancel) {
-                Ok(_) => true,
-                Err(RecycleError::Stopped) => false,
-                Err(RecycleError::Not(NotRecycled(why))) => {
-                    refused = why;
-                    false
-                }
-            };
-        if gone {
-            open.moved.clear();
-        } else {
+        if !moved.is_empty() {
+            match self.hands.recycle(&open.path, self.cancel) {
+                Ok(_) => {}
+                Err(RecycleError::Stopped) => {}
+                Err(RecycleError::Not(NotRecycled(why))) => refused = why,
+            }
+        }
+        if self.hands.exists(&open.path) {
             let why = if refused.is_empty() {
                 "it did not come to its turn"
             } else {
                 &refused
             };
             self.answers.extend(open.put_back(why));
+        } else {
+            open.moved.clear();
         }
         Ok(())
     }

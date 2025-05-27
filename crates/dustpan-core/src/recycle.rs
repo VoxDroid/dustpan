@@ -89,6 +89,8 @@ pub trait Hands: Sync {
     /// True when nothing may be cleaned because of administrator rights.
     fn elevated(&self) -> bool;
     fn recycle(&self, path: &str, cancel: &AtomicBool) -> Result<String, RecycleError>;
+    /// False only when nothing is there.
+    fn exists(&self, path: &str) -> bool;
     fn create_folder(&self, path: &str) -> io::Result<()>;
     /// Another name, never replacing anything.
     fn rename(&self, from: &str, to: &str) -> io::Result<()>;
@@ -115,6 +117,10 @@ impl Hands for System {
 
     fn recycle(&self, path: &str, cancel: &AtomicBool) -> Result<String, RecycleError> {
         recycle(path, cancel)
+    }
+
+    fn exists(&self, path: &str) -> bool {
+        win::exists(&paths::wide(path))
     }
 
     fn create_folder(&self, path: &str) -> io::Result<()> {

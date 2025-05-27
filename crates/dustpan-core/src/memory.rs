@@ -282,8 +282,12 @@ impl Hands for MemoryDisk {
         Ok(format!("Recycle Bin\\{}", paths::name(path)))
     }
 
+    fn exists(&self, path: &str) -> bool {
+        self.read_state().nodes.contains_key(&paths::key(path))
+    }
+
     fn create_folder(&self, path: &str) -> io::Result<()> {
-        if self.read_state().nodes.contains_key(&paths::key(path)) {
+        if self.exists(path) {
             return Err(io::ErrorKind::AlreadyExists.into());
         }
         self.folder(path);
