@@ -29,6 +29,9 @@ impl Hands for Meddling {
     fn recycle(&self, _: &str, _: &AtomicBool) -> Result<String, RecycleError> {
         unreachable!("nothing here recycles")
     }
+    fn exists(&self, path: &str) -> bool {
+        System.exists(path)
+    }
     fn create_folder(&self, path: &str) -> io::Result<()> {
         System.create_folder(path)
     }

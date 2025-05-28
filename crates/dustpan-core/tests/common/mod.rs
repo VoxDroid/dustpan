@@ -101,6 +101,9 @@ impl Hands for Recorder {
         self.gone.lock().unwrap().push(("bin", path.to_string()));
         Ok("bin".into())
     }
+    fn exists(&self, _: &str) -> bool {
+        false
+    }
     fn create_folder(&self, _: &str) -> io::Result<()> {
         Ok(())
     }

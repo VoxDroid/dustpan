@@ -31,6 +31,9 @@ impl Hands for Noting {
         self.gone.lock().unwrap().push(path.to_string());
         Ok("bin".into())
     }
+    fn exists(&self, path: &str) -> bool {
+        System.exists(path)
+    }
     fn create_folder(&self, path: &str) -> io::Result<()> {
         System.create_folder(path)
     }

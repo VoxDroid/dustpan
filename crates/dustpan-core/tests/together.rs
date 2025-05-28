@@ -35,6 +35,9 @@ impl Hands for Fake {
     fn recycle(&self, path: &str, _: &AtomicBool) -> Result<String, RecycleError> {
         (self.bin)(path).map(|()| String::new())
     }
+    fn exists(&self, path: &str) -> bool {
+        System.exists(path)
+    }
     fn create_folder(&self, path: &str) -> io::Result<()> {
         System.create_folder(path)
     }

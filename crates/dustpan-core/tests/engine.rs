@@ -726,6 +726,9 @@ impl Hands for Admin {
     fn recycle(&self, _: &str, _: &AtomicBool) -> Result<String, RecycleError> {
         unreachable!()
     }
+    fn exists(&self, _: &str) -> bool {
+        unreachable!()
+    }
     fn create_folder(&self, _: &str) -> io::Result<()> {
         unreachable!()
     }
