@@ -7,7 +7,7 @@ mod temp;
 use std::io;
 use std::sync::atomic::AtomicBool;
 
-use dustpan_core::recycle::{Hands, RecycleError};
+use dustpan_core::recycle::{Hands, NotRecycled, RecycleError};
 use dustpan_core::rules::by_key;
 use dustpan_core::{Disk, Find, Measure, RealDisk, System, Together};
 use temp::Temp;
@@ -58,6 +58,10 @@ impl Hands for Fake {
     }
 }
 
+fn refuse(why: &str) -> Result<(), RecycleError> {
+    Err(RecycleError::Not(NotRecycled(why.into())))
+}
+
 struct Setup {
     top: Temp,
     bin: Temp,
@@ -106,6 +110,11 @@ impl Setup {
     fn plain(&self) -> Fake {
         Fake::new(Box::new(into(&self.bin)))
     }
+
+    /// Is everything where it was, with nothing next to it?
+    fn whole(&self) -> bool {
+        self.top.names("") == ["a", "b", "c"] && ["a", "b", "c"].iter().all(|n| self.top.names(n) == ["file"])
+    }
 }
 
 #[test]
@@ -115,4 +124,29 @@ fn all_go_as_one() {
     assert_eq!(s.bin.names(""), ["0"]);
     assert_eq!(s.bin.names("0"), ["a", "b", "c"]);
     assert_eq!(s.top.names(""), Vec::<String>::new());
+}
+
+#[test]
+fn what_is_in_use_stays() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let s = setup();
+    let open = std::fs::OpenOptions::new()
+        .read(true)
+        .share_mode(3)
+        .open(s.top.path("b\\file"))
+        .unwrap();
+    let answers = s.go(&s.plain());
+    drop(open);
+    assert_eq!(
+        answers.iter().map(|a| !a.is_empty()).collect::<Vec<_>>(),
+        [false, true, false]
+    );
+    assert_eq!(s.top.names(""), ["b"]);
+}
+
+#[test]
+fn everything_goes_back_when_the_bin_says_no() {
+    let s = setup();
+    assert_eq!(s.go(&Fake::new(Box::new(|_| refuse("too big")))), ["too big"; 3]);
+    assert!(s.whole());
 }
