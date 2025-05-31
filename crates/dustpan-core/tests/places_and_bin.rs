@@ -5,8 +5,10 @@ mod temp;
 
 use std::sync::atomic::AtomicBool;
 
+use dustpan_core::recycle::Hands;
 use dustpan_core::recycle::{recycle, RecycleError};
-use dustpan_core::{Guard, Places};
+use dustpan_core::rules::by_key;
+use dustpan_core::{Disk, Find, Guard, Measure, Places, RealDisk, System, Together};
 use temp::{exists, junction, Temp};
 
 #[test]
@@ -90,4 +92,76 @@ fn a_page_and_its_files_are_two_things() {
     assert!(exists(&there));
     std::fs::remove_file(&there).unwrap();
     forget(&there);
+}
+
+/// The real hands, noting where things went in the bin.
+#[derive(Default)]
+struct Noting(std::sync::Mutex<Vec<String>>);
+
+impl Hands for Noting {
+    fn elevated(&self) -> bool {
+        false
+    }
+    fn recycle(&self, path: &str, cancel: &AtomicBool) -> Result<String, RecycleError> {
+        let there = System.recycle(path, cancel)?;
+        self.0.lock().unwrap().push(there.clone());
+        Ok(there)
+    }
+    fn exists(&self, path: &str) -> bool {
+        System.exists(path)
+    }
+    fn create_folder(&self, path: &str) -> std::io::Result<()> {
+        System.create_folder(path)
+    }
+    fn rename(&self, from: &str, to: &str) -> std::io::Result<()> {
+        System.rename(from, to)
+    }
+    fn remove_empty_folder(&self, path: &str) -> std::io::Result<()> {
+        System.remove_empty_folder(path)
+    }
+    fn delete(&self, _: &str, _: bool) -> std::io::Result<()> {
+        unreachable!("nothing here deletes")
+    }
+    fn everything(&self, top: &str) -> std::io::Result<Vec<(String, bool)>> {
+        System.everything(top)
+    }
+    fn is_busy(&self, path: &str) -> bool {
+        System.is_busy(path)
+    }
+}
+
+#[test]
+fn many_as_one_entry_in_the_real_bin() {
+    if !real_bin() {
+        return;
+    }
+    let top = Temp::new();
+    let finds: Vec<Find> = (0..12)
+        .map(|n| {
+            top.write(&format!("dustpan-test{n}\\file"), b"x");
+            let path = top.path(&format!("dustpan-test{n}"));
+            let identity = RealDisk::new().identity(&path).unwrap();
+            let rule = by_key("old-temp").unwrap();
+            Find {
+                rule,
+                path,
+                measure: Measure::default(),
+                identity,
+                evidence: Vec::new(),
+            }
+        })
+        .collect();
+    let (hands, cancel) = (Noting::default(), AtomicBool::new(false));
+    let answers = Together::new(&hands, &|_| String::new(), &cancel).clean(&finds);
+    assert!(answers.iter().all(String::is_empty), "{answers:?}");
+    assert_eq!(top.names(""), Vec::<String>::new());
+    let went = hands.0.lock().unwrap().clone();
+    assert_eq!(went.len(), 1);
+    let there = &went[0];
+    for n in 0..12 {
+        std::fs::remove_file(format!("{there}\\dustpan-test{n}\\file")).unwrap();
+        std::fs::remove_dir(format!("{there}\\dustpan-test{n}")).unwrap();
+    }
+    std::fs::remove_dir(there).unwrap();
+    forget(there);
 }
