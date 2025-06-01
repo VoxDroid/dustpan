@@ -7,8 +7,9 @@ use crate::log::History;
 use crate::recycle::{Hands, NotRecycled, RecycleError, System};
 use crate::remove::{remove, RemoveError};
 use crate::rules::{Level, Look};
-use crate::strerror;
+use crate::together::Together;
 use crate::watch::Watch;
+use crate::{paths, strerror};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Outcome {
@@ -87,6 +88,18 @@ impl<'a> Cleaner<'a> {
                 })
                 .collect());
         }
+        let Some(first) = finds.first() else {
+            return Ok(Vec::new());
+        };
+        // Only things of one rule from one folder may go as one.
+        let folder = paths::parent(&first.path);
+        let together = finds.len() > 1
+            && finds
+                .iter()
+                .all(|f| f.rule.each && f.rule.key == first.rule.key && paths::parent(&f.path) == folder);
+        if together {
+            return self.clean_together(finds, cancel);
+        }
         let mut outcomes = Vec::new();
         for find in finds {
             if cancel.load(Ordering::SeqCst) {
@@ -98,6 +111,35 @@ impl<'a> Cleaner<'a> {
                 Err(message) => return Err(stopped(message, outcomes)),
             }
         }
+        Ok(outcomes)
+    }
+
+    fn clean_together(&self, finds: &[Find], cancel: &AtomicBool) -> Result<Vec<Outcome>, Stopped> {
+        let again = |find: &Find| self.again(find, cancel);
+        let all: Vec<&Find> = finds.iter().collect();
+        let note = "together, by way of a folder called dustpan and a number";
+        let answers = match self.log.add("recycling", &all, note) {
+            Err(error) => finds.iter().map(|_| strerror(&error)).collect(),
+            Ok(()) => {
+                let together = Together::new(self.hands, &again, cancel);
+                together.clean(finds)
+            }
+        };
+        let done: Vec<&Find> = finds
+            .iter()
+            .zip(&answers)
+            .filter(|(_, why)| why.is_empty())
+            .map(|(f, _)| f)
+            .collect();
+        self.note("recycled", &done, "");
+        let outcomes: Vec<Outcome> = answers
+            .iter()
+            .map(|why| {
+                let done = why.is_empty();
+                let text = if done { "recycled".into() } else { why.clone() };
+                Outcome { done, text }
+            })
+            .collect();
         Ok(outcomes)
     }
 
