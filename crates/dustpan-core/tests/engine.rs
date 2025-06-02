@@ -695,6 +695,46 @@ fn permanent_is_only_for_what_comes_back() {
     assert_eq!(ways, ["ever", "bin"]);
 }
 
+/// Twelve old folders in the temp folder of a demo disk.
+fn many() -> (Arc<MemoryDisk>, dustpan_core::Examiner, Vec<Find>) {
+    let disk = MemoryDisk::new(NOW);
+    let temp = places().temp();
+    for n in 0..12 {
+        disk.file(&format!("{temp}\\old{n}\\x"), 5);
+    }
+    let disk = Arc::new(disk);
+    let examiner = examiner(disk.clone());
+    let finds = (0..12)
+        .map(|n| found(examiner.examine(by_key("old-temp").unwrap(), &format!("{temp}\\old{n}"))))
+        .collect();
+    (disk, examiner, finds)
+}
+
+#[test]
+fn many_from_one_folder_go_together() {
+    let (disk, examiner, finds) = many();
+    let log = MemoryLog::default();
+    let done = Cleaner::new(&examiner, &log, &*disk)
+        .clean(&finds, true, &|_| {}, &go())
+        .unwrap();
+    assert!(done.iter().all(|o| o.done && o.text == "recycled"), "{done:?}");
+    assert!(disk.list(&places().temp()).unwrap().is_empty());
+    assert_eq!(how(&log).len(), 24);
+}
+
+#[test]
+fn many_are_looked_at_again_too() {
+    let (_, examiner, finds) = many();
+    let (other, mut examiner) = (many().0, examiner.clone());
+    examiner.disk = other.clone(); // looks the same, is not
+    let log = MemoryLog::default();
+    let done = Cleaner::new(&examiner, &log, &*other)
+        .clean(&finds, false, &|_| {}, &go())
+        .unwrap();
+    assert!(done.iter().all(|o| !o.done), "{done:?}");
+    assert_eq!(other.list(&places().temp()).unwrap().len(), 12);
+}
+
 #[test]
 fn a_demo_cleaning_changes_the_demo() {
     let disk = MemoryDisk::new(NOW);
