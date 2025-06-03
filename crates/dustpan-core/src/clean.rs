@@ -11,6 +11,9 @@ use crate::together::Together;
 use crate::watch::Watch;
 use crate::{paths, strerror};
 
+/// From here on, things from one folder go to the bin as one.
+pub const MANY: usize = 10;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Outcome {
     pub done: bool,
@@ -93,7 +96,7 @@ impl<'a> Cleaner<'a> {
         };
         // Only things of one rule from one folder may go as one.
         let folder = paths::parent(&first.path);
-        let together = finds.len() > 1
+        let together = finds.len() >= MANY
             && finds
                 .iter()
                 .all(|f| f.rule.each && f.rule.key == first.rule.key && paths::parent(&f.path) == folder);
