@@ -135,6 +135,11 @@ impl<'a> Cleaner<'a> {
             .map(|(f, _)| f)
             .collect();
         self.note("recycled", &done, "");
+        for (find, why) in finds.iter().zip(&answers) {
+            if !why.is_empty() {
+                self.note("stayed", &[find], why);
+            }
+        }
         let outcomes: Vec<Outcome> = answers
             .iter()
             .map(|why| {
