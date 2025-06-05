@@ -11,7 +11,7 @@ use std::sync::atomic::AtomicBool;
 
 use crate::examine::Find;
 use crate::recycle::{Hands, NotRecycled, RecycleError};
-use crate::{paths, strerror};
+use crate::{paths, strerror, win};
 
 pub struct Together<'a> {
     hands: &'a dyn Hands,
@@ -86,7 +86,16 @@ impl<'a> Together<'a> {
 
     fn part(&mut self, finds: &[&Find]) -> io::Result<()> {
         let Some(first) = finds.first() else { return Ok(()) };
-        let path = paths::join(&paths::parent(&first.path), "dustpan-temp");
+        let [_, _, _, hour, minute, second] = win::local_time();
+        let stem = paths::join(
+            &paths::parent(&first.path),
+            &format!("dustpan{hour:02}{minute:02}{second:02}"),
+        );
+        let mut number = 0u32;
+        while self.hands.exists(&format!("{stem}{number}")) {
+            number += 1;
+        }
+        let path = format!("{stem}{number}");
         self.hands.create_folder(&path)?;
         let mut open = Open {
             hands: self.hands,
