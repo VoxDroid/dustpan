@@ -100,7 +100,7 @@ fn into(bin: &Temp) -> impl Fn(&str) -> Result<(), RecycleError> + Sync + 'stati
 
 impl Setup {
     fn go_with(&self, hands: &Fake, again: &dyn Fn(&Find) -> String) -> Vec<String> {
-        Together::new(hands, again, &hands.cancel).clean(&self.finds)
+        Together::new(hands, again, &|_| {}, &hands.cancel).clean(&self.finds)
     }
 
     fn go(&self, hands: &Fake) -> Vec<String> {

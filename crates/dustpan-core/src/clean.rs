@@ -101,7 +101,7 @@ impl<'a> Cleaner<'a> {
                 .iter()
                 .all(|f| f.rule.each && f.rule.key == first.rule.key && paths::parent(&f.path) == folder);
         if together {
-            return self.clean_together(finds, cancel);
+            return self.clean_together(finds, progress, cancel);
         }
         let mut outcomes = Vec::new();
         for find in finds {
@@ -117,14 +117,19 @@ impl<'a> Cleaner<'a> {
         Ok(outcomes)
     }
 
-    fn clean_together(&self, finds: &[Find], cancel: &AtomicBool) -> Result<Vec<Outcome>, Stopped> {
+    fn clean_together(
+        &self,
+        finds: &[Find],
+        progress: &dyn Fn(&str),
+        cancel: &AtomicBool,
+    ) -> Result<Vec<Outcome>, Stopped> {
         let again = |find: &Find| self.again(find, cancel);
         let all: Vec<&Find> = finds.iter().collect();
         let note = "together, by way of a folder called dustpan and a number";
         let answers = match self.log.add("recycling", &all, note) {
             Err(error) => finds.iter().map(|_| strerror(&error)).collect(),
             Ok(()) => {
-                let together = Together::new(self.hands, &again, cancel);
+                let together = Together::new(self.hands, &again, progress, cancel);
                 together.clean(finds)
             }
         };

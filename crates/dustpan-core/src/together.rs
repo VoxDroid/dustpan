@@ -16,6 +16,7 @@ use crate::{paths, strerror, win};
 pub struct Together<'a> {
     hands: &'a dyn Hands,
     again: &'a dyn Fn(&Find) -> String,
+    progress: &'a dyn Fn(&str),
     cancel: &'a AtomicBool,
     answers: HashMap<String, String>,
 }
@@ -55,10 +56,16 @@ impl Open<'_> {
 
 impl<'a> Together<'a> {
     /// `again` says why a find must stay after all, or ''.
-    pub fn new(hands: &'a dyn Hands, again: &'a dyn Fn(&Find) -> String, cancel: &'a AtomicBool) -> Self {
+    pub fn new(
+        hands: &'a dyn Hands,
+        again: &'a dyn Fn(&Find) -> String,
+        progress: &'a dyn Fn(&str),
+        cancel: &'a AtomicBool,
+    ) -> Self {
         Together {
             hands,
             again,
+            progress,
             cancel,
             answers: HashMap::new(),
         }
@@ -105,6 +112,7 @@ impl<'a> Together<'a> {
         let mut moved: Vec<&Find> = Vec::new();
         let mut refused = String::new();
         for &find in finds {
+            (self.progress)(&find.path);
             let why = self.move_in(find, &mut open);
             if why.is_empty() {
                 moved.push(find);
