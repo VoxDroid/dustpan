@@ -7,7 +7,7 @@
 
 use std::collections::HashMap;
 use std::io;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::examine::Find;
 use crate::recycle::{Hands, NotRecycled, RecycleError};
@@ -19,6 +19,7 @@ pub struct Together<'a> {
     progress: &'a dyn Fn(&str),
     cancel: &'a AtomicBool,
     answers: HashMap<String, String>,
+    stopped: bool,
 }
 
 impl std::fmt::Debug for Together<'_> {
@@ -68,12 +69,17 @@ impl<'a> Together<'a> {
             progress,
             cancel,
             answers: HashMap::new(),
+            stopped: false,
         }
     }
 
-    /// For each find, why it stayed, or '' when it went.
+    fn held(&self) -> bool {
+        self.stopped || self.cancel.load(Ordering::SeqCst)
+    }
+
+    /// For each find, why it stayed, or '' when it went; and whether it was stopped.
     /// All finds must be in the same folder.
-    pub fn clean(mut self, finds: &[Find]) -> Vec<String> {
+    pub fn clean(mut self, finds: &[Find]) -> (Vec<String>, bool) {
         let ready = |find: &&Find| {
             let why = (self.again)(find);
             let ready = why.is_empty();
@@ -82,13 +88,15 @@ impl<'a> Together<'a> {
         };
         let all: Vec<&Find> = finds.iter().filter(ready).collect();
         let _ = self.part(&all);
-        finds
+        let stopped = self.held();
+        let answers = finds
             .iter()
             .map(|f| {
                 let why = self.answers.get(&f.path).cloned();
                 why.unwrap_or_else(|| "it did not come to its turn".into())
             })
-            .collect()
+            .collect();
+        (answers, stopped)
     }
 
     fn part(&mut self, finds: &[&Find]) -> io::Result<()> {
@@ -122,7 +130,7 @@ impl<'a> Together<'a> {
         if !moved.is_empty() {
             match self.hands.recycle(&open.path, self.cancel) {
                 Ok(_) => {}
-                Err(RecycleError::Stopped) => {}
+                Err(RecycleError::Stopped) => self.stopped = true,
                 Err(RecycleError::Not(NotRecycled(why))) => refused = why,
             }
         }
