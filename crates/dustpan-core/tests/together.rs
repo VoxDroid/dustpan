@@ -99,12 +99,12 @@ fn into(bin: &Temp) -> impl Fn(&str) -> Result<(), RecycleError> + Sync + 'stati
 }
 
 impl Setup {
-    fn go_with(&self, hands: &Fake, again: &dyn Fn(&Find) -> String) -> Vec<String> {
+    fn go_with(&self, hands: &Fake, again: &dyn Fn(&Find) -> String) -> (Vec<String>, bool) {
         Together::new(hands, again, &|_| {}, &hands.cancel).clean(&self.finds)
     }
 
     fn go(&self, hands: &Fake) -> Vec<String> {
-        self.go_with(hands, &|_| String::new())
+        self.go_with(hands, &|_| String::new()).0
     }
 
     fn plain(&self) -> Fake {
@@ -149,4 +149,17 @@ fn everything_goes_back_when_the_bin_says_no() {
     let s = setup();
     assert_eq!(s.go(&Fake::new(Box::new(|_| refuse("too big")))), ["too big"; 3]);
     assert!(s.whole());
+}
+
+#[test]
+fn a_stop_when_the_bin_has_them_already() {
+    let s = setup();
+    let bin = into(&s.bin);
+    let late = move |path: &str| {
+        bin(path)?;
+        Err(RecycleError::Stopped)
+    };
+    let (answers, stopped) = s.go_with(&Fake::new(Box::new(late)), &|_| String::new());
+    assert_eq!(answers, ["", "", ""]);
+    assert!(stopped);
 }
