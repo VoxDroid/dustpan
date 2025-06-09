@@ -80,20 +80,22 @@ impl<'a> Together<'a> {
     /// For each find, why it stayed, or '' when it went; and whether it was stopped.
     /// All finds must be in the same folder.
     pub fn clean(mut self, finds: &[Find]) -> (Vec<String>, bool) {
-        let ready = |find: &&Find| {
-            let why = (self.again)(find);
-            let ready = why.is_empty();
-            self.answers.insert(find.path.clone(), why);
-            ready
-        };
-        let all: Vec<&Find> = finds.iter().filter(ready).collect();
-        let _ = self.part(&all);
+        if !self.held() {
+            let ready = |find: &&Find| {
+                let why = (self.again)(find);
+                let ready = why.is_empty();
+                self.answers.insert(find.path.clone(), why);
+                ready
+            };
+            let all: Vec<&Find> = finds.iter().filter(ready).collect();
+            let _ = self.part(&all);
+        }
         let stopped = self.held();
         let answers = finds
             .iter()
             .map(|f| {
                 let why = self.answers.get(&f.path).cloned();
-                why.unwrap_or_else(|| "it did not come to its turn".into())
+                why.unwrap_or_else(|| "stopped before it".into())
             })
             .collect();
         (answers, stopped)

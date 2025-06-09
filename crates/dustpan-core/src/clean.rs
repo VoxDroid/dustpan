@@ -127,7 +127,10 @@ impl<'a> Cleaner<'a> {
         let all: Vec<&Find> = finds.iter().collect();
         let note = "together, by way of a folder called dustpan and a number";
         let (answers, stop) = match self.log.add("recycling", &all, note) {
-            Err(error) => (finds.iter().map(|_| strerror(&error)).collect(), false),
+            Err(error) => (
+                finds.iter().map(|_| strerror(&error)).collect(),
+                cancel.load(Ordering::SeqCst),
+            ),
             Ok(()) => {
                 let together = Together::new(self.hands, &again, progress, cancel);
                 together.clean(finds)
