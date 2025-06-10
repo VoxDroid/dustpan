@@ -13,7 +13,7 @@ use dustpan_core::recycle::{Hands, RecycleError};
 use dustpan_core::rules::{by_key, Look};
 use dustpan_core::{
     advice, biggest, measure, paths, report, rules, scan, scan_all, scan_homes, Answer, Cancelled, Cleaner,
-    Disk, Find, Guard, History, Level, Log, Measure, MemoryDisk, MemoryLog, Progress,
+    Disk, Find, Guard, History, Level, Log, Measure, MemoryDisk, MemoryLog, Progress, Stopped,
 };
 
 const MB: u64 = 1 << 20;
@@ -733,6 +733,42 @@ fn many_are_looked_at_again_too() {
         .unwrap();
     assert!(done.iter().all(|o| !o.done), "{done:?}");
     assert_eq!(other.list(&places().temp()).unwrap().len(), 12);
+}
+
+/// Presses Ctrl+C while the first line is written.
+struct Pressed {
+    log: MemoryLog,
+    cancel: AtomicBool,
+    fails: bool,
+}
+
+impl History for Pressed {
+    fn add(&self, how: &str, finds: &[&Find], note: &str) -> io::Result<()> {
+        self.log.add(how, finds, note)?;
+        if how == "recycling" {
+            self.cancel.store(true, Ordering::SeqCst);
+            if self.fails {
+                return Err(io::Error::other("disk full"));
+            }
+        }
+        Ok(())
+    }
+}
+
+#[test]
+fn a_stop_while_the_log_is_written_stops_the_batch() {
+    for fails in [false, true] {
+        let (disk, examiner, finds) = many();
+        let log = Pressed {
+            log: MemoryLog::default(),
+            cancel: go(),
+            fails,
+        };
+        let answer = Cleaner::new(&examiner, &log, &*disk).clean(&finds, false, &|_| {}, &log.cancel);
+        assert!(matches!(answer, Err(Stopped { .. })), "{answer:?}");
+        assert!(!how(&log.log).contains(&"recycled".to_string()));
+        assert_eq!(disk.list(&places().temp()).unwrap().len(), 12);
+    }
 }
 
 #[test]
