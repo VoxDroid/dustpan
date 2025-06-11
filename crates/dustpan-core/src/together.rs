@@ -122,6 +122,9 @@ impl<'a> Together<'a> {
         let mut moved: Vec<&Find> = Vec::new();
         let mut refused = String::new();
         for &find in finds {
+            if self.held() {
+                break;
+            }
             (self.progress)(&find.path);
             let why = self.move_in(find, &mut open);
             if why.is_empty() {
@@ -129,7 +132,7 @@ impl<'a> Together<'a> {
             }
             self.answers.insert(find.path.clone(), why);
         }
-        if !moved.is_empty() {
+        if !moved.is_empty() && !self.held() {
             match self.hands.recycle(&open.path, self.cancel) {
                 Ok(_) => {}
                 Err(RecycleError::Stopped) => self.stopped = true,
