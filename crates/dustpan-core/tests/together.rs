@@ -5,7 +5,7 @@
 mod temp;
 
 use std::io;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
 use dustpan_core::recycle::{Hands, NotRecycled, RecycleError};
 use dustpan_core::rules::by_key;
@@ -16,6 +16,9 @@ type Bin = Box<dyn Fn(&str) -> Result<(), RecycleError> + Sync>;
 
 struct Fake {
     bin: Bin,
+    /// Set the flag from this call on (renames, new folders and the bin are counted).
+    press: Option<u32>,
+    calls: AtomicU32,
     cancel: AtomicBool,
 }
 
@@ -23,7 +26,16 @@ impl Fake {
     fn new(bin: Bin) -> Fake {
         Fake {
             bin,
+            press: None,
+            calls: 0.into(),
             cancel: false.into(),
+        }
+    }
+
+    fn count(&self) {
+        let call = self.calls.fetch_add(1, Ordering::SeqCst) + 1;
+        if self.press.is_some_and(|moment| call >= moment) {
+            self.cancel.store(true, Ordering::SeqCst);
         }
     }
 }
@@ -33,15 +45,18 @@ impl Hands for Fake {
         false
     }
     fn recycle(&self, path: &str, _: &AtomicBool) -> Result<String, RecycleError> {
+        self.count();
         (self.bin)(path).map(|()| String::new())
     }
     fn exists(&self, path: &str) -> bool {
         System.exists(path)
     }
     fn create_folder(&self, path: &str) -> io::Result<()> {
+        self.count();
         System.create_folder(path)
     }
     fn rename(&self, from: &str, to: &str) -> io::Result<()> {
+        self.count();
         System.rename(from, to)
     }
     fn remove_empty_folder(&self, path: &str) -> io::Result<()> {
@@ -149,6 +164,18 @@ fn everything_goes_back_when_the_bin_says_no() {
     let s = setup();
     assert_eq!(s.go(&Fake::new(Box::new(|_| refuse("too big")))), ["too big"; 3]);
     assert!(s.whole());
+}
+
+#[test]
+fn a_stop_at_any_moment_leaves_everything() {
+    for moment in 1..8 {
+        let s = setup();
+        let mut hands = Fake::new(Box::new(|_| refuse("no")));
+        hands.press = Some(moment);
+        let (_, stopped) = s.go_with(&hands, &|_| String::new());
+        assert!(stopped || hands.calls.load(Ordering::SeqCst) < moment, "{moment}");
+        assert!(s.whole(), "{moment}");
+    }
 }
 
 #[test]
