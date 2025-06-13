@@ -132,7 +132,7 @@ impl<'a> Cleaner<'a> {
                 cancel.load(Ordering::SeqCst),
             ),
             Ok(()) => {
-                let together = Together::new(self.hands, &again, progress, cancel);
+                let together = Together::new(&*self.examiner.disk, self.hands, &again, progress, cancel);
                 together.clean(finds)
             }
         };

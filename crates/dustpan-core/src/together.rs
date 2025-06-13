@@ -9,11 +9,13 @@ use std::collections::HashMap;
 use std::io;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use crate::disk::Disk;
 use crate::examine::Find;
 use crate::recycle::{Hands, NotRecycled, RecycleError};
 use crate::{paths, strerror, win};
 
 pub struct Together<'a> {
+    disk: &'a dyn Disk,
     hands: &'a dyn Hands,
     again: &'a dyn Fn(&Find) -> String,
     progress: &'a dyn Fn(&str),
@@ -58,12 +60,14 @@ impl Open<'_> {
 impl<'a> Together<'a> {
     /// `again` says why a find must stay after all, or ''.
     pub fn new(
+        disk: &'a dyn Disk,
         hands: &'a dyn Hands,
         again: &'a dyn Fn(&Find) -> String,
         progress: &'a dyn Fn(&str),
         cancel: &'a AtomicBool,
     ) -> Self {
         Together {
+            disk,
             hands,
             again,
             progress,
@@ -158,7 +162,16 @@ impl<'a> Together<'a> {
         if let Err(error) = self.hands.rename(&find.path, &target) {
             return format!("in use or not allowed: {}", strerror(&error));
         }
+        // From here on it is in the box, and has to get out again if anything is wrong.
         open.moved.push(find.path.clone());
-        String::new()
+        let identity = self.disk.identity(&target);
+        if identity.as_ref().is_ok_and(|identity| *identity == find.identity) {
+            return String::new();
+        }
+        open.moved.pop();
+        match identity.and_then(|_| self.hands.rename(&target, &find.path)) {
+            Ok(()) => "something else has taken its place".into(),
+            Err(error) => strerror(&error),
+        }
     }
 }
