@@ -152,7 +152,8 @@ fn many_as_one_entry_in_the_real_bin() {
         })
         .collect();
     let (hands, cancel) = (Noting::default(), AtomicBool::new(false));
-    let (answers, stopped) = Together::new(&hands, &|_| String::new(), &|_| {}, &cancel).clean(&finds);
+    let (answers, stopped) =
+        Together::new(&RealDisk::new(), &hands, &|_| String::new(), &|_| {}, &cancel).clean(&finds);
     assert!(!stopped && answers.iter().all(String::is_empty), "{answers:?}");
     assert_eq!(top.names(""), Vec::<String>::new());
     let went = hands.0.lock().unwrap().clone();

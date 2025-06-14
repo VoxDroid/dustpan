@@ -115,7 +115,7 @@ fn into(bin: &Temp) -> impl Fn(&str) -> Result<(), RecycleError> + Sync + 'stati
 
 impl Setup {
     fn go_with(&self, hands: &Fake, again: &dyn Fn(&Find) -> String) -> (Vec<String>, bool) {
-        Together::new(hands, again, &|_| {}, &hands.cancel).clean(&self.finds)
+        Together::new(&RealDisk::new(), hands, again, &|_| {}, &hands.cancel).clean(&self.finds)
     }
 
     fn go(&self, hands: &Fake) -> Vec<String> {
@@ -156,6 +156,15 @@ fn what_is_in_use_stays() {
         answers.iter().map(|a| !a.is_empty()).collect::<Vec<_>>(),
         [false, true, false]
     );
+    assert_eq!(s.top.names(""), ["b"]);
+}
+
+#[test]
+fn something_else_in_its_place() {
+    let s = setup();
+    std::fs::rename(s.top.path("b"), s.bin.path("b")).unwrap();
+    s.top.folder("b");
+    assert!(s.go(&s.plain())[1].contains("taken its place"));
     assert_eq!(s.top.names(""), ["b"]);
 }
 
