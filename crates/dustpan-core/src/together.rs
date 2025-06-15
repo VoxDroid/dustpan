@@ -12,6 +12,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use crate::disk::Disk;
 use crate::examine::Find;
 use crate::recycle::{Hands, NotRecycled, RecycleError};
+use crate::remove::running;
 use crate::{paths, strerror, win};
 
 pub struct Together<'a> {
@@ -159,8 +160,19 @@ impl<'a> Together<'a> {
     /// Put one thing in the box. Returns why it stayed, or ''.
     fn move_in(&self, find: &Find, open: &mut Open) -> String {
         let target = paths::join(&open.path, paths::name(&find.path));
-        if let Err(error) = self.hands.rename(&find.path, &target) {
-            return format!("in use or not allowed: {}", strerror(&error));
+        let moved = (|| -> io::Result<String> {
+            let items = self.hands.everything(&find.path)?;
+            let why = running(self.hands, &items, self.cancel);
+            if !why.is_empty() || self.held() {
+                return Ok(if why.is_empty() { "stopped".into() } else { why });
+            }
+            self.hands.rename(&find.path, &target)?;
+            Ok(String::new())
+        })();
+        match moved {
+            Err(error) => return format!("in use or not allowed: {}", strerror(&error)),
+            Ok(why) if !why.is_empty() => return why,
+            Ok(_) => {}
         }
         // From here on it is in the box, and has to get out again if anything is wrong.
         open.moved.push(find.path.clone());
