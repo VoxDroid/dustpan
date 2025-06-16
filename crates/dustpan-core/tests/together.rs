@@ -160,6 +160,26 @@ fn what_is_in_use_stays() {
 }
 
 #[test]
+fn a_running_program_does_not_hold_up_the_rest() {
+    let s = setup();
+    let program = s.top.path("c\\waiting.exe");
+    let system = std::env::var("SystemRoot").unwrap();
+    std::fs::copy(format!("{system}\\System32\\more.com"), &program).unwrap();
+    let mut running = std::process::Command::new(&program)
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::null())
+        .spawn()
+        .unwrap();
+    let answers = s.go(&s.plain());
+    drop(running.stdin.take());
+    running.wait().unwrap();
+    assert_eq!(
+        answers.iter().map(|a| !a.is_empty()).collect::<Vec<_>>(),
+        [false, false, true]
+    );
+}
+
+#[test]
 fn something_else_in_its_place() {
     let s = setup();
     std::fs::rename(s.top.path("b"), s.bin.path("b")).unwrap();
