@@ -15,6 +15,9 @@ use crate::recycle::{Hands, NotRecycled, RecycleError};
 use crate::remove::running;
 use crate::{paths, strerror, win};
 
+/// The shell cannot move longer paths.
+const LONGEST: usize = 259;
+
 pub struct Together<'a> {
     disk: &'a dyn Disk,
     hands: &'a dyn Hands,
@@ -162,6 +165,14 @@ impl<'a> Together<'a> {
         let target = paths::join(&open.path, paths::name(&find.path));
         let moved = (|| -> io::Result<String> {
             let items = self.hands.everything(&find.path)?;
+            let longest = items
+                .iter()
+                .map(|(path, _)| path.chars().count())
+                .max()
+                .unwrap_or(0);
+            if longest + target.chars().count() > LONGEST + find.path.chars().count() {
+                return Ok("its paths are too long for the Recycle Bin".into());
+            }
             let why = running(self.hands, &items, self.cancel);
             if !why.is_empty() || self.held() {
                 return Ok(if why.is_empty() { "stopped".into() } else { why });
