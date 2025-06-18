@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
 use dustpan_core::recycle::{Hands, NotRecycled, RecycleError};
 use dustpan_core::rules::by_key;
-use dustpan_core::{Disk, Find, Measure, RealDisk, System, Together};
+use dustpan_core::{paths, Disk, Find, Measure, RealDisk, System, Together};
 use temp::Temp;
 
 type Bin = Box<dyn Fn(&str) -> Result<(), RecycleError> + Sync>;
@@ -193,6 +193,15 @@ fn everything_goes_back_when_the_bin_says_no() {
     let s = setup();
     assert_eq!(s.go(&Fake::new(Box::new(|_| refuse("too big")))), ["too big"; 3]);
     assert!(s.whole());
+}
+
+#[test]
+fn paths_that_are_too_long_for_the_bin() {
+    let s = setup();
+    let long = format!("{}\\{}\\{}", s.top.path("a"), "x".repeat(100), "y".repeat(100));
+    std::fs::create_dir_all(paths::wide(&long)).unwrap();
+    assert!(s.go(&s.plain())[0].contains("too long"));
+    assert_eq!(s.top.names(""), ["a"]);
 }
 
 #[test]
