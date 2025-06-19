@@ -89,13 +89,7 @@ impl<'a> Together<'a> {
     /// All finds must be in the same folder.
     pub fn clean(mut self, finds: &[Find]) -> (Vec<String>, bool) {
         if !self.held() {
-            let ready = |find: &&Find| {
-                let why = (self.again)(find);
-                let ready = why.is_empty();
-                self.answers.insert(find.path.clone(), why);
-                ready
-            };
-            let all: Vec<&Find> = finds.iter().filter(ready).collect();
+            let all: Vec<&Find> = finds.iter().collect();
             let _ = self.part(&all);
         }
         let stopped = self.held();
@@ -134,7 +128,10 @@ impl<'a> Together<'a> {
                 break;
             }
             (self.progress)(&find.path);
-            let why = self.move_in(find, &mut open);
+            let mut why = (self.again)(find);
+            if why.is_empty() {
+                why = self.move_in(find, &mut open);
+            }
             if why.is_empty() {
                 moved.push(find);
             }
