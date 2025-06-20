@@ -10,7 +10,7 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use dustpan_core::recycle::{Hands, NotRecycled, RecycleError};
 use dustpan_core::rules::by_key;
 use dustpan_core::{paths, Disk, Find, Measure, RealDisk, System, Together};
-use temp::Temp;
+use temp::{exists, Temp};
 
 type Bin = Box<dyn Fn(&str) -> Result<(), RecycleError> + Sync>;
 
@@ -177,6 +177,33 @@ fn a_running_program_does_not_hold_up_the_rest() {
         answers.iter().map(|a| !a.is_empty()).collect::<Vec<_>>(),
         [false, false, true]
     );
+}
+
+#[test]
+fn each_is_looked_at_right_before_it_moves() {
+    let s = setup();
+    let top = s.top.0.clone();
+    let turn = move |find: &Find| {
+        let first = ["a", "b", "c"]
+            .into_iter()
+            .find(|n| exists(&format!("{top}\\{n}")))
+            .unwrap();
+        if paths::name(&find.path) == first {
+            String::new()
+        } else {
+            "not its turn".into()
+        }
+    };
+    assert_eq!(s.go_with(&s.plain(), &turn).0, ["", "", ""]);
+    let s = setup();
+    let no = |find: &Find| {
+        if find.path.ends_with('b') {
+            "no".into()
+        } else {
+            String::new()
+        }
+    };
+    assert_eq!(s.go_with(&s.plain(), &no).0, ["", "no", ""]);
 }
 
 #[test]
