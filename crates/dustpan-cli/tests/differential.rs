@@ -206,10 +206,11 @@ const HOMES: &[&[(&str, &str)]] = &[
     ],
 ];
 
-/// Make one home folder.
-fn make(temp: &Temp, number: usize, random: &mut Random) -> String {
+/// Make one home folder and return the paths worth asking `why` about.
+fn make(temp: &Temp, number: usize, random: &mut Random) -> (String, Vec<String>) {
     let home = temp.folder(&format!("t{number}\\sam"));
     let mut wanted: Vec<(String, Vec<u8>)> = Vec::new();
+    let mut asked = Vec::new();
     for _ in 0..1 + random.below(4) {
         let place = *random.pick(PLACES);
         let mut these = project(random);
@@ -223,6 +224,12 @@ fn make(temp: &Temp, number: usize, random: &mut Random) -> String {
                     .rsplit_once('/')
                     .map_or_else(String::new, |(f, _)| format!("{f}/"));
                 these.push((format!("{folder}{}", random.pick(EXTRA)), b"x".to_vec()));
+            }
+        }
+        for (path, _) in &these {
+            let parts: Vec<&str> = path.split('/').collect();
+            for end in 1..parts.len() {
+                asked.push(format!("{place}/{}", parts[..end].join("/")));
             }
         }
         wanted.extend(these.into_iter().map(|(p, c)| (format!("{place}/{p}"), c)));
@@ -253,7 +260,7 @@ fn make(temp: &Temp, number: usize, random: &mut Random) -> String {
             std::fs::write(&full, data).unwrap();
         }
     }
-    home
+    (home, asked)
 }
 
 fn ours(home: &str, words: &[String]) -> (u8, String) {
@@ -336,13 +343,29 @@ fn says_what_the_reference_says() {
     let words = |list: &[&str]| list.iter().map(ToString::to_string).collect::<Vec<_>>();
     let mut commands: Vec<(String, Vec<String>)> = Vec::new();
     for number in 0..trees {
-        let home = make(&temp, number, &mut random);
+        let (home, asked) = make(&temp, number, &mut random);
         commands.push((home.clone(), words(&["scan", "--min", "0", "--each"])));
         commands.push((home.clone(), words(&["scan", "--min", "0"])));
         commands.push((
             home.clone(),
             words(&["scan", &home, "--min", "0", "--older", "30d"]),
         ));
+        for _ in 0..6 {
+            if !asked.is_empty() {
+                let path = format!("{home}\\{}", random.pick(&asked).replace('/', "\\"));
+                commands.push((home.clone(), words(&["why", &path])));
+            }
+        }
+        for name in [
+            "AppData\\Local\\Temp\\old",
+            "AppData\\Local\\Temp\\repo",
+            "Downloads\\app-setup.exe",
+            "w",
+        ] {
+            if random.chance(30) {
+                commands.push((home.clone(), words(&["why", &format!("{home}\\{name}")])));
+            }
+        }
     }
     let texts: Vec<String> = (0..20_000).map(|_| strange_text(&mut random)).collect();
 
