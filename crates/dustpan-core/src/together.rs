@@ -153,6 +153,10 @@ impl<'a> Together<'a> {
             self.answers.extend(open.put_back(why));
         } else {
             open.moved.clear();
+            if !refused.is_empty() {
+                self.answers
+                    .extend(moved.iter().map(|f| (f.path.clone(), refused.clone())));
+            }
         }
         Ok(())
     }
