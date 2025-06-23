@@ -255,3 +255,13 @@ fn a_stop_when_the_bin_has_them_already() {
     assert_eq!(answers, ["", "", ""]);
     assert!(stopped);
 }
+
+#[test]
+fn gone_but_not_in_the_bin_is_not_called_done() {
+    let s = setup();
+    let lost = |path: &str| {
+        std::fs::remove_dir_all(path).unwrap();
+        refuse("it is gone")
+    };
+    assert_eq!(s.go(&Fake::new(Box::new(lost))), ["it is gone"; 3]);
+}
