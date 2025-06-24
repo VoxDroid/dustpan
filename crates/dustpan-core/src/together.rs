@@ -45,14 +45,17 @@ struct Open<'a> {
 }
 
 impl Open<'_> {
-    /// Returns why each of them stayed.
+    /// Returns what became of each: `why`, or where it is stuck.
     fn put_back(&mut self, why: &str) -> Vec<(String, String)> {
         let answers = std::mem::take(&mut self.moved)
             .into_iter()
             .map(|path| {
                 let inside = paths::join(&self.path, paths::name(&path));
-                let _ = self.hands.rename(&inside, &path);
-                (path, why.to_string())
+                let answer = match self.hands.rename(&inside, &path) {
+                    Ok(()) => why.to_string(),
+                    Err(_) => format!("it was not cleaned, but it is now {inside}"),
+                };
+                (path, answer)
             })
             .collect();
         // Refused while something is still in it.
@@ -188,6 +191,7 @@ impl<'a> Together<'a> {
         }
         // From here on it is in the box, and has to get out again if anything is wrong.
         open.moved.push(find.path.clone());
+        let stuck = format!("it was not cleaned, but it is now {target}");
         let identity = self.disk.identity(&target);
         if identity.as_ref().is_ok_and(|identity| *identity == find.identity) {
             return String::new();
@@ -195,7 +199,7 @@ impl<'a> Together<'a> {
         open.moved.pop();
         match identity.and_then(|_| self.hands.rename(&target, &find.path)) {
             Ok(()) => "something else has taken its place".into(),
-            Err(error) => strerror(&error),
+            Err(_) => stuck,
         }
     }
 }

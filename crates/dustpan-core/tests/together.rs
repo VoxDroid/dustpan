@@ -257,6 +257,20 @@ fn a_stop_when_the_bin_has_them_already() {
 }
 
 #[test]
+fn what_cannot_go_back_is_named() {
+    let s = setup();
+    let top = s.top.0.clone();
+    let no = move |_: &str| {
+        let _ = std::fs::create_dir(format!("{top}\\a"));
+        refuse("no")
+    };
+    let answers = s.go(&Fake::new(Box::new(no)));
+    let now = answers[0].split("it is now ").nth(1).unwrap();
+    assert!(exists(&format!("{now}\\file")));
+    assert_eq!(answers[1..], ["no", "no"]);
+}
+
+#[test]
 fn gone_but_not_in_the_bin_is_not_called_done() {
     let s = setup();
     let lost = |path: &str| {
