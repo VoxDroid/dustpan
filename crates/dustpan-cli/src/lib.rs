@@ -343,7 +343,11 @@ impl Run<'_> {
                 String::new()
             };
             say!(self, "{word}  {}{stayed}", row.where_(&base));
-            for (find, result) in failed.iter().take(5) {
+            // These must not be missed.
+            let (moved, rest): (Vec<_>, Vec<_>) = failed
+                .into_iter()
+                .partition(|(_, r)| r.text.contains("it is now"));
+            for (find, result) in moved.iter().chain(rest.iter().take(5)) {
                 say!(
                     self,
                     "      {}: {}",
@@ -351,11 +355,11 @@ impl Run<'_> {
                     result.text
                 );
             }
-            if failed.len() > 5 {
+            if rest.len() > 5 {
                 say!(
                     self,
                     "      and {} more, see {}",
-                    thousands(failed.len() - 5),
+                    thousands(rest.len() - 5),
                     visible(&log.path)
                 );
             }
