@@ -1,0 +1,31 @@
+//! The drives there are. Nothing here changes anything.
+
+use crate::win;
+
+/// A built-in drive.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DriveInfo {
+    /// Like `C:\\`
+    pub root: String,
+}
+
+/// The built-in drives.
+pub fn drives() -> Vec<DriveInfo> {
+    win::fixed_drives()
+        .into_iter()
+        .map(|root| DriveInfo { root })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_drive_windows_is_on_is_listed() {
+        let system = std::env::var("SystemDrive").unwrap() + "\\";
+        let found = drives();
+        assert!(found.iter().any(|d| d.root.eq_ignore_ascii_case(&system)));
+        assert!(found.iter().all(|d| d.root.len() == 3));
+    }
+}
