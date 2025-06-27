@@ -3,7 +3,7 @@
 pub mod recycle;
 mod shell;
 
-pub use shell::fixed_drives;
+pub use shell::{fixed_drives, space};
 
 use std::ffi::c_void;
 use std::io;

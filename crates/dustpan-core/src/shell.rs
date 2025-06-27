@@ -7,13 +7,19 @@ use crate::win;
 pub struct DriveInfo {
     /// Like `C:\\`
     pub root: String,
+    /// Bytes, as this user may use them.
+    pub total: u64,
+    pub free: u64,
 }
 
 /// The built-in drives.
 pub fn drives() -> Vec<DriveInfo> {
     win::fixed_drives()
         .into_iter()
-        .map(|root| DriveInfo { root })
+        .map(|root| {
+            let (total, free) = win::space(&root).unwrap_or_default();
+            DriveInfo { root, total, free }
+        })
         .collect()
 }
 
@@ -26,6 +32,8 @@ mod tests {
         let system = std::env::var("SystemDrive").unwrap() + "\\";
         let found = drives();
         assert!(found.iter().any(|d| d.root.eq_ignore_ascii_case(&system)));
-        assert!(found.iter().all(|d| d.root.len() == 3));
+        assert!(found
+            .iter()
+            .all(|d| d.root.len() == 3 && d.free <= d.total && d.total > 0));
     }
 }
