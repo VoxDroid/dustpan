@@ -13,7 +13,7 @@ use std::sync::atomic::AtomicBool;
 
 use dustpan_cli::{run, Env};
 use dustpan_core::{ages, paths, pick::pick, sizes, table::shorten, Places, System};
-use temp::Temp;
+use temp::{junction, Temp};
 
 struct Random(u64);
 
@@ -206,6 +206,22 @@ const HOMES: &[&[(&str, &str)]] = &[
     ],
 ];
 
+/// Everything below a folder, the inside of a folder before the folder. No links.
+fn everything(folder: &str, out: &mut Vec<(String, bool)>) {
+    for entry in std::fs::read_dir(folder).unwrap() {
+        let entry = entry.unwrap();
+        let path = format!("{folder}\\{}", entry.file_name().into_string().unwrap());
+        let kind = entry.file_type().unwrap();
+        if kind.is_symlink() {
+            continue;
+        }
+        if kind.is_dir() {
+            everything(&path, out);
+        }
+        out.push((path, kind.is_dir()));
+    }
+}
+
 /// Make one home folder and return the paths worth asking `why` about.
 fn make(temp: &Temp, number: usize, random: &mut Random) -> (String, Vec<String>) {
     let home = temp.folder(&format!("t{number}\\sam"));
@@ -258,6 +274,16 @@ fn make(temp: &Temp, number: usize, random: &mut Random) -> (String, Vec<String>
         // A file and a folder of one name cannot both be; the first one stays.
         if std::fs::create_dir_all(paths::parent(&full)).is_ok() && !std::path::Path::new(&full).exists() {
             std::fs::write(&full, data).unwrap();
+        }
+    }
+    let mut all = Vec::new();
+    everything(&home, &mut all);
+    let folders: Vec<&String> = all.iter().filter(|(_, folder)| *folder).map(|(p, _)| p).collect();
+    if random.chance(10) && !folders.is_empty() {
+        let target = (*random.pick(&folders)).clone();
+        let door = format!("{}\\door", random.pick(&folders));
+        if !std::path::Path::new(&door).exists() {
+            junction(&target, &door);
         }
     }
     (home, asked)
