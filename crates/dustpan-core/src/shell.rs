@@ -7,6 +7,8 @@ use crate::win;
 pub struct DriveInfo {
     /// Like `C:\\`
     pub root: String,
+    /// The name of the volume; may be empty.
+    pub label: String,
     /// Bytes, as this user may use them.
     pub total: u64,
     pub free: u64,
@@ -18,7 +20,13 @@ pub fn drives() -> Vec<DriveInfo> {
         .into_iter()
         .map(|root| {
             let (total, free) = win::space(&root).unwrap_or_default();
-            DriveInfo { root, total, free }
+            let label = win::volume_label(&root);
+            DriveInfo {
+                root,
+                label,
+                total,
+                free,
+            }
         })
         .collect()
 }
