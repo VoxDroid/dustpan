@@ -14,19 +14,19 @@ pub struct DriveInfo {
     pub free: u64,
 }
 
-/// The built-in drives.
+/// The built-in drives that can be read. A locked one is left out.
 pub fn drives() -> Vec<DriveInfo> {
     win::fixed_drives()
         .into_iter()
-        .map(|root| {
-            let (total, free) = win::space(&root).unwrap_or_default();
+        .filter_map(|root| {
+            let (total, free) = win::space(&root).ok()?;
             let label = win::volume_label(&root);
-            DriveInfo {
+            Some(DriveInfo {
                 root,
                 label,
                 total,
                 free,
-            }
+            })
         })
         .collect()
 }
