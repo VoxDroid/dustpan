@@ -3,7 +3,8 @@
 //! The bin takes a good part of a second for every entry, which is too long for
 //! thousands of temp files. So they first move into a new folder next to them,
 //! and only that folder goes to the bin. When the bin refuses, everything moves
-//! back.
+//! back and each half is tried on its own, so that one awkward file does not
+//! keep the others.
 
 use std::collections::HashMap;
 use std::io;
@@ -159,6 +160,22 @@ impl<'a> Together<'a> {
             if !refused.is_empty() {
                 self.answers
                     .extend(moved.iter().map(|f| (f.path.clone(), refused.clone())));
+                moved.clear();
+            }
+        }
+        if refused.is_empty() || self.held() {
+            return Ok(());
+        }
+        let left: Vec<&Find> = moved
+            .into_iter()
+            .filter(|f| self.answers.get(&f.path) == Some(&refused))
+            .collect();
+        if left.len() > 1 {
+            let half = left.len() / 2;
+            for part in [&left[..half], &left[half..]] {
+                if !self.held() {
+                    self.part(part)?;
+                }
             }
         }
         Ok(())
