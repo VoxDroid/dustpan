@@ -223,6 +223,21 @@ fn everything_goes_back_when_the_bin_says_no() {
 }
 
 #[test]
+fn one_that_the_bin_refuses_does_not_keep_the_others() {
+    let s = setup();
+    let bin = into(&s.bin);
+    let picky = move |path: &str| {
+        if exists(&format!("{path}\\b")) {
+            refuse("not b")
+        } else {
+            bin(path)
+        }
+    };
+    assert_eq!(s.go(&Fake::new(Box::new(picky))), ["", "not b", ""]);
+    assert_eq!(s.top.names(""), ["b"]);
+}
+
+#[test]
 fn paths_that_are_too_long_for_the_bin() {
     let s = setup();
     let long = format!("{}\\{}\\{}", s.top.path("a"), "x".repeat(100), "y".repeat(100));
