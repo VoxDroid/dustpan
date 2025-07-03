@@ -7,9 +7,12 @@
 #[path = "common/temp.rs"]
 mod temp;
 
+use std::fs::{File, FileTimes, OpenOptions};
 use std::io::Write as _;
+use std::os::windows::fs::{FileTimesExt, OpenOptionsExt};
 use std::process::{Command, Stdio};
 use std::sync::atomic::AtomicBool;
+use std::time::{Duration, SystemTime};
 
 use dustpan_cli::{run, Env};
 use dustpan_core::{ages, paths, pick::pick, sizes, table::shorten, Places, System};
@@ -206,6 +209,20 @@ const HOMES: &[&[(&str, &str)]] = &[
     ],
 ];
 
+/// Days; kept clear of the limits of 7, 30 and 90 days.
+const AGES: &[u64] = &[0, 2, 10, 45, 120, 400, 800];
+
+fn set_age(path: &str, days: u64) {
+    let then = SystemTime::now() - Duration::from_secs(days * 86400 + if days > 0 { 7200 } else { 0 });
+    let times = FileTimes::new().set_modified(then).set_created(then);
+    // Only the right to write attributes, and folders too.
+    let file: std::io::Result<File> = OpenOptions::new()
+        .access_mode(0x100)
+        .custom_flags(0x0220_0000)
+        .open(paths::wide(path));
+    file.unwrap().set_times(times).unwrap();
+}
+
 /// Everything below a folder, the inside of a folder before the folder. No links.
 fn everything(folder: &str, out: &mut Vec<(String, bool)>) {
     for entry in std::fs::read_dir(folder).unwrap() {
@@ -286,6 +303,21 @@ fn make(temp: &Temp, number: usize, random: &mut Random) -> (String, Vec<String>
             junction(&target, &door);
         }
     }
+    // Ages go on last, the inside first: writing a file changes its folder.
+    let usual = *random.pick(AGES);
+    let mut all = Vec::new();
+    everything(&home, &mut all);
+    for (path, _) in &all {
+        set_age(
+            path,
+            if random.chance(12) {
+                *random.pick(AGES)
+            } else {
+                usual
+            },
+        );
+    }
+    set_age(&home, usual);
     (home, asked)
 }
 
