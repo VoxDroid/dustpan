@@ -43,7 +43,7 @@ pub use places::{NoPlaces, Places};
 pub use recycle::{Hands, NotRecycled, RecycleError, System};
 pub use rules::{rules, Level, Rule};
 pub use scan::{scan, scan_all, scan_homes};
-pub use shell::{drives, DriveInfo};
+pub use shell::{drives, show_in_explorer, DriveInfo};
 pub use together::Together;
 pub use watch::{Cancelled, Counts, Progress};
 

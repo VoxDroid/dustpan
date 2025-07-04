@@ -4,6 +4,11 @@ use std::io;
 
 use windows::core::PCWSTR;
 use windows::Win32::Storage::FileSystem::{GetDiskFreeSpaceExW, GetLogicalDrives, GetVolumeInformationW};
+use windows::Win32::System::Com::{
+    CoInitializeEx, CoTaskMemFree, CoUninitialize, COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE,
+};
+use windows::Win32::UI::Shell::Common::ITEMIDLIST;
+use windows::Win32::UI::Shell::{SHOpenFolderAndSelectItems, SHParseDisplayName};
 
 use super::{drive_type, failed, terminated};
 
@@ -43,4 +48,55 @@ pub fn volume_label(root: &str) -> String {
     }
     let length = name.iter().position(|&c| c == 0).unwrap_or(name.len());
     String::from_utf16_lossy(&name[..length])
+}
+
+/// Run `work` with COM ready, on a thread of its own so the caller's may be anything.
+fn with_com(work: impl FnOnce() -> io::Result<()> + Send) -> io::Result<()> {
+    std::thread::scope(|scope| {
+        std::thread::Builder::new()
+            .spawn_scoped(scope, || {
+                // SAFETY: a new thread asks for the model the shell wants.
+                let started =
+                    unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE) };
+                if started.is_err() {
+                    return Err(io::Error::other("Windows could not get ready"));
+                }
+                let answer = work();
+                // SAFETY: pairs with the successful CoInitializeEx on this thread.
+                unsafe { CoUninitialize() };
+                answer
+            })?
+            .join()
+            .unwrap_or_else(|_| Err(io::Error::other("Windows could not get ready")))
+    })
+}
+
+/// The shell's own name for something, freed when dropped.
+struct Name(*mut ITEMIDLIST);
+
+impl Drop for Name {
+    fn drop(&mut self) {
+        // SAFETY: SHParseDisplayName made it with this allocator, and it is freed only here.
+        unsafe { CoTaskMemFree(Some(self.0.cast_const().cast())) };
+    }
+}
+
+/// Only on a thread where COM is ready.
+fn parse(text: &str) -> io::Result<Name> {
+    let text = terminated(text)?;
+    let mut name = Name(std::ptr::null_mut());
+    // SAFETY: the string is terminated and `name.0` is valid for writes.
+    unsafe { SHParseDisplayName(PCWSTR(text.as_ptr()), None, &mut name.0, 0, None) }.map_err(failed)?;
+    if name.0.is_null() {
+        return Err(io::ErrorKind::NotFound.into());
+    }
+    Ok(name)
+}
+
+pub fn select_in_explorer(path: &str) -> io::Result<()> {
+    with_com(|| {
+        let name = parse(path)?;
+        // SAFETY: the name is alive. With no items, it itself is what gets selected.
+        unsafe { SHOpenFolderAndSelectItems(name.0, None, 0) }.map_err(failed)
+    })
 }

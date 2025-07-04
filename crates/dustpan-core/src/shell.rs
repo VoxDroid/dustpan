@@ -1,4 +1,6 @@
-//! The drives there are. Nothing here changes anything.
+//! The drives there are, and showing things in Explorer. Nothing here changes anything.
+
+use std::io;
 
 use crate::win;
 
@@ -29,6 +31,11 @@ pub fn drives() -> Vec<DriveInfo> {
             })
         })
         .collect()
+}
+
+/// Open the folder that holds `path` in Explorer, with `path` selected. Nothing is run.
+pub fn show_in_explorer(path: &str) -> io::Result<()> {
+    win::select_in_explorer(path)
 }
 
 #[cfg(test)]
