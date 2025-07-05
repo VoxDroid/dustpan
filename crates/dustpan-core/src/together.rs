@@ -16,6 +16,8 @@ use crate::recycle::{Hands, NotRecycled, RecycleError};
 use crate::remove::running;
 use crate::{paths, strerror, win};
 
+/// Give up after the bin has said no this often.
+const REFUSALS: u32 = 30;
 /// The shell cannot move longer paths.
 const LONGEST: usize = 259;
 
@@ -27,6 +29,7 @@ pub struct Together<'a> {
     cancel: &'a AtomicBool,
     answers: HashMap<String, String>,
     stopped: bool,
+    refusals: u32,
 }
 
 impl std::fmt::Debug for Together<'_> {
@@ -82,6 +85,7 @@ impl<'a> Together<'a> {
             cancel,
             answers: HashMap::new(),
             stopped: false,
+            refusals: 0,
         }
     }
 
@@ -166,11 +170,12 @@ impl<'a> Together<'a> {
         if refused.is_empty() || self.held() {
             return Ok(());
         }
+        self.refusals += 1;
         let left: Vec<&Find> = moved
             .into_iter()
             .filter(|f| self.answers.get(&f.path) == Some(&refused))
             .collect();
-        if left.len() > 1 {
+        if left.len() > 1 && self.refusals < REFUSALS {
             let half = left.len() / 2;
             for part in [&left[..half], &left[half..]] {
                 if !self.held() {
