@@ -2,7 +2,7 @@
 
 use std::io;
 
-use crate::win;
+use crate::{paths, win};
 
 /// A built-in drive.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -33,8 +33,21 @@ pub fn drives() -> Vec<DriveInfo> {
         .collect()
 }
 
+/// Only a full path on a drive: the shell also takes names for things that are no files.
+fn plain(path: &str) -> io::Result<()> {
+    if paths::lettered(path) && paths::tidy(path) == path {
+        Ok(())
+    } else {
+        Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "not a full path on a drive",
+        ))
+    }
+}
+
 /// Open the folder that holds `path` in Explorer, with `path` selected. Nothing is run.
 pub fn show_in_explorer(path: &str) -> io::Result<()> {
+    plain(path)?;
     win::select_in_explorer(path)
 }
 
@@ -50,5 +63,19 @@ mod tests {
         assert!(found
             .iter()
             .all(|d| d.root.len() == 3 && d.free <= d.total && d.total > 0));
+    }
+
+    #[test]
+    fn only_full_paths_are_shown() {
+        for path in [
+            "",
+            "x",
+            "shell:RecycleBinFolder",
+            "\\\\server\\share",
+            "C:/a",
+            "C:\\a\\..\\b",
+        ] {
+            assert!(show_in_explorer(path).is_err(), "{path}");
+        }
     }
 }
