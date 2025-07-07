@@ -15,6 +15,7 @@ use std::sync::atomic::AtomicBool;
 use std::time::{Duration, SystemTime};
 
 use dustpan_cli::{run, Env};
+use dustpan_core::memory::index;
 use dustpan_core::{ages, paths, pick::pick, sizes, table::shorten, Places, System};
 use temp::{junction, Temp};
 
@@ -244,6 +245,7 @@ fn make(temp: &Temp, number: usize, random: &mut Random) -> (String, Vec<String>
     let home = temp.folder(&format!("t{number}\\sam"));
     let mut wanted: Vec<(String, Vec<u8>)> = Vec::new();
     let mut asked = Vec::new();
+    let mut tracked_by = Vec::new();
     for _ in 0..1 + random.below(4) {
         let place = *random.pick(PLACES);
         let mut these = project(random);
@@ -264,6 +266,9 @@ fn make(temp: &Temp, number: usize, random: &mut Random) -> (String, Vec<String>
             for end in 1..parts.len() {
                 asked.push(format!("{place}/{}", parts[..end].join("/")));
             }
+        }
+        if random.chance(20) && !these.is_empty() {
+            tracked_by.push((place, random.pick(&these).0.clone()));
         }
         wanted.extend(these.into_iter().map(|(p, c)| (format!("{place}/{p}"), c)));
     }
@@ -291,6 +296,20 @@ fn make(temp: &Temp, number: usize, random: &mut Random) -> (String, Vec<String>
         // A file and a folder of one name cannot both be; the first one stays.
         if std::fs::create_dir_all(paths::parent(&full)).is_ok() && !std::path::Path::new(&full).exists() {
             std::fs::write(&full, data).unwrap();
+        }
+    }
+    for (place, file) in tracked_by {
+        let top = place.split('/').next().unwrap();
+        let name = format!("{place}/{file}");
+        let name = name.strip_prefix(&format!("{top}/")).unwrap();
+        let mut data = index(&[name, "readme"], 2 + random.below(3) as u32, &[]);
+        if random.chance(10) {
+            data.truncate(data.len() - 3);
+        }
+        let dot = format!("{home}\\{top}\\.git");
+        if std::fs::create_dir_all(&dot).is_ok() {
+            let at = if random.chance(90) { "index" } else { "HEAD" };
+            std::fs::write(format!("{dot}\\{at}"), data).unwrap();
         }
     }
     let mut all = Vec::new();
