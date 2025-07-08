@@ -96,17 +96,17 @@ impl<'a> Together<'a> {
     /// For each find, why it stayed, or '' when it went; and whether it was stopped.
     /// All finds must be in the same folder.
     pub fn clean(mut self, finds: &[Find]) -> (Vec<String>, bool) {
+        let mut why = "stopped before it".to_string();
         if !self.held() {
             let all: Vec<&Find> = finds.iter().collect();
-            let _ = self.part(&all);
+            if let Err(error) = self.part(&all) {
+                why = strerror(&error);
+            }
         }
         let stopped = self.held();
         let answers = finds
             .iter()
-            .map(|f| {
-                let why = self.answers.get(&f.path).cloned();
-                why.unwrap_or_else(|| "stopped before it".into())
-            })
+            .map(|f| self.answers.get(&f.path).cloned().unwrap_or_else(|| why.clone()))
             .collect();
         (answers, stopped)
     }
