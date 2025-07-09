@@ -19,6 +19,9 @@ struct Fake {
     /// Set the flag from this call on (renames, new folders and the bin are counted).
     press: Option<u32>,
     calls: AtomicU32,
+    folders: AtomicU32,
+    /// The new folder that fails, counted from 1.
+    full_at: u32,
     cancel: AtomicBool,
 }
 
@@ -28,6 +31,8 @@ impl Fake {
             bin,
             press: None,
             calls: 0.into(),
+            folders: 0.into(),
+            full_at: 0,
             cancel: false.into(),
         }
     }
@@ -53,6 +58,9 @@ impl Hands for Fake {
     }
     fn create_folder(&self, path: &str) -> io::Result<()> {
         self.count();
+        if self.folders.fetch_add(1, Ordering::SeqCst) + 1 == self.full_at {
+            return Err(io::Error::other("no space left"));
+        }
         System.create_folder(path)
     }
     fn rename(&self, from: &str, to: &str) -> io::Result<()> {
@@ -293,4 +301,21 @@ fn gone_but_not_in_the_bin_is_not_called_done() {
         refuse("it is gone")
     };
     assert_eq!(s.go(&Fake::new(Box::new(lost))), ["it is gone"; 3]);
+}
+
+#[test]
+fn a_full_disk_after_the_first_half() {
+    let s = setup();
+    let bin = into(&s.bin);
+    let picky = move |path: &str| {
+        if std::fs::read_dir(path).unwrap().count() > 2 {
+            refuse("too many")
+        } else {
+            bin(path)
+        }
+    };
+    let mut hands = Fake::new(Box::new(picky));
+    hands.full_at = 3;
+    assert_eq!(s.go(&hands), ["", "too many", "too many"]);
+    assert_eq!(s.top.names(""), ["b", "c"]);
 }
