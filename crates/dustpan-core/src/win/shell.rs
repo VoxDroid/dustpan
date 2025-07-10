@@ -2,13 +2,14 @@
 
 use std::io;
 
-use windows::core::PCWSTR;
+use windows::core::{w, PCWSTR};
 use windows::Win32::Storage::FileSystem::{GetDiskFreeSpaceExW, GetLogicalDrives, GetVolumeInformationW};
 use windows::Win32::System::Com::{
     CoInitializeEx, CoTaskMemFree, CoUninitialize, COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE,
 };
 use windows::Win32::UI::Shell::Common::ITEMIDLIST;
-use windows::Win32::UI::Shell::{SHOpenFolderAndSelectItems, SHParseDisplayName};
+use windows::Win32::UI::Shell::{SHOpenFolderAndSelectItems, SHParseDisplayName, ShellExecuteW};
+use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 
 use super::{drive_type, failed, terminated};
 
@@ -98,5 +99,29 @@ pub fn select_in_explorer(path: &str) -> io::Result<()> {
         let name = parse(path)?;
         // SAFETY: the name is alive. With no items, it itself is what gets selected.
         unsafe { SHOpenFolderAndSelectItems(name.0, None, 0) }.map_err(failed)
+    })
+}
+
+/// Open one of the shell's own folders. Not for paths: opening a file would run it.
+pub fn open_shell_folder(folder: &'static str) -> io::Result<()> {
+    let folder = terminated(folder)?;
+    with_com(move || {
+        // SAFETY: all strings are terminated and outlive the call.
+        let answer = unsafe {
+            ShellExecuteW(
+                None,
+                w!("open"),
+                PCWSTR(folder.as_ptr()),
+                None,
+                None,
+                SW_SHOWNORMAL,
+            )
+        };
+        // Anything up to 32 is an error.
+        if answer.0 as usize > 32 {
+            Ok(())
+        } else {
+            Err(io::Error::last_os_error())
+        }
     })
 }

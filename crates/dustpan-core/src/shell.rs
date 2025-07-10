@@ -51,6 +51,11 @@ pub fn show_in_explorer(path: &str) -> io::Result<()> {
     win::select_in_explorer(path)
 }
 
+/// Open the Recycle Bin in Explorer.
+pub fn open_recycle_bin() -> io::Result<()> {
+    win::open_shell_folder("shell:RecycleBinFolder")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
