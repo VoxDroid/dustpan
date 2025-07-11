@@ -68,6 +68,15 @@ impl Open<'_> {
     }
 }
 
+impl Drop for Open<'_> {
+    fn drop(&mut self) {
+        // Only still full when something panicked on the way.
+        if !self.moved.is_empty() {
+            self.put_back("");
+        }
+    }
+}
+
 impl<'a> Together<'a> {
     /// `again` says why a find must stay after all, or ''.
     pub fn new(
