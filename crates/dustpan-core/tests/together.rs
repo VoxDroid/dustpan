@@ -304,6 +304,25 @@ fn gone_but_not_in_the_bin_is_not_called_done() {
 }
 
 #[test]
+fn a_panic_leaves_nothing_behind() {
+    let s = setup();
+    let hands = s.plain();
+    let worse = |path: &str| assert!(!path.ends_with('c'), "broken");
+    let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        Together::new(
+            &RealDisk::new(),
+            &hands,
+            &|_| String::new(),
+            &worse,
+            &hands.cancel,
+        )
+        .clean(&s.finds)
+    }));
+    assert!(outcome.is_err());
+    assert!(s.whole());
+}
+
+#[test]
 fn a_full_disk_after_the_first_half() {
     let s = setup();
     let bin = into(&s.bin);
