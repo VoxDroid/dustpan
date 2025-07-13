@@ -157,7 +157,11 @@ impl<'a> Cleaner<'a> {
             })
             .collect();
         if stop {
-            return Err(stopped("", outcomes));
+            let stuck: Vec<&String> = answers.iter().filter(|why| why.contains("it is now")).collect();
+            let message = stuck.first().map_or_else(String::new, |first| {
+                format!("{} things could not go back: {first}", stuck.len())
+            });
+            return Err(stopped(message, outcomes));
         }
         Ok(outcomes)
     }
