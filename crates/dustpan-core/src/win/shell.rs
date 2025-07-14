@@ -94,6 +94,12 @@ fn parse(text: &str) -> io::Result<Name> {
     Ok(name)
 }
 
+/// True when the shell can find this. Opens nothing.
+#[cfg_attr(not(test), allow(dead_code))]
+pub fn shell_knows(text: &str) -> io::Result<bool> {
+    with_com(|| parse(text).map(drop)).map(|()| true)
+}
+
 pub fn select_in_explorer(path: &str) -> io::Result<()> {
     with_com(|| {
         let name = parse(path)?;

@@ -83,4 +83,14 @@ mod tests {
             assert!(show_in_explorer(path).is_err(), "{path}");
         }
     }
+
+    /// Stops short of opening a window.
+    #[test]
+    fn the_shell_knows_what_it_is_asked_for() {
+        let here = std::env::temp_dir();
+        assert!(win::shell_knows(&crate::disk::real_path(here.to_str().unwrap())).unwrap());
+        assert!(win::shell_knows("shell:RecycleBinFolder").unwrap());
+        assert!(win::shell_knows("C:\\dustpan-nothing-here\\nothing").is_err());
+        assert!(show_in_explorer("C:\\dustpan-nothing-here\\nothing").is_err());
+    }
 }

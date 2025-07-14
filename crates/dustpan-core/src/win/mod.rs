@@ -3,6 +3,8 @@
 pub mod recycle;
 mod shell;
 
+#[cfg(test)]
+pub use shell::shell_knows;
 pub use shell::{fixed_drives, open_shell_folder, select_in_explorer, space, volume_label};
 
 use std::ffi::c_void;
