@@ -7,6 +7,7 @@
 #[path = "common/temp.rs"]
 mod temp;
 
+use std::collections::BTreeMap;
 use std::fs::{File, FileTimes, OpenOptions};
 use std::io::Write as _;
 use std::os::windows::fs::{FileTimesExt, OpenOptionsExt};
@@ -464,10 +465,19 @@ fn says_what_the_reference_says() {
     let theirs: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
 
     let mut wrong = Vec::new();
+    let (mut may_go, mut stays, mut listed) = (0, 0, 0);
+    let mut reasons: BTreeMap<String, usize> = BTreeMap::new();
     for (i, (home, command)) in commands.iter().enumerate() {
         let (code, text) = ours(home, command);
         let their_code = theirs["commands"][i][0].as_u64().unwrap();
         let their_text = theirs["commands"][i][1].as_str().unwrap();
+        may_go += usize::from(text.starts_with("It may go"));
+        stays += usize::from(text.starts_with("It stays"));
+        listed += usize::from(command[0] == "scan" && text.contains(" in all. "));
+        for why in text.lines().filter_map(|line| line.strip_prefix("It stays: ")) {
+            let why = why.rsplit_once(" (").map_or(why, |(why, _)| why);
+            *reasons.entry(why.trim_end_matches('.').to_string()).or_default() += 1;
+        }
         if u64::from(code) != their_code || text != their_text {
             let shown = |t: &str| t.replace(&temp.0, "<temp>");
             wrong.push(format!(
@@ -486,10 +496,11 @@ fn says_what_the_reference_says() {
         }
     }
     println!(
-        "{trees} trees, {} commands, {} texts",
+        "{trees} trees, {} commands ({listed} scans with finds, {may_go} may go, {stays} stay), {} texts",
         commands.len(),
         texts.len()
     );
+    println!("reasons seen: {reasons:#?}");
     let count = wrong.len();
     wrong.truncate(8);
     assert!(
