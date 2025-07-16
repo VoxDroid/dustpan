@@ -2,6 +2,8 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use serde::Serialize;
+
 use crate::examine::{Answer, Examiner, Find};
 use crate::log::History;
 use crate::recycle::{Hands, NotRecycled, RecycleError, System};
@@ -14,7 +16,8 @@ use crate::{paths, strerror};
 /// From here on, things from one folder go to the bin as one.
 pub const MANY: usize = 10;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Outcome {
     pub done: bool,
     pub text: String,

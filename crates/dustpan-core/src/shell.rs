@@ -2,10 +2,13 @@
 
 use std::io;
 
+use serde::Serialize;
+
 use crate::{paths, win};
 
 /// A built-in drive.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct DriveInfo {
     /// Like `C:\\`
     pub root: String,
