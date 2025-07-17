@@ -1,0 +1,22 @@
+[package]
+name = "dustpan-app"
+description = "Finds what eats a Windows drive, and cleans only what you confirm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+dustpan-core.workspace = true
+serde.workspace = true
+tauri = { version = "2", features = [] }
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
+
+[lints]
+workspace = true
