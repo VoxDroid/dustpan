@@ -3,19 +3,11 @@
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 
-use dustpan_core::{examine, paths, report, scan as scan_folder, Answer, Examiner, Guard, Places, RealDisk};
+use dustpan_core::{examine, scan as scan_folder, Answer, Examiner, Guard, Places, RealDisk};
 
-use serde::Serialize;
+use crate::view::Find;
 
 type Answered<T> = Result<T, String>;
-
-#[derive(Serialize)]
-pub struct Find {
-    id: u32,
-    name: String,
-    path: String,
-    size: u64,
-}
 
 #[tauri::command]
 pub fn scan() -> Answered<Vec<Find>> {
@@ -30,14 +22,6 @@ pub fn scan() -> Answered<Vec<Find>> {
     let finds = answers
         .into_iter()
         .filter_map(|a| if let Answer::Find(f) = a { Some(f) } else { None });
-    let finds = (1..)
-        .zip(finds)
-        .map(|(id, find)| Find {
-            id,
-            name: report::visible(paths::name(&find.path)),
-            size: find.measure.size,
-            path: find.path,
-        })
-        .collect();
+    let finds = (1..).zip(finds).map(|(id, find)| Find::new(id, &find)).collect();
     Ok(finds)
 }

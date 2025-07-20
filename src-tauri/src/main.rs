@@ -1,6 +1,7 @@
 //! The window. It shows what the engine finds, and asks before anything goes.
 
 mod commands;
+mod view;
 
 use tauri::{WebviewUrl, WebviewWindowBuilder};
 

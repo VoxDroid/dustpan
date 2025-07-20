@@ -1,0 +1,31 @@
+//! What the window is told. The other half is in src/lib/contract.ts.
+
+use dustpan_core::paths;
+use dustpan_core::report;
+use serde::Serialize;
+
+/// One line of the log.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Find {
+    pub id: u32,
+    pub name: String,
+    pub path: String,
+    pub size: u64,
+}
+
+impl Find {
+    pub fn new(id: u32, find: &dustpan_core::Find) -> Self {
+        Find {
+            id,
+            name: name(find),
+            path: find.path.clone(),
+            size: find.measure.size,
+        }
+    }
+}
+
+/// What somebody would call it: the project a build belongs to, not `target`.
+fn name(find: &dustpan_core::Find) -> String {
+    report::visible(paths::name(&find.path))
+}
