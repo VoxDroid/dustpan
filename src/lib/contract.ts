@@ -1,0 +1,14 @@
+/** What the Rust side sends. Kept in one place so both sides can be read next to each other. */
+
+/** One line of the log: a find, or many small ones of one kind. */
+export interface Find {
+  id: number;
+  /** The project, or whatever names it best. */
+  name: string;
+  path: string;
+  size: number;
+}
+
+export interface Engine {
+  scan(): Promise<Find[]>;
+}
