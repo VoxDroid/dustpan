@@ -1,18 +1,13 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { invoke } from "@tauri-apps/api/core";
+  import type { Engine, Find } from "./lib/contract";
 
-  interface Find {
-    id: number;
-    name: string;
-    path: string;
-    size: number;
-  }
+  let { engine }: { engine: Engine } = $props();
 
   let finds = $state.raw<Find[]>([]);
 
   onMount(async () => {
-    finds = await invoke<Find[]>("scan");
+    finds = await engine.scan();
   });
 </script>
 
