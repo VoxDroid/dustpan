@@ -1,5 +1,7 @@
 //! The window. It shows what the engine finds, and asks before anything goes.
 
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 mod commands;
 mod view;
 
