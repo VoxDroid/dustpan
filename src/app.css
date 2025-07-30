@@ -1,0 +1,82 @@
+/* The sheet: paper, ink, map pigments, and one colour of marking tape. */
+:root {
+  color-scheme: light;
+  --paper: #ece7dc;
+  --sheet: #f7f4ed;
+  --ink: #1f1a12;
+  --mid: #6b6253;
+  --line: #c8bfad;
+  --faint: #d9d2c3;
+  --tape: #ff4b0f;
+  --tape-ink: #1c0600;
+  --tape-text: #bf3200;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+}
+
+body {
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Segoe UI", sans-serif;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+button,
+input {
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+}
+
+button {
+  border: 0;
+  padding: 0;
+  background: none;
+  text-align: inherit;
+}
+
+.act {
+  padding: 11px 20px 10px;
+  background: var(--tape);
+  color: var(--tape-ink);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.act:disabled {
+  background: var(--faint);
+  color: var(--mid);
+}
+
+.quiet {
+  padding: 11px 16px 10px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 16px;
+}
+
+.quiet:hover {
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+}
+
+.link:hover {
+  text-decoration-color: currentColor;
+}
