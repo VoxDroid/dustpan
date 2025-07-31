@@ -14,7 +14,7 @@ importers:
     devDependencies:
       '@sveltejs/vite-plugin-svelte':
         specifier: ^6.1.0
-        version: 6.1.0(svelte@5.36.4)(vite@7.0.4)
+        version: 6.1.0(svelte@5.36.4)(vite@7.0.6)
       '@tauri-apps/cli':
         specifier: ^2.6.2
         version: 2.6.2
@@ -34,8 +34,8 @@ importers:
         specifier: ^5.8.3
         version: 5.8.3
       vite:
-        specifier: ^7.0.4
-        version: 7.0.4
+        specifier: ^7.0.6
+        version: 7.0.6
 
 packages:
 
@@ -568,8 +568,8 @@ packages:
     engines: {node: '>=14.17'}
     hasBin: true
 
-  vite@7.0.4:
-    resolution: {integrity: sha512-SkaSguuS7nnmV7mfJ8l81JGBFV7Gvzp8IzgE8A8t23+AxuNX61Q5H1Tpz5efduSN7NHC8nQXD3sKQKZAu5mNEA==}
+  vite@7.0.6:
+    resolution: {integrity: sha512-MHFiOENNBd+Bd9uvc8GEsIzdkn1JxMmEeYX35tI3fv0sJBUTfW5tQsoaOwuY4KhBI09A3dUJ/DXf2yxPVPUceg==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
     peerDependencies:
@@ -782,25 +782,25 @@ snapshots:
     dependencies:
       acorn: 8.15.0
 
-  '@sveltejs/vite-plugin-svelte-inspector@5.0.0(@sveltejs/vite-plugin-svelte@6.1.0(svelte@5.36.4)(vite@7.0.4))(svelte@5.36.4)(vite@7.0.4)':
+  '@sveltejs/vite-plugin-svelte-inspector@5.0.0(@sveltejs/vite-plugin-svelte@6.1.0(svelte@5.36.4)(vite@7.0.6))(svelte@5.36.4)(vite@7.0.6)':
     dependencies:
-      '@sveltejs/vite-plugin-svelte': 6.1.0(svelte@5.36.4)(vite@7.0.4)
+      '@sveltejs/vite-plugin-svelte': 6.1.0(svelte@5.36.4)(vite@7.0.6)
       debug: 4.4.1
       svelte: 5.36.4
-      vite: 7.0.4
+      vite: 7.0.6
     transitivePeerDependencies:
       - supports-color
 
-  '@sveltejs/vite-plugin-svelte@6.1.0(svelte@5.36.4)(vite@7.0.4)':
+  '@sveltejs/vite-plugin-svelte@6.1.0(svelte@5.36.4)(vite@7.0.6)':
     dependencies:
-      '@sveltejs/vite-plugin-svelte-inspector': 5.0.0(@sveltejs/vite-plugin-svelte@6.1.0(svelte@5.36.4)(vite@7.0.4))(svelte@5.36.4)(vite@7.0.4)
+      '@sveltejs/vite-plugin-svelte-inspector': 5.0.0(@sveltejs/vite-plugin-svelte@6.1.0(svelte@5.36.4)(vite@7.0.6))(svelte@5.36.4)(vite@7.0.6)
       debug: 4.4.1
       deepmerge: 4.3.1
       kleur: 4.1.5
       magic-string: 0.30.17
       svelte: 5.36.4
-      vite: 7.0.4
-      vitefu: 1.1.1(vite@7.0.4)
+      vite: 7.0.6
+      vitefu: 1.1.1(vite@7.0.6)
     transitivePeerDependencies:
       - supports-color
 
@@ -1020,7 +1020,7 @@ snapshots:
 
   typescript@5.8.3: {}
 
-  vite@7.0.4:
+  vite@7.0.6:
     dependencies:
       esbuild: 0.25.6
       fdir: 6.4.6(picomatch@4.0.3)
@@ -1031,8 +1031,8 @@ snapshots:
     optionalDependencies:
       fsevents: 2.3.3
 
-  vitefu@1.1.1(vite@7.0.4):
+  vitefu@1.1.1(vite@7.0.6):
     optionalDependencies:
-      vite: 7.0.4
+      vite: 7.0.6
 
   zimmerframe@1.1.2: {}
