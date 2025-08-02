@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import type { Engine, Find } from "./lib/contract";
+  import Log from "./lib/ui/Log.svelte";
   import TitleBar from "./lib/ui/TitleBar.svelte";
 
   let { engine }: { engine: Engine } = $props();
@@ -15,11 +16,7 @@
 <div class="window">
   <TitleBar />
   <div class="body">
-    <ul>
-      {#each finds as find (find.id)}
-        <li><b>{find.name}</b> {find.path} {(find.size / 1e9).toFixed(1)} GB</li>
-      {/each}
-    </ul>
+    <Log {finds} />
   </div>
 </div>
 
@@ -33,11 +30,5 @@
   .body {
     flex: 1;
     min-height: 0;
-    overflow-y: auto;
-  }
-
-  ul {
-    padding: 12px 20px;
-    list-style: none;
   }
 </style>
