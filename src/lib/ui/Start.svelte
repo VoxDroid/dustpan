@@ -4,6 +4,11 @@
 
 <div class="start">
   <div class="words">
+    <h1>See what has settled<br />on your drive</h1>
+    <p>
+      Builds, packages, caches and old temp files pile up in layers. Dustpan shows how thick each one is, says
+      why it can go, and removes only what you pick.
+    </p>
     <div class="acts">
       <button class="act" onclick={onscan}> Look through my folder </button>
     </div>
@@ -22,6 +27,13 @@
     align-self: center;
     max-width: 600px;
     padding-bottom: 5vh;
+  }
+
+  p {
+    max-width: 46ch;
+    margin-top: 22px;
+    font-size: 17px;
+    line-height: 1.45;
   }
 
   .acts {
