@@ -8,9 +8,18 @@
 
   let finds = $state.raw<Find[]>([]);
   let looked = $state(false);
+  let error = $state("");
+
   async function scan() {
+    error = "";
     looked = true;
-    finds = await engine.scan();
+    finds = [];
+    try {
+      finds = await engine.scan();
+    } catch (reason) {
+      error = String(reason);
+      looked = false;
+    }
   }
 </script>
 
@@ -20,7 +29,7 @@
     {#if looked}
       <Log {finds} />
     {:else}
-      <Start onscan={scan} />
+      <Start {error} onscan={scan} />
     {/if}
   </div>
 </div>

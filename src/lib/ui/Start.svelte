@@ -1,5 +1,5 @@
 <script lang="ts">
-  let { onscan }: { onscan: () => void } = $props();
+  let { error, onscan }: { error: string; onscan: () => void } = $props();
 </script>
 
 <div class="start">
@@ -9,6 +9,7 @@
       Builds, packages, caches and old temp files pile up in layers. Dustpan shows how thick each one is, says
       why it can go, and removes only what you pick.
     </p>
+    {#if error}<p class="error" role="alert">{error}</p>{/if}
     <div class="acts">
       <button class="act" onclick={onscan}> Look through my folder </button>
     </div>
@@ -34,6 +35,11 @@
     margin-top: 22px;
     font-size: 17px;
     line-height: 1.45;
+  }
+
+  .error {
+    padding-left: 0;
+    color: var(--tape-text);
   }
 
   .acts {
