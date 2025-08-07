@@ -9,6 +9,7 @@
   let finds = $state.raw<Find[]>([]);
   let looked = $state(false);
   let error = $state("");
+  const shown = $derived([...finds].sort((a, b) => b.size - a.size));
 
   async function scan() {
     error = "";
@@ -27,7 +28,7 @@
   <TitleBar />
   <div class="body">
     {#if looked}
-      <Log {finds} />
+      <Log finds={shown} />
     {:else}
       <Start {error} onscan={scan} />
     {/if}
