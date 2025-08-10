@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { size } from "../format";
   import type { Find } from "../contract";
 
   let { find }: { find: Find } = $props();
@@ -7,7 +8,7 @@
 <div class="find">
   <b>{find.name}</b>
   <span>{find.path}</span>
-  <div class="size">{(find.size / 1e9).toFixed(1)} GB</div>
+  <div class="size">{size(find.size)}</div>
 </div>
 
 <style>
