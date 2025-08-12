@@ -9,6 +9,7 @@ use serde::Serialize;
 #[serde(rename_all = "camelCase")]
 pub struct Find {
     pub id: u32,
+    pub rule: &'static str,
     pub name: String,
     pub path: String,
     pub size: u64,
@@ -18,6 +19,7 @@ impl Find {
     pub fn new(id: u32, find: &dustpan_core::Find) -> Self {
         Find {
             id,
+            rule: find.rule.key,
             name: name(find),
             path: find.path.clone(),
             size: find.measure.size,
