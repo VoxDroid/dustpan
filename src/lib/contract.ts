@@ -3,6 +3,7 @@
 /** One line of the log: a find, or many small ones of one kind. */
 export interface Find {
   id: number;
+  rule: string;
   /** The project, or whatever names it best. */
   name: string;
   path: string;

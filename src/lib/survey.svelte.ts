@@ -1,0 +1,41 @@
+import type { Engine, Find } from "./contract";
+
+export type Step = "start" | "log";
+
+export const keyOf = (find: Find) => `${find.rule}|${find.path}`;
+
+const bigger = (a: Find, b: Find) => b.size - a.size;
+
+/** Everything the window knows and can do. The components only show it and call it. */
+export class Survey {
+  step = $state<Step>("start");
+  error = $state("");
+
+  busy = $state(false);
+
+  finds = $state.raw<Find[]>([]);
+
+  constructor(private engine: Engine) {}
+
+  readonly shown = $derived.by(() => {
+    return [...this.finds].sort(bigger);
+  });
+
+  async scan() {
+    if (this.busy) return;
+    this.busy = true;
+    this.error = "";
+    this.step = "log";
+    this.finds = [];
+    try {
+      this.finds = await this.engine.scan();
+    } catch (error) {
+      this.error = say(error);
+      this.step = "start";
+    } finally {
+      this.busy = false;
+    }
+  }
+}
+
+const say = (error: unknown) => String(error);
