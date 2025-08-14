@@ -1,16 +1,16 @@
 <script lang="ts">
-  import type { Find } from "../contract";
+  import { keyOf, type Survey } from "../survey.svelte";
   import LogRow from "./LogRow.svelte";
 
-  let { finds }: { finds: Find[] } = $props();
+  let { survey }: { survey: Survey } = $props();
 </script>
 
 <div class="log">
   <main>
     <div class="middle">
-      {#if finds.length}
+      {#if survey.shown.length}
         <div class="list">
-          {#each finds as find (find.id)}
+          {#each survey.shown as find (keyOf(find))}
             <div class="row" role="presentation">
               <LogRow {find} />
             </div>

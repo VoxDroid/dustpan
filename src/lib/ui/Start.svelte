@@ -1,5 +1,7 @@
 <script lang="ts">
-  let { error, onscan }: { error: string; onscan: () => void } = $props();
+  import type { Survey } from "../survey.svelte";
+
+  let { survey }: { survey: Survey } = $props();
 </script>
 
 <div class="start">
@@ -9,9 +11,9 @@
       Builds, packages, caches and old temp files pile up in layers. Dustpan shows how thick each one is, says
       why it can go, and removes only what you pick.
     </p>
-    {#if error}<p class="error" role="alert">{error}</p>{/if}
+    {#if survey.error}<p class="error" role="alert">{survey.error}</p>{/if}
     <div class="acts">
-      <button class="act" onclick={onscan}> Look through my folder </button>
+      <button class="act" onclick={() => survey.scan()}> Look through my folder </button>
     </div>
   </div>
 </div>

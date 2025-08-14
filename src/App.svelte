@@ -1,36 +1,28 @@
 <script lang="ts">
-  import type { Engine, Find } from "./lib/contract";
+  import { onMount } from "svelte";
+  import type { Engine } from "./lib/contract";
+  import { Survey } from "./lib/survey.svelte";
   import Log from "./lib/ui/Log.svelte";
   import Start from "./lib/ui/Start.svelte";
   import TitleBar from "./lib/ui/TitleBar.svelte";
 
   let { engine }: { engine: Engine } = $props();
 
-  let finds = $state.raw<Find[]>([]);
-  let looked = $state(false);
-  let error = $state("");
-  const shown = $derived([...finds].sort((a, b) => b.size - a.size));
+  // svelte-ignore state_referenced_locally
+  const survey = new Survey(engine);
 
-  async function scan() {
-    error = "";
-    looked = true;
-    finds = [];
-    try {
-      finds = await engine.scan();
-    } catch (reason) {
-      error = String(reason);
-      looked = false;
-    }
-  }
+  onMount(() => {
+    if (import.meta.env.DEV) Object.assign(window, { survey });
+  });
 </script>
 
 <div class="window">
   <TitleBar />
   <div class="body">
-    {#if looked}
-      <Log finds={shown} />
+    {#if survey.step === "start"}
+      <Start {survey} />
     {:else}
-      <Start {error} onscan={scan} />
+      <Log {survey} />
     {/if}
   </div>
 </div>
