@@ -1,0 +1,43 @@
+import { describe, expect, it } from "vitest";
+import type { Engine, Find } from "./contract";
+import { Survey } from "./survey.svelte";
+
+const find = (id: number, name: string, size: number, more: Partial<Find> = {}): Find => ({
+  id, name, size, rule: "rust-target", path: `C:\\Users\\sam\\code\\${name}\\target`,
+  ...more,
+}); // prettier-ignore
+
+const kettle = find(1, "kettle", 600);
+const lantern = find(2, "lantern", 200);
+const plotter = find(3, "plotter", 100, { rule: "python-venv" });
+
+function engine(over: Partial<Engine> = {}): Engine {
+  return {
+    scan: async () => [kettle, lantern, plotter],
+    ...over,
+  };
+}
+
+async function scanned(over: Partial<Engine> = {}) {
+  const survey = new Survey(engine(over));
+  await survey.scan();
+  return survey;
+}
+
+describe("looking", () => {
+  it("takes in the list that the scan ends with", async () => {
+    const survey = await scanned();
+    expect(survey.finds.map((f) => f.id)).toEqual([1, 2, 3]);
+    expect(survey.busy).toBe(false);
+  });
+
+  it("says why it could not look, and stays usable", async () => {
+    const survey = await scanned({
+      scan: async () => {
+        throw "There is no folder D:\\gone.";
+      },
+    });
+    expect(survey.error).toBe("There is no folder D:\\gone.");
+    expect([survey.step, survey.busy]).toEqual(["start", false]);
+  });
+});
