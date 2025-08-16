@@ -8,6 +8,7 @@ mod view;
 use tauri::{WebviewUrl, WebviewWindowBuilder};
 
 fn main() {
+    dustpan_core::show_cloud_files();
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![commands::scan,])
         .setup(move |app| {
