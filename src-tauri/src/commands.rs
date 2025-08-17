@@ -1,9 +1,12 @@
 //! What the window can ask for.
 
+use std::collections::HashSet;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 
-use dustpan_core::{examine, scan as scan_folder, Answer, Examiner, Guard, Places, RealDisk};
+use dustpan_core::{
+    examine, paths, scan as scan_folder, scan_homes, Answer, Examiner, Guard, Places, RealDisk,
+};
 
 use crate::view::Find;
 
@@ -18,10 +21,14 @@ pub fn scan() -> Answered<Vec<Find>> {
 
     // Nothing asks a scan to stop.
     let never = AtomicBool::new(false);
-    let answers = scan_folder(&examiner, &home, &|_| (), &never).unwrap_or_default();
+    let mut answers = scan_folder(&examiner, &home, &|_| (), &never).unwrap_or_default();
+    answers.extend(scan_homes(&examiner, &|_| (), &never).unwrap_or_default());
+    // Both walks can come to the same folder; it counts once.
+    let mut seen = HashSet::new();
     let finds = answers
         .into_iter()
         .filter_map(|a| if let Answer::Find(f) = a { Some(f) } else { None });
+    let finds = finds.filter(|find| seen.insert(paths::key(&find.path)));
     let finds = (1..).zip(finds).map(|(id, find)| Find::new(id, &find)).collect();
     Ok(finds)
 }
