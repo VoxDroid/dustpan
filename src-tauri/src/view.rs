@@ -31,3 +31,9 @@ impl Find {
 fn name(find: &dustpan_core::Find) -> String {
     report::visible(paths::name(&find.path))
 }
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
+pub enum ScanEvent {
+    Done { finds: Vec<Find> },
+}
