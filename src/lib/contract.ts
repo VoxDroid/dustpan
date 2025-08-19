@@ -10,6 +10,8 @@ export interface Find {
   size: number;
 }
 
+export type ScanEvent = { type: "done"; finds: Find[] };
+
 export interface Engine {
-  scan(): Promise<Find[]>;
+  scan(on: (event: ScanEvent) => void): Promise<void>;
 }

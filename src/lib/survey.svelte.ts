@@ -28,7 +28,9 @@ export class Survey {
     this.step = "log";
     this.finds = [];
     try {
-      this.finds = await this.engine.scan();
+      await this.engine.scan((event) => {
+        this.finds = event.finds;
+      });
     } catch (error) {
       this.error = say(error);
       this.step = "start";

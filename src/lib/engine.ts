@@ -1,8 +1,13 @@
-import type { Engine, Find } from "./contract";
+import type { Engine, ScanEvent } from "./contract";
 
 export async function connect(): Promise<Engine> {
-  const { invoke } = await import("@tauri-apps/api/core");
+  const { invoke, Channel } = await import("@tauri-apps/api/core");
+  const listen = <T>(on: (event: T) => void) => {
+    const channel = new Channel<T>();
+    channel.onmessage = on;
+    return channel;
+  };
   return {
-    scan: () => invoke<Find[]>("scan"),
+    scan: (on) => invoke("scan", { events: listen<ScanEvent>(on) }),
   };
 }
