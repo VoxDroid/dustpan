@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Engine, Find } from "./contract";
+import type { Engine, Find, ScanEvent } from "./contract";
 import { Survey } from "./survey.svelte";
 
 const find = (id: number, name: string, size: number, more: Partial<Find> = {}): Find => ({
@@ -13,7 +13,12 @@ const plotter = find(3, "plotter", 100, { rule: "python-venv" });
 
 function engine(over: Partial<Engine> = {}): Engine {
   return {
-    scan: async () => [kettle, lantern, plotter],
+    scan: async (on) => {
+      on({
+        type: "done",
+        finds: [kettle, lantern, plotter],
+      });
+    },
     ...over,
   };
 }
@@ -41,3 +46,6 @@ describe("looking", () => {
     expect([survey.step, survey.busy]).toEqual(["start", false]);
   });
 });
+
+// Keeps the type in use, so that a change of the contract breaks here first.
+export type { ScanEvent };
