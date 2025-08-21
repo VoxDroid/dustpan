@@ -1,0 +1,118 @@
+{
+  "finds": [
+    {
+      "id": 0,
+      "rule": "rust-target",
+      "title": "Rust build",
+      "name": "kettle",
+      "path": "C:\\Users\\sam\\code\\kettle\\target",
+      "place": "code\\kettle\\target",
+      "size": 65927749878,
+      "files": 34,
+      "ago": 6912,
+      "level": "safe",
+      "evidence": [
+        {
+          "text": "Cargo.toml next to it",
+          "file": "Cargo.toml"
+        },
+        {
+          "text": ".rustc_info.json in it",
+          "file": ".rustc_info.json"
+        },
+        {
+          "text": "Git has no files of it",
+          "file": null
+        },
+        {
+          "text": "No repository and no keep file inside",
+          "file": null
+        },
+        {
+          "text": "Nothing in it is in the cloud or unreadable",
+          "file": null
+        }
+      ],
+      "rebuild": "cargo build",
+      "source": "https://doc.rust-lang.org/cargo/commands/cargo-clean.html",
+      "parts": 1,
+      "biggest": []
+    },
+    {
+      "id": 1,
+      "rule": "rust-target",
+      "title": "Rust build",
+      "name": "tidepool",
+      "path": "C:\\Users\\sam\\code\\tidepool\\target",
+      "place": "code\\tidepool\\target",
+      "size": 25555057291,
+      "files": 40,
+      "ago": 1814400,
+      "level": "safe",
+      "evidence": [
+        {
+          "text": "Cargo.toml next to it",
+          "file": "Cargo.toml"
+        },
+        {
+          "text": ".rustc_info.json in it",
+          "file": ".rustc_info.json"
+        },
+        {
+          "text": "Git has no files of it",
+          "file": null
+        },
+        {
+          "text": "No repository and no keep file inside",
+          "file": null
+        },
+        {
+          "text": "Nothing in it is in the cloud or unreadable",
+          "file": null
+        }
+      ],
+      "rebuild": "cargo build",
+      "source": "https://doc.rust-lang.org/cargo/commands/cargo-clean.html",
+      "parts": 1,
+      "biggest": []
+    },
+    {
+      "id": 2,
+      "rule": "rust-target",
+      "title": "Rust build",
+      "name": "lantern",
+      "path": "C:\\Users\\sam\\code\\lantern\\target",
+      "place": "code\\lantern\\target",
+      "size": 7301446290,
+      "files": 25,
+      "ago": 5356800,
+      "level": "safe",
+      "evidence": [
+        {
+          "text": "Cargo.toml next to it",
+          "file": "Cargo.toml"
+        },
+        {
+          "text": ".rustc_info.json in it",
+          "file": ".rustc_info.json"
+        },
+        {
+          "text": "Git has no files of it",
+          "file": null
+        },
+        {
+          "text": "No repository and no keep file inside",
+          "file": null
+        },
+        {
+          "text": "Nothing in it is in the cloud or unreadable",
+          "file": null
+        }
+      ],
+      "rebuild": "cargo build",
+      "source": "https://doc.rust-lang.org/cargo/commands/cargo-clean.html",
+      "parts": 1,
+      "biggest": []
+    }
+  ]
+}
