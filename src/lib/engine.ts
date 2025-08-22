@@ -1,6 +1,11 @@
 import type { Engine, ScanEvent } from "./contract";
 
+/** The real engine inside the app; the made-up one when the page is opened in a browser. */
 export async function connect(): Promise<Engine> {
+  if (!("__TAURI_INTERNALS__" in window)) {
+    if (import.meta.env.DEV) return (await import("../dev/mock")).mockEngine();
+    throw new Error("Dustpan has to run in its own window.");
+  }
   const { invoke, Channel } = await import("@tauri-apps/api/core");
   const listen = <T>(on: (event: T) => void) => {
     const channel = new Channel<T>();
