@@ -113,6 +113,120 @@
       "source": "https://doc.rust-lang.org/cargo/commands/cargo-clean.html",
       "parts": 1,
       "biggest": []
+    },
+    {
+      "id": 3,
+      "rule": "cargo-registry-src",
+      "title": "unpacked crates",
+      "name": "unpacked crates",
+      "path": "C:\\Users\\sam\\.cargo\\registry\\src",
+      "place": ".cargo\\registry\\src",
+      "size": 4187593064,
+      "files": 98,
+      "ago": 177379,
+      "level": "safe",
+      "evidence": [
+        {
+          "text": "a folder index next to it",
+          "file": "index"
+        },
+        {
+          "text": "nothing in it but folders of registries",
+          "file": null
+        },
+        {
+          "text": "Git has no files of it",
+          "file": null
+        },
+        {
+          "text": "No repository and no keep file inside",
+          "file": null
+        },
+        {
+          "text": "Nothing in it is in the cloud or unreadable",
+          "file": null
+        }
+      ],
+      "rebuild": "cargo unpacks what it needs",
+      "source": "https://doc.rust-lang.org/cargo/guide/cargo-home.html",
+      "parts": 1,
+      "biggest": []
+    },
+    {
+      "id": 4,
+      "rule": "npm-cache",
+      "title": "npm cache",
+      "name": "npm cache",
+      "path": "C:\\Users\\sam\\AppData\\Local\\npm-cache\\_cacache",
+      "place": "AppData\\Local\\npm-cache\\_cacache",
+      "size": 3435975819,
+      "files": 32,
+      "ago": 25920,
+      "level": "safe",
+      "evidence": [
+        {
+          "text": "a folder content-v2 in it",
+          "file": "content-v2"
+        },
+        {
+          "text": "a folder index-v5 in it",
+          "file": "index-v5"
+        },
+        {
+          "text": "Git has no files of it",
+          "file": null
+        },
+        {
+          "text": "No repository and no keep file inside",
+          "file": null
+        },
+        {
+          "text": "Nothing in it is in the cloud or unreadable",
+          "file": null
+        }
+      ],
+      "rebuild": "npm downloads what it needs",
+      "source": "https://docs.npmjs.com/cli/v11/commands/npm-cache",
+      "parts": 1,
+      "biggest": []
+    },
+    {
+      "id": 7,
+      "rule": "cargo-registry-cache",
+      "title": "crate downloads",
+      "name": "crate downloads",
+      "path": "C:\\Users\\sam\\.cargo\\registry\\cache",
+      "place": ".cargo\\registry\\cache",
+      "size": 1181115947,
+      "files": 121,
+      "ago": 173232,
+      "level": "safe",
+      "evidence": [
+        {
+          "text": "a folder index next to it",
+          "file": "index"
+        },
+        {
+          "text": "nothing in it but folders of registries",
+          "file": null
+        },
+        {
+          "text": "Git has no files of it",
+          "file": null
+        },
+        {
+          "text": "No repository and no keep file inside",
+          "file": null
+        },
+        {
+          "text": "Nothing in it is in the cloud or unreadable",
+          "file": null
+        }
+      ],
+      "rebuild": "cargo downloads what it needs",
+      "source": "https://doc.rust-lang.org/cargo/guide/cargo-home.html",
+      "parts": 1,
+      "biggest": []
     }
   ]
 }
