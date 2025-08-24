@@ -191,6 +191,98 @@
       "biggest": []
     },
     {
+      "id": 5,
+      "rule": "node-modules",
+      "title": "npm packages",
+      "name": "harbor-site",
+      "path": "C:\\Users\\sam\\code\\harbor-site\\node_modules",
+      "place": "code\\harbor-site\\node_modules",
+      "size": 2040110329,
+      "files": 73,
+      "ago": 345600,
+      "level": "safe",
+      "evidence": [
+        {
+          "text": "package.json next to it",
+          "file": "package.json"
+        },
+        {
+          "text": "package-lock.json or npm-shrinkwrap.json or yarn.lock or pnpm-lock.yaml next to it",
+          "file": "pnpm-lock.yaml"
+        },
+        {
+          "text": ".package-lock.json or .yarn-integrity or .modules.yaml in it",
+          "file": ".modules.yaml"
+        },
+        {
+          "text": "a project around it",
+          "file": null
+        },
+        {
+          "text": "Git has no files of it",
+          "file": null
+        },
+        {
+          "text": "No repository and no keep file inside",
+          "file": null
+        },
+        {
+          "text": "Nothing in it is in the cloud or unreadable",
+          "file": null
+        }
+      ],
+      "rebuild": "npm ci, yarn install --frozen-lockfile or pnpm install",
+      "source": "https://docs.npmjs.com/cli/v11/configuring-npm/package-lock-json",
+      "parts": 1,
+      "biggest": []
+    },
+    {
+      "id": 6,
+      "rule": "node-modules",
+      "title": "npm packages",
+      "name": "field-notes",
+      "path": "C:\\Users\\sam\\code\\field-notes\\node_modules",
+      "place": "code\\field-notes\\node_modules",
+      "size": 1288491054,
+      "files": 71,
+      "ago": 3715200,
+      "level": "safe",
+      "evidence": [
+        {
+          "text": "package.json next to it",
+          "file": "package.json"
+        },
+        {
+          "text": "package-lock.json or npm-shrinkwrap.json or yarn.lock or pnpm-lock.yaml next to it",
+          "file": "package-lock.json"
+        },
+        {
+          "text": ".package-lock.json or .yarn-integrity or .modules.yaml in it",
+          "file": ".package-lock.json"
+        },
+        {
+          "text": "a project around it",
+          "file": null
+        },
+        {
+          "text": "Git has no files of it",
+          "file": null
+        },
+        {
+          "text": "No repository and no keep file inside",
+          "file": null
+        },
+        {
+          "text": "Nothing in it is in the cloud or unreadable",
+          "file": null
+        }
+      ],
+      "rebuild": "npm ci, yarn install --frozen-lockfile or pnpm install",
+      "source": "https://docs.npmjs.com/cli/v11/configuring-npm/package-lock-json",
+      "parts": 1,
+      "biggest": []
+    },
+    {
       "id": 7,
       "rule": "cargo-registry-cache",
       "title": "crate downloads",
@@ -225,6 +317,98 @@
       ],
       "rebuild": "cargo downloads what it needs",
       "source": "https://doc.rust-lang.org/cargo/guide/cargo-home.html",
+      "parts": 1,
+      "biggest": []
+    },
+    {
+      "id": 11,
+      "rule": "node-modules",
+      "title": "npm packages",
+      "name": "tiny-atlas",
+      "path": "C:\\Users\\sam\\code\\tiny-atlas\\node_modules",
+      "place": "code\\tiny-atlas\\node_modules",
+      "size": 687195637,
+      "files": 63,
+      "ago": 32832000,
+      "level": "safe",
+      "evidence": [
+        {
+          "text": "package.json next to it",
+          "file": "package.json"
+        },
+        {
+          "text": "package-lock.json or npm-shrinkwrap.json or yarn.lock or pnpm-lock.yaml next to it",
+          "file": "yarn.lock"
+        },
+        {
+          "text": ".package-lock.json or .yarn-integrity or .modules.yaml in it",
+          "file": ".yarn-integrity"
+        },
+        {
+          "text": "a project around it",
+          "file": null
+        },
+        {
+          "text": "Git has no files of it",
+          "file": null
+        },
+        {
+          "text": "No repository and no keep file inside",
+          "file": null
+        },
+        {
+          "text": "Nothing in it is in the cloud or unreadable",
+          "file": null
+        }
+      ],
+      "rebuild": "npm ci, yarn install --frozen-lockfile or pnpm install",
+      "source": "https://docs.npmjs.com/cli/v11/configuring-npm/package-lock-json",
+      "parts": 1,
+      "biggest": []
+    },
+    {
+      "id": 12,
+      "rule": "node-modules",
+      "title": "npm packages",
+      "name": "sundial",
+      "path": "C:\\Users\\sam\\code\\sundial\\node_modules",
+      "place": "code\\sundial\\node_modules",
+      "size": 504659526,
+      "files": 60,
+      "ago": 8294400,
+      "level": "safe",
+      "evidence": [
+        {
+          "text": "package.json next to it",
+          "file": "package.json"
+        },
+        {
+          "text": "package-lock.json or npm-shrinkwrap.json or yarn.lock or pnpm-lock.yaml next to it",
+          "file": "pnpm-lock.yaml"
+        },
+        {
+          "text": ".package-lock.json or .yarn-integrity or .modules.yaml in it",
+          "file": ".modules.yaml"
+        },
+        {
+          "text": "a project around it",
+          "file": null
+        },
+        {
+          "text": "Git has no files of it",
+          "file": null
+        },
+        {
+          "text": "No repository and no keep file inside",
+          "file": null
+        },
+        {
+          "text": "Nothing in it is in the cloud or unreadable",
+          "file": null
+        }
+      ],
+      "rebuild": "npm ci, yarn install --frozen-lockfile or pnpm install",
+      "source": "https://docs.npmjs.com/cli/v11/configuring-npm/package-lock-json",
       "parts": 1,
       "biggest": []
     }
