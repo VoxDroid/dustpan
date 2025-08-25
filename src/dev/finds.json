@@ -321,6 +321,120 @@
       "biggest": []
     },
     {
+      "id": 8,
+      "rule": "dotnet-obj",
+      "title": ".NET obj",
+      "name": "Orchard.Api",
+      "path": "C:\\Users\\sam\\work\\Orchard\\src\\Orchard.Api\\obj",
+      "place": "work\\Orchard\\src\\Orchard.Api\\obj",
+      "size": 966677635,
+      "files": 12,
+      "ago": 777600,
+      "level": "safe",
+      "evidence": [
+        {
+          "text": "*.csproj or *.fsproj or *.vbproj next to it",
+          "file": "Orchard.Api.csproj"
+        },
+        {
+          "text": "project.assets.json in it",
+          "file": "project.assets.json"
+        },
+        {
+          "text": "Git has no files of it",
+          "file": null
+        },
+        {
+          "text": "No repository and no keep file inside",
+          "file": null
+        },
+        {
+          "text": "Nothing in it is in the cloud or unreadable",
+          "file": null
+        }
+      ],
+      "rebuild": "dotnet build",
+      "source": "https://learn.microsoft.com/en-us/nuget/consume-packages/package-restore",
+      "parts": 1,
+      "biggest": []
+    },
+    {
+      "id": 9,
+      "rule": "next-build",
+      "title": "Next.js build",
+      "name": "harbor-site",
+      "path": "C:\\Users\\sam\\code\\harbor-site\\.next",
+      "place": "code\\harbor-site\\.next",
+      "size": 859000450,
+      "files": 17,
+      "ago": 345600,
+      "level": "safe",
+      "evidence": [
+        {
+          "text": "package.json next to it",
+          "file": "package.json"
+        },
+        {
+          "text": "build-manifest.json or BUILD_ID in it",
+          "file": "build-manifest.json"
+        },
+        {
+          "text": "Git has no files of it",
+          "file": null
+        },
+        {
+          "text": "No repository and no keep file inside",
+          "file": null
+        },
+        {
+          "text": "Nothing in it is in the cloud or unreadable",
+          "file": null
+        }
+      ],
+      "rebuild": "next build",
+      "source": "https://nextjs.org/docs/app/api-reference/config/next-config-js/distDir",
+      "parts": 1,
+      "biggest": []
+    },
+    {
+      "id": 10,
+      "rule": "rust-target",
+      "title": "Rust build",
+      "name": "pebble-cli",
+      "path": "C:\\Users\\sam\\code\\pebble-cli\\target",
+      "place": "code\\pebble-cli\\target",
+      "size": 762358577,
+      "files": 39,
+      "ago": 10713600,
+      "level": "safe",
+      "evidence": [
+        {
+          "text": "Cargo.toml next to it",
+          "file": "Cargo.toml"
+        },
+        {
+          "text": ".rustc_info.json in it",
+          "file": ".rustc_info.json"
+        },
+        {
+          "text": "Git has no files of it",
+          "file": null
+        },
+        {
+          "text": "No repository and no keep file inside",
+          "file": null
+        },
+        {
+          "text": "Nothing in it is in the cloud or unreadable",
+          "file": null
+        }
+      ],
+      "rebuild": "cargo build",
+      "source": "https://doc.rust-lang.org/cargo/commands/cargo-clean.html",
+      "parts": 1,
+      "biggest": []
+    },
+    {
       "id": 11,
       "rule": "node-modules",
       "title": "npm packages",
