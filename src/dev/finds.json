@@ -525,6 +525,121 @@
       "source": "https://docs.npmjs.com/cli/v11/configuring-npm/package-lock-json",
       "parts": 1,
       "biggest": []
+    },
+    {
+      "id": 13,
+      "rule": "python-tools",
+      "title": "Python tool cache",
+      "name": "plotter",
+      "path": "C:\\Users\\sam\\lab\\plotter\\.mypy_cache",
+      "place": "lab\\plotter\\.mypy_cache",
+      "size": 65011806,
+      "files": 8,
+      "ago": 13392000,
+      "level": "safe",
+      "evidence": [
+        {
+          "text": "a valid CACHEDIR.TAG in it",
+          "file": "CACHEDIR.TAG"
+        },
+        {
+          "text": "Git has no files of it",
+          "file": null
+        },
+        {
+          "text": "No repository and no keep file inside",
+          "file": null
+        },
+        {
+          "text": "Nothing in it is in the cloud or unreadable",
+          "file": null
+        }
+      ],
+      "rebuild": "the next run makes it again, slower once",
+      "source": "https://docs.pytest.org/en/stable/how-to/cache.html",
+      "parts": 1,
+      "biggest": []
+    },
+    {
+      "id": 14,
+      "rule": "python-bytecode",
+      "title": "Python bytecode",
+      "name": "bytecode in 5 places",
+      "path": "C:\\Users\\sam\\lab\\plotter\\fit",
+      "place": "code, lab",
+      "size": 1258496,
+      "files": 35,
+      "ago": 386985,
+      "level": "safe",
+      "evidence": [
+        {
+          "text": "nothing in it but *.pyc",
+          "file": null
+        },
+        {
+          "text": "Git has no files of it",
+          "file": null
+        },
+        {
+          "text": "No repository and no keep file inside",
+          "file": null
+        },
+        {
+          "text": "Nothing in it is in the cloud or unreadable",
+          "file": null
+        }
+      ],
+      "rebuild": "Python writes it again by itself",
+      "source": "https://docs.python.org/3/tutorial/modules.html",
+      "parts": 5,
+      "biggest": [
+        {
+          "name": "lab\\plotter\\fit\\__pycache__",
+          "size": 349184
+        },
+        {
+          "name": "code\\kettle\\tools\\__pycache__",
+          "size": 270336
+        },
+        {
+          "name": "lab\\notebook\\plots\\__pycache__",
+          "size": 239616
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "rule": "python-tools",
+      "title": "Python tool cache",
+      "name": "birdsong",
+      "path": "C:\\Users\\sam\\lab\\birdsong\\.pytest_cache",
+      "place": "lab\\birdsong\\.pytest_cache",
+      "size": 60100,
+      "files": 2,
+      "ago": 32054400,
+      "level": "safe",
+      "evidence": [
+        {
+          "text": "a valid CACHEDIR.TAG in it",
+          "file": "CACHEDIR.TAG"
+        },
+        {
+          "text": "Git has no files of it",
+          "file": null
+        },
+        {
+          "text": "No repository and no keep file inside",
+          "file": null
+        },
+        {
+          "text": "Nothing in it is in the cloud or unreadable",
+          "file": null
+        }
+      ],
+      "rebuild": "the next run makes it again, slower once",
+      "source": "https://docs.pytest.org/en/stable/how-to/cache.html",
+      "parts": 1,
+      "biggest": []
     }
   ]
 }
