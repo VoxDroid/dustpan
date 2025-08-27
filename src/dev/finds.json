@@ -640,6 +640,236 @@
       "source": "https://docs.pytest.org/en/stable/how-to/cache.html",
       "parts": 1,
       "biggest": []
+    },
+    {
+      "id": 16,
+      "rule": "python-venv",
+      "title": "Python venv",
+      "name": "plotter",
+      "path": "C:\\Users\\sam\\lab\\plotter\\.venv",
+      "place": "lab\\plotter\\.venv",
+      "size": 10307921533,
+      "files": 22,
+      "ago": 13392000,
+      "level": "check",
+      "evidence": [
+        {
+          "text": "pyvenv.cfg in it",
+          "file": "pyvenv.cfg"
+        },
+        {
+          "text": "requirements.txt or pyproject.toml or setup.py or Pipfile next to it",
+          "file": "requirements.txt"
+        },
+        {
+          "text": "only folders that the tool makes",
+          "file": null
+        },
+        {
+          "text": "only files that the tool makes",
+          "file": null
+        },
+        {
+          "text": "Git has no files of it",
+          "file": null
+        },
+        {
+          "text": "No repository and no keep file inside",
+          "file": null
+        },
+        {
+          "text": "Nothing in it is in the cloud or unreadable",
+          "file": null
+        }
+      ],
+      "rebuild": "python -m venv, then install the requirements",
+      "source": "https://docs.python.org/3/library/venv.html",
+      "parts": 1,
+      "biggest": []
+    },
+    {
+      "id": 17,
+      "rule": "unity-library",
+      "title": "Unity Library",
+      "name": "hollow-lanes",
+      "path": "C:\\Users\\sam\\games\\hollow-lanes\\Library",
+      "place": "games\\hollow-lanes\\Library",
+      "size": 8525552016,
+      "files": 22,
+      "ago": 20995200,
+      "level": "check",
+      "evidence": [
+        {
+          "text": "a folder Assets next to it",
+          "file": "Assets"
+        },
+        {
+          "text": "a folder ProjectSettings next to it",
+          "file": "ProjectSettings"
+        },
+        {
+          "text": "ArtifactDB in it",
+          "file": "ArtifactDB"
+        },
+        {
+          "text": "Git has no files of it",
+          "file": null
+        },
+        {
+          "text": "No repository and no keep file inside",
+          "file": null
+        },
+        {
+          "text": "Nothing in it is in the cloud or unreadable",
+          "file": null
+        }
+      ],
+      "rebuild": "open the project in Unity; importing everything again can take hours",
+      "source": "https://docs.unity3d.com/6000.0/Documentation/Manual/SpecialFolders.html",
+      "parts": 1,
+      "biggest": []
+    },
+    {
+      "id": 19,
+      "rule": "python-venv",
+      "title": "Python venv",
+      "name": "birdsong",
+      "path": "C:\\Users\\sam\\lab\\birdsong\\.venv",
+      "place": "lab\\birdsong\\.venv",
+      "size": 5046586596,
+      "files": 22,
+      "ago": 32054400,
+      "level": "check",
+      "evidence": [
+        {
+          "text": "pyvenv.cfg in it",
+          "file": "pyvenv.cfg"
+        },
+        {
+          "text": "requirements.txt or pyproject.toml or setup.py or Pipfile next to it",
+          "file": "pyproject.toml"
+        },
+        {
+          "text": "only folders that the tool makes",
+          "file": null
+        },
+        {
+          "text": "only files that the tool makes",
+          "file": null
+        },
+        {
+          "text": "Git has no files of it",
+          "file": null
+        },
+        {
+          "text": "No repository and no keep file inside",
+          "file": null
+        },
+        {
+          "text": "Nothing in it is in the cloud or unreadable",
+          "file": null
+        }
+      ],
+      "rebuild": "python -m venv, then install the requirements",
+      "source": "https://docs.python.org/3/library/venv.html",
+      "parts": 1,
+      "biggest": []
+    },
+    {
+      "id": 20,
+      "rule": "cmake-build",
+      "title": "CMake build",
+      "name": "wavetable",
+      "path": "C:\\Users\\sam\\code\\wavetable\\build",
+      "place": "code\\wavetable\\build",
+      "size": 2791730621,
+      "files": 26,
+      "ago": 18316800,
+      "level": "check",
+      "evidence": [
+        {
+          "text": "CMakeCache.txt in it",
+          "file": "CMakeCache.txt"
+        },
+        {
+          "text": "a folder CMakeFiles in it",
+          "file": "CMakeFiles"
+        },
+        {
+          "text": "a CMakeCache.txt whose sources are elsewhere",
+          "file": "CMakeCache.txt"
+        },
+        {
+          "text": "only folders that the tool makes",
+          "file": null
+        },
+        {
+          "text": "nothing in it from before the build",
+          "file": null
+        },
+        {
+          "text": "Git has no files of it",
+          "file": null
+        },
+        {
+          "text": "No repository and no keep file inside",
+          "file": null
+        },
+        {
+          "text": "Nothing in it is in the cloud or unreadable",
+          "file": null
+        }
+      ],
+      "rebuild": "cmake -S <sources> -B <this folder>",
+      "source": "https://cmake.org/cmake/help/latest/manual/cmake.1.html",
+      "parts": 1,
+      "biggest": []
+    },
+    {
+      "id": 23,
+      "rule": "python-venv",
+      "title": "Python venv",
+      "name": "notebook",
+      "path": "C:\\Users\\sam\\lab\\notebook\\venv",
+      "place": "lab\\notebook\\venv",
+      "size": 644245114,
+      "files": 31,
+      "ago": 63936000,
+      "level": "check",
+      "evidence": [
+        {
+          "text": "pyvenv.cfg in it",
+          "file": "pyvenv.cfg"
+        },
+        {
+          "text": "requirements.txt or pyproject.toml or setup.py or Pipfile next to it",
+          "file": "requirements.txt"
+        },
+        {
+          "text": "only folders that the tool makes",
+          "file": null
+        },
+        {
+          "text": "only files that the tool makes",
+          "file": null
+        },
+        {
+          "text": "Git has no files of it",
+          "file": null
+        },
+        {
+          "text": "No repository and no keep file inside",
+          "file": null
+        },
+        {
+          "text": "Nothing in it is in the cloud or unreadable",
+          "file": null
+        }
+      ],
+      "rebuild": "python -m venv, then install the requirements",
+      "source": "https://docs.python.org/3/library/venv.html",
+      "parts": 1,
+      "biggest": []
     }
   ]
 }
