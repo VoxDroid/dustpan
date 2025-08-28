@@ -730,6 +730,40 @@
       "biggest": []
     },
     {
+      "id": 18,
+      "rule": "old-temp",
+      "title": "temp files",
+      "name": "render-7f21",
+      "path": "C:\\Users\\sam\\AppData\\Local\\Temp\\render-7f21",
+      "place": "AppData\\Local\\Temp\\render-7f21",
+      "size": 5476083299,
+      "files": 11,
+      "ago": 1461110,
+      "level": "check",
+      "evidence": [
+        {
+          "text": "Git has no files of it",
+          "file": null
+        },
+        {
+          "text": "No repository and no keep file inside",
+          "file": null
+        },
+        {
+          "text": "Nothing in it is in the cloud or unreadable",
+          "file": null
+        },
+        {
+          "text": "Unchanged for 7 days or more",
+          "file": null
+        }
+      ],
+      "rebuild": "from the Recycle Bin, should a program still want it",
+      "source": "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/cleanmgr",
+      "parts": 1,
+      "biggest": []
+    },
+    {
       "id": 19,
       "rule": "python-venv",
       "title": "Python venv",
@@ -822,6 +856,87 @@
       ],
       "rebuild": "cmake -S <sources> -B <this folder>",
       "source": "https://cmake.org/cmake/help/latest/manual/cmake.1.html",
+      "parts": 1,
+      "biggest": []
+    },
+    {
+      "id": 21,
+      "rule": "old-temp",
+      "title": "temp files",
+      "name": "1,204 small things",
+      "path": "C:\\Users\\sam\\AppData\\Local\\Temp",
+      "place": "AppData\\Local\\Temp",
+      "size": 1473743667,
+      "files": 1204,
+      "ago": 692323,
+      "level": "check",
+      "evidence": [
+        {
+          "text": "Git has no files of it",
+          "file": null
+        },
+        {
+          "text": "No repository and no keep file inside",
+          "file": null
+        },
+        {
+          "text": "Nothing in it is in the cloud or unreadable",
+          "file": null
+        },
+        {
+          "text": "Unchanged for 7 days or more",
+          "file": null
+        }
+      ],
+      "rebuild": "from the Recycle Bin, should a program still want it",
+      "source": "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/cleanmgr",
+      "parts": 1204,
+      "biggest": [
+        {
+          "name": "AppData\\Local\\Temp\\ember46-46c",
+          "size": 8381662
+        },
+        {
+          "name": "AppData\\Local\\Temp\\willow81-a6",
+          "size": 8356020
+        },
+        {
+          "name": "AppData\\Local\\Temp\\amber68-2f2",
+          "size": 8337602
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "rule": "old-temp",
+      "title": "temp files",
+      "name": "installer-cache",
+      "path": "C:\\Users\\sam\\AppData\\Local\\Temp\\installer-cache",
+      "place": "AppData\\Local\\Temp\\installer-cache",
+      "size": 1395864371,
+      "files": 1,
+      "ago": 4060800,
+      "level": "check",
+      "evidence": [
+        {
+          "text": "Git has no files of it",
+          "file": null
+        },
+        {
+          "text": "No repository and no keep file inside",
+          "file": null
+        },
+        {
+          "text": "Nothing in it is in the cloud or unreadable",
+          "file": null
+        },
+        {
+          "text": "Unchanged for 7 days or more",
+          "file": null
+        }
+      ],
+      "rebuild": "from the Recycle Bin, should a program still want it",
+      "source": "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/cleanmgr",
       "parts": 1,
       "biggest": []
     },
