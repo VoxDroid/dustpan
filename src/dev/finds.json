@@ -985,6 +985,144 @@
       "source": "https://docs.python.org/3/library/venv.html",
       "parts": 1,
       "biggest": []
+    },
+    {
+      "id": 24,
+      "rule": "old-installer",
+      "title": "old installer",
+      "name": "harbour-suite-setup-4.2.exe",
+      "path": "C:\\Users\\sam\\Downloads\\harbour-suite-setup-4.2.exe",
+      "place": "Downloads\\harbour-suite-setup-4.2.exe",
+      "size": 432013312,
+      "files": 1,
+      "ago": 18489600,
+      "level": "check",
+      "evidence": [
+        {
+          "text": "a name like *.msi or *setup*.exe or *installer*.exe",
+          "file": null
+        },
+        {
+          "text": "a plain file",
+          "file": null
+        },
+        {
+          "text": "a real installer",
+          "file": null
+        },
+        {
+          "text": "Git has no files of it",
+          "file": null
+        },
+        {
+          "text": "No repository and no keep file inside",
+          "file": null
+        },
+        {
+          "text": "Nothing in it is in the cloud or unreadable",
+          "file": null
+        },
+        {
+          "text": "Unchanged for 90 days or more",
+          "file": null
+        }
+      ],
+      "rebuild": "download it again",
+      "source": "https://learn.microsoft.com/en-us/windows/win32/msi/windows-installer-portal",
+      "parts": 1,
+      "biggest": []
+    },
+    {
+      "id": 25,
+      "rule": "old-installer",
+      "title": "old installer",
+      "name": "PolyDraw_Installer_x64.exe",
+      "path": "C:\\Users\\sam\\Downloads\\PolyDraw_Installer_x64.exe",
+      "place": "Downloads\\PolyDraw_Installer_x64.exe",
+      "size": 299892736,
+      "files": 1,
+      "ago": 16416000,
+      "level": "check",
+      "evidence": [
+        {
+          "text": "a name like *.msi or *setup*.exe or *installer*.exe",
+          "file": null
+        },
+        {
+          "text": "a plain file",
+          "file": null
+        },
+        {
+          "text": "a real installer",
+          "file": null
+        },
+        {
+          "text": "Git has no files of it",
+          "file": null
+        },
+        {
+          "text": "No repository and no keep file inside",
+          "file": null
+        },
+        {
+          "text": "Nothing in it is in the cloud or unreadable",
+          "file": null
+        },
+        {
+          "text": "Unchanged for 90 days or more",
+          "file": null
+        }
+      ],
+      "rebuild": "download it again",
+      "source": "https://learn.microsoft.com/en-us/windows/win32/msi/windows-installer-portal",
+      "parts": 1,
+      "biggest": []
+    },
+    {
+      "id": 28,
+      "rule": "old-installer",
+      "title": "old installer",
+      "name": "tuner-setup.exe",
+      "path": "C:\\Users\\sam\\Downloads\\tuner-setup.exe",
+      "place": "Downloads\\tuner-setup.exe",
+      "size": 100663296,
+      "files": 1,
+      "ago": 39744000,
+      "level": "check",
+      "evidence": [
+        {
+          "text": "a name like *.msi or *setup*.exe or *installer*.exe",
+          "file": null
+        },
+        {
+          "text": "a plain file",
+          "file": null
+        },
+        {
+          "text": "a real installer",
+          "file": null
+        },
+        {
+          "text": "Git has no files of it",
+          "file": null
+        },
+        {
+          "text": "No repository and no keep file inside",
+          "file": null
+        },
+        {
+          "text": "Nothing in it is in the cloud or unreadable",
+          "file": null
+        },
+        {
+          "text": "Unchanged for 90 days or more",
+          "file": null
+        }
+      ],
+      "rebuild": "download it again",
+      "source": "https://learn.microsoft.com/en-us/windows/win32/msi/windows-installer-portal",
+      "parts": 1,
+      "biggest": []
     }
   ]
 }
