@@ -1079,6 +1079,98 @@
       "biggest": []
     },
     {
+      "id": 26,
+      "rule": "crash-dumps",
+      "title": "crash dump",
+      "name": "plotter.exe.6054.dmp",
+      "path": "C:\\Users\\sam\\AppData\\Local\\CrashDumps\\plotter.exe.6054.dmp",
+      "place": "AppData\\Local\\CrashDumps\\plotter.exe.6054.dmp",
+      "size": 220200960,
+      "files": 1,
+      "ago": 6566400,
+      "level": "check",
+      "evidence": [
+        {
+          "text": "a name like *.dmp",
+          "file": null
+        },
+        {
+          "text": "a plain file",
+          "file": null
+        },
+        {
+          "text": "a real minidump",
+          "file": null
+        },
+        {
+          "text": "Git has no files of it",
+          "file": null
+        },
+        {
+          "text": "No repository and no keep file inside",
+          "file": null
+        },
+        {
+          "text": "Nothing in it is in the cloud or unreadable",
+          "file": null
+        },
+        {
+          "text": "Unchanged for 7 days or more",
+          "file": null
+        }
+      ],
+      "rebuild": "from the Recycle Bin; it only helps to find out why something crashed",
+      "source": "https://learn.microsoft.com/en-us/windows/win32/wer/collecting-user-mode-dumps",
+      "parts": 1,
+      "biggest": []
+    },
+    {
+      "id": 27,
+      "rule": "crash-dumps",
+      "title": "crash dump",
+      "name": "hollow-lanes.exe.5077.dmp",
+      "path": "C:\\Users\\sam\\AppData\\Local\\CrashDumps\\hollow-lanes.exe.5077.dmp",
+      "place": "AppData\\Local\\CrashDumps\\hollow-lanes.exe.5077.dmp",
+      "size": 157286400,
+      "files": 1,
+      "ago": 4838400,
+      "level": "check",
+      "evidence": [
+        {
+          "text": "a name like *.dmp",
+          "file": null
+        },
+        {
+          "text": "a plain file",
+          "file": null
+        },
+        {
+          "text": "a real minidump",
+          "file": null
+        },
+        {
+          "text": "Git has no files of it",
+          "file": null
+        },
+        {
+          "text": "No repository and no keep file inside",
+          "file": null
+        },
+        {
+          "text": "Nothing in it is in the cloud or unreadable",
+          "file": null
+        },
+        {
+          "text": "Unchanged for 7 days or more",
+          "file": null
+        }
+      ],
+      "rebuild": "from the Recycle Bin; it only helps to find out why something crashed",
+      "source": "https://learn.microsoft.com/en-us/windows/win32/wer/collecting-user-mode-dumps",
+      "parts": 1,
+      "biggest": []
+    },
+    {
       "id": 28,
       "rule": "old-installer",
       "title": "old installer",
@@ -1121,6 +1213,52 @@
       ],
       "rebuild": "download it again",
       "source": "https://learn.microsoft.com/en-us/windows/win32/msi/windows-installer-portal",
+      "parts": 1,
+      "biggest": []
+    },
+    {
+      "id": 29,
+      "rule": "crash-dumps",
+      "title": "crash dump",
+      "name": "wavetable.exe.4100.dmp",
+      "path": "C:\\Users\\sam\\AppData\\Local\\CrashDumps\\wavetable.exe.4100.dmp",
+      "place": "AppData\\Local\\CrashDumps\\wavetable.exe.4100.dmp",
+      "size": 94371840,
+      "files": 1,
+      "ago": 3110400,
+      "level": "check",
+      "evidence": [
+        {
+          "text": "a name like *.dmp",
+          "file": null
+        },
+        {
+          "text": "a plain file",
+          "file": null
+        },
+        {
+          "text": "a real minidump",
+          "file": null
+        },
+        {
+          "text": "Git has no files of it",
+          "file": null
+        },
+        {
+          "text": "No repository and no keep file inside",
+          "file": null
+        },
+        {
+          "text": "Nothing in it is in the cloud or unreadable",
+          "file": null
+        },
+        {
+          "text": "Unchanged for 7 days or more",
+          "file": null
+        }
+      ],
+      "rebuild": "from the Recycle Bin; it only helps to find out why something crashed",
+      "source": "https://learn.microsoft.com/en-us/windows/win32/wer/collecting-user-mode-dumps",
       "parts": 1,
       "biggest": []
     }
