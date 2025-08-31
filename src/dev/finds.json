@@ -1262,5 +1262,79 @@
       "parts": 1,
       "biggest": []
     }
+  ],
+  "left": [
+    {
+      "name": "museum-kiosk",
+      "path": "C:\\Users\\sam\\code\\museum-kiosk\\target",
+      "place": "code\\museum-kiosk\\target",
+      "title": "Rust build",
+      "why": "git has files of it"
+    },
+    {
+      "name": "old-ledger",
+      "path": "C:\\Users\\sam\\code\\old-ledger\\target",
+      "place": "code\\old-ledger\\target",
+      "title": "Rust build",
+      "why": "a .dustpan-keep file says so"
+    },
+    {
+      "name": "patched-player",
+      "path": "C:\\Users\\sam\\code\\patched-player\\node_modules",
+      "place": "code\\patched-player\\node_modules",
+      "title": "npm packages",
+      "why": "holds a git repository"
+    },
+    {
+      "name": "scratch",
+      "path": "C:\\Users\\sam\\lab\\scratch\\.venv",
+      "place": "lab\\scratch\\.venv",
+      "title": "Python venv",
+      "why": "a file in it that the tool did not make"
+    },
+    {
+      "name": "Music",
+      "path": "C:\\Users\\sam\\Music\\Library",
+      "place": "Music\\Library",
+      "title": "Unity Library",
+      "why": "no folder Assets next to it"
+    },
+    {
+      "name": "Pictures",
+      "path": "C:\\Users\\sam\\Pictures\\target",
+      "place": "Pictures\\target",
+      "title": "Rust build",
+      "why": "no Cargo.toml next to it"
+    }
+  ],
+  "caches": [
+    {
+      "title": "uv",
+      "path": "C:\\Users\\sam\\AppData\\Local\\uv\\cache",
+      "size": 19649475368,
+      "command": "uv cache clean",
+      "source": "https://docs.astral.sh/uv/concepts/cache/"
+    },
+    {
+      "title": "pnpm store",
+      "path": "C:\\Users\\sam\\AppData\\Local\\pnpm\\store",
+      "size": 3543348014,
+      "command": "pnpm store prune",
+      "source": "https://pnpm.io/cli/store"
+    },
+    {
+      "title": "pip",
+      "path": "C:\\Users\\sam\\AppData\\Local\\pip\\Cache",
+      "size": 2899102920,
+      "command": "pip cache purge",
+      "source": "https://pip.pypa.io/en/stable/topics/caching/"
+    },
+    {
+      "title": "Playwright browsers",
+      "path": "C:\\Users\\sam\\AppData\\Local\\ms-playwright",
+      "size": 1503238551,
+      "command": "npx playwright uninstall --all",
+      "source": "https://playwright.dev/docs/browsers"
+    }
   ]
 }
