@@ -10,9 +10,11 @@ use serde::Serialize;
 pub struct Find {
     pub id: u32,
     pub rule: &'static str,
+    pub title: &'static str,
     pub name: String,
     pub path: String,
     pub size: u64,
+    pub files: u64,
 }
 
 impl Find {
@@ -20,9 +22,11 @@ impl Find {
         Find {
             id,
             rule: find.rule.key,
+            title: find.rule.title,
             name: name(find),
             path: find.path.clone(),
             size: find.measure.size,
+            files: find.measure.files,
         }
     }
 }
