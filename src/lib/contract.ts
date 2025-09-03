@@ -4,10 +4,12 @@
 export interface Find {
   id: number;
   rule: string;
+  title: string;
   /** The project, or whatever names it best. */
   name: string;
   path: string;
   size: number;
+  files: number;
 }
 
 export type ScanEvent = { type: "done"; finds: Find[] };
