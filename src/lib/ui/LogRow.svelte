@@ -5,7 +5,7 @@
   let { find }: { find: Find } = $props();
 </script>
 
-<div class="find">
+<div class="find" aria-label="{find.name}, {find.title}, {size(find.size)}">
   <b>{find.name}</b>
   <span>{find.path}</span>
   <div class="size">{size(find.size)}</div>
