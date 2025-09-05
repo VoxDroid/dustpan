@@ -3,13 +3,14 @@ import type { Engine, Find, ScanEvent } from "./contract";
 import { Survey } from "./survey.svelte";
 
 const find = (id: number, name: string, size: number, more: Partial<Find> = {}): Find => ({
-  id, name, size, rule: "rust-target", path: `C:\\Users\\sam\\code\\${name}\\target`,
+  id, name, size, rule: "rust-target", title: "Rust build", path: `C:\\Users\\sam\\code\\${name}\\target`,
+  files: 3,
   ...more,
 }); // prettier-ignore
 
 const kettle = find(1, "kettle", 600);
 const lantern = find(2, "lantern", 200);
-const plotter = find(3, "plotter", 100, { rule: "python-venv" });
+const plotter = find(3, "plotter", 100, { rule: "python-venv", title: "Python venv" });
 
 function engine(over: Partial<Engine> = {}): Engine {
   return {
