@@ -3,6 +3,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod commands;
+mod computer;
 mod view;
 
 use tauri::{WebviewUrl, WebviewWindowBuilder};
@@ -10,6 +11,7 @@ use tauri::{WebviewUrl, WebviewWindowBuilder};
 fn main() {
     dustpan_core::show_cloud_files();
     tauri::Builder::default()
+        .manage(computer::Computer::real())
         .invoke_handler(tauri::generate_handler![commands::scan,])
         .setup(move |app| {
             WebviewWindowBuilder::new(app, "main", WebviewUrl::default())

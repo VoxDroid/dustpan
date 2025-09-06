@@ -2,27 +2,24 @@
 
 use std::collections::HashSet;
 use std::sync::atomic::AtomicBool;
-use std::sync::Arc;
 
-use dustpan_core::{
-    examine, paths, scan as scan_folder, scan_homes, Answer, Examiner, Guard, Places, RealDisk,
-};
+use dustpan_core::{paths, scan as scan_folder, scan_homes, Answer};
 use tauri::ipc::Channel;
+use tauri::State;
 
+use crate::computer::Computer;
 use crate::view::{Find, ScanEvent};
 
 type Answered<T> = Result<T, String>;
 
 #[tauri::command]
-pub fn scan(events: Channel<ScanEvent>) -> Answered<()> {
-    look_through(&|event| drop(events.send(event)))
+pub fn scan(computer: State<Computer>, events: Channel<ScanEvent>) -> Answered<()> {
+    look_through(&computer, &|event| drop(events.send(event)))
 }
 
-pub fn look_through(tell: &dyn Fn(ScanEvent)) -> Answered<()> {
-    let places = Places::from_system().map_err(|error| error.to_string())?;
-    let home = places.profile.clone();
-    let guard = Guard::new(places);
-    let examiner = Examiner::new(Arc::new(RealDisk::new()), guard, examine::now());
+pub fn look_through(computer: &Computer, tell: &dyn Fn(ScanEvent)) -> Answered<()> {
+    let examiner = computer.examiner()?;
+    let home = computer.places()?.profile.clone();
 
     // Nothing asks a scan to stop.
     let never = AtomicBool::new(false);
