@@ -4,14 +4,21 @@
 
 mod commands;
 mod computer;
+mod demo;
 mod view;
 
 use tauri::{WebviewUrl, WebviewWindowBuilder};
 
 fn main() {
     dustpan_core::show_cloud_files();
+    let asked = |wanted: &str| std::env::args().any(|word| word == wanted);
+    let computer = if asked("--demo") {
+        computer::Computer::made_up()
+    } else {
+        computer::Computer::real()
+    };
     tauri::Builder::default()
-        .manage(computer::Computer::real())
+        .manage(computer)
         .invoke_handler(tauri::generate_handler![commands::scan,])
         .setup(move |app| {
             WebviewWindowBuilder::new(app, "main", WebviewUrl::default())

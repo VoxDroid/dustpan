@@ -676,6 +676,7 @@ version = "0.9.0"
 dependencies = [
  "dustpan-core",
  "serde",
+ "serde_json",
  "tauri",
  "tauri-build",
 ]

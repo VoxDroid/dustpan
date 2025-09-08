@@ -1,12 +1,18 @@
-//! The computer that is worked on.
+//! The computer that is worked on: this one, or a made-up one.
+//!
+//! Which it is gets decided once, at the start. The made-up one is given nothing that
+//! could reach a real disk, so no later mistake can make a demo clean something.
 
 use std::sync::Arc;
 
 use dustpan_core::{examine, Disk, Examiner, Guard, NoPlaces, Places, RealDisk};
 
+use crate::demo;
+
 pub struct Computer {
     pub disk: Arc<dyn Disk>,
     places: Result<Places, NoPlaces>,
+    now: fn() -> f64,
 }
 
 impl Computer {
@@ -15,6 +21,17 @@ impl Computer {
         Computer {
             disk: Arc::new(RealDisk::new()),
             places,
+            now: examine::now,
+        }
+    }
+
+    pub fn made_up() -> Self {
+        let demo::Demo { disk, places } = demo::load();
+        let disk = Arc::new(disk);
+        Computer {
+            disk,
+            places: Ok(places),
+            now: demo::now,
         }
     }
 
@@ -22,9 +39,13 @@ impl Computer {
         self.places.as_ref().map_err(ToString::to_string)
     }
 
+    pub fn now(&self) -> f64 {
+        (self.now)()
+    }
+
     /// Looks at things as they are at this moment.
     pub fn examiner(&self) -> Result<Examiner, String> {
         let guard = Guard::new(self.places()?.clone());
-        Ok(Examiner::new(self.disk.clone(), guard, examine::now()))
+        Ok(Examiner::new(self.disk.clone(), guard, self.now()))
     }
 }
