@@ -35,3 +35,33 @@ pub fn look_through(computer: &Computer, tell: &dyn Fn(ScanEvent)) -> Answered<(
     tell(ScanEvent::Done { finds });
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use std::cell::RefCell;
+
+    use super::*;
+
+    fn scanned() -> Vec<Find> {
+        let end = RefCell::new(None);
+        look_through(&Computer::made_up(), &|event| {
+            let ScanEvent::Done { finds, .. } = event;
+            *end.borrow_mut() = Some(finds);
+        })
+        .unwrap();
+        end.into_inner().expect("a scan always ends with a list")
+    }
+
+    #[test]
+    fn the_made_up_computer_shows_every_kind_of_answer() {
+        let finds = scanned();
+        let kettle = finds
+            .iter()
+            .find(|f| f.path.ends_with("code\\kettle\\target"))
+            .unwrap();
+        assert_eq!(kettle.rule, "rust-target");
+        assert!(!finds
+            .iter()
+            .any(|f| f.path.contains("OneDrive") || f.path.contains("old-ledger")));
+    }
+}
