@@ -10,6 +10,7 @@ use dustpan_core::{examine, Disk, Examiner, Guard, NoPlaces, Places, RealDisk};
 use crate::demo;
 
 pub struct Computer {
+    pub demo: bool,
     pub disk: Arc<dyn Disk>,
     places: Result<Places, NoPlaces>,
     now: fn() -> f64,
@@ -19,6 +20,7 @@ impl Computer {
     pub fn real() -> Self {
         let places = Places::from_system();
         Computer {
+            demo: false,
             disk: Arc::new(RealDisk::new()),
             places,
             now: examine::now,
@@ -29,6 +31,7 @@ impl Computer {
         let demo::Demo { disk, places } = demo::load();
         let disk = Arc::new(disk);
         Computer {
+            demo: true,
             disk,
             places: Ok(places),
             now: demo::now,

@@ -17,12 +17,18 @@ fn main() {
     } else {
         computer::Computer::real()
     };
+    let title = if computer.demo {
+        "Dustpan, made-up computer"
+    } else {
+        "Dustpan"
+    };
+
     tauri::Builder::default()
         .manage(computer)
         .invoke_handler(tauri::generate_handler![commands::scan,])
         .setup(move |app| {
             WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
-                .title("Dustpan")
+                .title(title)
                 .inner_size(1280.0, 820.0)
                 .min_inner_size(960.0, 620.0)
                 .center()
