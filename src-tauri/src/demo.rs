@@ -1,9 +1,11 @@
 //! The made-up computer of somebody called Sam, for looking around and for screenshots.
 
 use std::collections::HashMap;
+use std::io;
 use std::sync::OnceLock;
+use std::time::Duration;
 
-use dustpan_core::{examine, paths, MemoryDisk, Places};
+use dustpan_core::{examine, paths, Disk, Entry, Identity, MemoryDisk, Places};
 use serde::Deserialize;
 
 const DATA: &str = include_str!("../../demo.json");
@@ -69,4 +71,50 @@ pub fn load() -> Demo {
         profile: data.home,
     };
     Demo { disk, places }
+}
+
+/// The made-up disk at the pace of a real one.
+pub struct Paced {
+    disk: MemoryDisk,
+    list: Duration,
+}
+
+impl Paced {
+    pub fn new(disk: MemoryDisk, slow: bool) -> Self {
+        let ms = |ms| Duration::from_millis(if slow { ms } else { 0 });
+        Paced { disk, list: ms(45) }
+    }
+}
+
+fn pause(time: Duration) {
+    if !time.is_zero() {
+        std::thread::sleep(time);
+    }
+}
+
+impl Disk for Paced {
+    fn list(&self, folder: &str) -> io::Result<Vec<Entry>> {
+        pause(self.list);
+        self.disk.list(folder)
+    }
+
+    fn look(&self, path: &str) -> io::Result<Option<Entry>> {
+        self.disk.look(path)
+    }
+
+    fn read(&self, path: &str, limit: usize) -> io::Result<Vec<u8>> {
+        self.disk.read(path, limit)
+    }
+
+    fn identity(&self, path: &str) -> io::Result<Identity> {
+        self.disk.identity(path)
+    }
+
+    fn is_local(&self, path: &str) -> bool {
+        self.disk.is_local(path)
+    }
+
+    fn real(&self, path: &str) -> io::Result<String> {
+        self.disk.real(path)
+    }
 }

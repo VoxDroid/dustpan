@@ -27,9 +27,10 @@ impl Computer {
         }
     }
 
-    pub fn made_up() -> Self {
+    /// `slow` takes as long as a real disk would, to see what happens on the way.
+    pub fn made_up(slow: bool) -> Self {
         let demo::Demo { disk, places } = demo::load();
-        let disk = Arc::new(disk);
+        let disk = Arc::new(demo::Paced::new(disk, slow));
         Computer {
             demo: true,
             disk,

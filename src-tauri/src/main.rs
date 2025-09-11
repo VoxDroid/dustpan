@@ -13,7 +13,7 @@ fn main() {
     dustpan_core::show_cloud_files();
     let asked = |wanted: &str| std::env::args().any(|word| word == wanted);
     let computer = if asked("--demo") {
-        computer::Computer::made_up()
+        computer::Computer::made_up(asked("--slow"))
     } else {
         computer::Computer::real()
     };

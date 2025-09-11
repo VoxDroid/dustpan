@@ -44,7 +44,7 @@ mod tests {
 
     fn scanned() -> Vec<Find> {
         let end = RefCell::new(None);
-        look_through(&Computer::made_up(), &|event| {
+        look_through(&Computer::made_up(false), &|event| {
             let ScanEvent::Done { finds, .. } = event;
             *end.borrow_mut() = Some(finds);
         })
