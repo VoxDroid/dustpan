@@ -25,7 +25,7 @@ fn main() {
 
     tauri::Builder::default()
         .manage(computer)
-        .invoke_handler(tauri::generate_handler![commands::scan,])
+        .invoke_handler(tauri::generate_handler![commands::overview, commands::scan,])
         .setup(move |app| {
             WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
                 .title(title)

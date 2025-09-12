@@ -8,9 +8,16 @@ use tauri::ipc::Channel;
 use tauri::State;
 
 use crate::computer::Computer;
-use crate::view::{Find, ScanEvent};
+use crate::view::{Find, Overview, ScanEvent};
 
 type Answered<T> = Result<T, String>;
+
+#[tauri::command]
+pub fn overview(computer: State<Computer>) -> Overview {
+    Overview {
+        home: computer.places().map(|p| p.profile.clone()).unwrap_or_default(),
+    }
+}
 
 #[tauri::command]
 pub fn scan(computer: State<Computer>, events: Channel<ScanEvent>) -> Answered<()> {

@@ -4,6 +4,12 @@ use dustpan_core::paths;
 use dustpan_core::report;
 use serde::Serialize;
 
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Overview {
+    pub home: String,
+}
+
 /// One line of the log.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
