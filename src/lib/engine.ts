@@ -1,4 +1,4 @@
-import type { Engine, ScanEvent } from "./contract";
+import type { Engine, Overview, ScanEvent } from "./contract";
 
 /** The real engine inside the app; the made-up one when the page is opened in a browser. */
 export async function connect(): Promise<Engine> {
@@ -13,6 +13,7 @@ export async function connect(): Promise<Engine> {
     return channel;
   };
   return {
+    overview: () => invoke<Overview>("overview"),
     scan: (on) => invoke("scan", { events: listen<ScanEvent>(on) }),
   };
 }

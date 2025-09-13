@@ -1,4 +1,4 @@
-import type { Engine, Find } from "./contract";
+import type { Engine, Find, Overview } from "./contract";
 
 export type Step = "start" | "log";
 
@@ -8,6 +8,7 @@ const bigger = (a: Find, b: Find) => b.size - a.size;
 
 /** Everything the window knows and can do. The components only show it and call it. */
 export class Survey {
+  overview = $state<Overview | null>(null);
   step = $state<Step>("start");
   error = $state("");
 
@@ -20,6 +21,14 @@ export class Survey {
   readonly shown = $derived.by(() => {
     return [...this.finds].sort(bigger);
   });
+
+  async open() {
+    try {
+      this.overview = await this.engine.overview();
+    } catch (error) {
+      this.error = say(error);
+    }
+  }
 
   async scan() {
     if (this.busy) return;

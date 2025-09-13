@@ -12,8 +12,13 @@ export interface Find {
   files: number;
 }
 
+export interface Overview {
+  home: string;
+}
+
 export type ScanEvent = { type: "done"; finds: Find[] };
 
 export interface Engine {
+  overview(): Promise<Overview>;
   scan(on: (event: ScanEvent) => void): Promise<void>;
 }
