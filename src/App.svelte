@@ -12,6 +12,7 @@
   const survey = new Survey(engine);
 
   onMount(() => {
+    void survey.open();
     if (import.meta.env.DEV) Object.assign(window, { survey });
   });
 </script>
