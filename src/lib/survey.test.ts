@@ -14,6 +14,7 @@ const plotter = find(3, "plotter", 100, { rule: "python-venv", title: "Python ve
 
 function engine(over: Partial<Engine> = {}): Engine {
   return {
+    overview: async () => ({ home: "C:\\Users\\sam" }),
     scan: async (on) => {
       on({
         type: "done",
@@ -26,6 +27,7 @@ function engine(over: Partial<Engine> = {}): Engine {
 
 async function scanned(over: Partial<Engine> = {}) {
   const survey = new Survey(engine(over));
+  await survey.open();
   await survey.scan();
   return survey;
 }
