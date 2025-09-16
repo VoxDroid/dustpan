@@ -7,6 +7,8 @@ use serde::Serialize;
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Overview {
+    pub version: &'static str,
+    pub demo: bool,
     pub home: String,
 }
 
