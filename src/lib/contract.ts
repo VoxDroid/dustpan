@@ -13,6 +13,8 @@ export interface Find {
 }
 
 export interface Overview {
+  version: string;
+  demo: boolean;
   home: string;
 }
 

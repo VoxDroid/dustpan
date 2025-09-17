@@ -10,7 +10,7 @@ export function mockEngine(): Engine {
   let finds = made.finds as unknown as Find[];
   return {
     async overview() {
-      return { home: demo.home };
+      return { version: "3.0.0", demo: true, home: demo.home };
     },
     async scan(on: (event: ScanEvent) => void) {
       await wait(slow ? 8000 : 600);
