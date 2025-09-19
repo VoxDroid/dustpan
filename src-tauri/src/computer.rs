@@ -8,11 +8,13 @@ use std::sync::Arc;
 use dustpan_core::{examine, Disk, Examiner, Guard, NoPlaces, Places, RealDisk};
 
 use crate::demo;
+use crate::view::Drive;
 
 pub struct Computer {
     pub demo: bool,
     pub disk: Arc<dyn Disk>,
     places: Result<Places, NoPlaces>,
+    drives: fn() -> Vec<Drive>,
     now: fn() -> f64,
 }
 
@@ -23,6 +25,7 @@ impl Computer {
             demo: false,
             disk: Arc::new(RealDisk::new()),
             places,
+            drives: || dustpan_core::drives().into_iter().map(Drive::from).collect(),
             now: examine::now,
         }
     }
@@ -35,12 +38,17 @@ impl Computer {
             demo: true,
             disk,
             places: Ok(places),
+            drives: demo::drives,
             now: demo::now,
         }
     }
 
     pub fn places(&self) -> Result<&Places, String> {
         self.places.as_ref().map_err(ToString::to_string)
+    }
+
+    pub fn drives(&self) -> Vec<Drive> {
+        (self.drives)()
     }
 
     pub fn now(&self) -> f64 {

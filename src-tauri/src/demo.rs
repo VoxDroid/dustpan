@@ -8,18 +8,28 @@ use std::time::Duration;
 use dustpan_core::{examine, paths, Disk, Entry, Identity, MemoryDisk, Places};
 use serde::Deserialize;
 
+use crate::view::Drive;
+
 const DATA: &str = include_str!("../../demo.json");
+const GB: u64 = 1 << 30;
 
 #[derive(Deserialize)]
 struct Data {
     home: String,
     places: HashMap<String, String>,
+    drive: DriveData,
     /// Path, size, days since it changed, and what is in it when that matters.
     files: Vec<(String, u64, f64, Option<String>)>,
     links: Vec<String>,
     cloud: Vec<String>,
     locked: Vec<String>,
     git: HashMap<String, Vec<String>>,
+}
+
+#[derive(Deserialize)]
+struct DriveData {
+    total: u64,
+    free: u64,
 }
 
 pub struct Demo {
@@ -71,6 +81,21 @@ pub fn load() -> Demo {
         profile: data.home,
     };
     Demo { disk, places }
+}
+
+pub fn drives() -> Vec<Drive> {
+    let DriveData { total, free } = data().drive;
+    let drive = |root: &str, label: &str, total, free| Drive {
+        root: root.into(),
+        label: label.into(),
+        total,
+        free,
+    };
+    vec![
+        drive("C:\\", "System", total, free),
+        drive("D:\\", "Archive", 1863 * GB, 412 * GB),
+        drive("E:\\", "Scratch", 465 * GB, 391 * GB),
+    ]
 }
 
 /// The made-up disk at the pace of a real one.

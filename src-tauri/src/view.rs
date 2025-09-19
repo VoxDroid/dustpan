@@ -4,12 +4,33 @@ use dustpan_core::paths;
 use dustpan_core::report;
 use serde::Serialize;
 
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Drive {
+    pub root: String,
+    pub label: String,
+    pub total: u64,
+    pub free: u64,
+}
+
+impl From<dustpan_core::DriveInfo> for Drive {
+    fn from(drive: dustpan_core::DriveInfo) -> Self {
+        Drive {
+            root: drive.root,
+            label: drive.label,
+            total: drive.total,
+            free: drive.free,
+        }
+    }
+}
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Overview {
     pub version: &'static str,
     pub demo: bool,
     pub home: String,
+    pub drives: Vec<Drive>,
 }
 
 /// One line of the log.

@@ -18,6 +18,7 @@ pub fn overview(computer: State<Computer>) -> Overview {
         version: env!("CARGO_PKG_VERSION"),
         demo: computer.demo,
         home: computer.places().map(|p| p.profile.clone()).unwrap_or_default(),
+        drives: computer.drives(),
     }
 }
 
