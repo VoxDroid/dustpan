@@ -12,10 +12,18 @@ export interface Find {
   files: number;
 }
 
+export interface Drive {
+  root: string;
+  label: string;
+  total: number;
+  free: number;
+}
+
 export interface Overview {
   version: string;
   demo: boolean;
   home: string;
+  drives: Drive[];
 }
 
 export type ScanEvent = { type: "done"; finds: Find[] };
