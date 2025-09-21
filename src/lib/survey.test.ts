@@ -14,7 +14,7 @@ const plotter = find(3, "plotter", 100, { rule: "python-venv", title: "Python ve
 
 function engine(over: Partial<Engine> = {}): Engine {
   return {
-    overview: async () => ({ version: "2", demo: true, home: "C:\\Users\\sam" }),
+    overview: async () => ({ version: "2", demo: true, home: "C:\\Users\\sam", drives: [] }),
     scan: async (on) => {
       on({
         type: "done",
