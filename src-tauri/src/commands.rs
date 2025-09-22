@@ -5,12 +5,22 @@ use std::sync::atomic::AtomicBool;
 
 use dustpan_core::{paths, scan as scan_folder, scan_homes, Answer};
 use tauri::ipc::Channel;
-use tauri::State;
+use tauri::{AppHandle, Manager, State};
 
 use crate::computer::Computer;
 use crate::view::{Find, Overview, ScanEvent};
 
 type Answered<T> = Result<T, String>;
+
+/// Runs something long away from the threads of the window.
+async fn away<T: Send + 'static>(
+    app: AppHandle,
+    work: impl FnOnce(&Computer) -> Answered<T> + Send + 'static,
+) -> Answered<T> {
+    tauri::async_runtime::spawn_blocking(move || work(&app.state::<Computer>()))
+        .await
+        .map_err(|_| "Something went wrong inside dustpan. Nothing was changed after that.".to_string())?
+}
 
 #[tauri::command]
 pub fn overview(computer: State<Computer>) -> Overview {
@@ -23,8 +33,11 @@ pub fn overview(computer: State<Computer>) -> Overview {
 }
 
 #[tauri::command]
-pub fn scan(computer: State<Computer>, events: Channel<ScanEvent>) -> Answered<()> {
-    look_through(&computer, &|event| drop(events.send(event)))
+pub async fn scan(app: AppHandle, events: Channel<ScanEvent>) -> Answered<()> {
+    away(app, move |computer| {
+        look_through(computer, &|event| drop(events.send(event)))
+    })
+    .await
 }
 
 pub fn look_through(computer: &Computer, tell: &dyn Fn(ScanEvent)) -> Answered<()> {
