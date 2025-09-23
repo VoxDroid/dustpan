@@ -7,7 +7,7 @@ use dustpan_core::{paths, scan as scan_folder, scan_homes, Answer};
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, State};
 
-use crate::computer::Computer;
+use crate::session::Session;
 use crate::view::{Find, Overview, ScanEvent};
 
 type Answered<T> = Result<T, String>;
@@ -15,34 +15,41 @@ type Answered<T> = Result<T, String>;
 /// Runs something long away from the threads of the window.
 async fn away<T: Send + 'static>(
     app: AppHandle,
-    work: impl FnOnce(&Computer) -> Answered<T> + Send + 'static,
+    work: impl FnOnce(&Session) -> Answered<T> + Send + 'static,
 ) -> Answered<T> {
-    tauri::async_runtime::spawn_blocking(move || work(&app.state::<Computer>()))
-        .await
-        .map_err(|_| "Something went wrong inside dustpan. Nothing was changed after that.".to_string())?
+    tauri::async_runtime::spawn_blocking(move || {
+        let session = app.state::<Session>();
+        work(&session)
+    })
+    .await
+    .map_err(|_| "Something went wrong inside dustpan. Nothing was changed after that.".to_string())?
 }
 
 #[tauri::command]
-pub fn overview(computer: State<Computer>) -> Overview {
+pub fn overview(session: State<Session>) -> Overview {
     Overview {
         version: env!("CARGO_PKG_VERSION"),
-        demo: computer.demo,
-        home: computer.places().map(|p| p.profile.clone()).unwrap_or_default(),
-        drives: computer.drives(),
+        demo: session.computer.demo,
+        home: session
+            .computer
+            .places()
+            .map(|p| p.profile.clone())
+            .unwrap_or_default(),
+        drives: session.computer.drives(),
     }
 }
 
 #[tauri::command]
 pub async fn scan(app: AppHandle, events: Channel<ScanEvent>) -> Answered<()> {
-    away(app, move |computer| {
-        look_through(computer, &|event| drop(events.send(event)))
+    away(app, move |session| {
+        look_through(session, &|event| drop(events.send(event)))
     })
     .await
 }
 
-pub fn look_through(computer: &Computer, tell: &dyn Fn(ScanEvent)) -> Answered<()> {
-    let examiner = computer.examiner()?;
-    let home = computer.places()?.profile.clone();
+pub fn look_through(session: &Session, tell: &dyn Fn(ScanEvent)) -> Answered<()> {
+    let examiner = session.computer.examiner()?;
+    let home = session.computer.places()?.profile.clone();
 
     // Nothing asks a scan to stop.
     let never = AtomicBool::new(false);
@@ -64,10 +71,17 @@ mod tests {
     use std::cell::RefCell;
 
     use super::*;
+    use crate::computer::Computer;
 
-    fn scanned() -> Vec<Find> {
+    fn scanned() -> (Session, Vec<Find>) {
+        let session = Session::new(Computer::made_up(false));
+        let finds = scan_again(&session);
+        (session, finds)
+    }
+
+    fn scan_again(session: &Session) -> Vec<Find> {
         let end = RefCell::new(None);
-        look_through(&Computer::made_up(false), &|event| {
+        look_through(session, &|event| {
             let ScanEvent::Done { finds, .. } = event;
             *end.borrow_mut() = Some(finds);
         })
@@ -77,7 +91,7 @@ mod tests {
 
     #[test]
     fn the_made_up_computer_shows_every_kind_of_answer() {
-        let finds = scanned();
+        let (_, finds) = scanned();
         let kettle = finds
             .iter()
             .find(|f| f.path.ends_with("code\\kettle\\target"))
