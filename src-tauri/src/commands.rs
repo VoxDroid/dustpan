@@ -12,13 +12,14 @@ use crate::view::{Find, Overview, ScanEvent};
 
 type Answered<T> = Result<T, String>;
 
-/// Runs something long away from the threads of the window.
+/// Runs something long away from the threads of the window, one job at a time.
 async fn away<T: Send + 'static>(
     app: AppHandle,
     work: impl FnOnce(&Session) -> Answered<T> + Send + 'static,
 ) -> Answered<T> {
     tauri::async_runtime::spawn_blocking(move || {
         let session = app.state::<Session>();
+        let _busy = session.start()?;
         work(&session)
     })
     .await
@@ -100,5 +101,14 @@ mod tests {
         assert!(!finds
             .iter()
             .any(|f| f.path.contains("OneDrive") || f.path.contains("old-ledger")));
+    }
+
+    #[test]
+    fn one_job_at_a_time() {
+        let session = Session::new(Computer::made_up(false));
+        let busy = session.start().unwrap();
+        assert!(session.start().is_err());
+        drop(busy);
+        assert!(session.start().is_ok());
     }
 }
