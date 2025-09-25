@@ -62,7 +62,10 @@ pub fn look_through(session: &Session, tell: &dyn Fn(ScanEvent)) -> Answered<()>
         .into_iter()
         .filter_map(|a| if let Answer::Find(f) = a { Some(f) } else { None });
     let finds = finds.filter(|find| seen.insert(paths::key(&find.path)));
-    let finds = (1..).zip(finds).map(|(id, find)| Find::new(id, &find)).collect();
+    let finds = (1..)
+        .zip(finds)
+        .map(|(id, find)| Find::new(id, &find, &home))
+        .collect();
     tell(ScanEvent::Done { finds });
     Ok(())
 }
@@ -93,11 +96,11 @@ mod tests {
     #[test]
     fn the_made_up_computer_shows_every_kind_of_answer() {
         let (_, finds) = scanned();
-        let kettle = finds
-            .iter()
-            .find(|f| f.path.ends_with("code\\kettle\\target"))
-            .unwrap();
-        assert_eq!(kettle.rule, "rust-target");
+        let kettle = finds.iter().find(|f| f.place == "code\\kettle\\target").unwrap();
+        assert_eq!(
+            (kettle.rule, kettle.place.as_str()),
+            ("rust-target", "code\\kettle\\target")
+        );
         assert!(!finds
             .iter()
             .any(|f| f.path.contains("OneDrive") || f.path.contains("old-ledger")));

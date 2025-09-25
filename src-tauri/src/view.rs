@@ -42,18 +42,20 @@ pub struct Find {
     pub title: &'static str,
     pub name: String,
     pub path: String,
+    pub place: String,
     pub size: u64,
     pub files: u64,
 }
 
 impl Find {
-    pub fn new(id: u32, find: &dustpan_core::Find) -> Self {
+    pub fn new(id: u32, find: &dustpan_core::Find, base: &str) -> Self {
         Find {
             id,
             rule: find.rule.key,
             title: find.rule.title,
             name: name(find),
             path: find.path.clone(),
+            place: report::short(&find.path, base),
             size: find.measure.size,
             files: find.measure.files,
         }
