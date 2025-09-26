@@ -8,6 +8,8 @@ export interface Find {
   /** The project, or whatever names it best. */
   name: string;
   path: string;
+  /** The path without the folder that was looked in. */
+  place: string;
   size: number;
   files: number;
 }
