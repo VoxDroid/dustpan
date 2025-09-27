@@ -7,7 +7,7 @@
 
 <div class="find" aria-label="{find.name}, {find.title}, {size(find.size)}">
   <b>{find.name}</b>
-  <span>{find.path}</span>
+  <span>{find.place}</span>
   <div class="size">{size(find.size)}</div>
 </div>
 
