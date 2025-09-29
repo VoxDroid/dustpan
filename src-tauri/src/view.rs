@@ -64,7 +64,12 @@ impl Find {
 
 /// What somebody would call it: the project a build belongs to, not `target`.
 fn name(find: &dustpan_core::Find) -> String {
-    report::visible(paths::name(&find.path))
+    let own = match (find.rule.home, find.rule.each) {
+        (Some(_), false) => return find.rule.title.to_string(),
+        (Some(_), true) => paths::name(&find.path).to_string(),
+        (None, _) => paths::name(&paths::parent(&find.path)).to_string(),
+    };
+    report::visible(&own)
 }
 
 #[derive(Debug, Clone, Serialize)]

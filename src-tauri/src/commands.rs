@@ -96,7 +96,7 @@ mod tests {
     #[test]
     fn the_made_up_computer_shows_every_kind_of_answer() {
         let (_, finds) = scanned();
-        let kettle = finds.iter().find(|f| f.place == "code\\kettle\\target").unwrap();
+        let kettle = finds.iter().find(|f| f.name == "kettle").unwrap();
         assert_eq!(
             (kettle.rule, kettle.place.as_str()),
             ("rust-target", "code\\kettle\\target")
