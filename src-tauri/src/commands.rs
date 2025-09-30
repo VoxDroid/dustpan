@@ -3,6 +3,7 @@
 use std::collections::HashSet;
 use std::sync::atomic::AtomicBool;
 
+use dustpan_core::report::{self};
 use dustpan_core::{paths, scan as scan_folder, scan_homes, Answer};
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, State};
@@ -61,10 +62,10 @@ pub fn look_through(session: &Session, tell: &dyn Fn(ScanEvent)) -> Answered<()>
     let finds = answers
         .into_iter()
         .filter_map(|a| if let Answer::Find(f) = a { Some(f) } else { None });
-    let finds = finds.filter(|find| seen.insert(paths::key(&find.path)));
+    let finds = finds.filter(|find| seen.insert(paths::key(&find.path))).collect();
     let finds = (1..)
-        .zip(finds)
-        .map(|(id, find)| Find::new(id, &find, &home))
+        .zip(report::rows(finds, false))
+        .map(|(id, row)| Find::new(id, &row, &home))
         .collect();
     tell(ScanEvent::Done { finds });
     Ok(())
@@ -101,6 +102,8 @@ mod tests {
             (kettle.rule, kettle.place.as_str()),
             ("rust-target", "code\\kettle\\target")
         );
+        let temp = finds.iter().find(|f| f.parts == 1204).unwrap();
+        assert_eq!(temp.name, "1,204 places");
         assert!(!finds
             .iter()
             .any(|f| f.path.contains("OneDrive") || f.path.contains("old-ledger")));

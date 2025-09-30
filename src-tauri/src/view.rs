@@ -1,7 +1,7 @@
 //! What the window is told. The other half is in src/lib/contract.ts.
 
 use dustpan_core::paths;
-use dustpan_core::report;
+use dustpan_core::report::{self, Row};
 use serde::Serialize;
 
 #[derive(Debug, Clone, Serialize)]
@@ -33,7 +33,7 @@ pub struct Overview {
     pub drives: Vec<Drive>,
 }
 
-/// One line of the log.
+/// One line of the log: a find, or many small ones of one kind.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Find {
@@ -45,29 +45,41 @@ pub struct Find {
     pub place: String,
     pub size: u64,
     pub files: u64,
+    pub parts: usize,
 }
 
 impl Find {
-    pub fn new(id: u32, find: &dustpan_core::Find, base: &str) -> Self {
+    pub fn new(id: u32, row: &Row, base: &str) -> Self {
+        let first = &row.finds[0];
+        let rule = first.rule;
+        let many = row.finds.len() > 1;
+        let folder = paths::parent(&first.path);
         Find {
             id,
-            rule: find.rule.key,
-            title: find.rule.title,
-            name: name(find),
-            path: find.path.clone(),
-            place: report::short(&find.path, base),
-            size: find.measure.size,
-            files: find.measure.files,
+            rule: rule.key,
+            title: rule.title,
+            name: name(row),
+            path: if many { folder.clone() } else { first.path.clone() },
+            place: report::short(if many { &folder } else { &first.path }, base),
+            size: row.size(),
+            files: row.finds.iter().map(|f| f.measure.files).sum(),
+            parts: row.finds.len(),
         }
     }
 }
 
 /// What somebody would call it: the project a build belongs to, not `target`.
-fn name(find: &dustpan_core::Find) -> String {
-    let own = match (find.rule.home, find.rule.each) {
-        (Some(_), false) => return find.rule.title.to_string(),
-        (Some(_), true) => paths::name(&find.path).to_string(),
-        (None, _) => paths::name(&paths::parent(&find.path)).to_string(),
+fn name(row: &Row) -> String {
+    let first = &row.finds[0];
+    let rule = first.rule;
+    let count = report::thousands(row.finds.len());
+    if row.finds.len() > 1 {
+        return format!("{count} places");
+    }
+    let own = match (rule.home, rule.each) {
+        (Some(_), false) => return rule.title.to_string(),
+        (Some(_), true) => paths::name(&first.path).to_string(),
+        (None, _) => paths::name(&paths::parent(&first.path)).to_string(),
     };
     report::visible(&own)
 }
