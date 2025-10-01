@@ -12,6 +12,8 @@ export interface Find {
   place: string;
   size: number;
   files: number;
+  /** How many things this line stands for. */
+  parts: number;
 }
 
 export interface Drive {
