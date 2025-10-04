@@ -103,7 +103,7 @@ mod tests {
             ("rust-target", "code\\kettle\\target")
         );
         let temp = finds.iter().find(|f| f.parts == 1204).unwrap();
-        assert_eq!(temp.name, "1,204 places");
+        assert_eq!(temp.name, "1,204 small things");
         assert!(!finds
             .iter()
             .any(|f| f.path.contains("OneDrive") || f.path.contains("old-ledger")));

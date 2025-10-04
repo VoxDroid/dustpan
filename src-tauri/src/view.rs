@@ -59,8 +59,12 @@ impl Find {
             rule: rule.key,
             title: rule.title,
             name: name(row),
-            path: if many { folder.clone() } else { first.path.clone() },
-            place: report::short(if many { &folder } else { &first.path }, base),
+            path: if many { folder } else { first.path.clone() },
+            place: if many {
+                places(row, base)
+            } else {
+                report::short(&first.path, base)
+            },
             size: row.size(),
             files: row.finds.iter().map(|f| f.measure.files).sum(),
             parts: row.finds.len(),
@@ -74,7 +78,12 @@ fn name(row: &Row) -> String {
     let rule = first.rule;
     let count = report::thousands(row.finds.len());
     if row.finds.len() > 1 {
-        return format!("{count} places");
+        return match rule.key {
+            "old-temp" => format!("{count} small things"),
+            "crash-dumps" => format!("{count} crash dumps"),
+            "python-bytecode" => format!("bytecode in {count} places"),
+            _ => format!("{count} places"),
+        };
     }
     let own = match (rule.home, rule.each) {
         (Some(_), false) => return rule.title.to_string(),
@@ -82,6 +91,33 @@ fn name(row: &Row) -> String {
         (None, _) => paths::name(&paths::parent(&first.path)).to_string(),
     };
     report::visible(&own)
+}
+
+/// Where many things are: their one folder, or the first names on the way to them.
+fn places(row: &Row, base: &str) -> String {
+    let mut folders: Vec<String> = row
+        .finds
+        .iter()
+        .map(|f| report::short(&paths::parent(&f.path), base))
+        .collect();
+    folders.sort_unstable();
+    folders.dedup();
+    if let [only] = folders.as_slice() {
+        return only.clone();
+    }
+    let mut tops: Vec<&str> = folders
+        .iter()
+        .map(|f| f.split('\\').next().unwrap_or(f))
+        .collect();
+    tops.dedup();
+    let more = tops.len().saturating_sub(4);
+    tops.truncate(4);
+    let more = if more > 0 {
+        format!(" and {more} more")
+    } else {
+        String::new()
+    };
+    format!("{}{more}", tops.join(", "))
 }
 
 #[derive(Debug, Clone, Serialize)]
