@@ -1,9 +1,9 @@
 //! What the window can ask for.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::atomic::AtomicBool;
 
-use dustpan_core::report::{self};
+use dustpan_core::report::{self, Row};
 use dustpan_core::{paths, scan as scan_folder, scan_homes, Answer};
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, State};
@@ -52,6 +52,7 @@ pub async fn scan(app: AppHandle, events: Channel<ScanEvent>) -> Answered<()> {
 pub fn look_through(session: &Session, tell: &dyn Fn(ScanEvent)) -> Answered<()> {
     let examiner = session.computer.examiner()?;
     let home = session.computer.places()?.profile.clone();
+    session.state().rows.clear();
 
     // Nothing asks a scan to stop.
     let never = AtomicBool::new(false);
@@ -63,10 +64,14 @@ pub fn look_through(session: &Session, tell: &dyn Fn(ScanEvent)) -> Answered<()>
         .into_iter()
         .filter_map(|a| if let Answer::Find(f) = a { Some(f) } else { None });
     let finds = finds.filter(|find| seen.insert(paths::key(&find.path))).collect();
-    let finds = (1..)
-        .zip(report::rows(finds, false))
-        .map(|(id, row)| Find::new(id, &row, &home))
+    let rows = report::rows(finds, false);
+    let numbered: HashMap<u32, Row> = (1..).zip(rows).collect();
+    let mut finds: Vec<Find> = numbered
+        .iter()
+        .map(|(&id, row)| Find::new(id, row, &home))
         .collect();
+    finds.sort_by_key(|f| f.id);
+    session.state().rows = numbered;
     tell(ScanEvent::Done { finds });
     Ok(())
 }

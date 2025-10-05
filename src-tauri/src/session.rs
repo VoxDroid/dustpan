@@ -3,13 +3,23 @@
 //! The window only ever sends numbers and a token back, never a path. What a number
 //! means is looked up here, among the things the engine itself has found.
 
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, MutexGuard, PoisonError};
+
+use dustpan_core::report::Row;
 
 use crate::computer::Computer;
+
+#[derive(Default)]
+pub struct State {
+    pub rows: HashMap<u32, Row>,
+}
 
 pub struct Session {
     pub computer: Computer,
     busy: AtomicBool,
+    state: Mutex<State>,
 }
 
 /// While this lives, nothing else can start.
@@ -26,7 +36,12 @@ impl Session {
         Session {
             computer,
             busy: AtomicBool::new(false),
+            state: Mutex::default(),
         }
+    }
+
+    pub fn state(&self) -> MutexGuard<'_, State> {
+        self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// Starts a job, unless one is running.
