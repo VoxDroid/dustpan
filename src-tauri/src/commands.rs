@@ -42,23 +42,38 @@ pub fn overview(session: State<Session>) -> Overview {
 }
 
 #[tauri::command]
-pub async fn scan(app: AppHandle, events: Channel<ScanEvent>) -> Answered<()> {
+pub async fn scan(app: AppHandle, roots: Vec<String>, events: Channel<ScanEvent>) -> Answered<()> {
     away(app, move |session| {
-        look_through(session, &|event| drop(events.send(event)))
+        look_through(session, roots, &|event| drop(events.send(event)))
     })
     .await
 }
 
-pub fn look_through(session: &Session, tell: &dyn Fn(ScanEvent)) -> Answered<()> {
+pub fn look_through(session: &Session, roots: Vec<String>, tell: &dyn Fn(ScanEvent)) -> Answered<()> {
     let examiner = session.computer.examiner()?;
-    let home = session.computer.places()?.profile.clone();
+    let home = roots.is_empty();
+    let roots = if home {
+        vec![session.computer.places()?.profile.clone()]
+    } else {
+        roots
+    };
+    let base = if let [only] = roots.as_slice() {
+        only.clone()
+    } else {
+        String::new()
+    };
     session.state().rows.clear();
 
     // Nothing asks a scan to stop.
     let never = AtomicBool::new(false);
-    let mut answers = scan_folder(&examiner, &home, &|_| (), &never).unwrap_or_default();
-    answers.extend(scan_homes(&examiner, &|_| (), &never).unwrap_or_default());
-    // Both walks can come to the same folder; it counts once.
+    let mut answers = Vec::new();
+    for root in &roots {
+        answers.extend(scan_folder(&examiner, root, &|_| (), &never).unwrap_or_default());
+    }
+    if home {
+        answers.extend(scan_homes(&examiner, &|_| (), &never).unwrap_or_default());
+    }
+    // Folders that somebody named may lie in each other; what is in both counts once.
     let mut seen = HashSet::new();
     let finds = answers
         .into_iter()
@@ -68,7 +83,7 @@ pub fn look_through(session: &Session, tell: &dyn Fn(ScanEvent)) -> Answered<()>
     let numbered: HashMap<u32, Row> = (1..).zip(rows).collect();
     let mut finds: Vec<Find> = numbered
         .iter()
-        .map(|(&id, row)| Find::new(id, row, &home))
+        .map(|(&id, row)| Find::new(id, row, &base))
         .collect();
     finds.sort_by_key(|f| f.id);
     session.state().rows = numbered;
@@ -91,7 +106,7 @@ mod tests {
 
     fn scan_again(session: &Session) -> Vec<Find> {
         let end = RefCell::new(None);
-        look_through(session, &|event| {
+        look_through(session, Vec::new(), &|event| {
             let ScanEvent::Done { finds, .. } = event;
             *end.borrow_mut() = Some(finds);
         })
