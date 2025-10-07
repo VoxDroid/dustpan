@@ -12,6 +12,7 @@ export class Survey {
   step = $state<Step>("start");
   error = $state("");
 
+  roots = $state<string[]>([]);
   busy = $state(false);
 
   finds = $state.raw<Find[]>([]);
@@ -30,14 +31,15 @@ export class Survey {
     }
   }
 
-  async scan() {
+  async scan(roots: string[] = this.roots) {
     if (this.busy) return;
     this.busy = true;
+    this.roots = roots;
     this.error = "";
     this.step = "log";
     this.finds = [];
     try {
-      await this.engine.scan((event) => {
+      await this.engine.scan(roots, (event) => {
         this.finds = event.finds;
       });
     } catch (error) {

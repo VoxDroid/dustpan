@@ -34,5 +34,5 @@ export type ScanEvent = { type: "done"; finds: Find[] };
 
 export interface Engine {
   overview(): Promise<Overview>;
-  scan(on: (event: ScanEvent) => void): Promise<void>;
+  scan(roots: string[], on: (event: ScanEvent) => void): Promise<void>;
 }

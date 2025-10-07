@@ -14,6 +14,6 @@ export async function connect(): Promise<Engine> {
   };
   return {
     overview: () => invoke<Overview>("overview"),
-    scan: (on) => invoke("scan", { events: listen<ScanEvent>(on) }),
+    scan: (roots, on) => invoke("scan", { roots, events: listen<ScanEvent>(on) }),
   };
 }

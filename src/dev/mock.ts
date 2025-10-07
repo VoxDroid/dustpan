@@ -19,7 +19,9 @@ export function mockEngine(): Engine {
     async overview() {
       return { version: "3.0.0", demo: true, home: demo.home, drives };
     },
-    async scan(on: (event: ScanEvent) => void) {
+    async scan(roots, on: (event: ScanEvent) => void) {
+      if (roots[0]?.startsWith("C:\\Windows"))
+        throw "Dustpan does not look in C:\\Windows: it belongs to Windows.";
       await wait(slow ? 8000 : 600);
       on({
         type: "done",
