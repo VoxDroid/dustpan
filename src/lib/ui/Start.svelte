@@ -13,7 +13,7 @@
     </p>
     {#if survey.error}<p class="error" role="alert">{survey.error}</p>{/if}
     <div class="acts">
-      <button class="act" onclick={() => survey.scan()}>
+      <button class="act" onclick={() => survey.scan([])}>
         Look through {survey.overview?.home ?? "my folder"}
       </button>
     </div>
