@@ -7,6 +7,7 @@ use dustpan_core::report::{self, Row};
 use dustpan_core::{paths, scan as scan_folder, scan_homes, Answer};
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, State};
+use tauri_plugin_dialog::DialogExt;
 
 use crate::session::Session;
 use crate::view::{Find, Overview, ScanEvent};
@@ -89,6 +90,16 @@ pub fn look_through(session: &Session, roots: Vec<String>, tell: &dyn Fn(ScanEve
     session.state().rows = numbered;
     tell(ScanEvent::Done { finds });
     Ok(())
+}
+
+#[tauri::command]
+pub async fn choose_folder(app: AppHandle) -> Answered<Option<String>> {
+    let (send, receive) = std::sync::mpsc::channel();
+    app.dialog().file().pick_folder(move |folder| {
+        let _ = send.send(folder);
+    });
+    let chosen = tauri::async_runtime::spawn_blocking(move || receive.recv().ok().flatten()).await;
+    Ok(chosen.ok().flatten().map(|folder| folder.to_string()))
 }
 
 #[cfg(test)]

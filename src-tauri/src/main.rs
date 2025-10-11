@@ -25,8 +25,13 @@ fn main() {
     };
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .manage(session::Session::new(computer))
-        .invoke_handler(tauri::generate_handler![commands::overview, commands::scan,])
+        .invoke_handler(tauri::generate_handler![
+            commands::overview,
+            commands::scan,
+            commands::choose_folder,
+        ])
         .setup(move |app| {
             WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
                 .title(title)
