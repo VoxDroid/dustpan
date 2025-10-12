@@ -49,6 +49,11 @@ export class Survey {
       this.busy = false;
     }
   }
+
+  async chooseFolder() {
+    const folder = await this.engine.chooseFolder();
+    if (folder) await this.scan([folder]);
+  }
 }
 
 const say = (error: unknown) => String(error);

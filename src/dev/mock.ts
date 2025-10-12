@@ -28,5 +28,8 @@ export function mockEngine(): Engine {
         finds,
       });
     },
+    async chooseFolder() {
+      return `${demo.home}\\code`;
+    },
   };
 }

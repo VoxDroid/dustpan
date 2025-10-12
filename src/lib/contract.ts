@@ -35,4 +35,5 @@ export type ScanEvent = { type: "done"; finds: Find[] };
 export interface Engine {
   overview(): Promise<Overview>;
   scan(roots: string[], on: (event: ScanEvent) => void): Promise<void>;
+  chooseFolder(): Promise<string | null>;
 }
