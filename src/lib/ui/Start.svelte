@@ -16,6 +16,7 @@
       <button class="act" onclick={() => survey.scan([])}>
         Look through {survey.overview?.home ?? "my folder"}
       </button>
+      <button class="quiet" onclick={() => survey.chooseFolder()}>Choose a folder</button>
     </div>
   </div>
 </div>
