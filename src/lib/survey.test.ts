@@ -21,6 +21,7 @@ function engine(over: Partial<Engine> = {}): Engine {
         finds: [kettle, lantern, plotter],
       });
     },
+    chooseFolder: async () => null,
     ...over,
   };
 }
