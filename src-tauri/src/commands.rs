@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::atomic::AtomicBool;
 
 use dustpan_core::report::{self, Row};
-use dustpan_core::{paths, scan as scan_folder, scan_homes, Answer};
+use dustpan_core::{paths, scan as scan_folder, scan_homes, Answer, Examiner};
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
@@ -56,7 +56,7 @@ pub fn look_through(session: &Session, roots: Vec<String>, tell: &dyn Fn(ScanEve
     let roots = if home {
         vec![session.computer.places()?.profile.clone()]
     } else {
-        roots
+        real_folders(&examiner, roots)?
     };
     let base = if let [only] = roots.as_slice() {
         only.clone()
@@ -90,6 +90,27 @@ pub fn look_through(session: &Session, roots: Vec<String>, tell: &dyn Fn(ScanEve
     session.state().rows = numbered;
     tell(ScanEvent::Done { finds });
     Ok(())
+}
+
+/// The folders somebody asked for, by their real names, or why they cannot be looked in.
+fn real_folders(examiner: &Examiner, asked: Vec<String>) -> Answered<Vec<String>> {
+    asked
+        .into_iter()
+        .map(|path| {
+            let path = paths::tidy(&path);
+            if let Some(why) = examiner.guard.closed(&path) {
+                return Err(format!(
+                    "Dustpan does not look in {}: {}.",
+                    report::visible(&path),
+                    why
+                ));
+            }
+            match examiner.disk.look(&path) {
+                Ok(Some(entry)) if entry.folder => Ok(path),
+                _ => Err(format!("There is no folder {}.", report::visible(&path))),
+            }
+        })
+        .collect()
 }
 
 #[tauri::command]
@@ -147,5 +168,13 @@ mod tests {
         assert!(session.start().is_err());
         drop(busy);
         assert!(session.start().is_ok());
+    }
+
+    #[test]
+    fn closed_and_missing_folders_are_refused_with_a_reason() {
+        let session = Session::new(Computer::made_up(false));
+        let ask = |path: &str| look_through(&session, vec![path.into()], &|_| ()).unwrap_err();
+        assert!(ask("C:\\Windows").contains("does not look in"));
+        assert!(ask("C:\\Users\\sam\\nothing").contains("no folder"));
     }
 }
