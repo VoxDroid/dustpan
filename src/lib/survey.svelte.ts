@@ -22,6 +22,7 @@ export class Survey {
   readonly shown = $derived.by(() => {
     return [...this.finds].sort(bigger);
   });
+  readonly total = $derived(this.finds.reduce((sum, f) => sum + f.size, 0));
 
   async open() {
     try {
