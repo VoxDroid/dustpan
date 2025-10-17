@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { size } from "../format";
   import { keyOf, type Survey } from "../survey.svelte";
   import LogRow from "./LogRow.svelte";
 
@@ -7,6 +8,9 @@
 
 <div class="log">
   <main>
+    <div class="top" aria-live="polite">
+      <h1>{size(survey.total)} <span>can go</span></h1>
+    </div>
     <div class="middle">
       {#if survey.shown.length}
         <div class="list">
@@ -32,6 +36,21 @@
     flex-direction: column;
     min-width: 0;
     min-height: 0;
+  }
+
+  .top {
+    position: relative;
+    flex: none;
+    height: 96px;
+    padding: 20px 22px 0 26px;
+  }
+
+  h1 {
+    font-size: 24px;
+  }
+
+  h1 span {
+    color: var(--mid);
   }
 
   .middle {
