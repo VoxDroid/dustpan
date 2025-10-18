@@ -38,6 +38,7 @@ describe("looking", () => {
     const survey = await scanned();
     expect(survey.finds.map((f) => f.id)).toEqual([1, 2, 3]);
     expect(survey.busy).toBe(false);
+    expect(survey.total).toBe(900);
   });
 
   it("says why it could not look, and stays usable", async () => {
