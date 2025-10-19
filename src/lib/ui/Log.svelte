@@ -9,7 +9,11 @@
 <div class="log">
   <main>
     <div class="top" aria-live="polite">
-      <h1>{size(survey.total)} <span>can go</span></h1>
+      {#if survey.busy}
+        <h1>Looking</h1>
+      {:else}
+        <h1>{size(survey.total)} <span>can go</span></h1>
+      {/if}
     </div>
     <div class="middle">
       {#if survey.shown.length}
