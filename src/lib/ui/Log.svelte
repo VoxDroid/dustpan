@@ -24,6 +24,11 @@
             </div>
           {/each}
         </div>
+      {:else if !survey.busy}
+        <div class="none">
+          <h2>Nothing to clean here</h2>
+          <p>No folder that a tool would make again, and nothing old and forgotten.</p>
+        </div>
       {/if}
     </div>
   </main>
@@ -69,5 +74,23 @@
     overflow-y: auto;
     padding: 0 0 20px 12px;
     outline: none;
+  }
+
+  .none {
+    display: grid;
+    place-content: center;
+    justify-items: start;
+    height: 100%;
+    padding-bottom: 60px;
+  }
+
+  .none h2 {
+    font-size: 20px;
+  }
+
+  .none p {
+    max-width: 44ch;
+    margin: 8px 0 20px;
+    color: var(--mid);
   }
 </style>
