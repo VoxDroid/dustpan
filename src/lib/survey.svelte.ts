@@ -1,3 +1,4 @@
+import { SvelteSet } from "svelte/reactivity";
 import type { Engine, Find, Overview } from "./contract";
 
 export type Step = "start" | "log";
@@ -16,6 +17,8 @@ export class Survey {
   busy = $state(false);
 
   finds = $state.raw<Find[]>([]);
+
+  picked = new SvelteSet<string>();
 
   constructor(private engine: Engine) {}
 
@@ -39,6 +42,7 @@ export class Survey {
     this.error = "";
     this.step = "log";
     this.finds = [];
+    this.picked.clear();
     try {
       await this.engine.scan(roots, (event) => {
         this.finds = event.finds;
@@ -54,6 +58,11 @@ export class Survey {
   async chooseFolder() {
     const folder = await this.engine.chooseFolder();
     if (folder) await this.scan([folder]);
+  }
+
+  toggle(find: Find) {
+    const key = keyOf(find);
+    if (!this.picked.delete(key)) this.picked.add(key);
   }
 }
 
