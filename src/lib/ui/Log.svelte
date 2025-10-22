@@ -17,10 +17,10 @@
     </div>
     <div class="middle">
       {#if survey.shown.length}
-        <div class="list">
+        <div class="list" tabindex="0" role="listbox" aria-label="What can go" aria-multiselectable="true">
           {#each survey.shown as find (keyOf(find))}
             <div class="row" role="presentation">
-              <LogRow {find} />
+              <LogRow {find} {survey} />
             </div>
           {/each}
         </div>

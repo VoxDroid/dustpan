@@ -1,11 +1,32 @@
 <script lang="ts">
   import { size } from "../format";
   import type { Find } from "../contract";
+  import { keyOf, type Survey } from "../survey.svelte";
 
-  let { find }: { find: Find } = $props();
+  let { find, survey }: { find: Find; survey: Survey } = $props();
+
+  const key = $derived(keyOf(find));
+  const picked = $derived(survey.picked.has(key));
 </script>
 
-<div class="find" aria-label="{find.name}, {find.title}, {size(find.size)}">
+<div
+  class={["find", { picked }]}
+  role="option"
+  tabindex="-1"
+  aria-selected={picked}
+  aria-label="{find.name}, {find.title}, {size(find.size)}"
+  onkeydown={() => {}}
+>
+  <input
+    type="checkbox"
+    tabindex="-1"
+    checked={picked}
+    aria-label={picked ? `Let go of ${find.name}` : `Pick ${find.name}`}
+    onclick={(event) => {
+      event.stopPropagation();
+      survey.toggle(find);
+    }}
+  />
   <b>{find.name}</b>
   <span>{find.place}</span>
   <div class="size">{size(find.size)}</div>
@@ -21,7 +42,7 @@
   }
 
   .find {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) 92px;
+    grid-template-columns: 16px minmax(0, 1fr) minmax(0, 2fr) 92px;
     column-gap: 14px;
   }
 
