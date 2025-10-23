@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import type { Engine, Find, ScanEvent } from "./contract";
-import { Survey } from "./survey.svelte";
+import { keyOf, Survey } from "./survey.svelte";
 
 const find = (id: number, name: string, size: number, more: Partial<Find> = {}): Find => ({
   id, name, size, rule: "rust-target", title: "Rust build", path: `C:\\Users\\sam\\code\\${name}\\target`,
@@ -49,6 +49,19 @@ describe("looking", () => {
     });
     expect(survey.error).toBe("There is no folder D:\\gone.");
     expect([survey.step, survey.busy]).toEqual(["start", false]);
+  });
+});
+
+describe("picking", () => {
+  let survey: Survey;
+  beforeEach(async () => void (survey = await scanned()));
+
+  it("picks and lets go", () => {
+    survey.toggle(kettle);
+    survey.toggle(plotter);
+    expect(survey.picked.size).toBe(2);
+    survey.toggle(kettle);
+    expect([...survey.picked]).toEqual([keyOf(plotter)]);
   });
 });
 
