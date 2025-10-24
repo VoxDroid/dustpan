@@ -13,3 +13,5 @@ export function sizeParts(bytes: number): [string, string] {
 export const size = (bytes: number) => sizeParts(bytes).join(" ");
 
 export const count = (n: number) => Math.round(n).toLocaleString("en-US");
+
+export const things = (n: number) => `${count(n)} things`;
