@@ -2,6 +2,7 @@
   import { size } from "../format";
   import { keyOf, type Survey } from "../survey.svelte";
   import LogRow from "./LogRow.svelte";
+  import Pan from "./Pan.svelte";
 
   let { survey }: { survey: Survey } = $props();
 </script>
@@ -31,6 +32,7 @@
         </div>
       {/if}
     </div>
+    {#if survey.picks.length}<Pan {survey} />{/if}
   </main>
 </div>
 
