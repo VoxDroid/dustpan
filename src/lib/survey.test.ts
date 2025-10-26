@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Engine, Find, ScanEvent } from "./contract";
-import { keyOf, Survey } from "./survey.svelte";
+import { Survey } from "./survey.svelte";
 
 const find = (id: number, name: string, size: number, more: Partial<Find> = {}): Find => ({
   id, name, size, rule: "rust-target", title: "Rust build", path: `C:\\Users\\sam\\code\\${name}\\target`,
@@ -59,9 +59,9 @@ describe("picking", () => {
   it("picks and lets go", () => {
     survey.toggle(kettle);
     survey.toggle(plotter);
-    expect(survey.picked.size).toBe(2);
+    expect([survey.pickedSize, survey.picks.length]).toEqual([700, 2]);
     survey.toggle(kettle);
-    expect([...survey.picked]).toEqual([keyOf(plotter)]);
+    expect(survey.picks).toEqual([plotter]);
   });
 });
 
