@@ -2,9 +2,11 @@
 
 use std::collections::HashMap;
 use std::io;
+use std::sync::atomic::AtomicBool;
 use std::sync::OnceLock;
 use std::time::Duration;
 
+use dustpan_core::recycle::{Hands, RecycleError};
 use dustpan_core::{examine, paths, Disk, Entry, Identity, MemoryDisk, Places};
 use serde::Deserialize;
 
@@ -102,12 +104,17 @@ pub fn drives() -> Vec<Drive> {
 pub struct Paced {
     disk: MemoryDisk,
     list: Duration,
+    recycle: Duration,
 }
 
 impl Paced {
     pub fn new(disk: MemoryDisk, slow: bool) -> Self {
         let ms = |ms| Duration::from_millis(if slow { ms } else { 0 });
-        Paced { disk, list: ms(45) }
+        Paced {
+            disk,
+            list: ms(45),
+            recycle: ms(1600),
+        }
     }
 }
 
@@ -141,5 +148,44 @@ impl Disk for Paced {
 
     fn real(&self, path: &str) -> io::Result<String> {
         self.disk.real(path)
+    }
+}
+
+impl Hands for Paced {
+    fn elevated(&self) -> bool {
+        self.disk.elevated()
+    }
+
+    fn recycle(&self, path: &str, cancel: &AtomicBool) -> Result<String, RecycleError> {
+        pause(self.recycle);
+        self.disk.recycle(path, cancel)
+    }
+
+    fn exists(&self, path: &str) -> bool {
+        self.disk.exists(path)
+    }
+
+    fn create_folder(&self, path: &str) -> io::Result<()> {
+        self.disk.create_folder(path)
+    }
+
+    fn rename(&self, from: &str, to: &str) -> io::Result<()> {
+        self.disk.rename(from, to)
+    }
+
+    fn remove_empty_folder(&self, path: &str) -> io::Result<()> {
+        self.disk.remove_empty_folder(path)
+    }
+
+    fn delete(&self, path: &str, folder: bool) -> io::Result<()> {
+        self.disk.delete(path, folder)
+    }
+
+    fn everything(&self, top: &str) -> io::Result<Vec<(String, bool)>> {
+        self.disk.everything(top)
+    }
+
+    fn is_busy(&self, path: &str) -> bool {
+        self.disk.is_busy(path)
     }
 }

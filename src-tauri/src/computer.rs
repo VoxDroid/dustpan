@@ -5,7 +5,8 @@
 
 use std::sync::Arc;
 
-use dustpan_core::{examine, Disk, Examiner, Guard, NoPlaces, Places, RealDisk};
+use dustpan_core::recycle::Hands;
+use dustpan_core::{examine, paths, Disk, Examiner, Guard, History, Log, NoPlaces, Places, RealDisk, System};
 
 use crate::demo;
 use crate::view::Drive;
@@ -13,6 +14,8 @@ use crate::view::Drive;
 pub struct Computer {
     pub demo: bool,
     pub disk: Arc<dyn Disk>,
+    pub hands: Arc<dyn Hands + Send + Sync>,
+    pub history: Arc<dyn History + Send + Sync>,
     places: Result<Places, NoPlaces>,
     drives: fn() -> Vec<Drive>,
     now: fn() -> f64,
@@ -21,9 +24,12 @@ pub struct Computer {
 impl Computer {
     pub fn real() -> Self {
         let places = Places::from_system();
+        let local = places.as_ref().map(|p| p.local.clone()).unwrap_or_default();
         Computer {
             demo: false,
             disk: Arc::new(RealDisk::new()),
+            hands: Arc::new(System),
+            history: Arc::new(Log::new(&paths::join(&local, "dustpan"))),
             places,
             drives: || dustpan_core::drives().into_iter().map(Drive::from).collect(),
             now: examine::now,
@@ -36,7 +42,9 @@ impl Computer {
         let disk = Arc::new(demo::Paced::new(disk, slow));
         Computer {
             demo: true,
-            disk,
+            disk: disk.clone(),
+            hands: disk,
+            history: Arc::new(dustpan_core::MemoryLog::default()),
             places: Ok(places),
             drives: demo::drives,
             now: demo::now,

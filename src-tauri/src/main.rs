@@ -30,6 +30,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             commands::overview,
             commands::scan,
+            commands::clean,
             commands::choose_folder,
         ])
         .setup(move |app| {

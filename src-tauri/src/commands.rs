@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::atomic::AtomicBool;
 
 use dustpan_core::report::{self, Row};
-use dustpan_core::{paths, scan as scan_folder, scan_homes, Answer, Examiner};
+use dustpan_core::{paths, scan as scan_folder, scan_homes, Answer, Cleaner, Examiner};
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
@@ -114,6 +114,33 @@ fn real_folders(examiner: &Examiner, asked: Vec<String>) -> Answered<Vec<String>
 }
 
 #[tauri::command]
+pub async fn clean(app: AppHandle, ids: Vec<u32>) -> Answered<Vec<u32>> {
+    away(app, move |session| clean_up(session, &ids)).await
+}
+
+/// Cleans the lines with these numbers, and says which of them went completely.
+pub fn clean_up(session: &Session, ids: &[u32]) -> Answered<Vec<u32>> {
+    let rows: Vec<(u32, Row)> = {
+        let state = session.state();
+        ids.iter()
+            .filter_map(|id| Some((*id, state.rows.get(id)?.clone())))
+            .collect()
+    };
+    let examiner = session.computer.examiner()?;
+    let cleaner = Cleaner::new(&examiner, &*session.computer.history, &*session.computer.hands);
+    let never = AtomicBool::new(false);
+    let mut gone = Vec::new();
+    for (id, row) in rows {
+        let finds = row.finds;
+        let outcomes = cleaner.clean(&finds, false, &|_| (), &never);
+        if outcomes.is_ok_and(|all| all.len() == finds.len() && all.iter().all(|o| o.done)) {
+            gone.push(id);
+        }
+    }
+    Ok(gone)
+}
+
+#[tauri::command]
 pub async fn choose_folder(app: AppHandle) -> Answered<Option<String>> {
     let (send, receive) = std::sync::mpsc::channel();
     app.dialog().file().pick_folder(move |folder| {
@@ -146,6 +173,14 @@ mod tests {
         end.into_inner().expect("a scan always ends with a list")
     }
 
+    fn id(finds: &[Find], name: &str, rule: &str) -> u32 {
+        finds
+            .iter()
+            .find(|f| f.name == name && f.rule == rule)
+            .unwrap_or_else(|| panic!("no {name}"))
+            .id
+    }
+
     #[test]
     fn the_made_up_computer_shows_every_kind_of_answer() {
         let (_, finds) = scanned();
@@ -159,6 +194,22 @@ mod tests {
         assert!(!finds
             .iter()
             .any(|f| f.path.contains("OneDrive") || f.path.contains("old-ledger")));
+    }
+
+    #[test]
+    fn only_numbers_that_were_shown_mean_anything() {
+        let (session, finds) = scanned();
+        let kettle = id(&finds, "kettle", "rust-target");
+        assert_eq!(clean_up(&session, &[kettle, 999_999]).unwrap(), [kettle]);
+        let now = scan_again(&session);
+        assert_eq!(now.len(), finds.len() - 1);
+    }
+
+    #[test]
+    fn many_small_things_go_as_one() {
+        let (session, finds) = scanned();
+        let temp = finds.iter().find(|f| f.parts == 1204).unwrap().id;
+        assert_eq!(clean_up(&session, &[temp]).unwrap(), [temp]);
     }
 
     #[test]
