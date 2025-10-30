@@ -66,6 +66,21 @@ export class Survey {
     const key = keyOf(find);
     if (!this.picked.delete(key)) this.picked.add(key);
   }
+
+  async clean() {
+    if (!this.picks.length || this.busy) return;
+    this.busy = true;
+    this.error = "";
+    try {
+      const gone = new Set(await this.engine.clean(this.picks.map((f) => f.id)));
+      this.finds = this.finds.filter((f) => !gone.has(f.id));
+      this.step = "log";
+    } catch (error) {
+      this.error = say(error);
+    } finally {
+      this.busy = false;
+    }
+  }
 }
 
 const say = (error: unknown) => String(error);

@@ -15,6 +15,7 @@ export async function connect(): Promise<Engine> {
   return {
     overview: () => invoke<Overview>("overview"),
     scan: (roots, on) => invoke("scan", { roots, events: listen<ScanEvent>(on) }),
+    clean: (ids) => invoke<number[]>("clean", { ids }),
     chooseFolder: () => invoke<string | null>("choose_folder"),
   };
 }

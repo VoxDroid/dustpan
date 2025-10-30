@@ -35,5 +35,7 @@ export type ScanEvent = { type: "done"; finds: Find[] };
 export interface Engine {
   overview(): Promise<Overview>;
   scan(roots: string[], on: (event: ScanEvent) => void): Promise<void>;
+  /** Says which lines went. */
+  clean(ids: number[]): Promise<number[]>;
   chooseFolder(): Promise<string | null>;
 }

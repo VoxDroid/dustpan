@@ -28,6 +28,14 @@ export function mockEngine(): Engine {
         finds,
       });
     },
+    async clean(chosen) {
+      await wait(slow ? 1400 : 500);
+      const gone = chosen.filter(
+        (id) => !["lantern", "plotter"].includes(finds.find((f) => f.id === id)!.name),
+      );
+      finds = finds.filter((f) => !gone.includes(f.id));
+      return gone;
+    },
     async chooseFolder() {
       return `${demo.home}\\code`;
     },
