@@ -9,6 +9,7 @@
 <div class="pan">
   <p aria-live="polite"><b>{size(survey.pickedSize)}</b> {things(parts)} in the pan</p>
   <button class="link" onclick={() => survey.picked.clear()}>Empty the pan</button>
+  <button class="act" disabled={survey.busy} onclick={() => survey.clean()}>Move to the Recycle Bin</button>
 </div>
 
 <style>
@@ -31,5 +32,9 @@
   p,
   button {
     white-space: nowrap;
+  }
+
+  .act {
+    margin-left: auto;
   }
 </style>
