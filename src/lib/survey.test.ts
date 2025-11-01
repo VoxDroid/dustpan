@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Engine, Find, ScanEvent } from "./contract";
 import { Survey } from "./survey.svelte";
 
@@ -21,6 +21,7 @@ function engine(over: Partial<Engine> = {}): Engine {
         finds: [kettle, lantern, plotter],
       });
     },
+    clean: vi.fn(async () => []),
     chooseFolder: async () => null,
     ...over,
   };
