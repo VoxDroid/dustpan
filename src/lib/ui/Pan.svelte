@@ -4,12 +4,15 @@
 
   let { survey }: { survey: Survey } = $props();
   const parts = $derived(survey.picks.reduce((sum, f) => sum + f.parts, 0));
+  let sure = $state(false);
 </script>
 
 <div class="pan">
   <p aria-live="polite"><b>{size(survey.pickedSize)}</b> {things(parts)} in the pan</p>
   <button class="link" onclick={() => survey.picked.clear()}>Empty the pan</button>
-  <button class="act" disabled={survey.busy} onclick={() => survey.clean()}>Move to the Recycle Bin</button>
+  <button class="act" disabled={survey.busy} onclick={() => (sure ? survey.clean() : (sure = true))}>
+    {sure ? "Yes, move them" : "Move to the Recycle Bin"}
+  </button>
 </div>
 
 <style>
