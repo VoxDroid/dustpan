@@ -1,7 +1,7 @@
 import { SvelteSet } from "svelte/reactivity";
 import type { Engine, Find, Overview } from "./contract";
 
-export type Step = "start" | "log";
+export type Step = "start" | "log" | "review";
 
 export const keyOf = (find: Find) => `${find.rule}|${find.path}`;
 
@@ -65,6 +65,16 @@ export class Survey {
   toggle(find: Find) {
     const key = keyOf(find);
     if (!this.picked.delete(key)) this.picked.add(key);
+  }
+
+  startReview() {
+    this.error = "";
+    this.step = "review";
+  }
+
+  back() {
+    if (this.step === "review") this.step = "log";
+    this.error = "";
   }
 
   async clean() {
