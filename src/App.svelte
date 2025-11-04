@@ -3,6 +3,7 @@
   import type { Engine } from "./lib/contract";
   import { Survey } from "./lib/survey.svelte";
   import Log from "./lib/ui/Log.svelte";
+  import Review from "./lib/ui/Review.svelte";
   import Start from "./lib/ui/Start.svelte";
   import TitleBar from "./lib/ui/TitleBar.svelte";
 
@@ -24,6 +25,7 @@
       <Start {survey} />
     {:else}
       <Log {survey} />
+      {#if survey.step !== "log"}<Review {survey} />{/if}
     {/if}
   </div>
 </div>
