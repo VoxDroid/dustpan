@@ -1,9 +1,11 @@
 <script lang="ts">
-  import { size } from "../format";
+  import { size, things } from "../format";
   import type { Survey } from "../survey.svelte";
 
   let { survey }: { survey: Survey } = $props();
   let box: HTMLDialogElement;
+
+  const parts = $derived(survey.picks.reduce((sum, f) => sum + f.parts, 0));
 
   $effect(() => box.showModal());
 </script>
@@ -18,11 +20,15 @@
   <h2>Before it goes</h2>
   <ul>
     {#each survey.picks as find (find.id)}
-      <li>{find.name}, {size(find.size)}</li>
+      <li>
+        <span>{find.name}<small>{find.place}</small></span>
+        <b>{size(find.size)}</b>
+      </li>
     {/each}
   </ul>
   {#if survey.error}<p class="error" role="alert">{survey.error}</p>{/if}
   <footer>
+    <p>{things(parts)}, {size(survey.pickedSize)}</p>
     <button class="quiet" disabled={survey.busy} onclick={() => survey.back()}>Back to the list</button>
     <button class="act" disabled={survey.busy} onclick={() => survey.clean()}> Move to the bin </button>
   </footer>
@@ -47,16 +53,50 @@
     font-weight: 500;
   }
 
+  small {
+    color: var(--mid);
+    font-size: 13.5px;
+  }
+
   ul {
     max-height: 50vh;
     overflow-y: auto;
     margin: 16px 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 84px;
+    gap: 14px;
+    align-items: center;
+    padding: 7px 0;
+    border-top: 1px solid var(--line);
+  }
+
+  li span,
+  small {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  li b {
+    font-weight: 500;
+    text-align: right;
   }
 
   footer {
     display: flex;
+    align-items: center;
     justify-content: flex-end;
     gap: 10px;
+  }
+
+  footer p {
+    margin-right: auto;
   }
 
   .error {
