@@ -10,7 +10,7 @@ use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
 use crate::session::Session;
-use crate::view::{Find, Overview, ScanEvent};
+use crate::view::{Checked, Find, Overview, Review, ScanEvent};
 
 type Answered<T> = Result<T, String>;
 
@@ -114,6 +114,48 @@ fn real_folders(examiner: &Examiner, asked: Vec<String>) -> Answered<Vec<String>
 }
 
 #[tauri::command]
+pub async fn review(app: AppHandle, ids: Vec<u32>) -> Answered<Review> {
+    away(app, move |session| look_again(session, &ids)).await
+}
+
+pub fn look_again(session: &Session, ids: &[u32]) -> Answered<Review> {
+    let examiner = session.computer.examiner()?;
+    let rows: Vec<(u32, Row)> = {
+        let state = session.state();
+        ids.iter()
+            .filter_map(|id| Some((*id, state.rows.get(id)?.clone())))
+            .collect()
+    };
+    let mut items = Vec::new();
+    for (id, row) in rows {
+        let mut why = String::new();
+        let mut fine = false;
+        for find in row.finds {
+            match changed(&find, examiner.examine(find.rule, &find.path)) {
+                None => fine = true,
+                Some(reason) => why = reason,
+            }
+        }
+        if fine {
+            why.clear();
+        }
+        items.push(Checked { id, why });
+    }
+    Ok(Review { items })
+}
+
+/// Why a find is no longer what was shown. The cleaner asks the same once more by itself.
+fn changed(find: &dustpan_core::Find, now: Answer) -> Option<String> {
+    match now {
+        Answer::Left(left) => Some(left.why),
+        Answer::Find(now) if now.identity != find.identity || now.measure != find.measure => {
+            Some("it changed after you saw it".into())
+        }
+        Answer::Find(_) => None,
+    }
+}
+
+#[tauri::command]
 pub async fn clean(app: AppHandle, ids: Vec<u32>) -> Answered<Vec<u32>> {
     away(app, move |session| clean_up(session, &ids)).await
 }
@@ -210,6 +252,15 @@ mod tests {
         let (session, finds) = scanned();
         let temp = finds.iter().find(|f| f.parts == 1204).unwrap().id;
         assert_eq!(clean_up(&session, &[temp]).unwrap(), [temp]);
+    }
+
+    #[test]
+    fn a_review_answers_only_for_numbers_that_were_shown() {
+        let (session, finds) = scanned();
+        let kettle = id(&finds, "kettle", "rust-target");
+        let review = look_again(&session, &[kettle, 999_999]).unwrap();
+        assert_eq!(review.items.len(), 1);
+        assert!(review.items[0].why.is_empty());
     }
 
     #[test]

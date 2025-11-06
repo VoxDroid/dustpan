@@ -125,3 +125,16 @@ fn places(row: &Row, base: &str) -> String {
 pub enum ScanEvent {
     Done { finds: Vec<Find> },
 }
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Checked {
+    pub id: u32,
+    pub why: String,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Review {
+    pub items: Vec<Checked>,
+}
