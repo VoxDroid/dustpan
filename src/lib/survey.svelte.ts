@@ -1,5 +1,5 @@
 import { SvelteSet } from "svelte/reactivity";
-import type { Engine, Find, Overview } from "./contract";
+import type { Checked, Engine, Find, Overview } from "./contract";
 
 export type Step = "start" | "log" | "review";
 
@@ -19,6 +19,8 @@ export class Survey {
   finds = $state.raw<Find[]>([]);
 
   picked = new SvelteSet<string>();
+
+  checked = $state.raw<Checked[] | null>(null);
 
   constructor(private engine: Engine) {}
 
@@ -67,9 +69,23 @@ export class Survey {
     if (!this.picked.delete(key)) this.picked.add(key);
   }
 
-  startReview() {
-    this.error = "";
+  async startReview() {
     this.step = "review";
+    await this.check();
+  }
+
+  /** Looks at every picked thing again. Only what this round allows can be cleaned. */
+  private async check() {
+    this.error = "";
+    this.checked = null;
+    const ids = this.picks.map((f) => f.id);
+    try {
+      const { items } = await this.engine.review(ids);
+      if (this.step !== "review") return;
+      this.checked = items;
+    } catch (error) {
+      this.error = say(error);
+    }
   }
 
   back() {

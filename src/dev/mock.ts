@@ -28,6 +28,16 @@ export function mockEngine(): Engine {
         finds,
       });
     },
+    async review(ids) {
+      await wait(slow ? 1500 : 250);
+      return {
+        items: ids.map((id) => {
+          const find = finds.find((f) => f.id === id)!;
+          const why = find.name === "lantern" ? "it changed after you saw it" : "";
+          return { id, why };
+        }),
+      };
+    },
     async clean(chosen) {
       await wait(slow ? 1400 : 500);
       const gone = chosen.filter(

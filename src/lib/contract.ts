@@ -32,9 +32,20 @@ export interface Overview {
 
 export type ScanEvent = { type: "done"; finds: Find[] };
 
+export interface Checked {
+  id: number;
+  /** Empty when it may go exactly as it was shown. */
+  why: string;
+}
+
+export interface Review {
+  items: Checked[];
+}
+
 export interface Engine {
   overview(): Promise<Overview>;
   scan(roots: string[], on: (event: ScanEvent) => void): Promise<void>;
+  review(ids: number[]): Promise<Review>;
   /** Says which lines went. */
   clean(ids: number[]): Promise<number[]>;
   chooseFolder(): Promise<string | null>;
