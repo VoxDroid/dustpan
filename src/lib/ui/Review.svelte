@@ -5,6 +5,7 @@
   let { survey }: { survey: Survey } = $props();
   let box: HTMLDialogElement;
 
+  const checks = $derived(new Map(survey.checked?.map((c) => [c.id, c])));
   const parts = $derived(survey.picks.reduce((sum, f) => sum + f.parts, 0));
 
   $effect(() => box.showModal());
@@ -22,13 +23,14 @@
     {#each survey.picks as find (find.id)}
       <li>
         <span>{find.name}<small>{find.place}</small></span>
+        <em>{checks.get(find.id)?.why ?? ""}</em>
         <b>{size(find.size)}</b>
       </li>
     {/each}
   </ul>
   {#if survey.error}<p class="error" role="alert">{survey.error}</p>{/if}
   <footer>
-    <p>{things(parts)}, {size(survey.pickedSize)}</p>
+    <p>{survey.checked ? `${things(parts)}, ${size(survey.pickedSize)}` : "Looking again"}</p>
     <button class="quiet" disabled={survey.busy} onclick={() => survey.back()}>Back to the list</button>
     <button class="act" disabled={survey.busy} onclick={() => survey.clean()}> Move to the bin </button>
   </footer>
@@ -68,7 +70,7 @@
 
   li {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 84px;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 84px;
     gap: 14px;
     align-items: center;
     padding: 7px 0;
@@ -81,6 +83,12 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  em {
+    color: var(--tape-text);
+    font-size: 13.5px;
+    font-style: normal;
   }
 
   li b {
