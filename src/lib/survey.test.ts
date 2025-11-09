@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Engine, Find, ScanEvent } from "./contract";
+import type { Checked, Engine, Find, ScanEvent } from "./contract";
 import { Survey } from "./survey.svelte";
 
 const find = (id: number, name: string, size: number, more: Partial<Find> = {}): Find => ({
@@ -12,6 +12,8 @@ const kettle = find(1, "kettle", 600);
 const lantern = find(2, "lantern", 200);
 const plotter = find(3, "plotter", 100, { rule: "python-venv", title: "Python venv" });
 
+const fine = (id: number): Checked => ({ id, why: "" });
+
 function engine(over: Partial<Engine> = {}): Engine {
   return {
     overview: async () => ({ version: "2", demo: true, home: "C:\\Users\\sam", drives: [] }),
@@ -21,6 +23,7 @@ function engine(over: Partial<Engine> = {}): Engine {
         finds: [kettle, lantern, plotter],
       });
     },
+    review: vi.fn(async (ids: number[]) => ({ items: ids.map(fine) })),
     clean: vi.fn(async () => []),
     chooseFolder: async () => null,
     ...over,
@@ -63,6 +66,18 @@ describe("picking", () => {
     expect([survey.pickedSize, survey.picks.length]).toEqual([700, 2]);
     survey.toggle(kettle);
     expect(survey.picks).toEqual([plotter]);
+  });
+});
+
+describe("the review", () => {
+  it("looks again at what was picked as it opens", async () => {
+    const calls = engine();
+    const survey = new Survey(calls);
+    await survey.scan([]);
+    survey.toggle(kettle);
+    await survey.startReview();
+    expect(calls.review).toHaveBeenCalledWith([kettle.id]);
+    expect(survey.checked).toEqual([fine(kettle.id)]);
   });
 });
 
