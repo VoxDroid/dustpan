@@ -88,17 +88,23 @@ export class Survey {
     }
   }
 
+  readonly goes = $derived.by(() => {
+    const fine = new Set(this.checked?.filter((c) => !c.why).map((c) => c.id));
+    return this.picks.filter((f) => fine.has(f.id));
+  });
+  readonly goesSize = $derived(this.goes.reduce((sum, f) => sum + f.size, 0));
+
   back() {
     if (this.step === "review") this.step = "log";
     this.error = "";
   }
 
   async clean() {
-    if (!this.picks.length || this.busy) return;
+    if (!this.goes.length || this.busy) return;
     this.busy = true;
     this.error = "";
     try {
-      const gone = new Set(await this.engine.clean(this.picks.map((f) => f.id)));
+      const gone = new Set(await this.engine.clean(this.goes.map((f) => f.id)));
       this.finds = this.finds.filter((f) => !gone.has(f.id));
       this.step = "log";
     } catch (error) {
