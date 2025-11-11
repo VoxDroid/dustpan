@@ -6,7 +6,7 @@
   let box: HTMLDialogElement;
 
   const checks = $derived(new Map(survey.checked?.map((c) => [c.id, c])));
-  const parts = $derived(survey.picks.reduce((sum, f) => sum + f.parts, 0));
+  const parts = $derived(survey.goes.reduce((sum, f) => sum + f.parts, 0));
 
   $effect(() => box.showModal());
 </script>
@@ -30,9 +30,11 @@
   </ul>
   {#if survey.error}<p class="error" role="alert">{survey.error}</p>{/if}
   <footer>
-    <p>{survey.checked ? `${things(parts)}, ${size(survey.pickedSize)}` : "Looking again"}</p>
+    <p>{survey.checked ? `${things(parts)}, ${size(survey.goesSize)}` : "Looking again"}</p>
     <button class="quiet" disabled={survey.busy} onclick={() => survey.back()}>Back to the list</button>
-    <button class="act" disabled={survey.busy} onclick={() => survey.clean()}> Move to the bin </button>
+    <button class="act" disabled={!survey.goes.length || survey.busy} onclick={() => survey.clean()}>
+      Move to the bin
+    </button>
   </footer>
 </dialog>
 
