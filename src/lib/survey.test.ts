@@ -69,15 +69,32 @@ describe("picking", () => {
   });
 });
 
-describe("the review", () => {
-  it("looks again at what was picked as it opens", async () => {
+describe("cleaning", () => {
+  it("does not move anything that was not looked at again", async () => {
     const calls = engine();
     const survey = new Survey(calls);
     await survey.scan([]);
     survey.toggle(kettle);
+    await survey.clean();
+    expect(calls.clean).not.toHaveBeenCalled();
+  });
+
+  it("leaves out what the review turned down", async () => {
+    const clean = vi.fn(async (_ids: number[]) => [1]);
+    const survey = await scanned({
+      review: async (ids) => ({
+        items: ids.map((id) => (id === 2 ? { ...fine(id), why: "it changed after you saw it" } : fine(id))),
+      }),
+      clean,
+    });
+    survey.toggle(kettle);
+    survey.toggle(lantern);
     await survey.startReview();
-    expect(calls.review).toHaveBeenCalledWith([kettle.id]);
-    expect(survey.checked).toEqual([fine(kettle.id)]);
+    expect(survey.goes).toEqual([kettle]);
+    await survey.clean();
+    expect(survey.step).toBe("log");
+    expect(survey.finds).toEqual([lantern, plotter]);
+    expect(clean).toHaveBeenCalledWith([kettle.id]);
   });
 });
 
