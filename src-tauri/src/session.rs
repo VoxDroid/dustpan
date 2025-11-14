@@ -11,9 +11,15 @@ use dustpan_core::report::Row;
 
 use crate::computer::Computer;
 
+/// What a review allowed. It is taken out to be used, so it works once.
+pub struct Pending {
+    pub items: Vec<(u32, Vec<dustpan_core::Find>)>,
+}
+
 #[derive(Default)]
 pub struct State {
     pub rows: HashMap<u32, Row>,
+    pub pending: Option<Pending>,
 }
 
 pub struct Session {

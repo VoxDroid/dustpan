@@ -9,7 +9,7 @@ use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
-use crate::session::Session;
+use crate::session::{Pending, Session};
 use crate::view::{Checked, Find, Overview, Review, ScanEvent};
 
 type Answered<T> = Result<T, String>;
@@ -121,26 +121,30 @@ pub async fn review(app: AppHandle, ids: Vec<u32>) -> Answered<Review> {
 pub fn look_again(session: &Session, ids: &[u32]) -> Answered<Review> {
     let examiner = session.computer.examiner()?;
     let rows: Vec<(u32, Row)> = {
-        let state = session.state();
+        let mut state = session.state();
+        state.pending = None;
         ids.iter()
             .filter_map(|id| Some((*id, state.rows.get(id)?.clone())))
             .collect()
     };
     let mut items = Vec::new();
+    let mut allowed = Vec::new();
     for (id, row) in rows {
         let mut why = String::new();
-        let mut fine = false;
+        let mut fine = Vec::new();
         for find in row.finds {
             match changed(&find, examiner.examine(find.rule, &find.path)) {
-                None => fine = true,
+                None => fine.push(find),
                 Some(reason) => why = reason,
             }
         }
-        if fine {
+        if !fine.is_empty() {
             why.clear();
+            allowed.push((id, fine));
         }
         items.push(Checked { id, why });
     }
+    session.state().pending = Some(Pending { items: allowed });
     Ok(Review { items })
 }
 
@@ -156,24 +160,21 @@ fn changed(find: &dustpan_core::Find, now: Answer) -> Option<String> {
 }
 
 #[tauri::command]
-pub async fn clean(app: AppHandle, ids: Vec<u32>) -> Answered<Vec<u32>> {
-    away(app, move |session| clean_up(session, &ids)).await
+pub async fn clean(app: AppHandle) -> Answered<Vec<u32>> {
+    away(app, clean_up).await
 }
 
-/// Cleans the lines with these numbers, and says which of them went completely.
-pub fn clean_up(session: &Session, ids: &[u32]) -> Answered<Vec<u32>> {
-    let rows: Vec<(u32, Row)> = {
-        let state = session.state();
-        ids.iter()
-            .filter_map(|id| Some((*id, state.rows.get(id)?.clone())))
-            .collect()
+/// Cleans what the review allowed, and says which lines went completely.
+pub fn clean_up(session: &Session) -> Answered<Vec<u32>> {
+    let pending = session.state().pending.take();
+    let Some(pending) = pending else {
+        return Err("This needs a new review first. Nothing was changed.".into());
     };
     let examiner = session.computer.examiner()?;
     let cleaner = Cleaner::new(&examiner, &*session.computer.history, &*session.computer.hands);
     let never = AtomicBool::new(false);
     let mut gone = Vec::new();
-    for (id, row) in rows {
-        let finds = row.finds;
+    for (id, finds) in pending.items {
         let outcomes = cleaner.clean(&finds, false, &|_| (), &never);
         if outcomes.is_ok_and(|all| all.len() == finds.len() && all.iter().all(|o| o.done)) {
             gone.push(id);
@@ -239,11 +240,26 @@ mod tests {
     }
 
     #[test]
-    fn only_numbers_that_were_shown_mean_anything() {
+    fn nothing_is_cleaned_without_a_review() {
+        let (session, finds) = scanned();
+        assert!(clean_up(&session).is_err());
+        assert_eq!(scan_again(&session).len(), finds.len());
+    }
+
+    #[test]
+    fn a_review_is_good_for_one_cleaning_of_what_it_allowed() {
         let (session, finds) = scanned();
         let kettle = id(&finds, "kettle", "rust-target");
-        assert_eq!(clean_up(&session, &[kettle, 999_999]).unwrap(), [kettle]);
+        let review = look_again(&session, &[kettle, 999_999]).unwrap();
+        assert_eq!(
+            review.items.len(),
+            1,
+            "a number that nobody was shown means nothing"
+        );
+        assert_eq!(clean_up(&session).unwrap(), [kettle]);
+        assert!(clean_up(&session).is_err(), "a review works once");
         let now = scan_again(&session);
+        assert!(!now.iter().any(|f| f.name == "kettle"));
         assert_eq!(now.len(), finds.len() - 1);
     }
 
@@ -251,16 +267,8 @@ mod tests {
     fn many_small_things_go_as_one() {
         let (session, finds) = scanned();
         let temp = finds.iter().find(|f| f.parts == 1204).unwrap().id;
-        assert_eq!(clean_up(&session, &[temp]).unwrap(), [temp]);
-    }
-
-    #[test]
-    fn a_review_answers_only_for_numbers_that_were_shown() {
-        let (session, finds) = scanned();
-        let kettle = id(&finds, "kettle", "rust-target");
-        let review = look_again(&session, &[kettle, 999_999]).unwrap();
-        assert_eq!(review.items.len(), 1);
-        assert!(review.items[0].why.is_empty());
+        look_again(&session, &[temp]).unwrap();
+        assert_eq!(clean_up(&session).unwrap(), [temp]);
     }
 
     #[test]
