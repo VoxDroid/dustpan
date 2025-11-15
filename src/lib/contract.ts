@@ -47,6 +47,7 @@ export interface Engine {
   scan(roots: string[], on: (event: ScanEvent) => void): Promise<void>;
   review(ids: number[]): Promise<Review>;
   /** Says which lines went. */
-  clean(ids: number[]): Promise<number[]>;
+  /** Takes what the last review allowed, once, and says which lines went. */
+  clean(): Promise<number[]>;
   chooseFolder(): Promise<string | null>;
 }

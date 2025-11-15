@@ -14,6 +14,7 @@ export function mockEngine(): Engine {
     { root: "D:\\", label: "Archive", total: 1863 * GB, free: 412 * GB },
     { root: "E:\\", label: "Scratch", total: 465 * GB, free: 391 * GB },
   ];
+  let chosen: number[] = [];
 
   return {
     async overview() {
@@ -30,6 +31,7 @@ export function mockEngine(): Engine {
     },
     async review(ids) {
       await wait(slow ? 1500 : 250);
+      chosen = ids;
       return {
         items: ids.map((id) => {
           const find = finds.find((f) => f.id === id)!;
@@ -38,7 +40,7 @@ export function mockEngine(): Engine {
         }),
       };
     },
-    async clean(chosen) {
+    async clean() {
       await wait(slow ? 1400 : 500);
       const gone = chosen.filter(
         (id) => !["lantern", "plotter"].includes(finds.find((f) => f.id === id)!.name),

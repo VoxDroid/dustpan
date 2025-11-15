@@ -104,7 +104,7 @@ export class Survey {
     this.busy = true;
     this.error = "";
     try {
-      const gone = new Set(await this.engine.clean(this.goes.map((f) => f.id)));
+      const gone = new Set(await this.engine.clean());
       this.finds = this.finds.filter((f) => !gone.has(f.id));
       this.step = "log";
     } catch (error) {
