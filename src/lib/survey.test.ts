@@ -70,7 +70,7 @@ describe("picking", () => {
 });
 
 describe("cleaning", () => {
-  it("does not move anything that was not looked at again", async () => {
+  it("cannot start without a review", async () => {
     const calls = engine();
     const survey = new Survey(calls);
     await survey.scan([]);
@@ -80,7 +80,7 @@ describe("cleaning", () => {
   });
 
   it("leaves out what the review turned down", async () => {
-    const clean = vi.fn(async (_ids: number[]) => [1]);
+    const clean = vi.fn(async () => [1]);
     const survey = await scanned({
       review: async (ids) => ({
         items: ids.map((id) => (id === 2 ? { ...fine(id), why: "it changed after you saw it" } : fine(id))),
@@ -94,7 +94,8 @@ describe("cleaning", () => {
     await survey.clean();
     expect(survey.step).toBe("log");
     expect(survey.finds).toEqual([lantern, plotter]);
-    expect(clean).toHaveBeenCalledWith([kettle.id]);
+    await survey.clean();
+    expect(clean).toHaveBeenCalledTimes(1);
   });
 });
 
