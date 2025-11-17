@@ -9,7 +9,7 @@ use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
-use crate::session::{Pending, Session};
+use crate::session::{token, Pending, Session};
 use crate::view::{Checked, Find, Overview, Review, ScanEvent};
 
 type Answered<T> = Result<T, String>;
@@ -144,8 +144,12 @@ pub fn look_again(session: &Session, ids: &[u32]) -> Answered<Review> {
         }
         items.push(Checked { id, why });
     }
-    session.state().pending = Some(Pending { items: allowed });
-    Ok(Review { items })
+    let token = token();
+    session.state().pending = Some(Pending {
+        token: token.clone(),
+        items: allowed,
+    });
+    Ok(Review { token, items })
 }
 
 /// Why a find is no longer what was shown. The cleaner asks the same once more by itself.
@@ -160,13 +164,13 @@ fn changed(find: &dustpan_core::Find, now: Answer) -> Option<String> {
 }
 
 #[tauri::command]
-pub async fn clean(app: AppHandle) -> Answered<Vec<u32>> {
-    away(app, clean_up).await
+pub async fn clean(app: AppHandle, token: String) -> Answered<Vec<u32>> {
+    away(app, move |session| clean_up(session, &token)).await
 }
 
 /// Cleans what the review allowed, and says which lines went completely.
-pub fn clean_up(session: &Session) -> Answered<Vec<u32>> {
-    let pending = session.state().pending.take();
+pub fn clean_up(session: &Session, token: &str) -> Answered<Vec<u32>> {
+    let pending = session.state().pending.take_if(|pending| pending.token == token);
     let Some(pending) = pending else {
         return Err("This needs a new review first. Nothing was changed.".into());
     };
@@ -242,7 +246,8 @@ mod tests {
     #[test]
     fn nothing_is_cleaned_without_a_review() {
         let (session, finds) = scanned();
-        assert!(clean_up(&session).is_err());
+        assert!(clean_up(&session, "").is_err());
+        assert!(clean_up(&session, "a guess").is_err());
         assert_eq!(scan_again(&session).len(), finds.len());
     }
 
@@ -256,19 +261,29 @@ mod tests {
             1,
             "a number that nobody was shown means nothing"
         );
-        assert_eq!(clean_up(&session).unwrap(), [kettle]);
-        assert!(clean_up(&session).is_err(), "a review works once");
+        assert_eq!(clean_up(&session, &review.token).unwrap(), [kettle]);
+        assert!(clean_up(&session, &review.token).is_err(), "the token works once");
         let now = scan_again(&session);
         assert!(!now.iter().any(|f| f.name == "kettle"));
         assert_eq!(now.len(), finds.len() - 1);
     }
 
     #[test]
+    fn a_new_review_makes_the_old_one_worthless() {
+        let (session, finds) = scanned();
+        let kettle = [id(&finds, "kettle", "rust-target")];
+        let first = look_again(&session, &kettle).unwrap();
+        let second = look_again(&session, &kettle).unwrap();
+        assert_ne!(first.token, second.token);
+        assert!(clean_up(&session, &first.token).is_err());
+    }
+
+    #[test]
     fn many_small_things_go_as_one() {
         let (session, finds) = scanned();
         let temp = finds.iter().find(|f| f.parts == 1204).unwrap().id;
-        look_again(&session, &[temp]).unwrap();
-        assert_eq!(clean_up(&session).unwrap(), [temp]);
+        let review = look_again(&session, &[temp]).unwrap();
+        assert_eq!(clean_up(&session, &review.token).unwrap(), [temp]);
     }
 
     #[test]

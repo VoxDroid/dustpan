@@ -136,5 +136,6 @@ pub struct Checked {
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Review {
+    pub token: String,
     pub items: Vec<Checked>,
 }

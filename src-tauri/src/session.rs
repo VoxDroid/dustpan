@@ -4,6 +4,7 @@
 //! means is looked up here, among the things the engine itself has found.
 
 use std::collections::HashMap;
+use std::hash::{BuildHasher, RandomState};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
@@ -13,6 +14,7 @@ use crate::computer::Computer;
 
 /// What a review allowed. It is taken out to be used, so it works once.
 pub struct Pending {
+    pub token: String,
     pub items: Vec<(u32, Vec<dustpan_core::Find>)>,
 }
 
@@ -57,4 +59,10 @@ impl Session {
         }
         Ok(Busy(self))
     }
+}
+
+/// A token nobody can guess: the keys of `RandomState` come from the system.
+pub fn token() -> String {
+    let part = || RandomState::new().hash_one(std::time::Instant::now());
+    format!("{:016x}{:016x}", part(), part())
 }
