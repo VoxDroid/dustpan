@@ -21,6 +21,7 @@ export class Survey {
   picked = new SvelteSet<string>();
 
   checked = $state.raw<Checked[] | null>(null);
+  private token = "";
 
   constructor(private engine: Engine) {}
 
@@ -80,8 +81,9 @@ export class Survey {
     this.checked = null;
     const ids = this.picks.map((f) => f.id);
     try {
-      const { items } = await this.engine.review(ids);
+      const { token, items } = await this.engine.review(ids);
       if (this.step !== "review") return;
+      this.token = token;
       this.checked = items;
     } catch (error) {
       this.error = say(error);
@@ -100,11 +102,13 @@ export class Survey {
   }
 
   async clean() {
-    if (!this.goes.length || this.busy) return;
+    if (!this.goes.length || this.busy || !this.token) return;
     this.busy = true;
     this.error = "";
+    const token = this.token;
+    this.token = "";
     try {
-      const gone = new Set(await this.engine.clean());
+      const gone = new Set(await this.engine.clean(token));
       this.finds = this.finds.filter((f) => !gone.has(f.id));
       this.step = "log";
     } catch (error) {

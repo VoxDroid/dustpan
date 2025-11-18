@@ -39,6 +39,8 @@ export interface Checked {
 }
 
 export interface Review {
+  /** Cleaning needs this, and it works once. */
+  token: string;
   items: Checked[];
 }
 
@@ -47,7 +49,6 @@ export interface Engine {
   scan(roots: string[], on: (event: ScanEvent) => void): Promise<void>;
   review(ids: number[]): Promise<Review>;
   /** Says which lines went. */
-  /** Takes what the last review allowed, once, and says which lines went. */
-  clean(): Promise<number[]>;
+  clean(token: string): Promise<number[]>;
   chooseFolder(): Promise<string | null>;
 }

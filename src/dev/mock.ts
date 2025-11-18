@@ -33,6 +33,7 @@ export function mockEngine(): Engine {
       await wait(slow ? 1500 : 250);
       chosen = ids;
       return {
+        token: "made-up",
         items: ids.map((id) => {
           const find = finds.find((f) => f.id === id)!;
           const why = find.name === "lantern" ? "it changed after you saw it" : "";
