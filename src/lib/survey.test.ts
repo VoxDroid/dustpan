@@ -23,7 +23,7 @@ function engine(over: Partial<Engine> = {}): Engine {
         finds: [kettle, lantern, plotter],
       });
     },
-    review: vi.fn(async (ids: number[]) => ({ items: ids.map(fine) })),
+    review: vi.fn(async (ids: number[]) => ({ token: "t", items: ids.map(fine) })),
     clean: vi.fn(async () => []),
     chooseFolder: async () => null,
     ...over,
@@ -79,10 +79,11 @@ describe("cleaning", () => {
     expect(calls.clean).not.toHaveBeenCalled();
   });
 
-  it("leaves out what the review turned down", async () => {
+  it("leaves out what the review turned down, and uses its token once", async () => {
     const clean = vi.fn(async () => [1]);
     const survey = await scanned({
       review: async (ids) => ({
+        token: "t",
         items: ids.map((id) => (id === 2 ? { ...fine(id), why: "it changed after you saw it" } : fine(id))),
       }),
       clean,
