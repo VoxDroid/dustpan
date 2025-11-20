@@ -10,7 +10,7 @@ use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
 use crate::session::{token, Pending, Session};
-use crate::view::{Checked, Find, Overview, Review, ScanEvent};
+use crate::view::{Checked, CleanEvent, Find, Overview, Review, ScanEvent};
 
 type Answered<T> = Result<T, String>;
 
@@ -164,12 +164,16 @@ fn changed(find: &dustpan_core::Find, now: Answer) -> Option<String> {
 }
 
 #[tauri::command]
-pub async fn clean(app: AppHandle, token: String) -> Answered<Vec<u32>> {
-    away(app, move |session| clean_up(session, &token)).await
+pub async fn clean(app: AppHandle, token: String, events: Channel<CleanEvent>) -> Answered<()> {
+    away(app, move |session| {
+        clean_up(session, &token, &|event| {
+            drop(events.send(event));
+        })
+    })
+    .await
 }
 
-/// Cleans what the review allowed, and says which lines went completely.
-pub fn clean_up(session: &Session, token: &str) -> Answered<Vec<u32>> {
+pub fn clean_up(session: &Session, token: &str, tell: &dyn Fn(CleanEvent)) -> Answered<()> {
     let pending = session.state().pending.take_if(|pending| pending.token == token);
     let Some(pending) = pending else {
         return Err("This needs a new review first. Nothing was changed.".into());
@@ -177,14 +181,13 @@ pub fn clean_up(session: &Session, token: &str) -> Answered<Vec<u32>> {
     let examiner = session.computer.examiner()?;
     let cleaner = Cleaner::new(&examiner, &*session.computer.history, &*session.computer.hands);
     let never = AtomicBool::new(false);
-    let mut gone = Vec::new();
     for (id, finds) in pending.items {
         let outcomes = cleaner.clean(&finds, false, &|_| (), &never);
-        if outcomes.is_ok_and(|all| all.len() == finds.len() && all.iter().all(|o| o.done)) {
-            gone.push(id);
-        }
+        let done = outcomes.is_ok_and(|all| all.len() == finds.len() && all.iter().all(|o| o.done));
+        tell(CleanEvent::Result { id, done });
     }
-    Ok(gone)
+    tell(CleanEvent::Done);
+    Ok(())
 }
 
 #[tauri::command]
@@ -228,6 +231,18 @@ mod tests {
             .id
     }
 
+    type Results = Vec<(u32, bool)>;
+
+    fn clean_all(session: &Session, token: &str) -> Answered<Results> {
+        let out = RefCell::new(Vec::new());
+        clean_up(session, token, &|event| {
+            if let CleanEvent::Result { id, done } = event {
+                out.borrow_mut().push((id, done));
+            }
+        })?;
+        Ok(out.into_inner())
+    }
+
     #[test]
     fn the_made_up_computer_shows_every_kind_of_answer() {
         let (_, finds) = scanned();
@@ -246,8 +261,8 @@ mod tests {
     #[test]
     fn nothing_is_cleaned_without_a_review() {
         let (session, finds) = scanned();
-        assert!(clean_up(&session, "").is_err());
-        assert!(clean_up(&session, "a guess").is_err());
+        assert!(clean_all(&session, "").is_err());
+        assert!(clean_all(&session, "a guess").is_err());
         assert_eq!(scan_again(&session).len(), finds.len());
     }
 
@@ -261,8 +276,11 @@ mod tests {
             1,
             "a number that nobody was shown means nothing"
         );
-        assert_eq!(clean_up(&session, &review.token).unwrap(), [kettle]);
-        assert!(clean_up(&session, &review.token).is_err(), "the token works once");
+        assert_eq!(clean_all(&session, &review.token).unwrap(), [(kettle, true)]);
+        assert!(
+            clean_all(&session, &review.token).is_err(),
+            "the token works once"
+        );
         let now = scan_again(&session);
         assert!(!now.iter().any(|f| f.name == "kettle"));
         assert_eq!(now.len(), finds.len() - 1);
@@ -275,7 +293,7 @@ mod tests {
         let first = look_again(&session, &kettle).unwrap();
         let second = look_again(&session, &kettle).unwrap();
         assert_ne!(first.token, second.token);
-        assert!(clean_up(&session, &first.token).is_err());
+        assert!(clean_all(&session, &first.token).is_err());
     }
 
     #[test]
@@ -283,7 +301,7 @@ mod tests {
         let (session, finds) = scanned();
         let temp = finds.iter().find(|f| f.parts == 1204).unwrap().id;
         let review = look_again(&session, &[temp]).unwrap();
-        assert_eq!(clean_up(&session, &review.token).unwrap(), [temp]);
+        assert_eq!(clean_all(&session, &review.token).unwrap(), [(temp, true)]);
     }
 
     #[test]

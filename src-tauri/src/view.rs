@@ -139,3 +139,10 @@ pub struct Review {
     pub token: String,
     pub items: Vec<Checked>,
 }
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
+pub enum CleanEvent {
+    Result { id: u32, done: bool },
+    Done,
+}
