@@ -107,8 +107,11 @@ export class Survey {
     this.error = "";
     const token = this.token;
     this.token = "";
+    const gone = new Set<number>();
     try {
-      const gone = new Set(await this.engine.clean(token));
+      await this.engine.clean(token, (event) => {
+        if (event.type === "result" && event.done) gone.add(event.id);
+      });
       this.finds = this.finds.filter((f) => !gone.has(f.id));
       this.step = "log";
     } catch (error) {

@@ -44,11 +44,12 @@ export interface Review {
   items: Checked[];
 }
 
+export type CleanEvent = { type: "result"; id: number; done: boolean } | { type: "done" };
+
 export interface Engine {
   overview(): Promise<Overview>;
   scan(roots: string[], on: (event: ScanEvent) => void): Promise<void>;
   review(ids: number[]): Promise<Review>;
-  /** Says which lines went. */
-  clean(token: string): Promise<number[]>;
+  clean(token: string, on: (event: CleanEvent) => void): Promise<void>;
   chooseFolder(): Promise<string | null>;
 }

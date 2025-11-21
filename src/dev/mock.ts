@@ -41,13 +41,16 @@ export function mockEngine(): Engine {
         }),
       };
     },
-    async clean() {
-      await wait(slow ? 1400 : 500);
-      const gone = chosen.filter(
-        (id) => !["lantern", "plotter"].includes(finds.find((f) => f.id === id)!.name),
-      );
-      finds = finds.filter((f) => !gone.includes(f.id));
-      return gone;
+    async clean(_token, on) {
+      for (const id of chosen) {
+        const find = finds.find((f) => f.id === id)!;
+        if (find.name === "lantern") continue;
+        await wait(slow ? 1400 : 500);
+        const done = find.name !== "plotter";
+        on({ type: "result", id, done });
+        if (done) finds = finds.filter((f) => f.id !== id);
+      }
+      on({ type: "done" });
     },
     async chooseFolder() {
       return `${demo.home}\\code`;
