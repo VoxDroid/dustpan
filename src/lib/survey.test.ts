@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Checked, Engine, Find, ScanEvent } from "./contract";
+import type { Checked, CleanEvent, Engine, Find, ScanEvent } from "./contract";
 import { Survey } from "./survey.svelte";
 
 const find = (id: number, name: string, size: number, more: Partial<Find> = {}): Find => ({
@@ -24,7 +24,7 @@ function engine(over: Partial<Engine> = {}): Engine {
       });
     },
     review: vi.fn(async (ids: number[]) => ({ token: "t", items: ids.map(fine) })),
-    clean: vi.fn(async () => []),
+    clean: vi.fn(async () => undefined),
     chooseFolder: async () => null,
     ...over,
   };
@@ -80,7 +80,10 @@ describe("cleaning", () => {
   });
 
   it("leaves out what the review turned down, and uses its token once", async () => {
-    const clean = vi.fn(async () => [1]);
+    const clean = vi.fn(async (_token: string, on: (e: CleanEvent) => void) => {
+      on({ type: "result", id: 1, done: true });
+      on({ type: "done" });
+    });
     const survey = await scanned({
       review: async (ids) => ({
         token: "t",
