@@ -143,6 +143,12 @@ pub struct Review {
 #[derive(Debug, Clone, Serialize)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum CleanEvent {
-    Result { id: u32, done: bool },
+    Result {
+        id: u32,
+        done: bool,
+        text: String,
+        gone: usize,
+        size: u64,
+    },
     Done,
 }

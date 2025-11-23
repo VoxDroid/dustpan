@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::atomic::AtomicBool;
 
 use dustpan_core::report::{self, Row};
-use dustpan_core::{paths, scan as scan_folder, scan_homes, Answer, Cleaner, Examiner};
+use dustpan_core::{paths, scan as scan_folder, scan_homes, Answer, Cleaner, Examiner, Outcome};
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
@@ -182,12 +182,47 @@ pub fn clean_up(session: &Session, token: &str, tell: &dyn Fn(CleanEvent)) -> An
     let cleaner = Cleaner::new(&examiner, &*session.computer.history, &*session.computer.hands);
     let never = AtomicBool::new(false);
     for (id, finds) in pending.items {
-        let outcomes = cleaner.clean(&finds, false, &|_| (), &never);
-        let done = outcomes.is_ok_and(|all| all.len() == finds.len() && all.iter().all(|o| o.done));
-        tell(CleanEvent::Result { id, done });
+        let (outcomes, note) = match cleaner.clean(&finds, false, &|_| (), &never) {
+            Ok(outcomes) => (outcomes, String::new()),
+            Err(stopped) => (stopped.outcomes, stopped.message),
+        };
+        let gone: Vec<bool> = outcomes.iter().map(|o| o.done).collect();
+        let size = finds
+            .iter()
+            .zip(&gone)
+            .filter(|(_, gone)| **gone)
+            .map(|(f, _)| f.measure.size)
+            .sum();
+        let count = gone.iter().filter(|gone| **gone).count();
+        tell(CleanEvent::Result {
+            id,
+            done: count == finds.len(),
+            text: describe(&outcomes, finds.len(), &note),
+            gone: count,
+            size,
+        });
     }
     tell(CleanEvent::Done);
     Ok(())
+}
+
+/// What to say about one line that was cleaned.
+fn describe(outcomes: &[Outcome], wanted: usize, note: &str) -> String {
+    if !note.is_empty() {
+        return note.to_string();
+    }
+    match outcomes.iter().find(|o| !o.done) {
+        Some(outcome) if wanted > 1 => {
+            let count = wanted - outcomes.iter().filter(|o| o.done).count();
+            format!(
+                "{} stayed, for example because: {}",
+                report::thousands(count),
+                outcome.text
+            )
+        }
+        Some(outcome) => outcome.text.clone(),
+        None => String::new(),
+    }
 }
 
 #[tauri::command]
@@ -231,13 +266,16 @@ mod tests {
             .id
     }
 
-    type Results = Vec<(u32, bool)>;
+    type Results = Vec<(u32, bool, usize, String)>;
 
     fn clean_all(session: &Session, token: &str) -> Answered<Results> {
         let out = RefCell::new(Vec::new());
         clean_up(session, token, &|event| {
-            if let CleanEvent::Result { id, done } = event {
-                out.borrow_mut().push((id, done));
+            if let CleanEvent::Result {
+                id, done, text, gone, ..
+            } = event
+            {
+                out.borrow_mut().push((id, done, gone, text));
             }
         })?;
         Ok(out.into_inner())
@@ -276,7 +314,10 @@ mod tests {
             1,
             "a number that nobody was shown means nothing"
         );
-        assert_eq!(clean_all(&session, &review.token).unwrap(), [(kettle, true)]);
+        assert_eq!(
+            clean_all(&session, &review.token).unwrap(),
+            [(kettle, true, 1, String::new())]
+        );
         assert!(
             clean_all(&session, &review.token).is_err(),
             "the token works once"
@@ -301,7 +342,10 @@ mod tests {
         let (session, finds) = scanned();
         let temp = finds.iter().find(|f| f.parts == 1204).unwrap().id;
         let review = look_again(&session, &[temp]).unwrap();
-        assert_eq!(clean_all(&session, &review.token).unwrap(), [(temp, true)]);
+        assert_eq!(
+            clean_all(&session, &review.token).unwrap(),
+            [(temp, true, 1204, String::new())]
+        );
     }
 
     #[test]
