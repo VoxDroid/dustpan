@@ -44,7 +44,16 @@ export interface Review {
   items: Checked[];
 }
 
-export type CleanEvent = { type: "result"; id: number; done: boolean } | { type: "done" };
+export type CleanEvent =
+  | {
+      type: "result";
+      id: number;
+      done: boolean;
+      text: string;
+      gone: number;
+      size: number;
+    }
+  | { type: "done" };
 
 export interface Engine {
   overview(): Promise<Overview>;

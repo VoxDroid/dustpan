@@ -46,9 +46,16 @@ export function mockEngine(): Engine {
         const find = finds.find((f) => f.id === id)!;
         if (find.name === "lantern") continue;
         await wait(slow ? 1400 : 500);
-        const done = find.name !== "plotter";
-        on({ type: "result", id, done });
-        if (done) finds = finds.filter((f) => f.id !== id);
+        const refused = find.name === "plotter";
+        on({
+          type: "result",
+          id,
+          done: !refused,
+          text: refused ? "in use: python.exe is running in it" : "recycled",
+          gone: refused ? 0 : find.parts,
+          size: refused ? 0 : find.size,
+        });
+        if (!refused) finds = finds.filter((f) => f.id !== id);
       }
       on({ type: "done" });
     },
