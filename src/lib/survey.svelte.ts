@@ -1,7 +1,15 @@
 import { SvelteSet } from "svelte/reactivity";
-import type { Checked, Engine, Find, Overview } from "./contract";
+import type { Checked, CleanEvent, Engine, Find, Overview } from "./contract";
 
 export type Step = "start" | "log" | "review";
+
+export interface Outcome {
+  find: Find;
+  state: "waiting" | "gone" | "part" | "stayed";
+  text: string;
+  gone: number;
+  size: number;
+}
 
 export const keyOf = (find: Find) => `${find.rule}|${find.path}`;
 
@@ -21,6 +29,7 @@ export class Survey {
   picked = new SvelteSet<string>();
 
   checked = $state.raw<Checked[] | null>(null);
+  outcomes = $state<Outcome[]>([]);
   private token = "";
 
   constructor(private engine: Engine) {}
@@ -103,22 +112,46 @@ export class Survey {
 
   async clean() {
     if (!this.goes.length || this.busy || !this.token) return;
+    const outcomes = this.goes.map((find) => ({
+      find,
+      state: "waiting" as const,
+      text: "",
+      gone: 0,
+      size: 0,
+    }));
+    this.outcomes = outcomes;
+    const byId = new Map(this.outcomes.map((o) => [o.find.id, o]));
     this.busy = true;
     this.error = "";
     const token = this.token;
     this.token = "";
-    const gone = new Set<number>();
     try {
-      await this.engine.clean(token, (event) => {
-        if (event.type === "result" && event.done) gone.add(event.id);
-      });
-      this.finds = this.finds.filter((f) => !gone.has(f.id));
+      await this.engine.clean(token, (event) => this.onClean(event, byId));
       this.step = "log";
     } catch (error) {
       this.error = say(error);
     } finally {
+      for (const o of this.outcomes) {
+        if (o.state === "waiting") {
+          o.state = "stayed";
+          o.text ||= "It was not its turn yet.";
+        }
+      }
+      const gone = new Set(this.outcomes.filter((o) => o.state === "gone").map((o) => keyOf(o.find)));
+      this.finds = this.finds.filter((f) => !gone.has(keyOf(f)));
+      for (const key of gone) this.picked.delete(key);
       this.busy = false;
     }
+  }
+
+  private onClean(event: CleanEvent, byId: Map<number, Outcome>) {
+    if (event.type === "done") return;
+    const outcome = byId.get(event.id);
+    if (!outcome) return;
+    outcome.state = event.done ? "gone" : event.gone ? "part" : "stayed";
+    outcome.text = event.text;
+    outcome.gone = event.gone;
+    outcome.size = event.size;
   }
 }
 
