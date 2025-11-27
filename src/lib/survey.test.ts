@@ -98,8 +98,34 @@ describe("cleaning", () => {
     await survey.clean();
     expect(survey.step).toBe("log");
     expect(survey.finds).toEqual([lantern, plotter]);
+    expect(survey.outcomes.map((o) => o.state)).toEqual(["gone"]);
     await survey.clean();
     expect(clean).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps what did not go, with the reason, and what was not reached", async () => {
+    const survey = await scanned({
+      clean: async (_token, on) => {
+        on({
+          type: "result",
+          id: 1,
+          done: false,
+          text: "in use",
+          gone: 0,
+          size: 0,
+        });
+        on({ type: "done" });
+      },
+    });
+    survey.toggle(kettle);
+    survey.toggle(lantern);
+    await survey.startReview();
+    await survey.clean();
+    expect(survey.outcomes.map((o) => [o.state, o.text])).toEqual([
+      ["stayed", "in use"],
+      ["stayed", "It was not its turn yet."],
+    ]);
+    expect(survey.finds).toHaveLength(3);
   });
 });
 
