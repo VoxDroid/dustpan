@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "dustpan"
 description = "Find what eats a Windows drive, and clean only what you confirm"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = { text = "MIT" }
 dependencies = ["PyQt6>=6.8,<7"]
 dynamic = ["version"]

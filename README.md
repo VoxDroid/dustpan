@@ -8,7 +8,7 @@ Only the engine decides what may go and removes it; the window asks it.
 
 ## Start
 
-It needs Windows 10 or 11 and Python 3.9 or newer. In this folder:
+It needs Windows 10 or 11 and Python 3.10 or newer. In this folder:
 
     python -m venv .venv
     .venv\Scripts\python -m pip install .
