@@ -1,7 +1,7 @@
 import { SvelteSet } from "svelte/reactivity";
 import type { Checked, CleanEvent, Engine, Find, Overview } from "./contract";
 
-export type Step = "start" | "log" | "review";
+export type Step = "start" | "log" | "review" | "cleaning" | "result";
 
 export interface Outcome {
   find: Find;
@@ -121,13 +121,13 @@ export class Survey {
     }));
     this.outcomes = outcomes;
     const byId = new Map(this.outcomes.map((o) => [o.find.id, o]));
+    this.step = "cleaning";
     this.busy = true;
     this.error = "";
     const token = this.token;
     this.token = "";
     try {
       await this.engine.clean(token, (event) => this.onClean(event, byId));
-      this.step = "log";
     } catch (error) {
       this.error = say(error);
     } finally {
@@ -141,6 +141,7 @@ export class Survey {
       this.finds = this.finds.filter((f) => !gone.has(keyOf(f)));
       for (const key of gone) this.picked.delete(key);
       this.busy = false;
+      this.step = "result";
     }
   }
 
