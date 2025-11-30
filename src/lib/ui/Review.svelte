@@ -5,37 +5,61 @@
   let { survey }: { survey: Survey } = $props();
   let box: HTMLDialogElement;
 
+  const reviewing = $derived(survey.step === "review");
   const checks = $derived(new Map(survey.checked?.map((c) => [c.id, c])));
   const parts = $derived(survey.goes.reduce((sum, f) => sum + f.parts, 0));
+  const gone = $derived(survey.outcomes.reduce((sum, o) => sum + o.size, 0));
 
   $effect(() => box.showModal());
+
+  function close() {
+    if (survey.step === "review") survey.back();
+    else survey.step = "log";
+  }
 </script>
 
 <dialog
   bind:this={box}
   oncancel={(event) => {
     event.preventDefault();
-    if (!survey.busy) survey.back();
+    if (!survey.busy) close();
   }}
 >
-  <h2>Before it goes</h2>
-  <ul>
-    {#each survey.picks as find (find.id)}
-      <li>
-        <span>{find.name}<small>{find.place}</small></span>
-        <em>{checks.get(find.id)?.why ?? ""}</em>
-        <b>{size(find.size)}</b>
-      </li>
-    {/each}
-  </ul>
-  {#if survey.error}<p class="error" role="alert">{survey.error}</p>{/if}
-  <footer>
-    <p>{survey.checked ? `${things(parts)}, ${size(survey.goesSize)}` : "Looking again"}</p>
-    <button class="quiet" disabled={survey.busy} onclick={() => survey.back()}>Back to the list</button>
-    <button class="act" disabled={!survey.goes.length || survey.busy} onclick={() => survey.clean()}>
-      Move to the bin
-    </button>
-  </footer>
+  {#if reviewing}
+    <h2>Before it goes</h2>
+    <p class="sub">Each one has just been looked at again. Nothing has been moved yet.</p>
+    <ul>
+      {#each survey.picks as find (find.id)}
+        <li>
+          <span>{find.name}<small>{find.place}</small></span>
+          <em>{checks.get(find.id)?.why ?? ""}</em>
+          <b>{size(find.size)}</b>
+        </li>
+      {/each}
+    </ul>
+    {#if survey.error}<p class="error" role="alert">{survey.error}</p>{/if}
+    <footer>
+      <p>{survey.checked ? `${things(parts)}, ${size(survey.goesSize)}` : "Looking again"}</p>
+      <button class="quiet" onclick={close}>Back to the list</button>
+      <button class="act" disabled={!survey.goes.length} onclick={() => survey.clean()}>
+        Move to the bin
+      </button>
+    </footer>
+  {:else}
+    <h2>{size(gone)} gone</h2>
+    <ul>
+      {#each survey.outcomes as outcome (outcome.find.id)}
+        <li>
+          <span>{outcome.find.name}<small>{outcome.find.place}</small></span>
+          <em>{outcome.state === "gone" ? "In the Recycle Bin" : outcome.text}</em>
+          <b>{size(outcome.find.size)}</b>
+        </li>
+      {/each}
+    </ul>
+    <footer>
+      <button class="quiet" disabled={survey.busy} onclick={close}>Back to the list</button>
+    </footer>
+  {/if}
 </dialog>
 
 <style>
@@ -57,6 +81,7 @@
     font-weight: 500;
   }
 
+  .sub,
   small {
     color: var(--mid);
     font-size: 13.5px;
