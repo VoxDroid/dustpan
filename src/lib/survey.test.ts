@@ -96,7 +96,7 @@ describe("cleaning", () => {
     await survey.startReview();
     expect(survey.goes).toEqual([kettle]);
     await survey.clean();
-    expect(survey.step).toBe("log");
+    expect(survey.step).toBe("result");
     expect(survey.finds).toEqual([lantern, plotter]);
     expect(survey.outcomes.map((o) => o.state)).toEqual(["gone"]);
     await survey.clean();
