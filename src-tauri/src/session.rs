@@ -26,6 +26,7 @@ pub struct State {
 
 pub struct Session {
     pub computer: Computer,
+    pub cancel: AtomicBool,
     busy: AtomicBool,
     state: Mutex<State>,
 }
@@ -43,6 +44,7 @@ impl Session {
     pub fn new(computer: Computer) -> Self {
         Session {
             computer,
+            cancel: AtomicBool::new(false),
             busy: AtomicBool::new(false),
             state: Mutex::default(),
         }
@@ -57,7 +59,16 @@ impl Session {
         if self.busy.swap(true, Ordering::SeqCst) {
             return Err("Dustpan is still busy with something else.".into());
         }
+        self.cancel.store(false, Ordering::SeqCst);
         Ok(Busy(self))
+    }
+
+    pub fn stop(&self) {
+        self.cancel.store(true, Ordering::SeqCst);
+    }
+
+    pub fn stopped(&self) -> bool {
+        self.cancel.load(Ordering::SeqCst)
     }
 }
 

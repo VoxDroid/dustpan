@@ -1,7 +1,6 @@
 //! What the window can ask for.
 
 use std::collections::{HashMap, HashSet};
-use std::sync::atomic::AtomicBool;
 
 use dustpan_core::report::{self, Row};
 use dustpan_core::{paths, scan as scan_folder, scan_homes, Answer, Cleaner, Examiner, Outcome};
@@ -65,14 +64,12 @@ pub fn look_through(session: &Session, roots: Vec<String>, tell: &dyn Fn(ScanEve
     };
     session.state().rows.clear();
 
-    // Nothing asks a scan to stop.
-    let never = AtomicBool::new(false);
     let mut answers = Vec::new();
     for root in &roots {
-        answers.extend(scan_folder(&examiner, root, &|_| (), &never).unwrap_or_default());
+        answers.extend(scan_folder(&examiner, root, &|_| (), &session.cancel).unwrap_or_default());
     }
     if home {
-        answers.extend(scan_homes(&examiner, &|_| (), &never).unwrap_or_default());
+        answers.extend(scan_homes(&examiner, &|_| (), &session.cancel).unwrap_or_default());
     }
     // Folders that somebody named may lie in each other; what is in both counts once.
     let mut seen = HashSet::new();
@@ -88,7 +85,10 @@ pub fn look_through(session: &Session, roots: Vec<String>, tell: &dyn Fn(ScanEve
         .collect();
     finds.sort_by_key(|f| f.id);
     session.state().rows = numbered;
-    tell(ScanEvent::Done { finds });
+    tell(ScanEvent::Done {
+        finds,
+        stopped: session.stopped(),
+    });
     Ok(())
 }
 
@@ -180,9 +180,8 @@ pub fn clean_up(session: &Session, token: &str, tell: &dyn Fn(CleanEvent)) -> An
     };
     let examiner = session.computer.examiner()?;
     let cleaner = Cleaner::new(&examiner, &*session.computer.history, &*session.computer.hands);
-    let never = AtomicBool::new(false);
     for (id, finds) in pending.items {
-        let (outcomes, note) = match cleaner.clean(&finds, false, &|_| (), &never) {
+        let (outcomes, note) = match cleaner.clean(&finds, false, &|_| (), &session.cancel) {
             Ok(outcomes) => (outcomes, String::new()),
             Err(stopped) => (stopped.outcomes, stopped.message),
         };
@@ -223,6 +222,11 @@ fn describe(outcomes: &[Outcome], wanted: usize, note: &str) -> String {
         Some(outcome) => outcome.text.clone(),
         None => String::new(),
     }
+}
+
+#[tauri::command]
+pub fn stop(session: State<Session>) {
+    session.stop();
 }
 
 #[tauri::command]

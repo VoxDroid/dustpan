@@ -32,6 +32,7 @@ fn main() {
             commands::scan,
             commands::review,
             commands::clean,
+            commands::stop,
             commands::choose_folder,
         ])
         .setup(move |app| {
