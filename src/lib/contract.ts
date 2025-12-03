@@ -30,7 +30,7 @@ export interface Overview {
   drives: Drive[];
 }
 
-export type ScanEvent = { type: "done"; finds: Find[] };
+export type ScanEvent = { type: "done"; finds: Find[]; stopped: boolean };
 
 export interface Checked {
   id: number;
@@ -60,5 +60,7 @@ export interface Engine {
   scan(roots: string[], on: (event: ScanEvent) => void): Promise<void>;
   review(ids: number[]): Promise<Review>;
   clean(token: string, on: (event: CleanEvent) => void): Promise<void>;
+  /** Stops whatever is running. A cleaning finishes the line it is at. */
+  stop(): Promise<void>;
   chooseFolder(): Promise<string | null>;
 }

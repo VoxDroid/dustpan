@@ -23,6 +23,7 @@ export class Survey {
 
   roots = $state<string[]>([]);
   busy = $state(false);
+  stopped = $state(false);
 
   finds = $state.raw<Find[]>([]);
 
@@ -57,9 +58,11 @@ export class Survey {
     this.step = "log";
     this.finds = [];
     this.picked.clear();
+    this.stopped = false;
     try {
       await this.engine.scan(roots, (event) => {
         this.finds = event.finds;
+        this.stopped = event.stopped;
       });
     } catch (error) {
       this.error = say(error);
@@ -67,6 +70,10 @@ export class Survey {
     } finally {
       this.busy = false;
     }
+  }
+
+  stop() {
+    void this.engine.stop();
   }
 
   async chooseFolder() {

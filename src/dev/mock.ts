@@ -14,6 +14,7 @@ export function mockEngine(): Engine {
     { root: "D:\\", label: "Archive", total: 1863 * GB, free: 412 * GB },
     { root: "E:\\", label: "Scratch", total: 465 * GB, free: 391 * GB },
   ];
+  let stop = false;
   let chosen: number[] = [];
 
   return {
@@ -21,12 +22,14 @@ export function mockEngine(): Engine {
       return { version: "3.0.0", demo: true, home: demo.home, drives };
     },
     async scan(roots, on: (event: ScanEvent) => void) {
+      stop = false;
       if (roots[0]?.startsWith("C:\\Windows"))
         throw "Dustpan does not look in C:\\Windows: it belongs to Windows.";
       await wait(slow ? 8000 : 600);
       on({
         type: "done",
         finds,
+        stopped: stop,
       });
     },
     async review(ids) {
@@ -58,6 +61,9 @@ export function mockEngine(): Engine {
         if (!refused) finds = finds.filter((f) => f.id !== id);
       }
       on({ type: "done" });
+    },
+    async stop() {
+      stop = true;
     },
     async chooseFolder() {
       return `${demo.home}\\code`;
