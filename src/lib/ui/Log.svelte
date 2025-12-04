@@ -15,6 +15,11 @@
       {:else}
         <h1>{size(survey.total)} <span>can go</span></h1>
       {/if}
+      <div class="controls">
+        {#if survey.busy}
+          <button class="quiet" onclick={() => survey.stop()}>Stop</button>
+        {:else}{/if}
+      </div>
     </div>
     <div class="middle">
       {#if survey.shown.length}
@@ -62,6 +67,15 @@
 
   h1 span {
     color: var(--mid);
+  }
+
+  .controls {
+    position: absolute;
+    top: 20px;
+    right: 22px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
   }
 
   .middle {
