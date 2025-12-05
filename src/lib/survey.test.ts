@@ -21,10 +21,12 @@ function engine(over: Partial<Engine> = {}): Engine {
       on({
         type: "done",
         finds: [kettle, lantern, plotter],
+        stopped: false,
       });
     },
     review: vi.fn(async (ids: number[]) => ({ token: "t", items: ids.map(fine) })),
     clean: vi.fn(async () => undefined),
+    stop: vi.fn(async () => undefined),
     chooseFolder: async () => null,
     ...over,
   };
