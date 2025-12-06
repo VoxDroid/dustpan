@@ -3,7 +3,7 @@
 use std::collections::{HashMap, HashSet};
 
 use dustpan_core::report::{self, Row};
-use dustpan_core::{paths, scan as scan_folder, scan_homes, Answer, Cleaner, Examiner, Outcome};
+use dustpan_core::{paths, scan as scan_folder, scan_homes, Answer, Cleaner, Examiner, Outcome, Progress};
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
@@ -64,12 +64,24 @@ pub fn look_through(session: &Session, roots: Vec<String>, tell: &dyn Fn(ScanEve
     };
     session.state().rows.clear();
 
+    // Numbers of finds that are only shown while scanning; the list at the end has its own.
+    let passing = std::cell::Cell::new(1 << 30);
+    let progress = |progress: Progress| {
+        if let Progress::Found { find } = progress {
+            passing.set(passing.get() + 1);
+            let row = Row {
+                finds: vec![find.clone()],
+            };
+            let find = Find::new(passing.get(), &row, &base);
+            tell(ScanEvent::Find { find });
+        }
+    };
     let mut answers = Vec::new();
     for root in &roots {
-        answers.extend(scan_folder(&examiner, root, &|_| (), &session.cancel).unwrap_or_default());
+        answers.extend(scan_folder(&examiner, root, &progress, &session.cancel).unwrap_or_default());
     }
     if home {
-        answers.extend(scan_homes(&examiner, &|_| (), &session.cancel).unwrap_or_default());
+        answers.extend(scan_homes(&examiner, &progress, &session.cancel).unwrap_or_default());
     }
     // Folders that somebody named may lie in each other; what is in both counts once.
     let mut seen = HashSet::new();
@@ -255,8 +267,9 @@ mod tests {
     fn scan_again(session: &Session) -> Vec<Find> {
         let end = RefCell::new(None);
         look_through(session, Vec::new(), &|event| {
-            let ScanEvent::Done { finds, .. } = event;
-            *end.borrow_mut() = Some(finds);
+            if let ScanEvent::Done { finds, .. } = event {
+                *end.borrow_mut() = Some(finds);
+            }
         })
         .unwrap();
         end.into_inner().expect("a scan always ends with a list")

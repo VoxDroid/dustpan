@@ -123,6 +123,7 @@ fn places(row: &Row, base: &str) -> String {
 #[derive(Debug, Clone, Serialize)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum ScanEvent {
+    Find { find: Find },
     Done { finds: Vec<Find>, stopped: bool },
 }
 
