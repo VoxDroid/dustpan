@@ -61,8 +61,11 @@ export class Survey {
     this.stopped = false;
     try {
       await this.engine.scan(roots, (event) => {
-        this.finds = event.finds;
-        this.stopped = event.stopped;
+        if (event.type === "find") this.finds = [...this.finds, event.find];
+        else {
+          this.finds = event.finds;
+          this.stopped = event.stopped;
+        }
       });
     } catch (error) {
       this.error = say(error);

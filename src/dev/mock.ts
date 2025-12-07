@@ -25,7 +25,12 @@ export function mockEngine(): Engine {
       stop = false;
       if (roots[0]?.startsWith("C:\\Windows"))
         throw "Dustpan does not look in C:\\Windows: it belongs to Windows.";
-      await wait(slow ? 8000 : 600);
+      const order = [...finds].sort((a, b) => a.path.localeCompare(b.path));
+      for (const find of order) {
+        if (stop) break;
+        await wait(slow ? 700 : 40);
+        on({ type: "find", find });
+      }
       on({
         type: "done",
         finds,

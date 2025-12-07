@@ -30,7 +30,7 @@ export interface Overview {
   drives: Drive[];
 }
 
-export type ScanEvent = { type: "done"; finds: Find[]; stopped: boolean };
+export type ScanEvent = { type: "find"; find: Find } | { type: "done"; finds: Find[]; stopped: boolean };
 
 export interface Checked {
   id: number;
