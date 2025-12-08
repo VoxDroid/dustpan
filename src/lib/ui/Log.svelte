@@ -11,7 +11,7 @@
   <main>
     <div class="top" aria-live="polite">
       {#if survey.busy && survey.step === "log"}
-        <h1>Looking</h1>
+        <h1>{size(survey.total)} <span>so far</span></h1>
       {:else}
         <h1>{size(survey.total)} <span>can go</span></h1>
       {/if}
@@ -35,6 +35,8 @@
           <h2>Nothing to clean here</h2>
           <p>No folder that a tool would make again, and nothing old and forgotten.</p>
         </div>
+      {:else}
+        <div class="none"><p>The first layers show up as soon as something is found.</p></div>
       {/if}
     </div>
     {#if survey.picks.length}<Pan {survey} />{/if}
