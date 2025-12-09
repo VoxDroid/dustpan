@@ -18,6 +18,7 @@ function engine(over: Partial<Engine> = {}): Engine {
   return {
     overview: async () => ({ version: "2", demo: true, home: "C:\\Users\\sam", drives: [] }),
     scan: async (_roots, on) => {
+      on({ type: "find", find: { ...kettle, id: 99 } });
       on({
         type: "done",
         finds: [kettle, lantern, plotter],
@@ -40,7 +41,7 @@ async function scanned(over: Partial<Engine> = {}) {
 }
 
 describe("looking", () => {
-  it("takes in the list that the scan ends with", async () => {
+  it("replaces what was shown while scanning by the list at the end", async () => {
     const survey = await scanned();
     expect(survey.finds.map((f) => f.id)).toEqual([1, 2, 3]);
     expect(survey.busy).toBe(false);
