@@ -67,14 +67,23 @@ pub fn look_through(session: &Session, roots: Vec<String>, tell: &dyn Fn(ScanEve
     // Numbers of finds that are only shown while scanning; the list at the end has its own.
     let passing = std::cell::Cell::new(1 << 30);
     let progress = |progress: Progress| {
-        if let Progress::Found { find } = progress {
-            passing.set(passing.get() + 1);
-            let row = Row {
-                finds: vec![find.clone()],
-            };
-            let find = Find::new(passing.get(), &row, &base);
-            tell(ScanEvent::Find { find });
-        }
+        let event = match progress {
+            Progress::Counts(c) => ScanEvent::Progress {
+                folders: c.folders,
+                files: c.files,
+                bytes: c.bytes,
+            },
+            Progress::Found { find } => {
+                passing.set(passing.get() + 1);
+                let row = Row {
+                    finds: vec![find.clone()],
+                };
+                ScanEvent::Find {
+                    find: Find::new(passing.get(), &row, &base),
+                }
+            }
+        };
+        tell(event);
     };
     let mut answers = Vec::new();
     for root in &roots {
