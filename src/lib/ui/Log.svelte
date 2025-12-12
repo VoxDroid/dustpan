@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { size } from "../format";
+  import { count, size } from "../format";
   import { keyOf, type Survey } from "../survey.svelte";
   import LogRow from "./LogRow.svelte";
   import Pan from "./Pan.svelte";
@@ -12,6 +12,9 @@
     <div class="top" aria-live="polite">
       {#if survey.busy && survey.step === "log"}
         <h1>{size(survey.total)} <span>so far</span></h1>
+        <p class="busy">
+          {count(survey.progress.files)} files seen, {size(survey.progress.bytes)}
+        </p>
       {:else}
         <h1>{size(survey.total)} <span>can go</span></h1>
       {/if}
@@ -69,6 +72,15 @@
 
   h1 span {
     color: var(--mid);
+  }
+
+  .top p {
+    margin-top: 6px;
+    overflow: hidden;
+    color: var(--mid);
+    font-size: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .controls {
