@@ -72,6 +72,7 @@ pub fn look_through(session: &Session, roots: Vec<String>, tell: &dyn Fn(ScanEve
                 folders: c.folders,
                 files: c.files,
                 bytes: c.bytes,
+                r#where: c.current,
             },
             Progress::Found { find } => {
                 passing.set(passing.get() + 1);
