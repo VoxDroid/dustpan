@@ -36,6 +36,7 @@ export function mockEngine(): Engine {
           folders: seen >> 3,
           files: seen * 31,
           bytes: ((i + 1) / order.length) * demo.drive.total * 0.6,
+          where: find.path,
         });
         on({ type: "find", find });
       }

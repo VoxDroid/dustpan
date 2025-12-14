@@ -15,3 +15,8 @@ export const size = (bytes: number) => sizeParts(bytes).join(" ");
 export const count = (n: number) => Math.round(n).toLocaleString("en-US");
 
 export const things = (n: number) => `${count(n)} things`;
+
+/** Cuts a long path to size. */
+export function shorten(path: string, width: number): string {
+  return path.length <= width ? path : `${path.slice(0, width - 1)}…`;
+}

@@ -23,7 +23,7 @@ export class Survey {
 
   roots = $state<string[]>([]);
   busy = $state(false);
-  progress = $state({ folders: 0, files: 0, bytes: 0 });
+  progress = $state({ folders: 0, files: 0, bytes: 0, where: "" });
   stopped = $state(false);
 
   finds = $state.raw<Find[]>([]);
@@ -60,7 +60,7 @@ export class Survey {
     this.finds = [];
     this.picked.clear();
     this.stopped = false;
-    this.progress = { folders: 0, files: 0, bytes: 0 };
+    this.progress = { folders: 0, files: 0, bytes: 0, where: "" };
     try {
       await this.engine.scan(roots, (event) => {
         if (event.type === "progress") this.progress = event;
