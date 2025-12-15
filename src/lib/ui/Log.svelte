@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { count, size } from "../format";
+  import { count, shorten, size } from "../format";
   import { keyOf, type Survey } from "../survey.svelte";
   import LogRow from "./LogRow.svelte";
   import Pan from "./Pan.svelte";
@@ -14,6 +14,7 @@
         <h1>{size(survey.total)} <span>so far</span></h1>
         <p class="busy">
           {count(survey.progress.files)} files seen, {size(survey.progress.bytes)}
+          <em>{shorten(survey.progress.where, 58)}</em>
         </p>
       {:else}
         <h1>{size(survey.total)} <span>can go</span></h1>
@@ -81,6 +82,12 @@
     font-size: 14px;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .busy em {
+    margin-left: 14px;
+    font-style: normal;
+    opacity: 0.75;
   }
 
   .controls {
