@@ -5,6 +5,11 @@
   import Pan from "./Pan.svelte";
 
   let { survey }: { survey: Survey } = $props();
+
+  function onkeydown(event: KeyboardEvent) {
+    if (event.key !== "Enter") return;
+    void survey.startReview();
+  }
 </script>
 
 <div class="log">
@@ -27,7 +32,14 @@
     </div>
     <div class="middle">
       {#if survey.shown.length}
-        <div class="list" tabindex="0" role="listbox" aria-label="What can go" aria-multiselectable="true">
+        <div
+          class="list"
+          {onkeydown}
+          tabindex="0"
+          role="listbox"
+          aria-label="What can go"
+          aria-multiselectable="true"
+        >
           {#each survey.shown as find (keyOf(find))}
             <div class="row" role="presentation">
               <LogRow {find} {survey} />
