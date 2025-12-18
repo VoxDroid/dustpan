@@ -29,6 +29,7 @@ export class Survey {
   finds = $state.raw<Find[]>([]);
 
   picked = new SvelteSet<string>();
+  cursor = $state<string | null>(null);
 
   checked = $state.raw<Checked[] | null>(null);
   outcomes = $state<Outcome[]>([]);
@@ -42,6 +43,7 @@ export class Survey {
   readonly picks = $derived(this.finds.filter((f) => this.picked.has(keyOf(f))).sort(bigger));
   readonly pickedSize = $derived(this.picks.reduce((sum, f) => sum + f.size, 0));
   readonly total = $derived(this.finds.reduce((sum, f) => sum + f.size, 0));
+  readonly current = $derived(this.finds.find((f) => keyOf(f) === this.cursor) ?? null);
 
   async open() {
     try {
@@ -59,6 +61,7 @@ export class Survey {
     this.step = "log";
     this.finds = [];
     this.picked.clear();
+    this.cursor = null;
     this.stopped = false;
     this.progress = { folders: 0, files: 0, bytes: 0, where: "" };
     try {
@@ -90,6 +93,14 @@ export class Survey {
   toggle(find: Find) {
     const key = keyOf(find);
     if (!this.picked.delete(key)) this.picked.add(key);
+  }
+
+  move(by: number) {
+    const rows = this.shown.map(keyOf);
+    if (!rows.length) return;
+    const now = rows.indexOf(this.cursor!);
+    const next = now < 0 ? (by > 0 ? 0 : rows.length - 1) : Math.min(rows.length - 1, Math.max(0, now + by));
+    this.cursor = rows[next]!;
   }
 
   async startReview() {
