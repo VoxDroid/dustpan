@@ -7,8 +7,13 @@
   let { survey }: { survey: Survey } = $props();
 
   function onkeydown(event: KeyboardEvent) {
-    if (event.key !== "Enter") return;
-    void survey.startReview();
+    const move: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
+    if (event.key in move) {
+      survey.move(move[event.key]!);
+    } else if (event.key === " " && survey.current) survey.toggle(survey.current);
+    else if (event.key === "Enter") void survey.startReview();
+    else return;
+    event.preventDefault();
   }
 </script>
 
@@ -39,6 +44,7 @@
           role="listbox"
           aria-label="What can go"
           aria-multiselectable="true"
+          aria-activedescendant={survey.cursor ? `row-${survey.cursor}` : undefined}
         >
           {#each survey.shown as find (keyOf(find))}
             <div class="row" role="presentation">

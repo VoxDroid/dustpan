@@ -10,11 +10,13 @@
 </script>
 
 <div
-  class={["find", { picked }]}
+  class={["find", { picked, current: survey.cursor === key }]}
+  id="row-{key}"
   role="option"
   tabindex="-1"
   aria-selected={picked}
   aria-label="{find.name}, {find.title}, {size(find.size)}"
+  onclick={() => (survey.cursor = key)}
   onkeydown={() => {}}
 >
   <input
@@ -24,6 +26,7 @@
     aria-label={picked ? `Let go of ${find.name}` : `Pick ${find.name}`}
     onclick={(event) => {
       event.stopPropagation();
+      survey.cursor = key;
       survey.toggle(find);
     }}
   />
@@ -44,6 +47,11 @@
   .find {
     grid-template-columns: 16px minmax(0, 1fr) minmax(0, 2fr) 92px;
     column-gap: 14px;
+  }
+
+  .current {
+    background: var(--sheet);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
   }
 
   b,

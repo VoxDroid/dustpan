@@ -16,7 +16,17 @@
     void survey.open();
     if (import.meta.env.DEV) Object.assign(window, { survey });
   });
+
+  function onkeydown(event: KeyboardEvent) {
+    if (event.key === "Escape") {
+      if (survey.step === "review") survey.back();
+      else survey.cursor = null;
+    } else return;
+    event.preventDefault();
+  }
 </script>
+
+<svelte:window {onkeydown} />
 
 <div class="window">
   <TitleBar />
