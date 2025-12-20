@@ -70,6 +70,17 @@ describe("picking", () => {
     survey.toggle(kettle);
     expect(survey.picks).toEqual([plotter]);
   });
+
+  it("walks over the heads with the arrow keys", () => {
+    survey.move(1);
+    survey.move(1);
+    survey.move(1);
+    expect(survey.current).toEqual(plotter);
+    survey.move(1);
+    expect(survey.current).toEqual(plotter);
+    survey.move(-1e6);
+    expect(survey.current).toEqual(kettle);
+  });
 });
 
 describe("cleaning", () => {
