@@ -3,6 +3,8 @@ import type { Checked, CleanEvent, Engine, Find, Overview } from "./contract";
 
 export type Step = "start" | "log" | "review" | "cleaning" | "result";
 
+export type LogRow = { key: string; height: number; type: "find"; find: Find };
+
 export interface Outcome {
   find: Find;
   state: "waiting" | "gone" | "part" | "stayed";
@@ -44,6 +46,10 @@ export class Survey {
   readonly pickedSize = $derived(this.picks.reduce((sum, f) => sum + f.size, 0));
   readonly total = $derived(this.finds.reduce((sum, f) => sum + f.size, 0));
   readonly current = $derived(this.finds.find((f) => keyOf(f) === this.cursor) ?? null);
+
+  readonly rows = $derived(
+    this.shown.map((find): LogRow => ({ type: "find", key: keyOf(find), height: 40, find })),
+  );
 
   async open() {
     try {
@@ -96,11 +102,11 @@ export class Survey {
   }
 
   move(by: number) {
-    const rows = this.shown.map(keyOf);
+    const rows = this.rows;
     if (!rows.length) return;
-    const now = rows.indexOf(this.cursor!);
+    const now = rows.findIndex((r) => r.key === this.cursor);
     const next = now < 0 ? (by > 0 ? 0 : rows.length - 1) : Math.min(rows.length - 1, Math.max(0, now + by));
-    this.cursor = rows[next]!;
+    this.cursor = rows[next]!.key;
   }
 
   async startReview() {
