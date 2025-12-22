@@ -1,6 +1,6 @@
 <script lang="ts">
   import { count, shorten, size } from "../format";
-  import { keyOf, type Survey } from "../survey.svelte";
+  import type { Survey } from "../survey.svelte";
   import LogRow from "./LogRow.svelte";
   import Pan from "./Pan.svelte";
 
@@ -36,7 +36,7 @@
       </div>
     </div>
     <div class="middle">
-      {#if survey.shown.length}
+      {#if survey.rows.length}
         <div
           class="list"
           {onkeydown}
@@ -46,9 +46,9 @@
           aria-multiselectable="true"
           aria-activedescendant={survey.cursor ? `row-${survey.cursor}` : undefined}
         >
-          {#each survey.shown as find (keyOf(find))}
-            <div class="row" role="presentation">
-              <LogRow {find} {survey} />
+          {#each survey.rows as item (item.key)}
+            <div class="row" role="presentation" style:height="{item.height}px">
+              <LogRow row={item} {survey} />
             </div>
           {/each}
         </div>

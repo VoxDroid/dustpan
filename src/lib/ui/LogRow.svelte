@@ -1,22 +1,21 @@
 <script lang="ts">
   import { size } from "../format";
-  import type { Find } from "../contract";
-  import { keyOf, type Survey } from "../survey.svelte";
+  import type { LogRow, Survey } from "../survey.svelte";
 
-  let { find, survey }: { find: Find; survey: Survey } = $props();
+  let { row, survey }: { row: LogRow; survey: Survey } = $props();
 
-  const key = $derived(keyOf(find));
-  const picked = $derived(survey.picked.has(key));
+  const find = $derived(row.find);
+  const picked = $derived(survey.picked.has(row.key));
 </script>
 
 <div
-  class={["find", { picked, current: survey.cursor === key }]}
-  id="row-{key}"
+  class={["find", { picked, current: survey.cursor === row.key }]}
+  id="row-{row.key}"
   role="option"
   tabindex="-1"
   aria-selected={picked}
   aria-label="{find.name}, {find.title}, {size(find.size)}"
-  onclick={() => (survey.cursor = key)}
+  onclick={() => (survey.cursor = row.key)}
   onkeydown={() => {}}
 >
   <input
@@ -26,7 +25,7 @@
     aria-label={picked ? `Let go of ${find.name}` : `Pick ${find.name}`}
     onclick={(event) => {
       event.stopPropagation();
-      survey.cursor = key;
+      survey.cursor = row.key;
       survey.toggle(find);
     }}
   />
@@ -39,7 +38,7 @@
   .find {
     display: grid;
     align-items: center;
-    height: 40px;
+    height: 100%;
     padding: 0 22px 0 14px;
     border-top: 1px solid var(--line);
   }
