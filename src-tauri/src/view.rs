@@ -1,7 +1,7 @@
 //! What the window is told. The other half is in src/lib/contract.ts.
 
-use dustpan_core::paths;
 use dustpan_core::report::{self, Row};
+use dustpan_core::{paths, Level};
 use serde::Serialize;
 
 #[derive(Debug, Clone, Serialize)]
@@ -45,6 +45,7 @@ pub struct Find {
     pub place: String,
     pub size: u64,
     pub files: u64,
+    pub level: Level,
     pub parts: usize,
 }
 
@@ -67,6 +68,7 @@ impl Find {
             },
             size: row.size(),
             files: row.finds.iter().map(|f| f.measure.files).sum(),
+            level: rule.level,
             parts: row.finds.len(),
         }
     }
