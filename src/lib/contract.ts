@@ -1,5 +1,7 @@
 /** What the Rust side sends. Kept in one place so both sides can be read next to each other. */
 
+export type Level = "safe" | "check";
+
 /** One line of the log: a find, or many small ones of one kind. */
 export interface Find {
   id: number;
@@ -12,6 +14,7 @@ export interface Find {
   place: string;
   size: number;
   files: number;
+  level: Level;
   /** How many things this line stands for. */
   parts: number;
 }

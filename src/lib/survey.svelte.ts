@@ -3,7 +3,10 @@ import type { Checked, CleanEvent, Engine, Find, Overview } from "./contract";
 
 export type Step = "start" | "log" | "review" | "cleaning" | "result";
 
-export type LogRow = { key: string; height: number; type: "find"; find: Find };
+export type LogRow = { key: string; height: number } & (
+  | { type: "head"; band: "safe" | "check"; size: number }
+  | { type: "find"; find: Find }
+);
 
 export interface Outcome {
   find: Find;
@@ -47,9 +50,19 @@ export class Survey {
   readonly total = $derived(this.finds.reduce((sum, f) => sum + f.size, 0));
   readonly current = $derived(this.finds.find((f) => keyOf(f) === this.cursor) ?? null);
 
-  readonly rows = $derived(
-    this.shown.map((find): LogRow => ({ type: "find", key: keyOf(find), height: 40, find })),
-  );
+  readonly rows = $derived.by((): LogRow[] => {
+    const out: LogRow[] = [];
+    (["safe", "check"] as const).forEach((level) => {
+      const finds = this.shown.filter((f) => f.level === level);
+      if (!finds.length) return;
+      const size = finds.reduce((sum, f) => sum + f.size, 0);
+      out.push({ type: "head", key: `head-${level}`, height: 40, band: level, size });
+      for (const find of finds) {
+        out.push({ type: "find", key: keyOf(find), height: 40, find });
+      }
+    });
+    return out;
+  });
 
   async open() {
     try {
@@ -102,7 +115,7 @@ export class Survey {
   }
 
   move(by: number) {
-    const rows = this.rows;
+    const rows = this.rows.filter((r) => r.type === "find");
     if (!rows.length) return;
     const now = rows.findIndex((r) => r.key === this.cursor);
     const next = now < 0 ? (by > 0 ? 0 : rows.length - 1) : Math.min(rows.length - 1, Math.max(0, now + by));
