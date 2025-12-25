@@ -2,39 +2,74 @@
   import { size } from "../format";
   import type { LogRow, Survey } from "../survey.svelte";
 
-  let { row, survey }: { row: LogRow; survey: Survey } = $props();
+  interface Props {
+    row: LogRow;
+    survey: Survey;
+  }
 
-  const find = $derived(row.find);
-  const picked = $derived(survey.picked.has(row.key));
+  let { row, survey }: Props = $props();
+
+  const HEADS = {
+    safe: "Safe to clean",
+    check: "Have a look first",
+  } as const;
 </script>
 
-<div
-  class={["find", { picked, current: survey.cursor === row.key }]}
-  id="row-{row.key}"
-  role="option"
-  tabindex="-1"
-  aria-selected={picked}
-  aria-label="{find.name}, {find.title}, {size(find.size)}"
-  onclick={() => (survey.cursor = row.key)}
-  onkeydown={() => {}}
->
-  <input
-    type="checkbox"
+{#if row.type === "head"}
+  <div class="head">
+    <h2>{HEADS[row.band]}</h2>
+    {#if row.size}<strong>{size(row.size)}</strong>{/if}
+  </div>
+{:else if row.type === "find"}
+  {@const find = row.find}
+  {@const picked = survey.picked.has(row.key)}
+  <div
+    class={["find", { picked, current: survey.cursor === row.key }]}
+    id="row-{row.key}"
+    role="option"
     tabindex="-1"
-    checked={picked}
-    aria-label={picked ? `Let go of ${find.name}` : `Pick ${find.name}`}
-    onclick={(event) => {
-      event.stopPropagation();
-      survey.cursor = row.key;
-      survey.toggle(find);
-    }}
-  />
-  <b>{find.name}</b>
-  <span>{find.place}</span>
-  <div class="size">{size(find.size)}</div>
-</div>
+    aria-selected={picked}
+    aria-label="{find.name}, {find.title}, {size(find.size)}"
+    onclick={() => (survey.cursor = row.key)}
+    onkeydown={() => {}}
+  >
+    <input
+      type="checkbox"
+      tabindex="-1"
+      checked={picked}
+      aria-label={picked ? `Let go of ${find.name}` : `Pick ${find.name}`}
+      onclick={(event) => {
+        event.stopPropagation();
+        survey.cursor = row.key;
+        survey.toggle(find);
+      }}
+    />
+    <b>{find.name}</b>
+    <span>{find.place}</span>
+    <div class="size">{size(find.size)}</div>
+  </div>
+{/if}
 
 <style>
+  .head {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    padding: 0 22px 0 14px;
+  }
+
+  h2 {
+    font-size: 15px;
+    white-space: nowrap;
+  }
+
+  .head strong {
+    min-width: 84px;
+    margin-left: auto;
+    text-align: right;
+    white-space: nowrap;
+  }
+
   .find {
     display: grid;
     align-items: center;
