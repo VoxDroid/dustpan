@@ -1,16 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Checked, CleanEvent, Engine, Find, ScanEvent } from "./contract";
-import { Survey } from "./survey.svelte";
+import { keyOf, Survey } from "./survey.svelte";
 
 const find = (id: number, name: string, size: number, more: Partial<Find> = {}): Find => ({
   id, name, size, rule: "rust-target", title: "Rust build", path: `C:\\Users\\sam\\code\\${name}\\target`,
-  place: `code\\${name}\\target`, files: 3,
+  place: `code\\${name}\\target`, files: 3, level: "safe",
   parts: 1, ...more,
 }); // prettier-ignore
 
 const kettle = find(1, "kettle", 600);
 const lantern = find(2, "lantern", 200);
-const plotter = find(3, "plotter", 100, { rule: "python-venv", title: "Python venv" });
+const plotter = find(3, "plotter", 100, { rule: "python-venv", title: "Python venv", level: "check" });
 
 const fine = (id: number): Checked => ({ id, why: "" });
 
@@ -46,6 +46,17 @@ describe("looking", () => {
     expect(survey.finds.map((f) => f.id)).toEqual([1, 2, 3]);
     expect(survey.busy).toBe(false);
     expect(survey.total).toBe(900);
+  });
+
+  it("shows safe things first, each group with its own head", async () => {
+    const survey = await scanned();
+    expect(survey.rows.map((r) => r.key)).toEqual([
+      "head-safe",
+      keyOf(kettle),
+      keyOf(lantern),
+      "head-check",
+      keyOf(plotter),
+    ]);
   });
 
   it("says why it could not look, and stays usable", async () => {
