@@ -45,6 +45,7 @@ pub struct Find {
     pub place: String,
     pub size: u64,
     pub files: u64,
+    pub changed: f64,
     pub level: Level,
     pub parts: usize,
 }
@@ -68,6 +69,7 @@ impl Find {
             },
             size: row.size(),
             files: row.finds.iter().map(|f| f.measure.files).sum(),
+            changed: row.changed() * 1000.0,
             level: rule.level,
             parts: row.finds.len(),
         }
