@@ -14,6 +14,8 @@ export interface Find {
   place: string;
   size: number;
   files: number;
+  /** When something in it last changed, in milliseconds since 1970. */
+  changed: number;
   level: Level;
   /** How many things this line stands for. */
   parts: number;

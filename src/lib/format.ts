@@ -16,6 +16,30 @@ export const count = (n: number) => Math.round(n).toLocaleString("en-US");
 
 export const things = (n: number) => `${count(n)} things`;
 
+const HOUR = 3_600_000;
+const STEPS: [number, string][] = [
+  [365 * 24 * HOUR, "year"],
+  [30 * 24 * HOUR, "month"],
+  [7 * 24 * HOUR, "week"],
+  [24 * HOUR, "day"],
+  [HOUR, "hour"],
+];
+
+/** "3 weeks", rounded down; "just now" under an hour. */
+export function age(ms: number): string {
+  for (const [length, word] of STEPS) {
+    if (ms >= length) {
+      const n = Math.floor(ms / length);
+      return `${n} ${word}${n === 1 ? "" : "s"}`;
+    }
+  }
+  return "just now";
+}
+
+export function ago(ms: number): string {
+  return `${age(ms)} ago`;
+}
+
 /** Cuts a long path to size. */
 export function shorten(path: string, width: number): string {
   return path.length <= width ? path : `${path.slice(0, width - 1)}…`;

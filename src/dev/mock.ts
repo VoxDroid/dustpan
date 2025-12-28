@@ -8,7 +8,10 @@ const slow = new URLSearchParams(location.search).has("slow");
 const GB = 1024 ** 3;
 
 export function mockEngine(): Engine {
-  let finds = made.finds as unknown as Find[];
+  const now = Date.now();
+  let finds = (made.finds as unknown as (Omit<Find, "changed"> & { ago: number })[]).map(
+    ({ ago, ...find }) => ({ ...find, changed: now - ago * 1000 }) as Find,
+  );
   const drives: Drive[] = [
     { root: "C:\\", label: "System", ...{ total: demo.drive.total, free: demo.drive.free } },
     { root: "D:\\", label: "Archive", total: 1863 * GB, free: 412 * GB },
