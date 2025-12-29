@@ -6,6 +6,8 @@
 
   let { survey }: { survey: Survey } = $props();
 
+  const now = Date.now();
+
   function onkeydown(event: KeyboardEvent) {
     const move: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
     if (event.key in move) {
@@ -48,7 +50,7 @@
         >
           {#each survey.rows as item (item.key)}
             <div class="row" role="presentation" style:height="{item.height}px">
-              <LogRow row={item} {survey} />
+              <LogRow row={item} {survey} {now} />
             </div>
           {/each}
         </div>

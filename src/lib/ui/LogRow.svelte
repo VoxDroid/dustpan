@@ -1,13 +1,14 @@
 <script lang="ts">
-  import { size } from "../format";
+  import { age, size } from "../format";
   import type { LogRow, Survey } from "../survey.svelte";
 
   interface Props {
     row: LogRow;
     survey: Survey;
+    now: number;
   }
 
-  let { row, survey }: Props = $props();
+  let { row, survey, now }: Props = $props();
 
   const HEADS = {
     safe: "Safe to clean",
@@ -46,6 +47,7 @@
     />
     <b>{find.name}</b>
     <span>{find.place}</span>
+    <div class="age">{age(now - find.changed)}</div>
     <div class="size">{size(find.size)}</div>
   </div>
 {/if}
@@ -79,7 +81,7 @@
   }
 
   .find {
-    grid-template-columns: 16px minmax(0, 1fr) minmax(0, 2fr) 92px;
+    grid-template-columns: 16px minmax(0, 1fr) minmax(0, 2fr) 84px 92px;
     column-gap: 14px;
   }
 
@@ -102,6 +104,18 @@
   span {
     color: var(--mid);
     font-size: 13px;
+  }
+
+  .age {
+    overflow: hidden;
+    color: var(--mid);
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .age {
+    text-align: right;
   }
 
   .size {
