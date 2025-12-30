@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { shorten, size } from "./format";
+import { age, shorten, size } from "./format";
 
 const KB = 1024;
 const GB = KB ** 3;
+const HOUR = 3_600_000;
 
 describe("sizes", () => {
   it.each([
@@ -13,6 +14,17 @@ describe("sizes", () => {
     [100 * KB, "100 KB"],
     [61.4 * GB, "61.4 GB"],
   ])("writes %d bytes as %s, like the engine", (bytes, text) => expect(size(bytes)).toBe(text));
+});
+
+describe("ages", () => {
+  it.each([
+    [0, "just now"],
+    [HOUR, "1 hour"],
+    [47 * HOUR, "1 day"],
+    [15 * 24 * HOUR, "2 weeks"],
+    [61 * 24 * HOUR, "2 months"],
+    [800 * 24 * HOUR, "2 years"],
+  ])("rounds down", (ms, text) => expect(age(ms)).toBe(text));
 });
 
 it("cuts a long path to size", () => {

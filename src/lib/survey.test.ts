@@ -4,7 +4,7 @@ import { keyOf, Survey } from "./survey.svelte";
 
 const find = (id: number, name: string, size: number, more: Partial<Find> = {}): Find => ({
   id, name, size, rule: "rust-target", title: "Rust build", path: `C:\\Users\\sam\\code\\${name}\\target`,
-  place: `code\\${name}\\target`, files: 3, level: "safe",
+  place: `code\\${name}\\target`, files: 3, changed: id, level: "safe",
   parts: 1, ...more,
 }); // prettier-ignore
 
