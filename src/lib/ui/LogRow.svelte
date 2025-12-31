@@ -46,7 +46,7 @@
       }}
     />
     <b>{find.name}</b>
-    <span>{find.place}</span>
+    <span>{find.title !== find.name ? `${find.title}, ` : ""}{find.place}</span>
     <div class="age">{age(now - find.changed)}</div>
     <div class="size">{size(find.size)}</div>
   </div>
