@@ -4,7 +4,7 @@ import type { Checked, CleanEvent, Engine, Find, Overview } from "./contract";
 export type Step = "start" | "log" | "review" | "cleaning" | "result";
 
 export type LogRow = { key: string; height: number } & (
-  | { type: "head"; band: "safe" | "check"; size: number }
+  | { type: "head"; band: "safe" | "check"; size: number; count: number }
   | { type: "find"; find: Find }
 );
 
@@ -56,7 +56,7 @@ export class Survey {
       const finds = this.shown.filter((f) => f.level === level);
       if (!finds.length) return;
       const size = finds.reduce((sum, f) => sum + f.size, 0);
-      out.push({ type: "head", key: `head-${level}`, height: 40, band: level, size });
+      out.push({ type: "head", key: `head-${level}`, height: 40, band: level, size, count: finds.length });
       for (const find of finds) {
         out.push({ type: "find", key: keyOf(find), height: 40, find });
       }
@@ -112,6 +112,16 @@ export class Survey {
   toggle(find: Find) {
     const key = keyOf(find);
     if (!this.picked.delete(key)) this.picked.add(key);
+  }
+
+  /** Picks all of a level, or lets go of them when all are picked. */
+  toggleAll(level: "safe" | "check") {
+    const keys = this.finds.filter((f) => f.level === level).map(keyOf);
+    const all = keys.every((key) => this.picked.has(key));
+    for (const key of keys) {
+      if (all) this.picked.delete(key);
+      else this.picked.add(key);
+    }
   }
 
   move(by: number) {
