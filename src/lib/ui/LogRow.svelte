@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { age, size } from "../format";
+  import { age, count, size } from "../format";
   import type { LogRow, Survey } from "../survey.svelte";
 
   interface Props {
@@ -19,6 +19,15 @@
 {#if row.type === "head"}
   <div class="head">
     <h2>{HEADS[row.band]}</h2>
+    {#if row.band === "safe" || row.band === "check"}
+      {@const band = row.band}
+      {@const all = survey.shown
+        .filter((f) => f.level === band)
+        .every((f) => survey.picked.has(`${f.rule}|${f.path}`))}
+      <button class="link" onclick={() => survey.toggleAll(band)}>
+        {all ? "Let go of all" : `Pick all ${count(row.count)}`}
+      </button>
+    {/if}
     {#if row.size}<strong>{size(row.size)}</strong>{/if}
   </div>
 {:else if row.type === "find"}
@@ -62,6 +71,12 @@
 
   h2 {
     font-size: 15px;
+    white-space: nowrap;
+  }
+
+  .head .link {
+    margin-left: auto;
+    font-size: 14px;
     white-space: nowrap;
   }
 
