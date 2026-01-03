@@ -82,6 +82,13 @@ describe("picking", () => {
     expect(survey.picks).toEqual([plotter]);
   });
 
+  it("picks all of a group and lets go of it", () => {
+    survey.toggleAll("safe");
+    expect(survey.picks).toEqual([kettle, lantern]);
+    survey.toggleAll("safe");
+    expect(survey.picks).toEqual([]);
+  });
+
   it("walks over the heads with the arrow keys", () => {
     survey.move(1);
     survey.move(1);
