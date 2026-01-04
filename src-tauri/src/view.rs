@@ -138,6 +138,7 @@ pub enum ScanEvent {
     },
     Done {
         finds: Vec<Find>,
+        seconds: f64,
         stopped: bool,
     },
 }

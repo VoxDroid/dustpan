@@ -1,6 +1,7 @@
 //! What the window can ask for.
 
 use std::collections::{HashMap, HashSet};
+use std::time::Instant;
 
 use dustpan_core::report::{self, Row};
 use dustpan_core::{paths, scan as scan_folder, scan_homes, Answer, Cleaner, Examiner, Outcome, Progress};
@@ -50,6 +51,7 @@ pub async fn scan(app: AppHandle, roots: Vec<String>, events: Channel<ScanEvent>
 }
 
 pub fn look_through(session: &Session, roots: Vec<String>, tell: &dyn Fn(ScanEvent)) -> Answered<()> {
+    let started = Instant::now();
     let examiner = session.computer.examiner()?;
     let home = roots.is_empty();
     let roots = if home {
@@ -107,8 +109,10 @@ pub fn look_through(session: &Session, roots: Vec<String>, tell: &dyn Fn(ScanEve
         .collect();
     finds.sort_by_key(|f| f.id);
     session.state().rows = numbered;
+    let seconds = started.elapsed().as_secs_f64();
     tell(ScanEvent::Done {
         finds,
+        seconds,
         stopped: session.stopped(),
     });
     Ok(())
