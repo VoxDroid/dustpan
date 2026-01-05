@@ -29,6 +29,7 @@ export class Survey {
   roots = $state<string[]>([]);
   busy = $state(false);
   progress = $state({ folders: 0, files: 0, bytes: 0, where: "" });
+  seconds = $state(0);
   stopped = $state(false);
 
   finds = $state.raw<Find[]>([]);
@@ -89,6 +90,7 @@ export class Survey {
         else if (event.type === "find") this.finds = [...this.finds, event.find];
         else {
           this.finds = event.finds;
+          this.seconds = event.seconds;
           this.stopped = event.stopped;
         }
       });

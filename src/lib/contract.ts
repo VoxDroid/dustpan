@@ -38,7 +38,7 @@ export interface Overview {
 export type ScanEvent =
   | { type: "progress"; folders: number; files: number; bytes: number; where: string }
   | { type: "find"; find: Find }
-  | { type: "done"; finds: Find[]; stopped: boolean };
+  | { type: "done"; finds: Find[]; seconds: number; stopped: boolean };
 
 export interface Checked {
   id: number;
