@@ -30,6 +30,11 @@
         </p>
       {:else}
         <h1>{size(survey.total)} <span>can go</span></h1>
+        <p>
+          {survey.roots.length ? survey.roots.join(", ") : survey.overview?.home}, looked through in {survey.seconds.toFixed(
+            1,
+          )} seconds{survey.stopped ? ". You stopped it, so there may be more." : ""}
+        </p>
       {/if}
       <div class="controls">
         {#if survey.busy}
