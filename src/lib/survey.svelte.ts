@@ -34,6 +34,7 @@ export class Survey {
 
   finds = $state.raw<Find[]>([]);
 
+  filter = $state("");
   picked = new SvelteSet<string>();
   cursor = $state<string | null>(null);
 
@@ -44,8 +45,12 @@ export class Survey {
   constructor(private engine: Engine) {}
 
   readonly shown = $derived.by(() => {
-    return [...this.finds].sort(bigger);
+    const wanted = this.filter.trim().toLowerCase();
+    return this.finds
+      .filter((f) => `${f.name} ${f.place} ${f.title}`.toLowerCase().includes(wanted))
+      .sort(bigger);
   });
+  readonly filtered = $derived(this.filter.trim() !== "");
   readonly picks = $derived(this.finds.filter((f) => this.picked.has(keyOf(f))).sort(bigger));
   readonly pickedSize = $derived(this.picks.reduce((sum, f) => sum + f.size, 0));
   readonly total = $derived(this.finds.reduce((sum, f) => sum + f.size, 0));
@@ -81,6 +86,7 @@ export class Survey {
     this.step = "log";
     this.finds = [];
     this.picked.clear();
+    this.filter = "";
     this.cursor = null;
     this.stopped = false;
     this.progress = { folders: 0, files: 0, bytes: 0, where: "" };
