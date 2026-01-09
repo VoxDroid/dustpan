@@ -39,7 +39,14 @@
       <div class="controls">
         {#if survey.busy}
           <button class="quiet" onclick={() => survey.stop()}>Stop</button>
-        {:else}{/if}
+        {:else}
+          <input
+            type="search"
+            placeholder="Find by name or path"
+            aria-label="Find by name or path"
+            bind:value={survey.filter}
+          />
+        {/if}
       </div>
     </div>
     <div class="middle">
@@ -61,8 +68,21 @@
         </div>
       {:else if !survey.busy}
         <div class="none">
-          <h2>Nothing to clean here</h2>
-          <p>No folder that a tool would make again, and nothing old and forgotten.</p>
+          {#if survey.filtered}
+            <h2>Nothing is called that</h2>
+            <p>There are {count(survey.finds.length)} other things in the list.</p>
+            <button
+              class="quiet"
+              onclick={() => {
+                survey.filter = "";
+              }}
+            >
+              Show them all
+            </button>
+          {:else}
+            <h2>Nothing to clean here</h2>
+            <p>No folder that a tool would make again, and nothing old and forgotten.</p>
+          {/if}
         </div>
       {:else}
         <div class="none"><p>The first layers show up as soon as something is found.</p></div>
@@ -122,6 +142,25 @@
     display: flex;
     align-items: center;
     gap: 14px;
+  }
+
+  input {
+    width: 190px;
+    padding: 8px 11px 7px;
+    border: 0;
+    border-radius: 0;
+    background: var(--sheet);
+    box-shadow: inset 0 0 0 1px var(--line);
+    font-size: 14px;
+  }
+
+  input::placeholder {
+    color: var(--mid);
+  }
+
+  .controls .quiet {
+    padding: 8px 13px 7px;
+    font-size: 14px;
   }
 
   .middle {
