@@ -1,6 +1,7 @@
 import { SvelteSet } from "svelte/reactivity";
 import type { Checked, CleanEvent, Engine, Find, Overview } from "./contract";
 
+export type Order = "size" | "age";
 export type Step = "start" | "log" | "review" | "cleaning" | "result";
 
 export type LogRow = { key: string; height: number } & (
@@ -18,7 +19,11 @@ export interface Outcome {
 
 export const keyOf = (find: Find) => `${find.rule}|${find.path}`;
 
-const bigger = (a: Find, b: Find) => b.size - a.size;
+const byOrder: Record<Order, (a: Find, b: Find) => number> = {
+  size: (a, b) => b.size - a.size,
+  // The longer nobody touched it, the deeper it lies.
+  age: (a, b) => b.changed - a.changed,
+};
 
 /** Everything the window knows and can do. The components only show it and call it. */
 export class Survey {
@@ -34,6 +39,7 @@ export class Survey {
 
   finds = $state.raw<Find[]>([]);
 
+  order = $state<Order>("size");
   filter = $state("");
   picked = new SvelteSet<string>();
   cursor = $state<string | null>(null);
@@ -48,10 +54,10 @@ export class Survey {
     const wanted = this.filter.trim().toLowerCase();
     return this.finds
       .filter((f) => `${f.name} ${f.place} ${f.title}`.toLowerCase().includes(wanted))
-      .sort(bigger);
+      .sort(byOrder[this.order]);
   });
   readonly filtered = $derived(this.filter.trim() !== "");
-  readonly picks = $derived(this.finds.filter((f) => this.picked.has(keyOf(f))).sort(bigger));
+  readonly picks = $derived(this.finds.filter((f) => this.picked.has(keyOf(f))).sort(byOrder.size));
   readonly pickedSize = $derived(this.picks.reduce((sum, f) => sum + f.size, 0));
   readonly total = $derived(this.finds.reduce((sum, f) => sum + f.size, 0));
   readonly current = $derived(this.finds.find((f) => keyOf(f) === this.cursor) ?? null);
