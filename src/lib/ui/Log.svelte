@@ -40,6 +40,10 @@
         {#if survey.busy}
           <button class="quiet" onclick={() => survey.stop()}>Stop</button>
         {:else}
+          <select aria-label="Order" bind:value={survey.order}>
+            <option value="size">in order of size</option>
+            <option value="age">in order of age</option>
+          </select>
           <input
             type="search"
             placeholder="Find by name or path"
