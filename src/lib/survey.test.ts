@@ -58,6 +58,8 @@ describe("looking", () => {
       "head-check",
       keyOf(plotter),
     ]);
+    survey.order = "age";
+    expect(survey.shown.map((f) => f.name)).toEqual(["plotter", "lantern", "kettle"]);
   });
 
   it("says why it could not look, and stays usable", async () => {
