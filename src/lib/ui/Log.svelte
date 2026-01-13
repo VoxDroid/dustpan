@@ -1,12 +1,17 @@
 <script lang="ts">
   import { count, shorten, size } from "../format";
-  import type { Survey } from "../survey.svelte";
+  import type { Order, Survey } from "../survey.svelte";
   import LogRow from "./LogRow.svelte";
   import Pan from "./Pan.svelte";
 
   let { survey }: { survey: Survey } = $props();
 
   const now = Date.now();
+
+  const ORDERS: [Order, string][] = [
+    ["size", "size"],
+    ["age", "age"],
+  ];
 
   function onkeydown(event: KeyboardEvent) {
     const move: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
@@ -40,10 +45,14 @@
         {#if survey.busy}
           <button class="quiet" onclick={() => survey.stop()}>Stop</button>
         {:else}
-          <select aria-label="Order" bind:value={survey.order}>
-            <option value="size">in order of size</option>
-            <option value="age">in order of age</option>
-          </select>
+          <div class="order" role="radiogroup" aria-label="Order">
+            in order of
+            {#each ORDERS as [key, text] (key)}
+              <button role="radio" aria-checked={survey.order === key} onclick={() => (survey.order = key)}>
+                {text}
+              </button>
+            {/each}
+          </div>
           <input
             type="search"
             placeholder="Find by name or path"
@@ -146,6 +155,27 @@
     display: flex;
     align-items: center;
     gap: 14px;
+  }
+
+  .order {
+    color: var(--mid);
+    font-size: 14px;
+  }
+
+  .order button {
+    margin-left: 7px;
+    color: var(--mid);
+  }
+
+  .order button[aria-checked="true"] {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+  }
+
+  .order button:hover {
+    color: var(--ink);
   }
 
   input {
