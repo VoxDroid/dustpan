@@ -68,9 +68,9 @@ export class Survey {
       const finds = this.shown.filter((f) => f.level === level);
       if (!finds.length) return;
       const size = finds.reduce((sum, f) => sum + f.size, 0);
-      out.push({ type: "head", key: `head-${level}`, height: 40, band: level, size, count: finds.length });
+      out.push({ type: "head", key: `head-${level}`, height: 74, band: level, size, count: finds.length });
       for (const find of finds) {
-        out.push({ type: "find", key: keyOf(find), height: 40, find });
+        out.push({ type: "find", key: keyOf(find), height: 54, find });
       }
     });
     return out;
