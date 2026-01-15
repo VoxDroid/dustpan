@@ -66,11 +66,13 @@
     display: flex;
     align-items: baseline;
     gap: 14px;
-    padding: 0 22px 0 14px;
+    height: 100%;
+    padding: 30px 22px 0 14px;
   }
 
   h2 {
-    font-size: 15px;
+    font-size: 21px;
+    font-weight: 500;
     white-space: nowrap;
   }
 
@@ -83,6 +85,8 @@
   .head strong {
     min-width: 84px;
     margin-left: auto;
+    font-size: 17px;
+    font-weight: 500;
     text-align: right;
     white-space: nowrap;
   }
@@ -134,6 +138,7 @@
   }
 
   .size {
+    font-size: 21px;
     text-align: right;
     white-space: nowrap;
   }
