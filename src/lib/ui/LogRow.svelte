@@ -54,8 +54,13 @@
         survey.toggle(find);
       }}
     />
-    <b>{find.name}</b>
-    <span>{find.title !== find.name ? `${find.title}, ` : ""}{find.place}</span>
+    <div class="what">
+      <b>{find.name}</b>
+      <span>
+        {#if find.title !== find.name}<i>{find.title}</i>{/if}
+        {find.place}
+      </span>
+    </div>
     <div class="age">{age(now - find.changed)}</div>
     <div class="size">{size(find.size)}</div>
   </div>
@@ -100,7 +105,7 @@
   }
 
   .find {
-    grid-template-columns: 16px minmax(0, 1fr) minmax(0, 2fr) 84px 92px;
+    grid-template-columns: 16px minmax(0, 1fr) 84px 92px;
     column-gap: 14px;
   }
 
@@ -109,20 +114,33 @@
     box-shadow: inset 0 0 0 1.5px var(--ink);
   }
 
-  b,
-  span {
+  .what {
+    min-width: 0;
+  }
+
+  .what b,
+  .what span {
+    display: block;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  b {
+  .what b {
+    font-size: 17px;
     font-weight: 500;
+    line-height: 1.2;
   }
 
-  span {
+  .what span {
     color: var(--mid);
     font-size: 13px;
+  }
+
+  .what i {
+    margin-right: 5px;
+    color: var(--ink);
+    font-style: normal;
   }
 
   .age {
