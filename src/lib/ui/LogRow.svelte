@@ -43,17 +43,21 @@
     onclick={() => (survey.cursor = row.key)}
     onkeydown={() => {}}
   >
-    <input
-      type="checkbox"
+    <button
+      class="pick"
       tabindex="-1"
-      checked={picked}
       aria-label={picked ? `Let go of ${find.name}` : `Pick ${find.name}`}
       onclick={(event) => {
         event.stopPropagation();
         survey.cursor = row.key;
         survey.toggle(find);
       }}
-    />
+    >
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <rect x="1" y="1" width="18" height="18" />
+        {#if picked}<path d="M4.5 10.5l3.8 3.8L15.5 6" />{/if}
+      </svg>
+    </button>
     <div class="what">
       <b>{find.name}</b>
       <span>
@@ -105,13 +109,43 @@
   }
 
   .find {
-    grid-template-columns: 16px minmax(0, 1fr) 84px 92px;
+    grid-template-columns: 22px minmax(0, 1fr) 84px 92px;
     column-gap: 14px;
   }
 
   .current {
     background: var(--sheet);
     box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+
+  .pick {
+    width: 34px;
+    height: 34px;
+    margin-left: -6px;
+    padding: 7px;
+  }
+
+  .pick svg {
+    display: block;
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: var(--mid);
+    stroke-width: 1.5;
+  }
+
+  .pick:hover svg {
+    stroke: var(--ink);
+  }
+
+  .picked .pick svg {
+    stroke: var(--tape-ink);
+    stroke-width: 2.2;
+  }
+
+  .picked .pick rect {
+    fill: var(--tape);
+    stroke: var(--tape);
   }
 
   .what {
