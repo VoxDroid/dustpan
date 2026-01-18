@@ -113,7 +113,12 @@
     column-gap: 14px;
   }
 
-  .current {
+  .find:hover {
+    background: var(--hover);
+  }
+
+  .current,
+  .current:hover {
     background: var(--sheet);
     box-shadow: inset 0 0 0 1.5px var(--ink);
   }
