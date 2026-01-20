@@ -126,7 +126,9 @@
   }
 
   h1 {
-    font-size: 24px;
+    font-size: 40px;
+    font-weight: 400;
+    line-height: 1;
   }
 
   h1 span {
@@ -220,7 +222,8 @@
   }
 
   .none h2 {
-    font-size: 20px;
+    font-size: 40px;
+    font-weight: 400;
   }
 
   .none p {

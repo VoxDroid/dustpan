@@ -35,6 +35,13 @@
     padding-bottom: 5vh;
   }
 
+  h1 {
+    font-size: clamp(44px, 5.2vw, 68px);
+    font-weight: 400;
+    line-height: 0.98;
+    letter-spacing: -0.005em;
+  }
+
   p {
     max-width: 46ch;
     margin-top: 22px;
