@@ -54,6 +54,15 @@ button {
   color: var(--tape-ink);
   font-size: 16px;
   font-weight: 600;
+  transition: background 0.12s;
+}
+
+.act:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--tape) 86%, var(--ink));
+}
+
+.act:active:not(:disabled) {
+  translate: 0 1px;
 }
 
 .act:disabled {
