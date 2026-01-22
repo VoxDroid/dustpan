@@ -190,6 +190,11 @@
     font-size: 14px;
   }
 
+  input:focus {
+    outline: none;
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+
   input::placeholder {
     color: var(--mid);
   }
