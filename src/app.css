@@ -48,6 +48,15 @@ button {
   text-align: inherit;
 }
 
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
 .act {
   padding: 11px 20px 10px;
   background: var(--tape);
