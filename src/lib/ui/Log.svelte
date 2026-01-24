@@ -188,6 +188,7 @@
     background: var(--sheet);
     box-shadow: inset 0 0 0 1px var(--line);
     font-size: 14px;
+    user-select: text;
   }
 
   input:focus {
