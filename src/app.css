@@ -59,6 +59,16 @@ button {
   outline-offset: 2px;
 }
 
+::selection {
+  background: var(--tape);
+  color: var(--tape-ink);
+}
+
+.select {
+  user-select: text;
+  cursor: text;
+}
+
 .act {
   padding: 11px 20px 10px;
   background: var(--tape);
