@@ -6,6 +6,8 @@
 
   let { survey }: { survey: Survey } = $props();
 
+  const layered = $derived(survey.rows.filter((r) => r.type === "find"));
+
   const now = Date.now();
 
   const ORDERS: [Order, string][] = [
@@ -64,6 +66,14 @@
     </div>
     <div class="middle">
       {#if survey.rows.length}
+        <div class="bar" aria-hidden="true">
+          {#each layered as r (r.key)}
+            <i
+              style:flex-grow={r.find.size}
+              style:background={r.find.level === "safe" ? "var(--safe)" : "var(--check)"}
+            ></i>
+          {/each}
+        </div>
         <div
           class="list"
           {onkeydown}
@@ -210,6 +220,19 @@
     flex: 1;
     flex-direction: column;
     min-height: 0;
+  }
+
+  .bar {
+    display: flex;
+    flex: none;
+    height: 26px;
+    margin: 0 22px 8px 26px;
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+
+  .bar i {
+    flex-basis: 0;
+    box-shadow: inset 0 0 0 0.75px var(--ink);
   }
 
   .list {
