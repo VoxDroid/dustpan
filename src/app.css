@@ -11,6 +11,9 @@
   --tape-ink: #1c0600;
   --tape-text: #bf3200;
   --hover: rgb(31 26 18 / 0.05);
+
+  --safe: #97c8af;
+  --check: #dccd78;
 }
 
 * {
