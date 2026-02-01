@@ -1,5 +1,6 @@
 <script lang="ts">
   import { count, shorten, size } from "../format";
+  import { rockOf } from "../kinds";
   import type { Order, Survey } from "../survey.svelte";
   import LogRow from "./LogRow.svelte";
   import Pan from "./Pan.svelte";
@@ -68,10 +69,7 @@
       {#if survey.rows.length}
         <div class="bar" aria-hidden="true">
           {#each layered as r (r.key)}
-            <i
-              style:flex-grow={r.find.size}
-              style:background={r.find.level === "safe" ? "var(--safe)" : "var(--check)"}
-            ></i>
+            <i style:flex-grow={r.find.size} style:background="var(--{rockOf(r.find.rule)})"></i>
           {/each}
         </div>
         <div
