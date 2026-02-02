@@ -12,8 +12,22 @@
   --tape-text: #bf3200;
   --hover: rgb(31 26 18 / 0.05);
 
-  --safe: #97c8af;
-  --check: #dccd78;
+  --schist: #dc937c;
+  --brick: #92bdd1;
+  --shale: #dccd78;
+  --pebble: #97c8af;
+  --sand: #e8cf9a;
+  --granite: #c8a4c8;
+  --slate: #afbdc9;
+  --basalt: #a3abdc;
+  --lamina: #c3cbc6;
+  --silt: #c3cf86;
+  --breccia: #da9ca6;
+  --block: #d2bca9;
+  --marl: #d8b0a0;
+  --gneiss: #b9c0a2;
+  --soil: #ddd6c7;
+  --plain: #e4ded1;
 }
 
 * {
