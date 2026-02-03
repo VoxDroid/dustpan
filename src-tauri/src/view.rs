@@ -169,3 +169,29 @@ pub enum CleanEvent {
     },
     Done,
 }
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Part {
+    pub name: String,
+    pub path: String,
+    pub size: u64,
+    pub folder: bool,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Rest {
+    pub count: usize,
+    pub size: u64,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Folder {
+    pub path: String,
+    pub size: u64,
+    pub parts: Vec<Part>,
+    pub rest: Rest,
+    pub locked: u64,
+}

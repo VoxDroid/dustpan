@@ -3,6 +3,7 @@
 use std::collections::{HashMap, HashSet};
 use std::time::Instant;
 
+use dustpan_core::biggest::{self, NodeView, Tree, TreeError};
 use dustpan_core::report::{self, Row};
 use dustpan_core::{paths, scan as scan_folder, scan_homes, Answer, Cleaner, Examiner, Outcome, Progress};
 use tauri::ipc::Channel;
@@ -10,7 +11,7 @@ use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
 use crate::session::{token, Pending, Session};
-use crate::view::{Checked, CleanEvent, Find, Overview, Review, ScanEvent};
+use crate::view::{Checked, CleanEvent, Find, Folder, Overview, Part, Rest, Review, ScanEvent};
 
 type Answered<T> = Result<T, String>;
 
@@ -256,6 +257,59 @@ pub fn stop(session: State<Session>) {
 }
 
 #[tauri::command]
+pub async fn explore(app: AppHandle, root: String) -> Answered<Folder> {
+    away(app, move |session| measure_all(session, &root)).await
+}
+
+pub fn measure_all(session: &Session, root: &str) -> Answered<Folder> {
+    let root = paths::tidy(root);
+    let tree = biggest::tree(&*session.computer.disk, &root, &|_| (), &session.cancel).map_err(|error| {
+        let why = match error {
+            TreeError::Cancelled => String::new(),
+            TreeError::Io(error) => dustpan_core::strerror(&error),
+        };
+        format!("{} cannot be read. {why}", report::visible(&root))
+    })?;
+    folder_of(&tree, Tree::ROOT).ok_or_else(|| "There is nothing to show.".into())
+}
+
+fn folder_of(tree: &Tree, id: u32) -> Option<Folder> {
+    let node = tree.node(id)?;
+    let path = tree.path(id)?;
+    let children = tree.children(id);
+    let least = node.size / 400;
+    let shown = children
+        .iter()
+        .filter(|c| c.size >= least && c.size > 0)
+        .count()
+        .min(120);
+    let parts: Vec<Part> = children[..shown].iter().map(|child| part(child, &path)).collect();
+    // Small files are not in the tree one by one, only in the size of their folder.
+    let size = node.size - parts.iter().map(|p| p.size).sum::<u64>();
+    let rest = Rest {
+        count: children.len() - shown,
+        size,
+    };
+    Some(Folder {
+        path,
+        size: node.size,
+        parts,
+        rest,
+        locked: node.locked,
+    })
+}
+
+fn part(child: &NodeView, folder: &str) -> Part {
+    let path = paths::join(folder, &child.name);
+    Part {
+        name: report::visible(&child.name),
+        path,
+        size: child.size,
+        folder: child.folder,
+    }
+}
+
+#[tauri::command]
 pub async fn choose_folder(app: AppHandle) -> Answered<Option<String>> {
     let (send, receive) = std::sync::mpsc::channel();
     app.dialog().file().pick_folder(move |folder| {
@@ -394,5 +448,15 @@ mod tests {
         let ask = |path: &str| look_through(&session, vec![path.into()], &|_| ()).unwrap_err();
         assert!(ask("C:\\Windows").contains("does not look in"));
         assert!(ask("C:\\Users\\sam\\nothing").contains("no folder"));
+    }
+
+    #[test]
+    fn the_top_of_the_drive_adds_up() {
+        let (session, _) = scanned();
+        let root = measure_all(&session, "C:\\").unwrap();
+        assert_eq!(
+            root.parts.iter().map(|p| p.size).sum::<u64>() + root.rest.size,
+            root.size
+        );
     }
 }
