@@ -8,6 +8,7 @@ use std::hash::{BuildHasher, RandomState};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
+use dustpan_core::biggest::Tree;
 use dustpan_core::report::Row;
 
 use crate::computer::Computer;
@@ -22,6 +23,7 @@ pub struct Pending {
 pub struct State {
     pub rows: HashMap<u32, Row>,
     pub pending: Option<Pending>,
+    pub tree: Option<Tree>,
 }
 
 pub struct Session {

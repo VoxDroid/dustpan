@@ -270,10 +270,23 @@ pub fn measure_all(session: &Session, root: &str) -> Answered<Folder> {
         };
         format!("{} cannot be read. {why}", report::visible(&root))
     })?;
-    folder_of(&tree, Tree::ROOT).ok_or_else(|| "There is nothing to show.".into())
+    let mut state = session.state();
+    state.tree = Some(tree);
+    let tree = state.tree.as_ref().expect("just put there");
+    folder_of(tree, Tree::ROOT, &state.rows).ok_or_else(|| "There is nothing to show.".into())
 }
 
-fn folder_of(tree: &Tree, id: u32) -> Option<Folder> {
+#[tauri::command]
+pub fn folder(session: State<Session>, path: String) -> Answered<Folder> {
+    let state = session.state();
+    let tree = state.tree.as_ref().ok_or("Nothing has been measured yet.")?;
+    let id = tree
+        .find(&path)
+        .ok_or_else(|| format!("{} was not there.", report::visible(&path)))?;
+    folder_of(tree, id, &state.rows).ok_or_else(|| "There is nothing to show.".into())
+}
+
+fn folder_of(tree: &Tree, id: u32, rows: &HashMap<u32, Row>) -> Option<Folder> {
     let node = tree.node(id)?;
     let path = tree.path(id)?;
     let children = tree.children(id);
@@ -283,7 +296,11 @@ fn folder_of(tree: &Tree, id: u32) -> Option<Folder> {
         .filter(|c| c.size >= least && c.size > 0)
         .count()
         .min(120);
-    let parts: Vec<Part> = children[..shown].iter().map(|child| part(child, &path)).collect();
+    let found = finds_in(&path, rows);
+    let parts: Vec<Part> = children[..shown]
+        .iter()
+        .map(|child| part(child, &path, &found))
+        .collect();
     // Small files are not in the tree one by one, only in the size of their folder.
     let size = node.size - parts.iter().map(|p| p.size).sum::<u64>();
     let rest = Rest {
@@ -299,14 +316,25 @@ fn folder_of(tree: &Tree, id: u32) -> Option<Folder> {
     })
 }
 
-fn part(child: &NodeView, folder: &str) -> Part {
+fn part(child: &NodeView, folder: &str, found: &HashMap<String, u32>) -> Part {
     let path = paths::join(folder, &child.name);
     Part {
         name: report::visible(&child.name),
+        find: found.get(&paths::key(&path)).copied(),
         path,
         size: child.size,
         folder: child.folder,
     }
+}
+
+/// The finds that lie directly in a folder, by where they are.
+fn finds_in(folder: &str, rows: &HashMap<u32, Row>) -> HashMap<String, u32> {
+    rows.iter()
+        .filter(|(_, row)| {
+            row.finds.len() == 1 && paths::key(&paths::parent(&row.finds[0].path)) == paths::key(folder)
+        })
+        .map(|(&id, row)| (paths::key(&row.finds[0].path), id))
+        .collect()
 }
 
 #[tauri::command]
@@ -451,12 +479,26 @@ mod tests {
     }
 
     #[test]
-    fn the_top_of_the_drive_adds_up() {
+    fn the_drive_adds_up_and_shows_what_can_go() {
         let (session, _) = scanned();
         let root = measure_all(&session, "C:\\").unwrap();
         assert_eq!(
             root.parts.iter().map(|p| p.size).sum::<u64>() + root.rest.size,
             root.size
         );
+        let state = session.state();
+        let tree = state.tree.as_ref().unwrap();
+        let at = |path: &str| folder_of(tree, tree.find(path).unwrap(), &state.rows).unwrap();
+        let sam = at("C:\\Users\\sam");
+        let code = sam.parts.iter().find(|p| p.name == "code").unwrap();
+        assert!(code.find.is_none(), "it only holds some");
+        let kettle = at("C:\\Users\\sam\\code\\kettle");
+        assert!(kettle
+            .parts
+            .iter()
+            .find(|p| p.name == "target")
+            .unwrap()
+            .find
+            .is_some());
     }
 }

@@ -31,6 +31,7 @@ fn main() {
             commands::overview,
             commands::scan,
             commands::explore,
+            commands::folder,
             commands::review,
             commands::clean,
             commands::stop,

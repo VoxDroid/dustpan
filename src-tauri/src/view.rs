@@ -177,6 +177,7 @@ pub struct Part {
     pub path: String,
     pub size: u64,
     pub folder: bool,
+    pub find: Option<u32>,
 }
 
 #[derive(Debug, Serialize)]
