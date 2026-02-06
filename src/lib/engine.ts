@@ -1,4 +1,4 @@
-import type { CleanEvent, Engine, Overview, Review, ScanEvent } from "./contract";
+import type { CleanEvent, Engine, Folder, Overview, Review, ScanEvent } from "./contract";
 
 /** The real engine inside the app; the made-up one when the page is opened in a browser. */
 export async function connect(): Promise<Engine> {
@@ -15,6 +15,8 @@ export async function connect(): Promise<Engine> {
   return {
     overview: () => invoke<Overview>("overview"),
     scan: (roots, on) => invoke("scan", { roots, events: listen<ScanEvent>(on) }),
+    explore: (root) => invoke<Folder>("explore", { root }),
+    folder: (path) => invoke<Folder>("folder", { path }),
     review: (ids) => invoke<Review>("review", { ids }),
     clean: (token, on) => invoke("clean", { token, events: listen<CleanEvent>(on) }),
     stop: () => invoke("stop"),

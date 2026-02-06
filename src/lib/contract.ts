@@ -63,9 +63,30 @@ export type CleanEvent =
     }
   | { type: "done" };
 
+/** One folder or file in the picture of a drive. */
+export interface Part {
+  name: string;
+  path: string;
+  size: number;
+  folder: boolean;
+  /** The id of the find that this is, if it is one. */
+  find: number | null;
+}
+
+export interface Folder {
+  path: string;
+  size: number;
+  parts: Part[];
+  /** What is too small to be listed. */
+  rest: { count: number; size: number };
+  locked: number;
+}
+
 export interface Engine {
   overview(): Promise<Overview>;
   scan(roots: string[], on: (event: ScanEvent) => void): Promise<void>;
+  explore(root: string): Promise<Folder>;
+  folder(path: string): Promise<Folder>;
   review(ids: number[]): Promise<Review>;
   clean(token: string, on: (event: CleanEvent) => void): Promise<void>;
   /** Stops whatever is running. A cleaning finishes the line it is at. */

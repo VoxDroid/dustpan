@@ -1,11 +1,43 @@
 /** A stand-in for the engine, so that the window can be worked on in a browser. Never part of the app. */
 import demo from "../../demo.json";
-import type { Drive, Engine, Find, ScanEvent } from "../lib/contract";
+import type { Drive, Engine, Find, Folder, Part, ScanEvent } from "../lib/contract";
 import made from "./finds.json";
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const slow = new URLSearchParams(location.search).has("slow");
 const GB = 1024 ** 3;
+
+interface Node {
+  name: string;
+  path: string;
+  size: number;
+  below: Map<string, Node> | null;
+}
+
+function grow(): Node {
+  const root: Node = { name: "C:\\", path: "C:\\", size: 0, below: new Map() };
+  for (const [path, size] of demo.files as unknown as [string, number][]) {
+    let node = root;
+    node.size += size;
+    const names = path.slice(3).split("\\");
+    names.forEach((name, i) => {
+      const last = i === names.length - 1;
+      let next = node.below!.get(name);
+      if (!next) {
+        next = {
+          name,
+          path: node.path + (node === root ? "" : "\\") + name,
+          size: 0,
+          below: last ? null : new Map(),
+        };
+        node.below!.set(name, next);
+      }
+      next.size += size;
+      node = next;
+    });
+  }
+  return root;
+}
 
 export function mockEngine(): Engine {
   const now = Date.now();
@@ -17,8 +49,35 @@ export function mockEngine(): Engine {
     { root: "D:\\", label: "Archive", total: 1863 * GB, free: 412 * GB },
     { root: "E:\\", label: "Scratch", total: 465 * GB, free: 391 * GB },
   ];
+  const tree = grow();
   let stop = false;
   let chosen: number[] = [];
+
+  const folder = (path: string): Folder => {
+    let node = tree;
+    if (path !== "C:\\") for (const name of path.slice(3).split("\\")) node = node.below!.get(name)!;
+    const least = node.size / 400;
+    const all = [...node.below!.values()].sort((a, b) => b.size - a.size);
+    const parts = all
+      .filter((n) => n.size >= least)
+      .map((n): Part => {
+        return {
+          name: n.name,
+          path: n.path,
+          size: n.size,
+          folder: !!n.below,
+          find: finds.find((f) => f.path === n.path)?.id ?? null,
+        };
+      });
+    const small = all.filter((n) => n.size < least);
+    return {
+      path,
+      size: node.size,
+      parts,
+      rest: { count: small.length, size: small.reduce((a, n) => a + n.size, 0) },
+      locked: 0,
+    };
+  };
 
   return {
     async overview() {
@@ -39,7 +98,7 @@ export function mockEngine(): Engine {
           type: "progress",
           folders: seen >> 3,
           files: seen * 31,
-          bytes: ((i + 1) / order.length) * demo.drive.total * 0.6,
+          bytes: ((i + 1) / order.length) * tree.size,
           where: find.path,
         });
         on({ type: "find", find });
@@ -51,6 +110,11 @@ export function mockEngine(): Engine {
         stopped: stop,
       });
     },
+    async explore() {
+      await wait(slow ? 4000 : 300);
+      return folder("C:\\");
+    },
+    folder: async (path) => folder(path),
     async review(ids) {
       await wait(slow ? 1500 : 250);
       chosen = ids;
