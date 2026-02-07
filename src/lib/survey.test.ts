@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Checked, CleanEvent, Engine, Find, ScanEvent } from "./contract";
+import type { Checked, CleanEvent, Engine, Find, Folder, ScanEvent } from "./contract";
 import { keyOf, Survey } from "./survey.svelte";
 
 const find = (id: number, name: string, size: number, more: Partial<Find> = {}): Find => ({
@@ -26,6 +26,8 @@ function engine(over: Partial<Engine> = {}): Engine {
         stopped: false,
       });
     },
+    explore: async () => folder("C:\\"),
+    folder: async (path) => folder(path),
     review: vi.fn(async (ids: number[]) => ({ token: "t", items: ids.map(fine) })),
     clean: vi.fn(async () => undefined),
     stop: vi.fn(async () => undefined),
@@ -33,6 +35,14 @@ function engine(over: Partial<Engine> = {}): Engine {
     ...over,
   };
 }
+
+const folder = (path: string): Folder => ({
+  path,
+  size: 0,
+  parts: [],
+  rest: { count: 0, size: 0 },
+  locked: 0,
+});
 
 async function scanned(over: Partial<Engine> = {}) {
   const survey = new Survey(engine(over));
