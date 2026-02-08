@@ -1,5 +1,5 @@
 import { SvelteSet } from "svelte/reactivity";
-import type { Checked, CleanEvent, Engine, Find, Overview } from "./contract";
+import type { Checked, CleanEvent, Engine, Find, Folder, Overview } from "./contract";
 
 export type Order = "size" | "age";
 export type Step = "start" | "log" | "review" | "cleaning" | "result";
@@ -221,6 +221,36 @@ export class Survey {
     outcome.gone = event.gone;
     outcome.size = event.size;
   }
+
+  // ---- what fills the drive
+
+  columns = $state.raw<Folder[]>([]);
+  exploring = $state(false);
+  exploringRoot = $state("");
+
+  async explore(root: string) {
+    if (this.busy) return;
+    this.busy = true;
+    this.error = "";
+    this.columns = [];
+    this.exploringRoot = root;
+    this.exploring = true;
+    try {
+      this.columns = [await this.engine.explore(root)];
+    } catch (error) {
+      this.error = say(error);
+    } finally {
+      this.exploring = this.busy = false;
+    }
+  }
+
+  /** Opens a folder next to the one it is in. */
+  async enter(level: number, path: string) {
+    const folder = await this.engine.folder(path);
+    this.columns = [...this.columns.slice(0, level + 1), folder];
+  }
+
+  // ---- small things
 }
 
 const say = (error: unknown) => String(error);
