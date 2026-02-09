@@ -3,6 +3,7 @@ import type { Checked, CleanEvent, Engine, Find, Folder, Overview } from "./cont
 
 export type Order = "size" | "age";
 export type Step = "start" | "log" | "review" | "cleaning" | "result";
+export type View = "log" | "drive";
 
 export type LogRow = { key: string; height: number } & (
   | { type: "head"; band: "safe" | "check"; size: number; count: number }
@@ -28,6 +29,7 @@ const byOrder: Record<Order, (a: Find, b: Find) => number> = {
 /** Everything the window knows and can do. The components only show it and call it. */
 export class Survey {
   overview = $state<Overview | null>(null);
+  view = $state<View>("log");
   step = $state<Step>("start");
   error = $state("");
 
@@ -89,6 +91,7 @@ export class Survey {
     this.busy = true;
     this.roots = roots;
     this.error = "";
+    this.view = "log";
     this.step = "log";
     this.finds = [];
     this.picked.clear();
@@ -147,6 +150,7 @@ export class Survey {
   }
 
   async startReview() {
+    this.view = "log";
     this.step = "review";
     await this.check();
   }
@@ -231,6 +235,7 @@ export class Survey {
   async explore(root: string) {
     if (this.busy) return;
     this.busy = true;
+    this.view = "drive";
     this.error = "";
     this.columns = [];
     this.exploringRoot = root;
