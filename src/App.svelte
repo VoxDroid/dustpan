@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import type { Engine } from "./lib/contract";
   import { Survey } from "./lib/survey.svelte";
+  import Explore from "./lib/ui/Explore.svelte";
   import Log from "./lib/ui/Log.svelte";
   import Review from "./lib/ui/Review.svelte";
   import Start from "./lib/ui/Start.svelte";
@@ -29,9 +30,11 @@
 <svelte:window {onkeydown} />
 
 <div class="window">
-  <TitleBar />
+  <TitleBar {survey} />
   <div class="body">
-    {#if survey.step === "start"}
+    {#if survey.view === "drive"}
+      <Explore {survey} />
+    {:else if survey.step === "start"}
       <Start {survey} />
     {:else}
       <Log {survey} />

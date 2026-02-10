@@ -1,7 +1,25 @@
-<script lang="ts"></script>
+<script lang="ts">
+  import type { Survey } from "../survey.svelte";
+
+  let { survey }: { survey: Survey } = $props();
+
+  const home = $derived(survey.overview?.drives[0]?.root ?? "C:\\");
+</script>
 
 <header>
   <div class="name">Dustpan</div>
+  <nav aria-label="Views">
+    <button aria-current={survey.view === "log" ? "page" : undefined} onclick={() => (survey.view = "log")}>
+      What can go
+    </button>
+    <button
+      aria-current={survey.view === "drive" ? "page" : undefined}
+      disabled={survey.busy && survey.view !== "drive"}
+      onclick={() => (survey.columns.length ? (survey.view = "drive") : survey.explore(home))}
+    >
+      What fills the drive
+    </button>
+  </nav>
 </header>
 
 <style>
@@ -16,7 +34,40 @@
   .name {
     display: flex;
     align-items: center;
+    gap: 9px;
+    margin-right: 30px;
     font-size: 18px;
     font-weight: 600;
+  }
+
+  nav {
+    display: flex;
+    gap: 24px;
+  }
+
+  nav button {
+    color: var(--mid);
+  }
+
+  nav button {
+    position: relative;
+    padding-top: 1px;
+  }
+
+  nav button:hover:not(:disabled),
+  nav button[aria-current] {
+    color: var(--ink);
+  }
+
+  nav button[aria-current]::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -1px;
+    height: 3px;
+    background: var(--ink);
+  }
+
+  nav button:disabled {
+    opacity: 0.5;
   }
 </style>
