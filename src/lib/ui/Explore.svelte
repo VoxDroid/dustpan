@@ -16,6 +16,18 @@
     {/if}
   </div>
   {#if survey.error}<p class="error" role="alert">{survey.error}</p>{/if}
+  {#if folder}
+    <ul class="parts">
+      {#each folder.parts as part (part.path)}
+        <li>
+          <div class="part">
+            <span class="name">{part.name}</span>
+            <b>{size(part.size)}</b>
+          </div>
+        </li>
+      {/each}
+    </ul>
+  {/if}
 </div>
 
 <style>
@@ -40,6 +52,35 @@
 
   h1 span {
     color: var(--mid);
+  }
+
+  .parts {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0 26px 20px;
+    list-style: none;
+  }
+
+  .part {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 92px;
+    gap: 18px;
+    align-items: center;
+    width: 100%;
+    height: 40px;
+    border-top: 1px solid var(--line);
+  }
+
+  .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .parts b {
+    font-weight: 500;
+    text-align: right;
   }
 
   .error {
