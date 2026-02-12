@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { size } from "../format";
+  import { count, size } from "../format";
   import type { Survey } from "../survey.svelte";
 
   let { survey }: { survey: Survey } = $props();
@@ -26,6 +26,12 @@
           </div>
         </li>
       {/each}
+      {#if folder.rest.size}
+        <li class="rest">
+          <span>{folder.rest.count ? `${count(folder.rest.count)} smaller` : "small files"}</span>
+          <b>{size(folder.rest.size)}</b>
+        </li>
+      {/if}
     </ul>
   {/if}
 </div>
@@ -62,7 +68,8 @@
     list-style: none;
   }
 
-  .part {
+  .part,
+  .rest {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 92px;
     gap: 18px;
@@ -81,6 +88,14 @@
   .parts b {
     font-weight: 500;
     text-align: right;
+  }
+
+  .rest {
+    color: var(--mid);
+  }
+
+  .rest b {
+    grid-column: 2;
   }
 
   .error {
