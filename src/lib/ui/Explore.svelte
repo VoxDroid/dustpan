@@ -4,7 +4,8 @@
 
   let { survey }: { survey: Survey } = $props();
 
-  const folder = $derived(survey.columns.at(-1));
+  const level = $derived(survey.columns.length - 1);
+  const folder = $derived(survey.columns[level]);
 </script>
 
 <div class="explore">
@@ -13,6 +14,7 @@
       <h1>Reading <span>{survey.exploringRoot}</span></h1>
     {:else if folder}
       <h1>{size(folder.size)} <span>in {folder.path}</span></h1>
+      <p>Click a folder to see what is in it.</p>
     {/if}
   </div>
   {#if survey.error}<p class="error" role="alert">{survey.error}</p>{/if}
@@ -20,10 +22,10 @@
     <ul class="parts">
       {#each folder.parts as part (part.path)}
         <li>
-          <div class="part">
+          <button disabled={!part.folder} onclick={() => survey.enter(level, part.path)}>
             <span class="name">{part.name}</span>
             <b>{size(part.size)}</b>
-          </div>
+          </button>
         </li>
       {/each}
       {#if folder.rest.size}
@@ -56,8 +58,14 @@
     line-height: 1;
   }
 
-  h1 span {
+  h1 span,
+  .top p {
     color: var(--mid);
+  }
+
+  .top p {
+    margin-top: 6px;
+    font-size: 14px;
   }
 
   .parts {
@@ -68,7 +76,7 @@
     list-style: none;
   }
 
-  .part,
+  .parts button,
   .rest {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 92px;
@@ -77,6 +85,10 @@
     width: 100%;
     height: 40px;
     border-top: 1px solid var(--line);
+  }
+
+  .parts button:hover:not(:disabled) {
+    background: var(--hover);
   }
 
   .name {
