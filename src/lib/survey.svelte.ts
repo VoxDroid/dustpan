@@ -1,14 +1,13 @@
 import { SvelteSet } from "svelte/reactivity";
 import type { Checked, CleanEvent, Engine, Find, Folder, Overview } from "./contract";
+import type { SectionRow } from "./strata/Section.svelte";
 
 export type Order = "size" | "age";
 export type Step = "start" | "log" | "review" | "cleaning" | "result";
 export type View = "log" | "drive";
 
-export type LogRow = { key: string; height: number } & (
-  | { type: "head"; band: "safe" | "check"; size: number; count: number }
-  | { type: "find"; find: Find }
-);
+export type LogRow = SectionRow &
+  ({ type: "head"; band: "safe" | "check"; size: number; count: number } | { type: "find"; find: Find });
 
 export interface Outcome {
   find: Find;
