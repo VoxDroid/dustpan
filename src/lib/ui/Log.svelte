@@ -1,6 +1,7 @@
 <script lang="ts">
   import { count, shorten, size } from "../format";
   import { rockOf } from "../kinds";
+  import Section from "../strata/Section.svelte";
   import type { Order, Survey } from "../survey.svelte";
   import LogRow from "./LogRow.svelte";
   import Pan from "./Pan.svelte";
@@ -72,21 +73,9 @@
             <i style:flex-grow={r.find.size} style:background="var(--{rockOf(r.find.rule)})"></i>
           {/each}
         </div>
-        <div
-          class="list"
-          {onkeydown}
-          tabindex="0"
-          role="listbox"
-          aria-label="What can go"
-          aria-multiselectable="true"
-          aria-activedescendant={survey.cursor ? `row-${survey.cursor}` : undefined}
-        >
-          {#each survey.rows as item (item.key)}
-            <div class="row" role="presentation" style:height="{item.height}px">
-              <LogRow row={item} {survey} {now} />
-            </div>
-          {/each}
-        </div>
+        <Section rows={survey.rows} label="What can go" cursor={survey.cursor} {onkeydown}>
+          {#snippet row(item)}<LogRow row={item} {survey} {now} />{/snippet}
+        </Section>
       {:else if !survey.busy}
         <div class="none">
           {#if survey.filtered}
@@ -231,13 +220,6 @@
   .bar i {
     flex-basis: 0;
     box-shadow: inset 0 0 0 0.75px var(--ink);
-  }
-
-  .list {
-    flex: 1;
-    overflow-y: auto;
-    padding: 0 0 20px 12px;
-    outline: none;
   }
 
   .none {
