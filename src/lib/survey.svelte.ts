@@ -1,5 +1,6 @@
 import { SvelteSet } from "svelte/reactivity";
 import type { Checked, CleanEvent, Engine, Find, Folder, Overview } from "./contract";
+import { rockOf } from "./kinds";
 import type { SectionRow } from "./strata/Section.svelte";
 
 export type Order = "size" | "age";
@@ -71,7 +72,8 @@ export class Survey {
       const size = finds.reduce((sum, f) => sum + f.size, 0);
       out.push({ type: "head", key: `head-${level}`, height: 74, band: level, size, count: finds.length });
       for (const find of finds) {
-        out.push({ type: "find", key: keyOf(find), height: 54, find });
+        const layer = { size: find.size, rock: rockOf(find.rule) };
+        out.push({ type: "find", key: keyOf(find), height: 54, layer, find });
       }
     });
     return out;
