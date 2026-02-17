@@ -1,14 +1,11 @@
 <script lang="ts">
   import { count, shorten, size } from "../format";
-  import { rockOf } from "../kinds";
   import Section from "../strata/Section.svelte";
   import type { Order, Survey } from "../survey.svelte";
   import LogRow from "./LogRow.svelte";
   import Pan from "./Pan.svelte";
 
   let { survey }: { survey: Survey } = $props();
-
-  const layered = $derived(survey.rows.filter((r) => r.type === "find"));
 
   const now = Date.now();
 
@@ -68,11 +65,6 @@
     </div>
     <div class="middle">
       {#if survey.rows.length}
-        <div class="bar" aria-hidden="true">
-          {#each layered as r (r.key)}
-            <i style:flex-grow={r.find.size} style:background="var(--{rockOf(r.find.rule)})"></i>
-          {/each}
-        </div>
         <Section rows={survey.rows} label="What can go" cursor={survey.cursor} {onkeydown}>
           {#snippet row(item)}<LogRow row={item} {survey} {now} />{/snippet}
         </Section>
@@ -203,23 +195,8 @@
   }
 
   .middle {
-    display: flex;
     flex: 1;
-    flex-direction: column;
     min-height: 0;
-  }
-
-  .bar {
-    display: flex;
-    flex: none;
-    height: 26px;
-    margin: 0 22px 8px 26px;
-    box-shadow: inset 0 0 0 1.5px var(--ink);
-  }
-
-  .bar i {
-    flex-basis: 0;
-    box-shadow: inset 0 0 0 0.75px var(--ink);
   }
 
   .none {
