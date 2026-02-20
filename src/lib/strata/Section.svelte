@@ -10,7 +10,8 @@
 </script>
 
 <script lang="ts" generics="Row extends SectionRow">
-  import type { Snippet } from "svelte";
+  import { onMount, type Snippet } from "svelte";
+  import { drawLayer, palette, prepare, type Palette } from "./draw";
   import { stack } from "./layout";
 
   interface Props {
@@ -26,10 +27,14 @@
   const TOP = 10;
   const BOTTOM = 18;
 
+  let width = $state(0);
   let height = $state(0);
 
   const gutter = 16;
   const column = 128;
+
+  let canvas: HTMLCanvasElement;
+  let colours: Palette | undefined;
 
   const layered = $derived(rows.filter((r) => r.layer));
   const layers = $derived(
@@ -40,19 +45,45 @@
     ),
   );
   const left = $derived(gutter + column + 18);
+
+  const top = (i: number) => layers[i]!.y0;
+  const bottom = (i: number) => layers[i]!.y1;
+
+  $effect(() => {
+    void [width, height];
+    void layers;
+    colours = palette(document.documentElement);
+    draw();
+  });
+
+  function draw() {
+    if (!canvas || !width || !height || !colours) return;
+    const c = prepare(canvas, left, height);
+    drawStone(c, colours);
+  }
+
+  function drawStone(c: CanvasRenderingContext2D, p: Palette) {
+    layered.forEach((r, i) => {
+      drawLayer(c, p, gutter, column, {
+        rock: r.layer!.rock,
+        y0: top(i),
+        y1: bottom(i),
+      });
+    });
+
+    c.strokeStyle = p.ink;
+    c.lineWidth = 1.6;
+    c.strokeRect(gutter, TOP, column, Math.max(1, height - BOTTOM - TOP));
+  }
+
+  onMount(() => {
+    void document.fonts.ready.then(draw);
+  });
 </script>
 
-<div class="section" bind:clientHeight={height}>
+<div class="section" bind:clientHeight={height} bind:clientWidth={width}>
   <!-- The column repeats what the list says, so it is only for the eyes and the mouse. -->
-  <div class="column" aria-hidden="true" style:left="{gutter}px" style:width="{column}px">
-    {#each layered as r, i (r.key)}
-      <i
-        style:top="{layers[i]!.y0}px"
-        style:height="{layers[i]!.y1 - layers[i]!.y0}px"
-        style:background="var(--{r.layer!.rock})"
-      ></i>
-    {/each}
-  </div>
+  <canvas bind:this={canvas} aria-hidden="true" style:width="{left}px" style:height="{height}px"></canvas>
   <div
     class="list"
     style:left="{left}px"
@@ -80,16 +111,9 @@
     overflow: hidden;
   }
 
-  .column {
+  canvas {
     position: absolute;
-    top: 0;
-  }
-
-  .column i {
-    position: absolute;
-    right: 0;
-    left: 0;
-    box-shadow: inset 0 0 0 0.75px var(--ink);
+    inset: 0 auto auto 0;
   }
 
   .list {
