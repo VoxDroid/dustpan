@@ -1,11 +1,14 @@
 /** Draws a column of layers. */
 import type { Rock } from "../kinds";
+import { type Box, marks } from "./pattern";
 
 export interface Palette {
   paper: string;
   ink: string;
   mid: string;
   line: string;
+  mark: string;
+  faintMark: string;
   pigment: Record<Rock, string>;
 }
 
@@ -13,6 +16,8 @@ const ROCKS: Rock[] = [
   "schist", "brick", "shale", "pebble", "sand", "granite", "slate", "basalt",
   "lamina", "silt", "breccia", "block", "marl", "gneiss", "soil", "plain",
 ]; // prettier-ignore
+
+const GROUND = new Set<Rock>(["soil", "plain"]);
 
 export function palette(of: Element): Palette {
   const css = getComputedStyle(of);
@@ -22,6 +27,8 @@ export function palette(of: Element): Palette {
     ink: get("--ink"),
     mid: get("--mid"),
     line: get("--line"),
+    mark: get("--mark"),
+    faintMark: get("--faint-mark"),
     pigment: Object.fromEntries(ROCKS.map((rock) => [rock, get(`--${rock}`)])) as Record<Rock, string>,
   };
 }
@@ -47,13 +54,27 @@ export interface LayerLook {
   y1: number;
 }
 
+/** Fills a box with a rock: its colour, and its marks in ink. */
+function paint(c: CanvasRenderingContext2D, p: Palette, rock: Rock, box: Box, marked: boolean) {
+  c.fillStyle = p.pigment[rock];
+  c.fillRect(box.x, box.y, box.w, box.h);
+  if (!marked) return;
+  const { lines, dots } = marks(rock, box);
+  c.strokeStyle = c.fillStyle = GROUND.has(rock) ? p.faintMark : p.mark;
+  c.lineWidth = 0.85;
+  c.stroke(lines);
+  c.fill(dots);
+}
+
 export function drawLayer(c: CanvasRenderingContext2D, p: Palette, x: number, w: number, layer: LayerLook) {
   const h = layer.y1 - layer.y0;
   if (h <= 0) return;
   const shape = new Path2D();
   shape.rect(x, layer.y0, w, h);
-  c.fillStyle = p.pigment[layer.rock];
-  c.fill(shape);
+  c.save();
+  c.clip(shape);
+  paint(c, p, layer.rock, { x, y: layer.y0 - 3, w, h: h + 6 }, h > 3);
+  c.restore();
   c.strokeStyle = p.ink;
   c.lineWidth = h > 4 ? 1 : 0.6;
   c.stroke(shape);
