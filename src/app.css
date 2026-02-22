@@ -10,6 +10,8 @@
   --tape: #ff4b0f;
   --tape-ink: #1c0600;
   --tape-text: #bf3200;
+  --mark: rgb(31 26 18 / 0.52);
+  --faint-mark: rgb(31 26 18 / 0.27);
   --hover: rgb(31 26 18 / 0.05);
 
   --schist: #dc937c;
