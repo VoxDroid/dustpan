@@ -1,6 +1,6 @@
 /** Draws a column of layers. */
 import type { Rock } from "../kinds";
-import { type Box, marks } from "./pattern";
+import { type Box, marks, seedOf } from "./pattern";
 
 export interface Palette {
   paper: string;
@@ -50,16 +50,17 @@ export function prepare(canvas: HTMLCanvasElement, width: number, height: number
 
 export interface LayerLook {
   rock: Rock;
+  key: string;
   y0: number;
   y1: number;
 }
 
 /** Fills a box with a rock: its colour, and its marks in ink. */
-function paint(c: CanvasRenderingContext2D, p: Palette, rock: Rock, box: Box, marked: boolean) {
+function paint(c: CanvasRenderingContext2D, p: Palette, rock: Rock, box: Box, key: string, marked: boolean) {
   c.fillStyle = p.pigment[rock];
   c.fillRect(box.x, box.y, box.w, box.h);
   if (!marked) return;
-  const { lines, dots } = marks(rock, box);
+  const { lines, dots } = marks(rock, box, seedOf(key));
   c.strokeStyle = c.fillStyle = GROUND.has(rock) ? p.faintMark : p.mark;
   c.lineWidth = 0.85;
   c.stroke(lines);
@@ -73,7 +74,7 @@ export function drawLayer(c: CanvasRenderingContext2D, p: Palette, x: number, w:
   shape.rect(x, layer.y0, w, h);
   c.save();
   c.clip(shape);
-  paint(c, p, layer.rock, { x, y: layer.y0 - 3, w, h: h + 6 }, h > 3);
+  paint(c, p, layer.rock, { x, y: layer.y0 - 3, w, h: h + 6 }, layer.key, h > 3);
   c.restore();
   c.strokeStyle = p.ink;
   c.lineWidth = h > 4 ? 1 : 0.6;

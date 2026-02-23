@@ -1,5 +1,5 @@
 /**
- * Rock patterns, as on a geologist's log sheet. Every mark is placed at random, not repeated as a tile,
+ * Rock patterns, as on a geologist's log sheet. Every mark is placed by a seed, not repeated as a tile,
  * so that two layers of one kind look alike but never the same.
  */
 import type { Rock } from "../kinds";
@@ -9,6 +9,23 @@ export interface Box {
   y: number;
   w: number;
   h: number;
+}
+
+/** A small, fast, repeatable random source (mulberry32). */
+export function random(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function seedOf(text: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619);
+  return hash >>> 0;
 }
 
 type Marks = (path: Path2D, dots: Path2D, box: Box, next: () => number) => void;
@@ -49,9 +66,9 @@ const MARKS: Record<Rock, Marks> = {
 };
 
 /** The marks of one layer, to be stroked and filled inside its outline. */
-export function marks(rock: Rock, box: Box): { lines: Path2D; dots: Path2D } {
+export function marks(rock: Rock, box: Box, seed: number): { lines: Path2D; dots: Path2D } {
   const lines = new Path2D();
   const dots = new Path2D();
-  MARKS[rock](lines, dots, box, Math.random);
+  MARKS[rock](lines, dots, box, random(seed));
   return { lines, dots };
 }
