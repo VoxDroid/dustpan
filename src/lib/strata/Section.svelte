@@ -66,6 +66,7 @@
     layered.forEach((r, i) => {
       drawLayer(c, p, gutter, column, {
         rock: r.layer!.rock,
+        key: r.key,
         y0: top(i),
         y1: bottom(i),
       });
