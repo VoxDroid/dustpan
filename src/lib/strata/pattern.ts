@@ -30,6 +30,20 @@ export function seedOf(text: string): number {
 
 type Marks = (path: Path2D, dots: Path2D, box: Box, next: () => number) => void;
 
+const line = (p: Path2D, x0: number, y0: number, x1: number, y1: number) => {
+  p.moveTo(x0, y0);
+  p.lineTo(x1, y1);
+};
+
+/** Calls `at` for every cell of a grid that is a little out of line. */
+function scatter(b: Box, dx: number, dy: number, next: () => number, at: (x: number, y: number) => void) {
+  for (let row = 0, y = dy / 2; y < b.h + dy; row++, y += dy) {
+    for (let x = row % 2 ? 0 : dx / 2; x < b.w + dx; x += dx) {
+      at(b.x + x + (next() - 0.5) * dx * 0.6, b.y + y + (next() - 0.5) * dy * 0.6);
+    }
+  }
+}
+
 const MARKS: Record<Rock, Marks> = {
   // Folded rock: long lines that buckle together.
   schist(p, _d, b, next) {
@@ -48,9 +62,27 @@ const MARKS: Record<Rock, Marks> = {
       }
     }
   },
-  brick() {},
-  shale() {},
-  pebble() {},
+  // Courses of blocks with uneven joints.
+  brick(p, _d, b, next) {
+    const course = 8;
+    for (let y = 0; y < b.h + course; y += course) {
+      line(p, b.x, b.y + y, b.x + b.w, b.y + y);
+      for (let x = next() * 16; x < b.w; x += 13 + next() * 9)
+        line(p, b.x + x, b.y + y, b.x + x, b.y + y + course);
+    }
+  },
+  // Short flat dashes.
+  shale(p, _d, b, next) {
+    scatter(b, 17, 5.5, next, (x, y) => line(p, x - 4 - next() * 2, y, x + 3 + next() * 3, y));
+  },
+  // Rounded stones of many sizes.
+  pebble(p, _d, b, next) {
+    scatter(b, 13, 11, next, (x, y) => {
+      const r = 1.6 + next() * 3.2;
+      p.moveTo(x + r, y);
+      p.ellipse(x, y, r, r * (0.65 + next() * 0.3), next() * 0.6 - 0.3, 0, Math.PI * 2);
+    });
+  },
   sand() {},
   granite() {},
   slate() {},
