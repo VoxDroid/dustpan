@@ -87,13 +87,32 @@ const MARKS: Record<Rock, Marks> = {
   granite() {},
   slate() {},
   basalt() {},
-  lamina() {},
-  silt() {},
+  // Thin beds of changing thickness.
+  lamina(p, _d, b, next) {
+    for (let y = 2; y < b.h; y += 1.8 + next() * 4.2) line(p, b.x, b.y + y, b.x + b.w, b.y + y);
+  },
+  silt(_p, d, b, next) {
+    scatter(b, 9, 6, next, (x, y) => {
+      d.rect(x, y, 1, 1);
+      d.rect(x + 2.6, y, 1, 1);
+    });
+  },
   breccia() {},
   block() {},
   marl() {},
   gneiss() {},
-  soil() {},
+  // Everything that is not a find: ground, with a few roots and stones.
+  soil(p, d, b, next) {
+    scatter(b, 8, 7, next, (x, y) => {
+      const what = next();
+      if (what < 0.5) d.rect(x, y, 1, 1);
+      else if (what > 0.965) {
+        const r = 1.5 + next() * 2;
+        p.moveTo(x + r, y);
+        p.ellipse(x, y, r, r * 0.7, 0, 0, Math.PI * 2);
+      }
+    });
+  },
   plain() {},
 };
 
