@@ -84,9 +84,41 @@ const MARKS: Record<Rock, Marks> = {
     });
   },
   sand() {},
-  granite() {},
-  slate() {},
-  basalt() {},
+  granite(p, d, b, next) {
+    scatter(b, 15, 13, next, (x, y) => {
+      if (next() < 0.3) return d.rect(x, y, 1.3, 1.3);
+      const r = 2 + next() * 1.2;
+      line(p, x - r, y, x + r, y);
+      line(p, x, y - r, x, y + r);
+    });
+  },
+  // Broken lines that all dip the same way.
+  slate(p, _d, b, next) {
+    for (let x = -b.h; x < b.w + 8; x += 5.5) {
+      let t = next() * 10;
+      while (t < b.h + 8) {
+        const run = 9 + next() * 22;
+        line(
+          p,
+          b.x + x + t,
+          b.y + b.h - t,
+          b.x + x + Math.min(t + run, b.h + 8),
+          b.y + b.h - Math.min(t + run, b.h + 8),
+        );
+        t += run + 3;
+      }
+    }
+  },
+  // Columns.
+  basalt(p, _d, b, next) {
+    for (let x = 3; x < b.w; x += 6 + next() * 2) {
+      for (let y = -next() * 20; y < b.h; ) {
+        const run = 14 + next() * 24;
+        line(p, b.x + x, b.y + Math.max(0, y), b.x + x, b.y + Math.min(b.h, y + run));
+        y += run + 2.5;
+      }
+    }
+  },
   // Thin beds of changing thickness.
   lamina(p, _d, b, next) {
     for (let y = 2; y < b.h; y += 1.8 + next() * 4.2) line(p, b.x, b.y + y, b.x + b.w, b.y + y);
@@ -99,8 +131,21 @@ const MARKS: Record<Rock, Marks> = {
   },
   breccia() {},
   block() {},
-  marl() {},
-  gneiss() {},
+  marl(p, _d, b, next) {
+    scatter(b, 13, 10, next, (x, y) => {
+      line(p, x - 2, y - 2, x + 2, y + 2);
+      line(p, x + 2, y - 2, x - 2, y + 2);
+    });
+  },
+  gneiss(p, d, b, next) {
+    const phase = next() * 6;
+    for (let y = 3; y < b.h + 4; y += 7) {
+      p.moveTo(b.x, b.y + y + Math.sin(phase + y) * 1.5);
+      for (let x = 6; x <= b.w + 6; x += 6)
+        p.lineTo(b.x + x, b.y + y + Math.sin(x * 0.09 + phase + y * 0.2) * 1.7);
+    }
+    scatter(b, 20, 14, next, (x, y) => d.rect(x, y, 2.4, 1.1));
+  },
   // Everything that is not a find: ground, with a few roots and stones.
   soil(p, d, b, next) {
     scatter(b, 8, 7, next, (x, y) => {
