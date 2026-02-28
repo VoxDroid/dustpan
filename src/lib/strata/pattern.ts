@@ -83,7 +83,9 @@ const MARKS: Record<Rock, Marks> = {
       p.ellipse(x, y, r, r * (0.65 + next() * 0.3), next() * 0.6 - 0.3, 0, Math.PI * 2);
     });
   },
-  sand() {},
+  sand(_p, d, b, next) {
+    scatter(b, 5.4, 5, next, (x, y) => d.rect(x, y, 0.9 + next() * 0.7, 0.9 + next() * 0.7));
+  },
   granite(p, d, b, next) {
     scatter(b, 15, 13, next, (x, y) => {
       if (next() < 0.3) return d.rect(x, y, 1.3, 1.3);
@@ -129,8 +131,25 @@ const MARKS: Record<Rock, Marks> = {
       d.rect(x + 2.6, y, 1, 1);
     });
   },
-  breccia() {},
-  block() {},
+  // Sharp fragments.
+  breccia(p, _d, b, next) {
+    scatter(b, 14, 11, next, (x, y) => {
+      const turn = next() * 6;
+      const r = 2.4 + next() * 2.6;
+      for (let i = 0; i <= 3; i++) {
+        const a = turn + (i % 3) * 2.1;
+        if (i) p.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.8);
+        else p.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.8);
+      }
+    });
+  },
+  block(p, _d, b, next) {
+    scatter(b, 17, 11, next, (x, y) => {
+      const w = 5 + next() * 6;
+      const h = 3 + next() * 3;
+      p.roundRect(x - w / 2, y - h / 2, w, h, 1.2);
+    });
+  },
   marl(p, _d, b, next) {
     scatter(b, 13, 10, next, (x, y) => {
       line(p, x - 2, y - 2, x + 2, y + 2);
