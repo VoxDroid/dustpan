@@ -66,13 +66,13 @@ export class Survey {
 
   readonly rows = $derived.by((): LogRow[] => {
     const out: LogRow[] = [];
-    (["safe", "check"] as const).forEach((level) => {
+    (["safe", "check"] as const).forEach((level, band) => {
       const finds = this.shown.filter((f) => f.level === level);
       if (!finds.length) return;
       const size = finds.reduce((sum, f) => sum + f.size, 0);
       out.push({ type: "head", key: `head-${level}`, height: 74, band: level, size, count: finds.length });
       for (const find of finds) {
-        const layer = { size: find.size, rock: rockOf(find.rule) };
+        const layer = { size: find.size, rock: rockOf(find.rule), band };
         out.push({ type: "find", key: keyOf(find), height: 54, layer, find });
       }
     });
