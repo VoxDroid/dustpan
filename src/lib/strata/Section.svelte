@@ -5,7 +5,7 @@
   export interface SectionRow {
     key: string;
     height: number;
-    layer?: { size: number; rock: Rock };
+    layer?: { size: number; rock: Rock; band: number };
   }
 </script>
 
@@ -37,13 +37,16 @@
   let colours: Palette | undefined;
 
   const layered = $derived(rows.filter((r) => r.layer));
-  const layers = $derived(
-    stack(
-      layered.map((r) => r.layer!.size),
-      TOP,
-      Math.max(TOP, height - BOTTOM),
-    ),
-  );
+  const bands = $derived.by(() => {
+    const out: { ids: number[]; sizes: number[] }[] = [];
+    layered.forEach((r, i) => {
+      const band = (out[r.layer!.band] ??= { ids: [], sizes: [] });
+      band.ids.push(i);
+      band.sizes.push(r.layer!.size);
+    });
+    return Array.from(out, (band) => band ?? { ids: [], sizes: [] });
+  });
+  const layers = $derived(stack(bands, TOP, Math.max(TOP, height - BOTTOM)));
   const left = $derived(gutter + column + 18);
 
   const top = (i: number) => layers[i]!.y0;
@@ -72,9 +75,15 @@
       });
     });
 
+    // The frame of each band.
     c.strokeStyle = p.ink;
     c.lineWidth = 1.6;
-    c.strokeRect(gutter, TOP, column, Math.max(1, height - BOTTOM - TOP));
+    for (const band of bands) {
+      if (!band.ids.length) continue;
+      const y0 = top(band.ids[0]!);
+      const y1 = bottom(band.ids[band.ids.length - 1]!);
+      c.strokeRect(gutter, y0, column, Math.max(1, y1 - y0));
+    }
   }
 
   onMount(() => {
