@@ -1,4 +1,4 @@
-/** Draws a column of layers. */
+/** Draws a column of layers and the ribbons that lead from them to their rows. */
 import type { Rock } from "../kinds";
 import { type Box, marks, seedOf } from "./pattern";
 
@@ -9,6 +9,7 @@ export interface Palette {
   line: string;
   mark: string;
   faintMark: string;
+  ribbon: number;
   pigment: Record<Rock, string>;
 }
 
@@ -29,6 +30,7 @@ export function palette(of: Element): Palette {
     line: get("--line"),
     mark: get("--mark"),
     faintMark: get("--faint-mark"),
+    ribbon: Number(get("--ribbon")),
     pigment: Object.fromEntries(ROCKS.map((rock) => [rock, get(`--${rock}`)])) as Record<Rock, string>,
   };
 }
@@ -79,4 +81,31 @@ export function drawLayer(c: CanvasRenderingContext2D, p: Palette, x: number, w:
   c.strokeStyle = p.ink;
   c.lineWidth = h > 4 ? 1 : 0.6;
   c.stroke(shape);
+}
+
+export interface RibbonLook {
+  rock: Rock;
+  x0: number;
+  x1: number;
+  a0: number;
+  a1: number;
+  b0: number;
+  b1: number;
+}
+
+/** The band of colour from a layer (a) to its row (b). */
+export function drawRibbon(c: CanvasRenderingContext2D, p: Palette, r: RibbonLook) {
+  const path = new Path2D();
+  path.moveTo(r.x0, r.a0);
+  path.lineTo(r.x1, r.b0);
+  path.lineTo(r.x1, r.b1);
+  path.lineTo(r.x0, r.a1);
+  path.closePath();
+  c.fillStyle = p.pigment[r.rock];
+  c.globalAlpha = p.ribbon;
+  c.fill(path);
+  c.globalAlpha = 1;
+  c.strokeStyle = p.line;
+  c.lineWidth = 0.6;
+  c.stroke(path);
 }
