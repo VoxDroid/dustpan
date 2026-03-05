@@ -11,7 +11,7 @@
 
 <script lang="ts" generics="Row extends SectionRow">
   import { onMount, type Snippet } from "svelte";
-  import { drawLayer, palette, prepare, type Palette } from "./draw";
+  import { drawLayer, drawRibbon, palette, prepare, type Palette } from "./draw";
   import { stack } from "./layout";
 
   interface Props {
@@ -29,13 +29,20 @@
 
   let width = $state(0);
   let height = $state(0);
+  let scroll = $state(0);
 
   const gutter = 16;
   const column = 128;
+  const ribbons = 148;
 
   let canvas: HTMLCanvasElement;
   let colours: Palette | undefined;
 
+  /** Where each row begins in the list. */
+  const offsets = $derived.by(() => {
+    let next = 0;
+    return rows.map((r) => (next += r.height) - r.height);
+  });
   const layered = $derived(rows.filter((r) => r.layer));
   const bands = $derived.by(() => {
     const out: { ids: number[]; sizes: number[] }[] = [];
@@ -47,13 +54,19 @@
     return Array.from(out, (band) => band ?? { ids: [], sizes: [] });
   });
   const layers = $derived(stack(bands, TOP, Math.max(TOP, height - BOTTOM)));
-  const left = $derived(gutter + column + 18);
+  const left = $derived(gutter + column + ribbons);
+
+  /** For every row the number of its layer, or -1. */
+  const layerOf = $derived.by(() => {
+    let next = 0;
+    return Int32Array.from(rows, (r) => (r.layer ? next++ : -1));
+  });
 
   const top = (i: number) => layers[i]!.y0;
   const bottom = (i: number) => layers[i]!.y1;
 
   $effect(() => {
-    void [width, height];
+    void [width, height, scroll];
     void layers;
     colours = palette(document.documentElement);
     draw();
@@ -62,6 +75,20 @@
   function draw() {
     if (!canvas || !width || !height || !colours) return;
     const c = prepare(canvas, left, height);
+    for (let i = 0; i < rows.length; i++) {
+      const layer = layerOf[i]!;
+      if (layer < 0) continue;
+      const y = offsets[i]! - scroll;
+      drawRibbon(c, colours, {
+        rock: rows[i]!.layer!.rock,
+        x0: gutter + column,
+        x1: left,
+        a0: top(layer),
+        a1: bottom(layer),
+        b0: y,
+        b1: y + rows[i]!.height,
+      });
+    }
     drawStone(c, colours);
   }
 
@@ -97,6 +124,7 @@
   <div
     class="list"
     style:left="{left}px"
+    onscroll={(event) => (scroll = event.currentTarget.scrollTop)}
     {onkeydown}
     tabindex="0"
     role="listbox"
