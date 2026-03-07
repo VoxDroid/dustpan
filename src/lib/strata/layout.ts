@@ -31,3 +31,39 @@ export function stack(bands: Band[], top: number, bottom: number, gap = 12): Lay
   }
   return out;
 }
+
+/** Offsets of rows with different heights, and which of them are in view. */
+export class Rows {
+  readonly offsets: Float64Array;
+
+  constructor(heights: readonly number[]) {
+    this.offsets = new Float64Array(heights.length + 1);
+    heights.forEach((height, i) => (this.offsets[i + 1] = this.offsets[i]! + height));
+  }
+
+  get length() {
+    return this.offsets.length - 1;
+  }
+
+  get height() {
+    return this.offsets[this.length]!;
+  }
+
+  /** The row at a height, found by halving. */
+  at(y: number): number {
+    let low = 0;
+    let high = this.length - 1;
+    while (low < high) {
+      const middle = (low + high + 1) >> 1;
+      if (this.offsets[middle]! <= y) low = middle;
+      else high = middle - 1;
+    }
+    return Math.max(0, low);
+  }
+
+  /** First and one past the last row that touch the view. */
+  within(top: number, height: number): [number, number] {
+    if (!this.length) return [0, 0];
+    return [this.at(top), Math.min(this.length, this.at(top + height) + 1)];
+  }
+}
