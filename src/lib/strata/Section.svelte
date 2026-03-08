@@ -12,7 +12,7 @@
 <script lang="ts" generics="Row extends SectionRow">
   import { onMount, type Snippet } from "svelte";
   import { drawLayer, drawRibbon, palette, prepare, type Palette } from "./draw";
-  import { stack } from "./layout";
+  import { Rows, stack } from "./layout";
 
   interface Props {
     rows: Row[];
@@ -38,11 +38,8 @@
   let canvas: HTMLCanvasElement;
   let colours: Palette | undefined;
 
-  /** Where each row begins in the list. */
-  const offsets = $derived.by(() => {
-    let next = 0;
-    return rows.map((r) => (next += r.height) - r.height);
-  });
+  const spots = $derived(new Rows(rows.map((r) => r.height)));
+  const view = $derived(spots.within(scroll, height));
   const layered = $derived(rows.filter((r) => r.layer));
   const bands = $derived.by(() => {
     const out: { ids: number[]; sizes: number[] }[] = [];
@@ -75,10 +72,11 @@
   function draw() {
     if (!canvas || !width || !height || !colours) return;
     const c = prepare(canvas, left, height);
-    for (let i = 0; i < rows.length; i++) {
+    const [first, last] = view;
+    for (let i = Math.max(0, first - 1); i < Math.min(rows.length, last + 1); i++) {
       const layer = layerOf[i]!;
       if (layer < 0) continue;
-      const y = offsets[i]! - scroll;
+      const y = spots.offsets[i]! - scroll;
       drawRibbon(c, colours, {
         rock: rows[i]!.layer!.rock,
         x0: gutter + column,
@@ -132,7 +130,7 @@
     aria-multiselectable="true"
     aria-activedescendant={cursor ? `row-${cursor}` : undefined}
   >
-    <div>
+    <div style:height="{spots.height + 28}px">
       {#each rows as item, i (item.key)}
         <div class="row" role="presentation" style:height="{item.height}px">
           {@render row(item, i)}
