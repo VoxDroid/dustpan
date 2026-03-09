@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { stack } from "./layout";
+import { Rows, stack } from "./layout";
 
 describe("the column", () => {
   it("is true to size", () => {
@@ -24,5 +24,22 @@ describe("the column", () => {
   it("survives emptiness", () => {
     expect(stack([], 0, 400)).toEqual([]);
     expect(stack([{ ids: [1], sizes: [0] }], 0, 400)).toEqual([{ id: 1, y0: 0, y1: 0 }]);
+  });
+});
+
+describe("the rows", () => {
+  const rows = new Rows([74, 54, 54, 54, 74, 48]);
+
+  it("knows what is in view", () => {
+    expect(rows.height).toBe(358);
+    expect(rows.within(0, 100)).toEqual([0, 2]);
+    expect(rows.within(130, 60)).toEqual([2, 4]);
+    expect(rows.within(350, 100)).toEqual([5, 6]);
+    expect(new Rows([]).within(0, 100)).toEqual([0, 0]);
+  });
+
+  it("finds a row among very many at once", () => {
+    const many = new Rows(Array.from({ length: 100_000 }, () => 54));
+    expect(many.at(54 * 77_777 + 3)).toBe(77_777);
   });
 });
