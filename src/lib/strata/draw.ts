@@ -7,6 +7,7 @@ export interface Palette {
   ink: string;
   mid: string;
   line: string;
+  tape: string;
   mark: string;
   faintMark: string;
   ribbon: number;
@@ -28,6 +29,7 @@ export function palette(of: Element): Palette {
     ink: get("--ink"),
     mid: get("--mid"),
     line: get("--line"),
+    tape: get("--tape"),
     mark: get("--mark"),
     faintMark: get("--faint-mark"),
     ribbon: Number(get("--ribbon")),
@@ -55,6 +57,8 @@ export interface LayerLook {
   key: string;
   y0: number;
   y1: number;
+  /** 0 is solid rock, 1 is taken out. */
+  taken: number;
 }
 
 /** Fills a box with a rock: its colour, and its marks in ink. */
@@ -74,9 +78,25 @@ export function drawLayer(c: CanvasRenderingContext2D, p: Palette, x: number, w:
   if (h <= 0) return;
   const shape = new Path2D();
   shape.rect(x, layer.y0, w, h);
+  const solid = 1 - layer.taken;
   c.save();
   c.clip(shape);
-  paint(c, p, layer.rock, { x, y: layer.y0 - 3, w, h: h + 6 }, layer.key, h > 3);
+  if (solid > 0) {
+    c.globalAlpha = solid;
+    paint(c, p, layer.rock, { x, y: layer.y0 - 3, w, h: h + 6 }, layer.key, h > 3);
+  }
+  if (layer.taken > 0) {
+    // What is picked is gone from the column already: a hole, tied off with tape.
+    c.globalAlpha = layer.taken;
+    c.strokeStyle = p.tape;
+    c.lineWidth = 1.1;
+    c.beginPath();
+    for (let i = -h; i < w; i += 9) {
+      c.moveTo(x + i, layer.y1 + 3);
+      c.lineTo(x + i + h + 6, layer.y0 - 3);
+    }
+    c.stroke();
+  }
   c.restore();
   c.strokeStyle = p.ink;
   c.lineWidth = h > 4 ? 1 : 0.6;
@@ -91,6 +111,7 @@ export interface RibbonLook {
   a1: number;
   b0: number;
   b1: number;
+  taken: number;
 }
 
 /** The band of colour from a layer (a) to its row (b). */
@@ -102,10 +123,15 @@ export function drawRibbon(c: CanvasRenderingContext2D, p: Palette, r: RibbonLoo
   path.lineTo(r.x0, r.a1);
   path.closePath();
   c.fillStyle = p.pigment[r.rock];
-  c.globalAlpha = p.ribbon;
+  c.globalAlpha = p.ribbon * (1 - r.taken * 0.75);
   c.fill(path);
+  if (r.taken > 0) {
+    c.fillStyle = p.tape;
+    c.globalAlpha = r.taken * 0.2;
+    c.fill(path);
+  }
   c.globalAlpha = 1;
-  c.strokeStyle = p.line;
-  c.lineWidth = 0.6;
+  c.strokeStyle = r.taken > 0.5 ? p.tape : p.line;
+  c.lineWidth = r.taken > 0.5 ? 0.9 : 0.6;
   c.stroke(path);
 }
