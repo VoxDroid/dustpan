@@ -18,11 +18,13 @@
     rows: Row[];
     row: Snippet<[Row, number]>;
     label: string;
+    /** Rows that are drawn as taken out of the column. */
+    taken?: (key: string) => boolean;
     cursor?: string | null;
     onkeydown?: (event: KeyboardEvent) => void;
   }
 
-  let { rows, row, label, cursor = null, onkeydown }: Props = $props();
+  let { rows, row, label, taken = () => false, cursor = null, onkeydown }: Props = $props();
 
   const TOP = 10;
   const BOTTOM = 18;
@@ -61,9 +63,11 @@
 
   const top = (i: number) => layers[i]!.y0;
   const bottom = (i: number) => layers[i]!.y1;
+  const out = (i: number) => (taken(layered[i]!.key) ? 1 : 0);
 
   $effect(() => {
     void [width, height, scroll];
+    for (const r of layered) taken(r.key);
     void layers;
     colours = palette(document.documentElement);
     draw();
@@ -85,6 +89,7 @@
         a1: bottom(layer),
         b0: y,
         b1: y + rows[i]!.height,
+        taken: out(layer),
       });
     }
     drawStone(c, colours);
@@ -97,6 +102,7 @@
         key: r.key,
         y0: top(i),
         y1: bottom(i),
+        taken: out(i),
       });
     });
 

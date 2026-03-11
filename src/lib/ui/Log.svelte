@@ -65,7 +65,13 @@
     </div>
     <div class="middle">
       {#if survey.rows.length}
-        <Section rows={survey.rows} label="What can go" cursor={survey.cursor} {onkeydown}>
+        <Section
+          rows={survey.rows}
+          label="What can go"
+          taken={(key) => survey.picked.has(key)}
+          cursor={survey.cursor}
+          {onkeydown}
+        >
           {#snippet row(item)}<LogRow row={item} {survey} {now} />{/snippet}
         </Section>
       {:else if !survey.busy}
