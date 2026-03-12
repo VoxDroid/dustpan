@@ -59,16 +59,25 @@ export interface LayerLook {
   y1: number;
   /** 0 is solid rock, 1 is taken out. */
   taken: number;
+  strong: boolean;
 }
 
 /** Fills a box with a rock: its colour, and its marks in ink. */
-function paint(c: CanvasRenderingContext2D, p: Palette, rock: Rock, box: Box, key: string, marked: boolean) {
+function paint(
+  c: CanvasRenderingContext2D,
+  p: Palette,
+  rock: Rock,
+  box: Box,
+  key: string,
+  marked: boolean,
+  strong: boolean,
+) {
   c.fillStyle = p.pigment[rock];
   c.fillRect(box.x, box.y, box.w, box.h);
   if (!marked) return;
   const { lines, dots } = marks(rock, box, seedOf(key));
   c.strokeStyle = c.fillStyle = GROUND.has(rock) ? p.faintMark : p.mark;
-  c.lineWidth = 0.85;
+  c.lineWidth = strong ? 1.1 : 0.85;
   c.stroke(lines);
   c.fill(dots);
 }
@@ -83,7 +92,7 @@ export function drawLayer(c: CanvasRenderingContext2D, p: Palette, x: number, w:
   c.clip(shape);
   if (solid > 0) {
     c.globalAlpha = solid;
-    paint(c, p, layer.rock, { x, y: layer.y0 - 3, w, h: h + 6 }, layer.key, h > 3);
+    paint(c, p, layer.rock, { x, y: layer.y0 - 3, w, h: h + 6 }, layer.key, h > 3, layer.strong);
   }
   if (layer.taken > 0) {
     // What is picked is gone from the column already: a hole, tied off with tape.
@@ -99,7 +108,7 @@ export function drawLayer(c: CanvasRenderingContext2D, p: Palette, x: number, w:
   }
   c.restore();
   c.strokeStyle = p.ink;
-  c.lineWidth = h > 4 ? 1 : 0.6;
+  c.lineWidth = h > 4 ? (layer.strong ? 1.8 : 1) : 0.6;
   c.stroke(shape);
 }
 
@@ -112,6 +121,7 @@ export interface RibbonLook {
   b0: number;
   b1: number;
   taken: number;
+  strong: number;
 }
 
 /** The band of colour from a layer (a) to its row (b). */
@@ -123,11 +133,11 @@ export function drawRibbon(c: CanvasRenderingContext2D, p: Palette, r: RibbonLoo
   path.lineTo(r.x0, r.a1);
   path.closePath();
   c.fillStyle = p.pigment[r.rock];
-  c.globalAlpha = p.ribbon * (1 - r.taken * 0.75);
+  c.globalAlpha = p.ribbon * (1 - r.taken * 0.75) + r.strong * 0.22;
   c.fill(path);
   if (r.taken > 0) {
     c.fillStyle = p.tape;
-    c.globalAlpha = r.taken * 0.2;
+    c.globalAlpha = r.taken * (0.2 + r.strong * 0.12);
     c.fill(path);
   }
   c.globalAlpha = 1;
