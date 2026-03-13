@@ -64,9 +64,10 @@
   const top = (i: number) => layers[i]!.y0;
   const bottom = (i: number) => layers[i]!.y1;
   const out = (i: number) => (taken(layered[i]!.key) ? 1 : 0);
+  const strong = (i: number) => (layered[i]!.key === cursor ? 1 : 0);
 
   $effect(() => {
-    void [width, height, scroll];
+    void [width, height, cursor, scroll];
     for (const r of layered) taken(r.key);
     void layers;
     colours = palette(document.documentElement);
@@ -90,6 +91,7 @@
         b0: y,
         b1: y + rows[i]!.height,
         taken: out(layer),
+        strong: strong(layer),
       });
     }
     drawStone(c, colours);
@@ -103,6 +105,7 @@
         y0: top(i),
         y1: bottom(i),
         taken: out(i),
+        strong: strong(i) > 0.3,
       });
     });
 
