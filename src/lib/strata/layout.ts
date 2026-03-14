@@ -32,6 +32,17 @@ export function stack(bands: Band[], top: number, bottom: number, gap = 12): Lay
   return out;
 }
 
+/** Round steps for the ruler: about one mark every `apart` pixels. */
+export function ruler(total: number, pixels: number, apart = 64): number[] {
+  if (total <= 0 || pixels <= 0) return [];
+  const wanted = (total / pixels) * apart;
+  const unit = 1024 ** Math.max(0, Math.floor(Math.log(wanted) / Math.log(1024)));
+  const step = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1024].find((n) => n * unit >= wanted)! * unit;
+  const out: number[] = [];
+  for (let at = 0; at < total; at += step) out.push(at);
+  return out;
+}
+
 /** Offsets of rows with different heights, and which of them are in view. */
 export class Rows {
   readonly offsets: Float64Array;
