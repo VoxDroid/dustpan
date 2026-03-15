@@ -7,6 +7,12 @@
     height: number;
     layer?: { size: number; rock: Rock; band: number };
   }
+
+  export interface RulerMark {
+    /** How much lies above the mark. */
+    at: number;
+    text: string;
+  }
 </script>
 
 <script lang="ts" generics="Row extends SectionRow">
@@ -21,10 +27,11 @@
     /** Rows that are drawn as taken out of the column. */
     taken?: (key: string) => boolean;
     cursor?: string | null;
+    marks?: RulerMark[];
     onkeydown?: (event: KeyboardEvent) => void;
   }
 
-  let { rows, row, label, taken = () => false, cursor = null, onkeydown }: Props = $props();
+  let { rows, row, label, taken = () => false, cursor = null, marks = [], onkeydown }: Props = $props();
 
   const TOP = 10;
   const BOTTOM = 18;
@@ -33,7 +40,7 @@
   let height = $state(0);
   let scroll = $state(0);
 
-  const gutter = 16;
+  const gutter = 78;
   const column = 128;
   const ribbons = 148;
 
@@ -67,7 +74,7 @@
   const strong = (i: number) => (layered[i]!.key === cursor ? 1 : 0);
 
   $effect(() => {
-    void [width, height, cursor, scroll];
+    void [width, height, marks, cursor, scroll];
     for (const r of layered) taken(r.key);
     void layers;
     colours = palette(document.documentElement);
@@ -117,6 +124,27 @@
       const y0 = top(band.ids[0]!);
       const y1 = bottom(band.ids[band.ids.length - 1]!);
       c.strokeRect(gutter, y0, column, Math.max(1, y1 - y0));
+    }
+    ruler(c, p, gutter);
+  }
+
+  function ruler(c: CanvasRenderingContext2D, p: Palette, x: number) {
+    const total = layered.reduce((sum, r) => sum + r.layer!.size, 0);
+    if (!total) return;
+    c.font = "12px Segoe UI";
+    c.textAlign = "right";
+    c.textBaseline = "middle";
+    c.fillStyle = p.mid;
+    let sum = 0;
+    let i = 0;
+    for (const mark of marks) {
+      while (i < layered.length - 1 && sum + layered[i]!.layer!.size <= mark.at)
+        sum += layered[i++]!.layer!.size;
+      const y0 = top(i);
+      const y1 = bottom(i);
+      const y = y0 + ((mark.at - sum) / layered[i]!.layer!.size) * (y1 - y0);
+      c.fillRect(x - 8, Math.round(y), 7, 1);
+      c.fillText(mark.text, x - 13, y + 0.5);
     }
   }
 

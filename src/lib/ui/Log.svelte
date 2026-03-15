@@ -1,18 +1,27 @@
 <script lang="ts">
   import { count, shorten, size } from "../format";
-  import Section from "../strata/Section.svelte";
+  import { ruler } from "../strata/layout";
+  import Section, { type RulerMark } from "../strata/Section.svelte";
   import type { Order, Survey } from "../survey.svelte";
   import LogRow from "./LogRow.svelte";
   import Pan from "./Pan.svelte";
 
   let { survey }: { survey: Survey } = $props();
 
+  let tall = $state(0);
   const now = Date.now();
 
   const ORDERS: [Order, string][] = [
     ["size", "size"],
     ["age", "age"],
   ];
+
+  const layered = $derived(survey.rows.filter((r) => r.type === "find"));
+  const shownSize = $derived(layered.reduce((sum, r) => sum + r.find.size, 0));
+
+  const marks = $derived(
+    ruler(shownSize, tall).map((at): RulerMark => ({ at, text: at ? size(at).replace(/\.0 /, " ") : "0" })),
+  );
 
   function onkeydown(event: KeyboardEvent) {
     const move: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
@@ -63,13 +72,14 @@
         {/if}
       </div>
     </div>
-    <div class="middle">
+    <div class="middle" bind:clientHeight={tall}>
       {#if survey.rows.length}
         <Section
           rows={survey.rows}
           label="What can go"
           taken={(key) => survey.picked.has(key)}
           cursor={survey.cursor}
+          {marks}
           {onkeydown}
         >
           {#snippet row(item)}<LogRow row={item} {survey} {now} />{/snippet}
