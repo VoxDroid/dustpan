@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Rows, stack } from "./layout";
+import { Rows, ruler, stack } from "./layout";
 
 describe("the column", () => {
   it("is true to size", () => {
@@ -24,6 +24,14 @@ describe("the column", () => {
   it("survives emptiness", () => {
     expect(stack([], 0, 400)).toEqual([]);
     expect(stack([{ ids: [1], sizes: [0] }], 0, 400)).toEqual([{ id: 1, y0: 0, y1: 0 }]);
+  });
+});
+
+describe("the ruler", () => {
+  it("has round steps", () => {
+    const GB = 1024 ** 3;
+    expect(ruler(141 * GB, 640).map((at) => at / GB)).toEqual([0, 20, 40, 60, 80, 100, 120, 140]);
+    expect(ruler(0, 640)).toEqual([]);
   });
 });
 
