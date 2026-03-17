@@ -36,9 +36,10 @@
       <Explore {survey} />
     {:else if survey.step === "start"}
       <Start {survey} />
-    {:else}
+    {:else if survey.step === "log"}
       <Log {survey} />
-      {#if survey.step !== "log"}<Review {survey} />{/if}
+    {:else}
+      <Review {survey} />
     {/if}
   </div>
 </div>

@@ -37,7 +37,7 @@
 <div class="log">
   <main>
     <div class="top" aria-live="polite">
-      {#if survey.busy && survey.step === "log"}
+      {#if survey.busy}
         <h1>{size(survey.total)} <span>so far</span></h1>
         <p class="busy">
           {count(survey.progress.files)} files seen, {size(survey.progress.bytes)}
