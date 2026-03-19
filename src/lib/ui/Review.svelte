@@ -1,11 +1,31 @@
 <script lang="ts">
+  import type { Checked, Find } from "../contract";
   import { size, things } from "../format";
-  import type { Survey } from "../survey.svelte";
+  import { rockOf } from "../kinds";
+  import Section, { type SectionRow } from "../strata/Section.svelte";
+  import { keyOf, type Outcome, type Survey } from "../survey.svelte";
 
   let { survey }: { survey: Survey } = $props();
 
+  type Row = SectionRow & { find: Find; checked: Checked | null; outcome: Outcome | null };
+
   const reviewing = $derived(survey.step === "review");
+
   const checks = $derived(new Map(survey.checked?.map((c) => [c.id, c])));
+  const rows = $derived.by((): Row[] => {
+    const list = reviewing
+      ? survey.picks.map((find) => ({ find, outcome: null as Outcome | null }))
+      : survey.outcomes.map((outcome) => ({ find: outcome.find, outcome }));
+    return list.map(({ find, outcome }) => ({
+      key: keyOf(find),
+      height: 60,
+      layer: { size: find.size, rock: rockOf(find.rule), band: 0 },
+      find,
+      checked: reviewing ? (checks.get(find.id) ?? null) : null,
+      outcome,
+    }));
+  });
+
   const parts = $derived(survey.goes.reduce((sum, f) => sum + f.parts, 0));
   const stays = $derived(survey.checked?.filter((c) => c.why).length ?? 0);
   const gone = $derived(survey.outcomes.reduce((sum, o) => sum + o.size, 0));
@@ -31,25 +51,30 @@
       {/if}
     </div>
     <div class="middle">
-      <ul>
-        {#if reviewing}
-          {#each survey.picks as find (find.id)}
-            <li>
-              <span>{find.name}<small>{find.place}</small></span>
-              <em>{checks.get(find.id)?.why ?? ""}</em>
-              <b>{size(find.size)}</b>
-            </li>
-          {/each}
-        {:else}
-          {#each survey.outcomes as outcome (outcome.find.id)}
-            <li>
-              <span>{outcome.find.name}<small>{outcome.find.place}</small></span>
-              <em>{outcome.state === "gone" ? "In the Recycle Bin" : outcome.text}</em>
-              <b>{size(outcome.find.size)}</b>
-            </li>
-          {/each}
-        {/if}
-      </ul>
+      <Section
+        {rows}
+        label="What goes"
+        taken={(key) => {
+          const row = rows.find((r) => r.key === key);
+          return !row?.outcome && !!row?.checked?.why;
+        }}
+      >
+        {#snippet row(item)}
+          <div class="row">
+            <div class="what">
+              <b>{item.find.name}</b><span>{item.find.place}</span>
+            </div>
+            <div class="state" aria-live="polite">
+              {#if item.outcome}
+                {item.outcome.state === "gone" ? "In the Recycle Bin" : item.outcome.text}
+              {:else}
+                {item.checked?.why ?? ""}
+              {/if}
+            </div>
+            <div class="size">{size(item.find.size)}</div>
+          </div>
+        {/snippet}
+      </Section>
     </div>
   </main>
 
@@ -106,8 +131,7 @@
 
   h1 span,
   .top p,
-  .sub,
-  small {
+  .sub {
     color: var(--mid);
   }
 
@@ -122,43 +146,47 @@
     min-height: 0;
   }
 
-  ul {
-    overflow-y: auto;
-    height: 100%;
-    margin: 0;
-    padding: 0 22px 0 26px;
-    list-style: none;
-  }
-
-  li {
+  .row {
     display: grid;
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 84px;
-    gap: 14px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 176px) 92px;
+    gap: 16px;
     align-items: center;
-    padding: 7px 0;
+    height: 100%;
+    padding: 0 22px 0 14px;
     border-top: 1px solid var(--line);
   }
 
-  li span,
-  small {
+  .what {
+    min-width: 0;
+  }
+
+  .what b,
+  .what span {
     display: block;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  small {
-    font-size: 13.5px;
-  }
-
-  em {
-    color: var(--tape-text);
-    font-size: 13.5px;
-    font-style: normal;
-  }
-
-  li b {
+  .what b {
+    font-size: 18px;
     font-weight: 500;
+    line-height: 1.2;
+  }
+
+  .what span {
+    color: var(--mid);
+    font-size: 13px;
+  }
+
+  .state {
+    color: var(--tape-text);
+    font-size: 14px;
+    line-height: 1.25;
+  }
+
+  .size {
+    font-size: 21px;
     text-align: right;
   }
 
