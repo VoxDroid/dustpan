@@ -31,6 +31,19 @@
   const gone = $derived(survey.outcomes.reduce((sum, o) => sum + o.size, 0));
   const kept = $derived(survey.outcomes.filter((o) => o.state === "stayed" || o.state === "part"));
   const ready = $derived(survey.goes.length > 0);
+
+  const word = (row: Row) => {
+    if (row.outcome) {
+      const { state, text, gone: n } = row.outcome;
+      if (state === "waiting") return "";
+      if (state === "gone") return "In the Recycle Bin";
+      if (state === "part") return `${things(n)} gone. ${text}`;
+      return `Stays: ${text}`;
+    }
+    if (!row.checked) return "Looking again";
+    if (row.checked.why) return `Stays: ${row.checked.why}`;
+    return "As you saw it";
+  };
 </script>
 
 <div class="review">
@@ -60,17 +73,16 @@
         }}
       >
         {#snippet row(item)}
-          <div class="row">
+          {@const stay =
+            !!item.checked?.why || item.outcome?.state === "stayed" || item.outcome?.state === "part"}
+          <div class={["row", { stay, over: item.outcome?.state === "gone" }]}>
             <div class="what">
-              <b>{item.find.name}</b><span>{item.find.place}</span>
+              <b>{item.find.name}</b><span>
+                {#if item.find.title !== item.find.name}<i>{item.find.title}</i>{/if}
+                {item.find.place}
+              </span>
             </div>
-            <div class="state" aria-live="polite">
-              {#if item.outcome}
-                {item.outcome.state === "gone" ? "In the Recycle Bin" : item.outcome.text}
-              {:else}
-                {item.checked?.why ?? ""}
-              {/if}
-            </div>
+            <div class="state" aria-live="polite">{word(item)}</div>
             <div class="size">{size(item.find.size)}</div>
           </div>
         {/snippet}
@@ -154,6 +166,7 @@
     height: 100%;
     padding: 0 22px 0 14px;
     border-top: 1px solid var(--line);
+    transition: opacity 0.3s;
   }
 
   .what {
@@ -179,10 +192,25 @@
     font-size: 13px;
   }
 
+  .what i {
+    margin-right: 5px;
+    color: var(--ink);
+    font-style: normal;
+  }
+
   .state {
-    color: var(--tape-text);
     font-size: 14px;
     line-height: 1.25;
+  }
+
+  .stay .state {
+    color: var(--tape-text);
+  }
+
+  .stay .size,
+  .over .what,
+  .over .size {
+    opacity: 0.45;
   }
 
   .size {
