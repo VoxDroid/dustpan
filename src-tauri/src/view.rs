@@ -143,11 +143,19 @@ pub enum ScanEvent {
     },
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Way {
+    Recycle,
+    Delete,
+}
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Checked {
     pub id: u32,
     pub why: String,
+    pub goes: Way,
 }
 
 #[derive(Debug, Serialize)]

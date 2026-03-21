@@ -5,13 +5,15 @@ use std::time::Instant;
 
 use dustpan_core::biggest::{self, NodeView, Tree, TreeError};
 use dustpan_core::report::{self, Row};
-use dustpan_core::{paths, scan as scan_folder, scan_homes, Answer, Cleaner, Examiner, Outcome, Progress};
+use dustpan_core::{
+    paths, scan as scan_folder, scan_homes, Answer, Cleaner, Examiner, Level, Outcome, Progress,
+};
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
 use crate::session::{token, Pending, Session};
-use crate::view::{Checked, CleanEvent, Find, Folder, Overview, Part, Rest, Review, ScanEvent};
+use crate::view::{Checked, CleanEvent, Find, Folder, Overview, Part, Rest, Review, ScanEvent, Way};
 
 type Answered<T> = Result<T, String>;
 
@@ -141,11 +143,11 @@ fn real_folders(examiner: &Examiner, asked: Vec<String>) -> Answered<Vec<String>
 }
 
 #[tauri::command]
-pub async fn review(app: AppHandle, ids: Vec<u32>) -> Answered<Review> {
-    away(app, move |session| look_again(session, &ids)).await
+pub async fn review(app: AppHandle, ids: Vec<u32>, permanent: bool) -> Answered<Review> {
+    away(app, move |session| look_again(session, &ids, permanent)).await
 }
 
-pub fn look_again(session: &Session, ids: &[u32]) -> Answered<Review> {
+pub fn look_again(session: &Session, ids: &[u32], permanent: bool) -> Answered<Review> {
     let examiner = session.computer.examiner()?;
     let rows: Vec<(u32, Row)> = {
         let mut state = session.state();
@@ -157,6 +159,11 @@ pub fn look_again(session: &Session, ids: &[u32]) -> Answered<Review> {
     let mut items = Vec::new();
     let mut allowed = Vec::new();
     for (id, row) in rows {
+        let goes = if permanent && row.rule().level == Level::Safe {
+            Way::Delete
+        } else {
+            Way::Recycle
+        };
         let mut why = String::new();
         let mut fine = Vec::new();
         for find in row.finds {
@@ -169,12 +176,13 @@ pub fn look_again(session: &Session, ids: &[u32]) -> Answered<Review> {
             why.clear();
             allowed.push((id, fine));
         }
-        items.push(Checked { id, why });
+        items.push(Checked { id, why, goes });
     }
     let token = token();
     session.state().pending = Some(Pending {
         token: token.clone(),
         items: allowed,
+        permanent,
     });
     Ok(Review { token, items })
 }
@@ -208,7 +216,7 @@ pub fn clean_up(session: &Session, token: &str, tell: &dyn Fn(CleanEvent)) -> An
     let examiner = session.computer.examiner()?;
     let cleaner = Cleaner::new(&examiner, &*session.computer.history, &*session.computer.hands);
     for (id, finds) in pending.items {
-        let (outcomes, note) = match cleaner.clean(&finds, false, &|_| (), &session.cancel) {
+        let (outcomes, note) = match cleaner.clean(&finds, pending.permanent, &|_| (), &session.cancel) {
             Ok(outcomes) => (outcomes, String::new()),
             Err(stopped) => (stopped.outcomes, stopped.message),
         };
@@ -421,7 +429,7 @@ mod tests {
     fn a_review_is_good_for_one_cleaning_of_what_it_allowed() {
         let (session, finds) = scanned();
         let kettle = id(&finds, "kettle", "rust-target");
-        let review = look_again(&session, &[kettle, 999_999]).unwrap();
+        let review = look_again(&session, &[kettle, 999_999], false).unwrap();
         assert_eq!(
             review.items.len(),
             1,
@@ -444,17 +452,31 @@ mod tests {
     fn a_new_review_makes_the_old_one_worthless() {
         let (session, finds) = scanned();
         let kettle = [id(&finds, "kettle", "rust-target")];
-        let first = look_again(&session, &kettle).unwrap();
-        let second = look_again(&session, &kettle).unwrap();
+        let first = look_again(&session, &kettle, false).unwrap();
+        let second = look_again(&session, &kettle, false).unwrap();
         assert_ne!(first.token, second.token);
         assert!(clean_all(&session, &first.token).is_err());
+    }
+
+    #[test]
+    fn only_safe_things_are_ever_deleted_for_good() {
+        let (session, finds) = scanned();
+        let ids = [
+            id(&finds, "kettle", "rust-target"),
+            id(&finds, "plotter", "python-venv"),
+        ];
+        let review = look_again(&session, &ids, true).unwrap();
+        assert_eq!(
+            review.items.iter().map(|i| i.goes).collect::<Vec<_>>(),
+            [Way::Delete, Way::Recycle]
+        );
     }
 
     #[test]
     fn many_small_things_go_as_one() {
         let (session, finds) = scanned();
         let temp = finds.iter().find(|f| f.parts == 1204).unwrap().id;
-        let review = look_again(&session, &[temp]).unwrap();
+        let review = look_again(&session, &[temp], false).unwrap();
         assert_eq!(
             clean_all(&session, &review.token).unwrap(),
             [(temp, true, 1204, String::new())]

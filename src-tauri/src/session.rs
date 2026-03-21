@@ -17,6 +17,7 @@ use crate::computer::Computer;
 pub struct Pending {
     pub token: String,
     pub items: Vec<(u32, Vec<dustpan_core::Find>)>,
+    pub permanent: bool,
 }
 
 #[derive(Default)]
