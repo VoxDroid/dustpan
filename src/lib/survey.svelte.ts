@@ -46,6 +46,7 @@ export class Survey {
   picked = new SvelteSet<string>();
   cursor = $state<string | null>(null);
 
+  permanent = $state(false);
   checked = $state.raw<Checked[] | null>(null);
   outcomes = $state<Outcome[]>([]);
   private token = "";
@@ -153,6 +154,7 @@ export class Survey {
   async startReview() {
     this.view = "log";
     this.step = "review";
+    this.permanent = false;
     await this.check();
   }
 
@@ -162,13 +164,18 @@ export class Survey {
     this.checked = null;
     const ids = this.picks.map((f) => f.id);
     try {
-      const { token, items } = await this.engine.review(ids);
+      const { token, items } = await this.engine.review(ids, this.permanent);
       if (this.step !== "review") return;
       this.token = token;
       this.checked = items;
     } catch (error) {
       this.error = say(error);
     }
+  }
+
+  async setPermanent(permanent: boolean) {
+    this.permanent = permanent;
+    await this.check();
   }
 
   readonly goes = $derived.by(() => {

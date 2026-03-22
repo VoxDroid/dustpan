@@ -115,7 +115,7 @@ export function mockEngine(): Engine {
       return folder("C:\\");
     },
     folder: async (path) => folder(path),
-    async review(ids) {
+    async review(ids, permanent) {
       await wait(slow ? 1500 : 250);
       chosen = ids;
       return {
@@ -123,7 +123,8 @@ export function mockEngine(): Engine {
         items: ids.map((id) => {
           const find = finds.find((f) => f.id === id)!;
           const why = find.name === "lantern" ? "it changed after you saw it" : "";
-          return { id, why };
+          const goes = permanent && find.level === "safe" ? "delete" : "recycle";
+          return { id, why, goes };
         }),
       };
     },

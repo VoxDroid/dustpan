@@ -17,7 +17,7 @@ export async function connect(): Promise<Engine> {
     scan: (roots, on) => invoke("scan", { roots, events: listen<ScanEvent>(on) }),
     explore: (root) => invoke<Folder>("explore", { root }),
     folder: (path) => invoke<Folder>("folder", { path }),
-    review: (ids) => invoke<Review>("review", { ids }),
+    review: (ids, permanent) => invoke<Review>("review", { ids, permanent }),
     clean: (token, on) => invoke("clean", { token, events: listen<CleanEvent>(on) }),
     stop: () => invoke("stop"),
     chooseFolder: () => invoke<string | null>("choose_folder"),
