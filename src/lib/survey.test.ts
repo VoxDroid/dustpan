@@ -12,7 +12,11 @@ const kettle = find(1, "kettle", 600);
 const lantern = find(2, "lantern", 200);
 const plotter = find(3, "plotter", 100, { rule: "python-venv", title: "Python venv", level: "check" });
 
-const fine = (id: number): Checked => ({ id, why: "" });
+const fine = (id: number, permanent = false): Checked => ({
+  id,
+  why: "",
+  goes: permanent ? "delete" : "recycle",
+});
 
 function engine(over: Partial<Engine> = {}): Engine {
   return {
@@ -28,7 +32,10 @@ function engine(over: Partial<Engine> = {}): Engine {
     },
     explore: async () => folder("C:\\"),
     folder: async (path) => folder(path),
-    review: vi.fn(async (ids: number[]) => ({ token: "t", items: ids.map(fine) })),
+    review: vi.fn(async (ids: number[], permanent: boolean) => ({
+      token: "t",
+      items: ids.map((id) => fine(id, permanent)),
+    })),
     clean: vi.fn(async () => undefined),
     stop: vi.fn(async () => undefined),
     chooseFolder: async () => null,
@@ -146,6 +153,14 @@ describe("cleaning", () => {
     expect(survey.outcomes.map((o) => o.state)).toEqual(["gone"]);
     await survey.clean();
     expect(clean).toHaveBeenCalledTimes(1);
+  });
+
+  it("reviews again when the way it goes is changed", async () => {
+    const survey = await scanned();
+    survey.toggle(kettle);
+    await survey.startReview();
+    await survey.setPermanent(true);
+    expect(survey.checked).toEqual([fine(1, true)]);
   });
 
   it("keeps what did not go, with the reason, and what was not reached", async () => {
