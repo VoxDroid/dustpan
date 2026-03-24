@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Checked, Find } from "../contract";
-  import { size, things } from "../format";
+  import { count, size, things } from "../format";
   import { rockOf } from "../kinds";
   import Section, { type SectionRow } from "../strata/Section.svelte";
   import { keyOf, type Outcome, type Survey } from "../survey.svelte";
@@ -26,6 +26,9 @@
     }));
   });
 
+  const forGood = $derived(
+    survey.permanent ? survey.goes.filter((f) => f.level === "safe").reduce((sum, f) => sum + f.parts, 0) : 0,
+  );
   const parts = $derived(survey.goes.reduce((sum, f) => sum + f.parts, 0));
   const stays = $derived(survey.checked?.filter((c) => c.why).length ?? 0);
   const gone = $derived(survey.outcomes.reduce((sum, o) => sum + o.size, 0));
@@ -36,7 +39,8 @@
     if (row.outcome) {
       const { state, text, gone: n } = row.outcome;
       if (state === "waiting") return "";
-      if (state === "gone") return "In the Recycle Bin";
+      if (state === "gone")
+        return survey.permanent && row.find.level === "safe" ? "Deleted" : "In the Recycle Bin";
       if (state === "part") return `${things(n)} gone. ${text}`;
       return `Stays: ${text}`;
     }
@@ -99,10 +103,40 @@
             : ""}{:else}Looking again{/if}
       </p>
 
+      <fieldset>
+        <legend>Where it goes</legend>
+        <label>
+          <input
+            type="radio"
+            name="how"
+            checked={!survey.permanent}
+            onchange={() => survey.setPermanent(false)}
+          />
+          <span>
+            <b>To the Recycle Bin</b>You can bring it back. The space is free once you empty the bin.
+          </span>
+        </label>
+        <label>
+          <input
+            type="radio"
+            name="how"
+            checked={survey.permanent}
+            onchange={() => survey.setPermanent(true)}
+          />
+          <span>
+            <b>Deleted for good</b>Free at once, and only for what is safe.
+          </span>
+        </label>
+      </fieldset>
+
       {#if survey.error}<p class="error" role="alert">{survey.error}</p>{/if}
       <div class="acts">
         <button class="act" disabled={!ready} onclick={() => survey.clean()}>
-          Move {things(parts)} to the bin
+          {forGood === 0
+            ? `Move ${things(parts)} to the bin`
+            : parts === forGood
+              ? `Delete ${things(parts)}`
+              : `Delete ${count(forGood)}, recycle ${count(parts - forGood)}`}
         </button>
         <button class="quiet" onclick={() => survey.back()}>Back to the list</button>
       </div>
@@ -231,6 +265,36 @@
     font-size: 54px;
     font-weight: 400;
     line-height: 0.95;
+  }
+
+  fieldset {
+    margin: 28px 0 0;
+    padding: 0;
+    border: 0;
+  }
+
+  legend {
+    padding: 0;
+    color: var(--mid);
+    font-size: 13.5px;
+    font-weight: 500;
+  }
+
+  fieldset label {
+    display: grid;
+    grid-template-columns: 20px 1fr;
+    gap: 11px;
+    margin-top: 12px;
+    color: var(--mid);
+    font-size: 14px;
+    line-height: 1.35;
+  }
+
+  fieldset b {
+    display: block;
+    color: var(--ink);
+    font-size: 17px;
+    font-weight: 500;
   }
 
   .error {
