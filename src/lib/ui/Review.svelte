@@ -31,6 +31,7 @@
   );
   const parts = $derived(survey.goes.reduce((sum, f) => sum + f.parts, 0));
   const stays = $derived(survey.checked?.filter((c) => c.why).length ?? 0);
+  const looks = $derived(survey.goes.filter((f) => f.level === "check").length);
   const gone = $derived(survey.outcomes.reduce((sum, o) => sum + o.size, 0));
   const kept = $derived(survey.outcomes.filter((o) => o.state === "stayed" || o.state === "part"));
   const ready = $derived(survey.goes.length > 0);
@@ -46,7 +47,8 @@
     }
     if (!row.checked) return "Looking again";
     if (row.checked.why) return `Stays: ${row.checked.why}`;
-    return "As you saw it";
+    if (!survey.permanent) return "As you saw it";
+    return row.checked.goes === "delete" ? "Goes for good" : "Goes to the bin";
   };
 </script>
 
@@ -124,7 +126,9 @@
             onchange={() => survey.setPermanent(true)}
           />
           <span>
-            <b>Deleted for good</b>Free at once, and only for what is safe.
+            <b>Deleted for good</b>Free at once, and only for what is safe.{looks
+              ? ` What needs a look still goes to the bin.`
+              : ""}
           </span>
         </label>
       </fieldset>
