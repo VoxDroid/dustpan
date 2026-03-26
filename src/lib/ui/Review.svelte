@@ -301,6 +301,19 @@
     font-weight: 500;
   }
 
+  input[type="radio"] {
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    margin: 2px 0 0;
+    border: 1.5px solid var(--mid);
+    border-radius: 50%;
+  }
+
+  input[type="radio"]:checked {
+    border: 5.5px solid var(--ink);
+  }
+
   .error {
     margin-top: 18px;
     color: var(--tape-text);
