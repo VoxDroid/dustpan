@@ -10,6 +10,7 @@
   type Row = SectionRow & { find: Find; checked: Checked | null; outcome: Outcome | null };
 
   const reviewing = $derived(survey.step === "review");
+  let sure = $state(false);
 
   const checks = $derived(new Map(survey.checked?.map((c) => [c.id, c])));
   const rows = $derived.by((): Row[] => {
@@ -123,7 +124,7 @@
             type="radio"
             name="how"
             checked={survey.permanent}
-            onchange={() => survey.setPermanent(true)}
+            onchange={() => ((sure = false), survey.setPermanent(true))}
           />
           <span>
             <b>Deleted for good</b>Free at once, and only for what is safe.{looks
@@ -135,12 +136,18 @@
 
       {#if survey.error}<p class="error" role="alert">{survey.error}</p>{/if}
       <div class="acts">
-        <button class="act" disabled={!ready} onclick={() => survey.clean()}>
-          {forGood === 0
-            ? `Move ${things(parts)} to the bin`
-            : parts === forGood
-              ? `Delete ${things(parts)}`
-              : `Delete ${count(forGood)}, recycle ${count(parts - forGood)}`}
+        <button
+          class="act"
+          disabled={!ready}
+          onclick={() => (survey.permanent && !sure ? (sure = true) : survey.clean())}
+        >
+          {survey.permanent && sure
+            ? "Yes, delete for good"
+            : forGood === 0
+              ? `Move ${things(parts)} to the bin`
+              : parts === forGood
+                ? `Delete ${things(parts)}`
+                : `Delete ${count(forGood)}, recycle ${count(parts - forGood)}`}
         </button>
         <button class="quiet" onclick={() => survey.back()}>Back to the list</button>
       </div>
