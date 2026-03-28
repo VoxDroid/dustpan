@@ -216,6 +216,7 @@ pub fn clean_up(session: &Session, token: &str, tell: &dyn Fn(CleanEvent)) -> An
     let examiner = session.computer.examiner()?;
     let cleaner = Cleaner::new(&examiner, &*session.computer.history, &*session.computer.hands);
     for (id, finds) in pending.items {
+        tell(CleanEvent::Working { id });
         let (outcomes, note) = match cleaner.clean(&finds, pending.permanent, &|_| (), &session.cancel) {
             Ok(outcomes) => (outcomes, String::new()),
             Err(stopped) => (stopped.outcomes, stopped.message),
