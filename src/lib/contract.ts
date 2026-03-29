@@ -54,6 +54,7 @@ export interface Review {
 }
 
 export type CleanEvent =
+  | { type: "working"; id: number }
   | {
       type: "result";
       id: number;

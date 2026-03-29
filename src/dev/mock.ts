@@ -132,6 +132,7 @@ export function mockEngine(): Engine {
       for (const id of chosen) {
         const find = finds.find((f) => f.id === id)!;
         if (find.name === "lantern") continue;
+        on({ type: "working", id });
         await wait(slow ? 1400 : 500);
         const refused = find.name === "plotter";
         on({

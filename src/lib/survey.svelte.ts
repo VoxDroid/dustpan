@@ -12,7 +12,7 @@ export type LogRow = SectionRow &
 
 export interface Outcome {
   find: Find;
-  state: "waiting" | "gone" | "part" | "stayed";
+  state: "waiting" | "working" | "gone" | "part" | "stayed";
   text: string;
   gone: number;
   size: number;
@@ -211,7 +211,7 @@ export class Survey {
       this.error = say(error);
     } finally {
       for (const o of this.outcomes) {
-        if (o.state === "waiting") {
+        if (o.state === "waiting" || o.state === "working") {
           o.state = "stayed";
           o.text ||= "It was not its turn yet.";
         }
@@ -228,10 +228,13 @@ export class Survey {
     if (event.type === "done") return;
     const outcome = byId.get(event.id);
     if (!outcome) return;
-    outcome.state = event.done ? "gone" : event.gone ? "part" : "stayed";
-    outcome.text = event.text;
-    outcome.gone = event.gone;
-    outcome.size = event.size;
+    if (event.type === "working") outcome.state = "working";
+    else {
+      outcome.state = event.done ? "gone" : event.gone ? "part" : "stayed";
+      outcome.text = event.text;
+      outcome.gone = event.gone;
+      outcome.size = event.size;
+    }
   }
 
   // ---- what fills the drive
