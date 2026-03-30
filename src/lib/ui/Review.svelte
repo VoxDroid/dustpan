@@ -35,12 +35,14 @@
   const looks = $derived(survey.goes.filter((f) => f.level === "check").length);
   const gone = $derived(survey.outcomes.reduce((sum, o) => sum + o.size, 0));
   const kept = $derived(survey.outcomes.filter((o) => o.state === "stayed" || o.state === "part"));
+  const working = $derived(survey.outcomes.find((o) => o.state === "working"));
   const ready = $derived(survey.goes.length > 0);
 
   const word = (row: Row) => {
     if (row.outcome) {
       const { state, text, gone: n } = row.outcome;
       if (state === "waiting") return "";
+      if (state === "working") return "Going";
       if (state === "gone")
         return survey.permanent && row.find.level === "safe" ? "Deleted" : "In the Recycle Bin";
       if (state === "part") return `${things(n)} gone. ${text}`;
@@ -61,6 +63,9 @@
         <p>Each one has just been looked at again. Nothing has been moved yet.</p>
       {:else if survey.step === "cleaning"}
         <h1>{size(gone)} <span>gone</span></h1>
+        <p>
+          {working ? `Now ${working.find.name}` : "Starting"}
+        </p>
       {:else}
         <h1>{size(gone)} <span>gone</span></h1>
         <p>
@@ -151,6 +156,12 @@
         </button>
         <button class="quiet" onclick={() => survey.back()}>Back to the list</button>
       </div>
+    {:else if survey.step === "cleaning"}
+      <h2>
+        {survey.outcomes.filter((o) => o.state !== "waiting" && o.state !== "working").length} of {survey
+          .outcomes.length}
+      </h2>
+      <p class="sub">Each one is checked once more right before it goes.</p>
     {:else}
       <h2>{size(gone)}</h2>
       <div class="acts">
