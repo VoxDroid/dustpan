@@ -133,6 +133,7 @@ describe("cleaning", () => {
 
   it("leaves out what the review turned down, and uses its token once", async () => {
     const clean = vi.fn(async (_token: string, on: (e: CleanEvent) => void) => {
+      on({ type: "working", id: 1 });
       on({ type: "result", id: 1, done: true, text: "", gone: 1, size: 600 });
       on({ type: "done" });
     });
