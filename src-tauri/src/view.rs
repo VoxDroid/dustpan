@@ -178,7 +178,9 @@ pub enum CleanEvent {
         gone: usize,
         size: u64,
     },
-    Done,
+    Done {
+        stopped: bool,
+    },
 }
 
 #[derive(Debug, Serialize)]

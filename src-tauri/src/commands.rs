@@ -216,6 +216,9 @@ pub fn clean_up(session: &Session, token: &str, tell: &dyn Fn(CleanEvent)) -> An
     let examiner = session.computer.examiner()?;
     let cleaner = Cleaner::new(&examiner, &*session.computer.history, &*session.computer.hands);
     for (id, finds) in pending.items {
+        if session.stopped() {
+            break;
+        }
         tell(CleanEvent::Working { id });
         let (outcomes, note) = match cleaner.clean(&finds, pending.permanent, &|_| (), &session.cancel) {
             Ok(outcomes) => (outcomes, String::new()),
@@ -237,7 +240,9 @@ pub fn clean_up(session: &Session, token: &str, tell: &dyn Fn(CleanEvent)) -> An
             size,
         });
     }
-    tell(CleanEvent::Done);
+    tell(CleanEvent::Done {
+        stopped: session.stopped(),
+    });
     Ok(())
 }
 
@@ -256,6 +261,7 @@ fn describe(outcomes: &[Outcome], wanted: usize, note: &str) -> String {
             )
         }
         Some(outcome) => outcome.text.clone(),
+        None if outcomes.len() < wanted => "stopped before it was its turn".into(),
         None => String::new(),
     }
 }
