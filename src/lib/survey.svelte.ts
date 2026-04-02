@@ -202,6 +202,7 @@ export class Survey {
     const byId = new Map(this.outcomes.map((o) => [o.find.id, o]));
     this.step = "cleaning";
     this.busy = true;
+    this.stopped = false;
     this.error = "";
     const token = this.token;
     this.token = "";
@@ -225,7 +226,10 @@ export class Survey {
   }
 
   private onClean(event: CleanEvent, byId: Map<number, Outcome>) {
-    if (event.type === "done") return;
+    if (event.type === "done") {
+      this.stopped = event.stopped;
+      return;
+    }
     const outcome = byId.get(event.id);
     if (!outcome) return;
     if (event.type === "working") outcome.state = "working";

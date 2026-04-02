@@ -129,9 +129,10 @@ export function mockEngine(): Engine {
       };
     },
     async clean(_token, on) {
+      stop = false;
       for (const id of chosen) {
         const find = finds.find((f) => f.id === id)!;
-        if (find.name === "lantern") continue;
+        if (find.name === "lantern" || stop) continue;
         on({ type: "working", id });
         await wait(slow ? 1400 : 500);
         const refused = find.name === "plotter";
@@ -145,7 +146,7 @@ export function mockEngine(): Engine {
         });
         if (!refused) finds = finds.filter((f) => f.id !== id);
       }
-      on({ type: "done" });
+      on({ type: "done", stopped: stop });
     },
     async stop() {
       stop = true;
