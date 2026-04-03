@@ -69,7 +69,7 @@
       {:else}
         <h1>{size(gone)} <span>gone</span></h1>
         <p>
-          {kept.length
+          {survey.stopped ? "You stopped it. " : ""}{kept.length
             ? `${things(kept.length)} stayed, with the reason next to it.`
             : "Everything went as planned."}
         </p>
@@ -162,6 +162,7 @@
           .outcomes.length}
       </h2>
       <p class="sub">Each one is checked once more right before it goes.</p>
+      <div class="acts"><button class="quiet" onclick={() => survey.stop()}>Stop after this one</button></div>
     {:else}
       <h2>{size(gone)}</h2>
       <div class="acts">
