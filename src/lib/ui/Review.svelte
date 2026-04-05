@@ -36,6 +36,9 @@
   const gone = $derived(survey.outcomes.reduce((sum, o) => sum + o.size, 0));
   const kept = $derived(survey.outcomes.filter((o) => o.state === "stayed" || o.state === "part"));
   const working = $derived(survey.outcomes.find((o) => o.state === "working"));
+  const recycled = $derived(
+    survey.outcomes.filter((o) => o.gone && (!survey.permanent || o.find.level === "check")),
+  );
   const ready = $derived(survey.goes.length > 0);
 
   const word = (row: Row) => {
@@ -165,6 +168,9 @@
       <div class="acts"><button class="quiet" onclick={() => survey.stop()}>Stop after this one</button></div>
     {:else}
       <h2>{size(gone)}</h2>
+      <p class="sub">
+        {recycled.length ? "The space is free once you empty the Recycle Bin." : "The space is free."}
+      </p>
       <div class="acts">
         <button class="quiet" onclick={() => (survey.step = "log")}> Back to the list </button>
       </div>
