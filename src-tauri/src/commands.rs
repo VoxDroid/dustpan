@@ -353,6 +353,11 @@ fn finds_in(folder: &str, rows: &HashMap<u32, Row>) -> HashMap<String, u32> {
 }
 
 #[tauri::command]
+pub fn open_bin() -> Answered<()> {
+    dustpan_core::open_recycle_bin().map_err(|error| dustpan_core::strerror(&error))
+}
+
+#[tauri::command]
 pub async fn choose_folder(app: AppHandle) -> Answered<Option<String>> {
     let (send, receive) = std::sync::mpsc::channel();
     app.dialog().file().pick_folder(move |folder| {
