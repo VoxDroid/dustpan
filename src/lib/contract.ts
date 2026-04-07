@@ -93,5 +93,6 @@ export interface Engine {
   clean(token: string, on: (event: CleanEvent) => void): Promise<void>;
   /** Stops whatever is running. A cleaning finishes the line it is at. */
   stop(): Promise<void>;
+  openBin(): Promise<void>;
   chooseFolder(): Promise<string | null>;
 }

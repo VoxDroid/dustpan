@@ -20,6 +20,7 @@ export async function connect(): Promise<Engine> {
     review: (ids, permanent) => invoke<Review>("review", { ids, permanent }),
     clean: (token, on) => invoke("clean", { token, events: listen<CleanEvent>(on) }),
     stop: () => invoke("stop"),
+    openBin: () => invoke("open_bin"),
     chooseFolder: () => invoke<string | null>("choose_folder"),
   };
 }

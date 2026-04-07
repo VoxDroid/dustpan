@@ -271,6 +271,8 @@ export class Survey {
   }
 
   // ---- small things
+
+  openBin = () => void this.engine.openBin();
 }
 
 const say = (error: unknown) => String(error);
