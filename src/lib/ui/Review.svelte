@@ -172,6 +172,7 @@
         {recycled.length ? "The space is free once you empty the Recycle Bin." : "The space is free."}
       </p>
       <div class="acts">
+        {#if recycled.length}<button class="act" onclick={survey.openBin}>Open the Recycle Bin</button>{/if}
         <button class="quiet" onclick={() => (survey.step = "log")}> Back to the list </button>
       </div>
     {/if}
