@@ -1,7 +1,7 @@
 //! What the window is told. The other half is in src/lib/contract.ts.
 
 use dustpan_core::report::{self, Row};
-use dustpan_core::{paths, Level};
+use dustpan_core::{paths, Left as Kept, Level};
 use serde::Serialize;
 
 #[derive(Debug, Clone, Serialize)]
@@ -125,6 +125,28 @@ fn places(row: &Row, base: &str) -> String {
 }
 
 #[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Left {
+    pub name: String,
+    pub path: String,
+    pub place: String,
+    pub title: &'static str,
+    pub why: String,
+}
+
+impl Left {
+    pub fn new(left: &Kept, base: &str) -> Self {
+        Left {
+            name: report::visible(paths::name(&paths::parent(&left.path))),
+            place: report::short(&left.path, base),
+            path: left.path.clone(),
+            title: left.rule.title,
+            why: left.why.clone(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum ScanEvent {
     Progress {
@@ -138,6 +160,7 @@ pub enum ScanEvent {
     },
     Done {
         finds: Vec<Find>,
+        left: Vec<Left>,
         seconds: f64,
         stopped: bool,
     },

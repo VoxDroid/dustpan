@@ -13,9 +13,12 @@ use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
 use crate::session::{token, Pending, Session};
-use crate::view::{Checked, CleanEvent, Find, Folder, Overview, Part, Rest, Review, ScanEvent, Way};
+use crate::view::{Checked, CleanEvent, Find, Folder, Left, Overview, Part, Rest, Review, ScanEvent, Way};
 
 type Answered<T> = Result<T, String>;
+
+/// Things that look like a find and stay are worth a line each, but not hundreds.
+const MOST_LEFT: usize = 40;
 
 /// Runs something long away from the threads of the window, one job at a time.
 async fn away<T: Send + 'static>(
@@ -98,6 +101,7 @@ pub fn look_through(session: &Session, roots: Vec<String>, tell: &dyn Fn(ScanEve
     if home {
         answers.extend(scan_homes(&examiner, &progress, &session.cancel).unwrap_or_default());
     }
+    let left = left(&answers, &base);
     // Folders that somebody named may lie in each other; what is in both counts once.
     let mut seen = HashSet::new();
     let finds = answers
@@ -115,6 +119,7 @@ pub fn look_through(session: &Session, roots: Vec<String>, tell: &dyn Fn(ScanEve
     let seconds = started.elapsed().as_secs_f64();
     tell(ScanEvent::Done {
         finds,
+        left,
         seconds,
         stopped: session.stopped(),
     });
@@ -140,6 +145,29 @@ fn real_folders(examiner: &Examiner, asked: Vec<String>) -> Answered<Vec<String>
             }
         })
         .collect()
+}
+
+/// What looked like a find and stays, the telling ones first.
+fn left(answers: &[Answer], base: &str) -> Vec<Left> {
+    let kept: Vec<&dustpan_core::Left> = answers
+        .iter()
+        .filter_map(|a| {
+            if let Answer::Left(left) = a {
+                Some(left)
+            } else {
+                None
+            }
+        })
+        .filter(|left| left.rule.home.is_none())
+        .collect();
+    let mut seen = HashSet::new();
+    let mut out: Vec<Left> = kept
+        .into_iter()
+        .filter(|left| seen.insert(paths::key(&left.path)))
+        .map(|left| Left::new(left, base))
+        .collect();
+    out.truncate(MOST_LEFT);
+    out
 }
 
 #[tauri::command]
@@ -374,17 +402,17 @@ mod tests {
     use super::*;
     use crate::computer::Computer;
 
-    fn scanned() -> (Session, Vec<Find>) {
+    fn scanned() -> (Session, Vec<Find>, Vec<Left>) {
         let session = Session::new(Computer::made_up(false));
-        let finds = scan_again(&session);
-        (session, finds)
+        let (finds, left) = scan_again(&session);
+        (session, finds, left)
     }
 
-    fn scan_again(session: &Session) -> Vec<Find> {
+    fn scan_again(session: &Session) -> (Vec<Find>, Vec<Left>) {
         let end = RefCell::new(None);
         look_through(session, Vec::new(), &|event| {
-            if let ScanEvent::Done { finds, .. } = event {
-                *end.borrow_mut() = Some(finds);
+            if let ScanEvent::Done { finds, left, .. } = event {
+                *end.borrow_mut() = Some((finds, left));
             }
         })
         .unwrap();
@@ -416,7 +444,7 @@ mod tests {
 
     #[test]
     fn the_made_up_computer_shows_every_kind_of_answer() {
-        let (_, finds) = scanned();
+        let (_, finds, left) = scanned();
         let kettle = finds.iter().find(|f| f.name == "kettle").unwrap();
         assert_eq!(
             (kettle.rule, kettle.place.as_str()),
@@ -424,6 +452,10 @@ mod tests {
         );
         let temp = finds.iter().find(|f| f.parts == 1204).unwrap();
         assert_eq!(temp.name, "1,204 small things");
+        let why = |name: &str| left.iter().find(|l| l.name == name).unwrap().why.clone();
+        assert!(why("museum-kiosk").contains("git"));
+        assert!(why("old-ledger").contains("keep"));
+        assert!(why("Pictures").contains("Cargo.toml"));
         assert!(!finds
             .iter()
             .any(|f| f.path.contains("OneDrive") || f.path.contains("old-ledger")));
@@ -431,15 +463,15 @@ mod tests {
 
     #[test]
     fn nothing_is_cleaned_without_a_review() {
-        let (session, finds) = scanned();
+        let (session, finds, _) = scanned();
         assert!(clean_all(&session, "").is_err());
         assert!(clean_all(&session, "a guess").is_err());
-        assert_eq!(scan_again(&session).len(), finds.len());
+        assert_eq!(scan_again(&session).0.len(), finds.len());
     }
 
     #[test]
     fn a_review_is_good_for_one_cleaning_of_what_it_allowed() {
-        let (session, finds) = scanned();
+        let (session, finds, _) = scanned();
         let kettle = id(&finds, "kettle", "rust-target");
         let review = look_again(&session, &[kettle, 999_999], false).unwrap();
         assert_eq!(
@@ -455,14 +487,14 @@ mod tests {
             clean_all(&session, &review.token).is_err(),
             "the token works once"
         );
-        let now = scan_again(&session);
+        let (now, _) = scan_again(&session);
         assert!(!now.iter().any(|f| f.name == "kettle"));
         assert_eq!(now.len(), finds.len() - 1);
     }
 
     #[test]
     fn a_new_review_makes_the_old_one_worthless() {
-        let (session, finds) = scanned();
+        let (session, finds, _) = scanned();
         let kettle = [id(&finds, "kettle", "rust-target")];
         let first = look_again(&session, &kettle, false).unwrap();
         let second = look_again(&session, &kettle, false).unwrap();
@@ -472,7 +504,7 @@ mod tests {
 
     #[test]
     fn only_safe_things_are_ever_deleted_for_good() {
-        let (session, finds) = scanned();
+        let (session, finds, _) = scanned();
         let ids = [
             id(&finds, "kettle", "rust-target"),
             id(&finds, "plotter", "python-venv"),
@@ -486,7 +518,7 @@ mod tests {
 
     #[test]
     fn many_small_things_go_as_one() {
-        let (session, finds) = scanned();
+        let (session, finds, _) = scanned();
         let temp = finds.iter().find(|f| f.parts == 1204).unwrap().id;
         let review = look_again(&session, &[temp], false).unwrap();
         assert_eq!(
@@ -514,7 +546,7 @@ mod tests {
 
     #[test]
     fn the_drive_adds_up_and_shows_what_can_go() {
-        let (session, _) = scanned();
+        let (session, _, _) = scanned();
         let root = measure_all(&session, "C:\\").unwrap();
         assert_eq!(
             root.parts.iter().map(|p| p.size).sum::<u64>() + root.rest.size,
