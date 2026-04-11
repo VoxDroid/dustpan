@@ -21,6 +21,15 @@ export interface Find {
   parts: number;
 }
 
+/** Something that looked like a find, and why it stays. */
+export interface Left {
+  name: string;
+  path: string;
+  place: string;
+  title: string;
+  why: string;
+}
+
 export interface Drive {
   root: string;
   label: string;
@@ -38,7 +47,7 @@ export interface Overview {
 export type ScanEvent =
   | { type: "progress"; folders: number; files: number; bytes: number; where: string }
   | { type: "find"; find: Find }
-  | { type: "done"; finds: Find[]; seconds: number; stopped: boolean };
+  | { type: "done"; finds: Find[]; left: Left[]; seconds: number; stopped: boolean };
 
 export interface Checked {
   id: number;

@@ -1,5 +1,5 @@
 import { SvelteSet } from "svelte/reactivity";
-import type { Checked, CleanEvent, Engine, Find, Folder, Overview } from "./contract";
+import type { Checked, CleanEvent, Engine, Find, Folder, Left, Overview } from "./contract";
 import { rockOf } from "./kinds";
 import type { SectionRow } from "./strata/Section.svelte";
 
@@ -40,6 +40,7 @@ export class Survey {
   stopped = $state(false);
 
   finds = $state.raw<Find[]>([]);
+  left = $state.raw<Left[]>([]);
 
   order = $state<Order>("size");
   filter = $state("");
@@ -96,6 +97,7 @@ export class Survey {
     this.view = "log";
     this.step = "log";
     this.finds = [];
+    this.left = [];
     this.picked.clear();
     this.filter = "";
     this.cursor = null;
@@ -107,6 +109,7 @@ export class Survey {
         else if (event.type === "find") this.finds = [...this.finds, event.find];
         else {
           this.finds = event.finds;
+          this.left = event.left;
           this.seconds = event.seconds;
           this.stopped = event.stopped;
         }
