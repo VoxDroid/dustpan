@@ -8,7 +8,11 @@ export type Step = "start" | "log" | "review" | "cleaning" | "result";
 export type View = "log" | "drive";
 
 export type LogRow = SectionRow &
-  ({ type: "head"; band: "safe" | "check"; size: number; count: number } | { type: "find"; find: Find });
+  (
+    | { type: "head"; band: "safe" | "check" | "left"; size: number; count: number }
+    | { type: "find"; find: Find }
+    | { type: "left"; left: Left }
+  );
 
 export interface Outcome {
   find: Find;
@@ -78,6 +82,18 @@ export class Survey {
         out.push({ type: "find", key: keyOf(find), height: 54, layer, find });
       }
     });
+    if (this.busy) return out;
+    if (this.left.length) {
+      out.push({
+        type: "head",
+        key: "head-left",
+        height: 74,
+        band: "left",
+        size: 0,
+        count: this.left.length,
+      });
+      for (const left of this.left) out.push({ type: "left", key: `left|${left.path}`, height: 48, left });
+    }
     return out;
   });
 
