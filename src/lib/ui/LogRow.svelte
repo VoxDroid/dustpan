@@ -13,6 +13,7 @@
   const HEADS = {
     safe: "Safe to clean",
     check: "Have a look first",
+    left: "Stays",
   } as const;
 </script>
 
@@ -68,6 +69,11 @@
     <div class="age">{age(now - find.changed)}</div>
     <div class="size">{size(find.size)}</div>
   </div>
+{:else}
+  <div class="aside">
+    <div class="what"><b>{row.left.name}</b><span>{row.left.place}</span></div>
+    <div class="why">{row.left.why}</div>
+  </div>
 {/if}
 
 <style>
@@ -100,7 +106,8 @@
     white-space: nowrap;
   }
 
-  .find {
+  .find,
+  .aside {
     display: grid;
     align-items: center;
     height: 100%;
@@ -111,6 +118,11 @@
   .find {
     grid-template-columns: 22px minmax(0, 1fr) 84px 92px;
     column-gap: 14px;
+  }
+
+  .aside {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-left: 50px;
   }
 
   .find:hover {
@@ -182,7 +194,8 @@
     font-style: normal;
   }
 
-  .age {
+  .age,
+  .why {
     overflow: hidden;
     color: var(--mid);
     font-size: 13px;
@@ -192,6 +205,11 @@
 
   .age {
     text-align: right;
+  }
+
+  .why {
+    color: var(--ink);
+    font-size: 14px;
   }
 
   .size {
