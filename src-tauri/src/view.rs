@@ -147,6 +147,16 @@ impl Left {
 }
 
 #[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Cache {
+    pub title: &'static str,
+    pub path: String,
+    pub size: u64,
+    pub command: &'static str,
+    pub source: &'static str,
+}
+
+#[derive(Debug, Clone, Serialize)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum ScanEvent {
     Progress {
@@ -161,6 +171,7 @@ pub enum ScanEvent {
     Done {
         finds: Vec<Find>,
         left: Vec<Left>,
+        caches: Vec<Cache>,
         seconds: f64,
         stopped: bool,
     },

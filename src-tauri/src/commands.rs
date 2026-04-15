@@ -6,14 +6,17 @@ use std::time::Instant;
 use dustpan_core::biggest::{self, NodeView, Tree, TreeError};
 use dustpan_core::report::{self, Row};
 use dustpan_core::{
-    paths, scan as scan_folder, scan_homes, Answer, Cleaner, Examiner, Level, Outcome, Progress,
+    advice, measure, paths, scan as scan_folder, scan_homes, Answer, Cleaner, Examiner, Level, Outcome,
+    Progress,
 };
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
 use crate::session::{token, Pending, Session};
-use crate::view::{Checked, CleanEvent, Find, Folder, Left, Overview, Part, Rest, Review, ScanEvent, Way};
+use crate::view::{
+    Cache, Checked, CleanEvent, Find, Folder, Left, Overview, Part, Rest, Review, ScanEvent, Way,
+};
 
 type Answered<T> = Result<T, String>;
 
@@ -101,6 +104,12 @@ pub fn look_through(session: &Session, roots: Vec<String>, tell: &dyn Fn(ScanEve
     if home {
         answers.extend(scan_homes(&examiner, &progress, &session.cancel).unwrap_or_default());
     }
+    let caches = if home && !session.stopped() {
+        caches(&examiner)
+    } else {
+        Vec::new()
+    };
+
     let left = left(&answers, &base);
     // Folders that somebody named may lie in each other; what is in both counts once.
     let mut seen = HashSet::new();
@@ -120,6 +129,7 @@ pub fn look_through(session: &Session, roots: Vec<String>, tell: &dyn Fn(ScanEve
     tell(ScanEvent::Done {
         finds,
         left,
+        caches,
         seconds,
         stopped: session.stopped(),
     });
@@ -145,6 +155,23 @@ fn real_folders(examiner: &Examiner, asked: Vec<String>) -> Answered<Vec<String>
             }
         })
         .collect()
+}
+
+fn caches(examiner: &Examiner) -> Vec<Cache> {
+    let present = advice::present(&*examiner.disk, &examiner.guard.places).unwrap_or_default();
+    let mut out: Vec<Cache> = present
+        .into_iter()
+        .map(|(cache, entry)| Cache {
+            title: cache.title,
+            size: measure(&*examiner.disk, &entry, f64::INFINITY).size,
+            path: entry.path,
+            command: cache.command,
+            source: cache.source,
+        })
+        .filter(|cache| cache.size > 10 << 20)
+        .collect();
+    out.sort_by_key(|cache| std::cmp::Reverse(cache.size));
+    out
 }
 
 /// What looked like a find and stays, the telling ones first.
