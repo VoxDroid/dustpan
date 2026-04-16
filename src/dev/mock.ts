@@ -1,6 +1,6 @@
 /** A stand-in for the engine, so that the window can be worked on in a browser. Never part of the app. */
 import demo from "../../demo.json";
-import type { Drive, Engine, Find, Folder, Left, Part, ScanEvent } from "../lib/contract";
+import type { Drive, Engine, Find, Folder, Left, Cache, Part, ScanEvent } from "../lib/contract";
 import made from "./finds.json";
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -107,6 +107,7 @@ export function mockEngine(): Engine {
         type: "done",
         finds,
         left: made.left as Left[],
+        caches: made.caches as Cache[],
         seconds: slow ? 3.1 : (performance.now() - started) / 1000,
         stopped: stop,
       });

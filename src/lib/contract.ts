@@ -30,6 +30,15 @@ export interface Left {
   why: string;
 }
 
+/** A cache that its own tool should empty. */
+export interface Cache {
+  title: string;
+  path: string;
+  size: number;
+  command: string;
+  source: string;
+}
+
 export interface Drive {
   root: string;
   label: string;
@@ -47,7 +56,7 @@ export interface Overview {
 export type ScanEvent =
   | { type: "progress"; folders: number; files: number; bytes: number; where: string }
   | { type: "find"; find: Find }
-  | { type: "done"; finds: Find[]; left: Left[]; seconds: number; stopped: boolean };
+  | { type: "done"; finds: Find[]; left: Left[]; caches: Cache[]; seconds: number; stopped: boolean };
 
 export interface Checked {
   id: number;
