@@ -27,6 +27,7 @@ function engine(over: Partial<Engine> = {}): Engine {
         type: "done",
         finds: [kettle, lantern, plotter],
         left: [],
+        caches: [],
         seconds: 1,
         stopped: false,
       });
