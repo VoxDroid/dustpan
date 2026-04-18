@@ -9,9 +9,10 @@ export type View = "log" | "drive";
 
 export type LogRow = SectionRow &
   (
-    | { type: "head"; band: "safe" | "check" | "left"; size: number; count: number }
+    | { type: "head"; band: "safe" | "check" | "left" | "caches"; size: number; count: number }
     | { type: "find"; find: Find }
     | { type: "left"; left: Left }
+    | { type: "cache"; cache: Cache }
   );
 
 export interface Outcome {
@@ -94,6 +95,19 @@ export class Survey {
         count: this.left.length,
       });
       for (const left of this.left) out.push({ type: "left", key: `left|${left.path}`, height: 48, left });
+    }
+    if (this.caches.length) {
+      const size = this.caches.reduce((sum, c) => sum + c.size, 0);
+      out.push({
+        type: "head",
+        key: "head-caches",
+        height: 74,
+        band: "caches",
+        size,
+        count: this.caches.length,
+      });
+      for (const cache of this.caches)
+        out.push({ type: "cache", key: `cache|${cache.path}`, height: 48, cache });
     }
     return out;
   });
