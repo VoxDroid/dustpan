@@ -14,6 +14,7 @@
     safe: "Safe to clean",
     check: "Have a look first",
     left: "Stays",
+    caches: "Better left to its own tool",
   } as const;
 </script>
 
@@ -69,10 +70,20 @@
     <div class="age">{age(now - find.changed)}</div>
     <div class="size">{size(find.size)}</div>
   </div>
-{:else}
+{:else if row.type === "left"}
   <div class="aside">
     <div class="what"><b>{row.left.name}</b><span>{row.left.place}</span></div>
     <div class="why">{row.left.why}</div>
+  </div>
+{:else}
+  <div class="aside">
+    <div class="what">
+      <b>{row.cache.title}</b><button
+        class="command"
+        onclick={() => navigator.clipboard.writeText(row.cache.command)}>{row.cache.command}</button
+      >
+    </div>
+    <div class="size">{size(row.cache.size)}</div>
   </div>
 {/if}
 
@@ -183,7 +194,8 @@
     line-height: 1.2;
   }
 
-  .what span {
+  .what span,
+  .command {
     color: var(--mid);
     font-size: 13px;
   }
@@ -216,5 +228,11 @@
     font-size: 21px;
     text-align: right;
     white-space: nowrap;
+  }
+
+  .command:hover {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 </style>
