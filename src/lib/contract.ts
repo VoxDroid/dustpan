@@ -17,6 +17,7 @@ export interface Find {
   /** When something in it last changed, in milliseconds since 1970. */
   changed: number;
   level: Level;
+  source: string;
   /** How many things this line stands for. */
   parts: number;
 }
