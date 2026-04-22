@@ -5,6 +5,7 @@
   import type { Order, Survey } from "../survey.svelte";
   import LogRow from "./LogRow.svelte";
   import Pan from "./Pan.svelte";
+  import Specimen from "./Specimen.svelte";
 
   let { survey }: { survey: Survey } = $props();
 
@@ -108,11 +109,19 @@
     </div>
     {#if survey.picks.length}<Pan {survey} />{/if}
   </main>
+  <aside>
+    {#if survey.current}
+      {#key survey.cursor}<Specimen find={survey.current} {now} />{/key}
+    {:else}
+      <p class="hint">Choose a line to see why it can go.</p>
+    {/if}
+  </aside>
 </div>
 
 <style>
   .log {
     display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(300px, 26.5vw, 372px);
     height: 100%;
   }
 
@@ -121,6 +130,12 @@
     flex-direction: column;
     min-width: 0;
     min-height: 0;
+  }
+
+  aside {
+    overflow: hidden auto;
+    border-left: 1px solid var(--line);
+    background: var(--sheet);
   }
 
   .top {
@@ -208,6 +223,11 @@
   .controls .quiet {
     padding: 8px 13px 7px;
     font-size: 14px;
+  }
+
+  .hint {
+    padding: 24px;
+    color: var(--mid);
   }
 
   .middle {
