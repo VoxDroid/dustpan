@@ -477,6 +477,10 @@ mod tests {
             (kettle.rule, kettle.place.as_str()),
             ("rust-target", "code\\kettle\\target")
         );
+        assert!(kettle
+            .evidence
+            .iter()
+            .any(|e| e.file.as_deref() == Some("Cargo.toml")));
         let temp = finds.iter().find(|f| f.parts == 1204).unwrap();
         assert_eq!(temp.name, "1,204 small things");
         let why = |name: &str| left.iter().find(|l| l.name == name).unwrap().why.clone();
