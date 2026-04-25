@@ -2,6 +2,12 @@
 
 export type Level = "safe" | "check";
 
+/** One reason to believe that a folder is what it looks like. */
+export interface Evidence {
+  text: string;
+  file: string | null;
+}
+
 /** One line of the log: a find, or many small ones of one kind. */
 export interface Find {
   id: number;
@@ -17,6 +23,7 @@ export interface Find {
   /** When something in it last changed, in milliseconds since 1970. */
   changed: number;
   level: Level;
+  evidence: Evidence[];
   source: string;
   /** How many things this line stands for. */
   parts: number;
