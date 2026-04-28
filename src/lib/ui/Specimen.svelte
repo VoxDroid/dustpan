@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Find } from "../contract";
-  import { ago } from "../format";
+  import { ago, count, size } from "../format";
 
   let { find, now }: { find: Find; now: number } = $props();
 </script>
@@ -10,6 +10,7 @@
   <p class="sub">
     {find.title.charAt(0).toUpperCase() + find.title.slice(1)}, last changed {ago(now - find.changed)}
   </p>
+  <p class="size">{size(find.size)}<span>{count(find.files)} files</span></p>
 
   <h3>Where it is</h3>
   <p class="path select">{find.path}</p>
@@ -44,6 +45,18 @@
   .sub {
     margin-top: 5px;
     color: var(--mid);
+  }
+
+  .size {
+    margin-top: 10px;
+    font-size: 30px;
+    line-height: 1;
+  }
+
+  .size span {
+    margin-left: 12px;
+    color: var(--mid);
+    font-size: 14px;
   }
 
   h3 {
