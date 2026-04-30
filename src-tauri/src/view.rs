@@ -48,6 +48,7 @@ pub struct Find {
     pub changed: f64,
     pub level: Level,
     pub evidence: Vec<Evidence>,
+    pub rebuild: &'static str,
     pub source: &'static str,
     pub parts: usize,
 }
@@ -74,6 +75,7 @@ impl Find {
             changed: row.changed() * 1000.0,
             level: rule.level,
             evidence: first.evidence.clone(),
+            rebuild: rule.rebuild,
             source: rule.source,
             parts: row.finds.len(),
         }
