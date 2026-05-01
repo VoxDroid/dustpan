@@ -24,6 +24,7 @@ export interface Find {
   changed: number;
   level: Level;
   evidence: Evidence[];
+  rebuild: string;
   source: string;
   /** How many things this line stands for. */
   parts: number;
