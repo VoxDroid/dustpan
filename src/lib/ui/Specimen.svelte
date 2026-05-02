@@ -3,6 +3,10 @@
   import { ago, count, size } from "../format";
 
   let { find, now }: { find: Find; now: number } = $props();
+
+  const rebuild = $derived(find.rebuild);
+
+  const command = $derived(/^(cargo|npm|pnpm|yarn|dotnet|mvn|next) /.test(rebuild));
 </script>
 
 <article>
@@ -25,6 +29,15 @@
       </li>
     {/each}
   </ul>
+
+  <h3>To get it back</h3>
+  {#if command}
+    <button class="command" onclick={() => navigator.clipboard.writeText(rebuild)} title="Copy">
+      {rebuild}
+    </button>
+  {:else}
+    <p class="back">{rebuild}</p>
+  {/if}
 </article>
 
 <style>
@@ -90,6 +103,16 @@
     fill: none;
     stroke: var(--ink);
     stroke-width: 1.6;
+  }
+
+  .command {
+    font-size: 19px;
+  }
+
+  .command:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
   }
 
   article > :last-child {
