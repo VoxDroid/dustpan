@@ -111,7 +111,7 @@
   </main>
   <aside>
     {#if survey.current}
-      {#key survey.cursor}<Specimen find={survey.current} {now} />{/key}
+      {#key survey.cursor}<Specimen find={survey.current} {survey} {now} />{/key}
     {:else}
       <p class="hint">Choose a line to see why it can go.</p>
     {/if}

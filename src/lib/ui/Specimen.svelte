@@ -1,11 +1,13 @@
 <script lang="ts">
   import type { Find } from "../contract";
   import { ago, count, size } from "../format";
+  import { keyOf, type Survey } from "../survey.svelte";
 
-  let { find, now }: { find: Find; now: number } = $props();
+  let { find, survey, now }: { find: Find; survey: Survey; now: number } = $props();
 
   const rebuild = $derived(find.rebuild);
 
+  const picked = $derived(survey.picked.has(keyOf(find)));
   const command = $derived(/^(cargo|npm|pnpm|yarn|dotnet|mvn|next) /.test(rebuild));
 </script>
 
@@ -38,6 +40,10 @@
   {:else}
     <p class="back">{rebuild}</p>
   {/if}
+
+  <button class={picked ? "quiet" : "act"} disabled={survey.busy} onclick={() => survey.toggle(find)}>
+    {picked ? "Let go of it" : "Pick it"}
+  </button>
 </article>
 
 <style>
