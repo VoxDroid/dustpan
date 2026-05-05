@@ -408,6 +408,13 @@ fn finds_in(folder: &str, rows: &HashMap<u32, Row>) -> HashMap<String, u32> {
 }
 
 #[tauri::command]
+pub fn reveal(session: State<Session>, id: u32) -> Answered<()> {
+    let path = session.state().rows.get(&id).map(|row| row.finds[0].path.clone());
+    let path = path.ok_or("It is not in the list any more.")?;
+    dustpan_core::show_in_explorer(&path).map_err(|error| dustpan_core::strerror(&error))
+}
+
+#[tauri::command]
 pub fn open_bin() -> Answered<()> {
     dustpan_core::open_recycle_bin().map_err(|error| dustpan_core::strerror(&error))
 }

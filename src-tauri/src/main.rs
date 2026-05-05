@@ -35,6 +35,7 @@ fn main() {
             commands::review,
             commands::clean,
             commands::stop,
+            commands::reveal,
             commands::open_bin,
             commands::choose_folder,
         ])
