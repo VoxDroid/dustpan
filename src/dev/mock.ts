@@ -153,6 +153,7 @@ export function mockEngine(): Engine {
     async stop() {
       stop = true;
     },
+    async reveal() {},
     async openBin() {},
     async chooseFolder() {
       return `${demo.home}\\code`;

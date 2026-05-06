@@ -308,6 +308,7 @@ export class Survey {
 
   // ---- small things
 
+  reveal = (find: Find) => void this.engine.reveal(find.id);
   openBin = () => void this.engine.openBin();
 }
 
