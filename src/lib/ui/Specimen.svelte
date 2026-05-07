@@ -41,6 +41,9 @@
     <p class="back">{rebuild}</p>
   {/if}
 
+  <footer>
+    <button class="link" onclick={() => survey.reveal(find)}>Show in Explorer</button>
+  </footer>
   <button class={picked ? "quiet" : "act"} disabled={survey.busy} onclick={() => survey.toggle(find)}>
     {picked ? "Let go of it" : "Pick it"}
   </button>
@@ -119,6 +122,14 @@
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 4px;
+  }
+
+  footer {
+    display: flex;
+    gap: 18px;
+    margin-top: auto;
+    padding: 26px 0 16px;
+    font-size: 14px;
   }
 
   article > :last-child {
