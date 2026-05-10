@@ -5,6 +5,7 @@ use std::time::Instant;
 
 use dustpan_core::biggest::{self, NodeView, Tree, TreeError};
 use dustpan_core::report::{self, Row};
+use dustpan_core::rules::rules;
 use dustpan_core::{
     advice, measure, paths, scan as scan_folder, scan_homes, Answer, Cleaner, Examiner, Level, Outcome,
     Progress,
@@ -12,6 +13,7 @@ use dustpan_core::{
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_opener::OpenerExt;
 
 use crate::session::{token, Pending, Session};
 use crate::view::{
@@ -417,6 +419,22 @@ pub fn reveal(session: State<Session>, id: u32) -> Answered<()> {
 #[tauri::command]
 pub fn open_bin() -> Answered<()> {
     dustpan_core::open_recycle_bin().map_err(|error| dustpan_core::strerror(&error))
+}
+
+/// Opens a page that a rule or a cache names, and no other.
+#[tauri::command]
+pub fn open_source(app: AppHandle, url: String) -> Answered<()> {
+    let known = rules()
+        .iter()
+        .map(|r| r.source)
+        .chain(advice::CACHES.iter().map(|c| c.source))
+        .any(|s| s == url);
+    if !known {
+        return Err("This is not a page that dustpan knows.".into());
+    }
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|error| error.to_string())
 }
 
 #[tauri::command]

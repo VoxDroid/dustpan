@@ -26,6 +26,7 @@ fn main() {
 
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
         .manage(session::Session::new(computer))
         .invoke_handler(tauri::generate_handler![
             commands::overview,
@@ -37,6 +38,7 @@ fn main() {
             commands::stop,
             commands::reveal,
             commands::open_bin,
+            commands::open_source,
             commands::choose_folder,
         ])
         .setup(move |app| {
