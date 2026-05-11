@@ -22,6 +22,7 @@ export async function connect(): Promise<Engine> {
     stop: () => invoke("stop"),
     reveal: (id) => invoke("reveal", { id }),
     openBin: () => invoke("open_bin"),
+    openSource: (url) => invoke("open_source", { url }),
     chooseFolder: () => invoke<string | null>("choose_folder"),
   };
 }

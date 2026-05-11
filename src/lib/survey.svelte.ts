@@ -310,6 +310,7 @@ export class Survey {
 
   reveal = (find: Find) => void this.engine.reveal(find.id);
   openBin = () => void this.engine.openBin();
+  openSource = (url: string) => void this.engine.openSource(url);
 }
 
 const say = (error: unknown) => String(error);

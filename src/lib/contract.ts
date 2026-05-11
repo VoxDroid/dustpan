@@ -123,5 +123,7 @@ export interface Engine {
   /** Shows a find in Explorer. */
   reveal(id: number): Promise<void>;
   openBin(): Promise<void>;
+  /** Opens the page a rule or a cache rests on. */
+  openSource(url: string): Promise<void>;
   chooseFolder(): Promise<string | null>;
 }

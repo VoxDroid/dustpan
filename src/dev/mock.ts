@@ -155,6 +155,9 @@ export function mockEngine(): Engine {
     },
     async reveal() {},
     async openBin() {},
+    async openSource(url) {
+      window.open(url);
+    },
     async chooseFolder() {
       return `${demo.home}\\code`;
     },
