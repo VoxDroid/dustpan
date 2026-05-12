@@ -43,6 +43,7 @@
 
   <footer>
     <button class="link" onclick={() => survey.reveal(find)}>Show in Explorer</button>
+    <button class="link" onclick={() => survey.openSource(find.source)}>What the rule rests on</button>
   </footer>
   <button class={picked ? "quiet" : "act"} disabled={survey.busy} onclick={() => survey.toggle(find)}>
     {picked ? "Let go of it" : "Pick it"}
