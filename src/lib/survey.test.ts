@@ -42,6 +42,7 @@ function engine(over: Partial<Engine> = {}): Engine {
     stop: vi.fn(async () => undefined),
     reveal: async () => undefined,
     openBin: async () => undefined,
+    openSource: async () => undefined,
     chooseFolder: async () => null,
     ...over,
   };
