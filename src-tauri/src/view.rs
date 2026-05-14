@@ -33,6 +33,12 @@ pub struct Overview {
     pub drives: Vec<Drive>,
 }
 
+#[derive(Debug, Clone, Serialize)]
+pub struct Piece {
+    pub name: String,
+    pub size: u64,
+}
+
 /// One line of the log: a find, or many small ones of one kind.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -51,6 +57,7 @@ pub struct Find {
     pub rebuild: &'static str,
     pub source: &'static str,
     pub parts: usize,
+    pub biggest: Vec<Piece>,
 }
 
 impl Find {
@@ -78,6 +85,15 @@ impl Find {
             rebuild: rule.rebuild,
             source: rule.source,
             parts: row.finds.len(),
+            biggest: if many {
+                let piece = |f: &dustpan_core::Find| Piece {
+                    name: report::short(&f.path, base),
+                    size: f.measure.size,
+                };
+                row.finds.iter().take(3).map(piece).collect()
+            } else {
+                Vec::new()
+            },
         }
     }
 }

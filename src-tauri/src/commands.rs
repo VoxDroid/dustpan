@@ -507,7 +507,10 @@ mod tests {
             .iter()
             .any(|e| e.file.as_deref() == Some("Cargo.toml")));
         let temp = finds.iter().find(|f| f.parts == 1204).unwrap();
-        assert_eq!(temp.name, "1,204 small things");
+        assert_eq!(
+            (temp.name.as_str(), temp.biggest.len()),
+            ("1,204 small things", 3)
+        );
         let why = |name: &str| left.iter().find(|l| l.name == name).unwrap().why.clone();
         assert!(why("museum-kiosk").contains("git"));
         assert!(why("old-ledger").contains("keep"));
