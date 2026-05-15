@@ -26,8 +26,9 @@ export interface Find {
   evidence: Evidence[];
   rebuild: string;
   source: string;
-  /** How many things this line stands for. */
+  /** How many things this line stands for, with the biggest of them. */
   parts: number;
+  biggest: { name: string; size: number }[];
 }
 
 /** Something that looked like a find, and why it stays. */
