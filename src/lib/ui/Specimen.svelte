@@ -18,8 +18,17 @@
   </p>
   <p class="size">{size(find.size)}<span>{count(find.files)} files</span></p>
 
-  <h3>Where it is</h3>
-  <p class="path select">{find.path}</p>
+  {#if find.biggest.length}
+    <h3>The biggest of {count(find.parts)}</h3>
+    <ul class="biggest">
+      {#each find.biggest as part (part.name)}
+        <li><span>{part.name.split("\\").slice(-2).join("\\")}</span>{size(part.size)}</li>
+      {/each}
+    </ul>
+  {:else}
+    <h3>Where it is</h3>
+    <p class="path select">{find.path}</p>
+  {/if}
 
   <h3>How dustpan knows</h3>
   <ul class="checks">
@@ -92,6 +101,19 @@
   ul {
     padding: 0;
     list-style: none;
+  }
+
+  .biggest li {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 3px 0;
+  }
+
+  .biggest span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .path {
