@@ -1,6 +1,8 @@
 <script lang="ts">
   import type { Find } from "../contract";
   import { ago, count, size } from "../format";
+  import { rockOf } from "../kinds";
+  import Swatch from "../strata/Swatch.svelte";
   import { keyOf, type Survey } from "../survey.svelte";
 
   let { find, survey, now }: { find: Find; survey: Survey; now: number } = $props();
@@ -8,10 +10,13 @@
   const rebuild = $derived(find.rebuild);
 
   const picked = $derived(survey.picked.has(keyOf(find)));
+  let full = $state(340);
+  const room = $derived(full - 48);
   const command = $derived(/^(cargo|npm|pnpm|yarn|dotnet|mvn|next) /.test(rebuild));
 </script>
 
-<article>
+<article bind:clientWidth={full}>
+  <Swatch pieces={[{ key: keyOf(find), rock: rockOf(find.rule), size: 1 }]} width={room} height={30} />
   <h2 class="select">{find.name}</h2>
   <p class="sub">
     {find.title.charAt(0).toUpperCase() + find.title.slice(1)}, last changed {ago(now - find.changed)}
@@ -68,6 +73,7 @@
   }
 
   h2 {
+    margin-top: 18px;
     overflow-wrap: anywhere;
     font-size: 32px;
     font-weight: 500;
