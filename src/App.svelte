@@ -19,7 +19,12 @@
   });
 
   function onkeydown(event: KeyboardEvent) {
-    if (event.key === "Escape") {
+    const home = survey.overview?.drives[0]?.root ?? "C:\\";
+    if (event.ctrlKey && event.key === "1") survey.view = "log";
+    else if (event.ctrlKey && event.key === "2") {
+      if (survey.columns.length) survey.view = "drive";
+      else void survey.explore(home);
+    } else if (event.key === "Escape") {
       if (survey.step === "review") survey.back();
       else survey.cursor = null;
     } else return;
