@@ -70,6 +70,7 @@
             aria-label="Find by name or path"
             bind:value={survey.filter}
           />
+          <button class="quiet" onclick={() => survey.scan()}>Look again</button>
         {/if}
       </div>
     </div>

@@ -24,6 +24,9 @@
     else if (event.ctrlKey && event.key === "2") {
       if (survey.columns.length) survey.view = "drive";
       else void survey.explore(home);
+    } else if (event.key === "F5") {
+      if (survey.view === "drive") void survey.explore(survey.columns[0]?.path ?? home);
+      else if (survey.step === "log" || survey.step === "start") void survey.scan();
     } else if (event.key === "Escape") {
       if (survey.step === "review") survey.back();
       else survey.cursor = null;
