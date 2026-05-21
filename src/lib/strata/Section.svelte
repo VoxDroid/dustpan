@@ -44,6 +44,7 @@
   const column = 128;
   const ribbons = 148;
 
+  let list: HTMLDivElement;
   let canvas: HTMLCanvasElement;
   let colours: Palette | undefined;
 
@@ -148,6 +149,10 @@
     }
   }
 
+  export function focus() {
+    list.focus();
+  }
+
   onMount(() => {
     void document.fonts.ready.then(draw);
   });
@@ -158,6 +163,7 @@
   <canvas bind:this={canvas} aria-hidden="true" style:width="{left}px" style:height="{height}px"></canvas>
   <div
     class="list"
+    bind:this={list}
     style:left="{left}px"
     onscroll={(event) => (scroll = event.currentTarget.scrollTop)}
     {onkeydown}

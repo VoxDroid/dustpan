@@ -2,13 +2,15 @@
   import { count, shorten, size } from "../format";
   import { ruler } from "../strata/layout";
   import Section, { type RulerMark } from "../strata/Section.svelte";
-  import type { Order, Survey } from "../survey.svelte";
+  import type { LogRow as Row, Order, Survey } from "../survey.svelte";
   import LogRow from "./LogRow.svelte";
   import Pan from "./Pan.svelte";
   import Specimen from "./Specimen.svelte";
 
   let { survey }: { survey: Survey } = $props();
 
+  let section = $state<Section<Row>>();
+  let filter = $state<HTMLInputElement>();
   let tall = $state(0);
   const now = Date.now();
 
@@ -23,6 +25,15 @@
   const marks = $derived(
     ruler(shownSize, tall).map((at): RulerMark => ({ at, text: at ? size(at).replace(/\.0 /, " ") : "0" })),
   );
+
+  export function findText() {
+    filter?.focus();
+    filter?.select();
+  }
+
+  export function focusList() {
+    section?.focus();
+  }
 
   function onkeydown(event: KeyboardEvent) {
     const move: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
@@ -68,6 +79,7 @@
             type="search"
             placeholder="Find by name or path"
             aria-label="Find by name or path"
+            bind:this={filter}
             bind:value={survey.filter}
           />
           <button class="quiet" onclick={() => survey.scan()}>Look again</button>
@@ -77,6 +89,7 @@
     <div class="middle" bind:clientHeight={tall}>
       {#if survey.rows.length}
         <Section
+          bind:this={section}
           rows={survey.rows}
           label="What can go"
           taken={(key) => survey.picked.has(key)}

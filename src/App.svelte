@@ -12,6 +12,7 @@
 
   // svelte-ignore state_referenced_locally
   const survey = new Survey(engine);
+  let log = $state<Log>();
 
   onMount(() => {
     void survey.open();
@@ -20,7 +21,8 @@
 
   function onkeydown(event: KeyboardEvent) {
     const home = survey.overview?.drives[0]?.root ?? "C:\\";
-    if (event.ctrlKey && event.key === "1") survey.view = "log";
+    if (event.ctrlKey && event.key === "f") log?.findText();
+    else if (event.ctrlKey && event.key === "1") survey.view = "log";
     else if (event.ctrlKey && event.key === "2") {
       if (survey.columns.length) survey.view = "drive";
       else void survey.explore(home);
@@ -45,7 +47,7 @@
     {:else if survey.step === "start"}
       <Start {survey} />
     {:else if survey.step === "log"}
-      <Log {survey} />
+      <Log bind:this={log} {survey} />
     {:else}
       <Review {survey} />
     {/if}
