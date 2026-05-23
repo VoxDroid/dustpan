@@ -70,7 +70,7 @@
           {working ? `Now ${working.find.name}` : "Starting"}
         </p>
       {:else}
-        <h1>{size(gone)} <span>gone</span></h1>
+        <h1>{size(gone)} <span>{gone ? "gone" : "gone, everything stayed"}</span></h1>
         <p>
           {survey.stopped ? "You stopped it. " : ""}{kept.length
             ? `${things(kept.length)} stayed, with the reason next to it.`
@@ -169,7 +169,11 @@
     {:else}
       <h2>{size(gone)}</h2>
       <p class="sub">
-        {recycled.length ? "The space is free once you empty the Recycle Bin." : "The space is free."}
+        {recycled.length
+          ? "The space is free once you empty the Recycle Bin."
+          : gone
+            ? "The space is free."
+            : "Nothing was moved."}
       </p>
       <div class="acts">
         {#if recycled.length}<button class="act" onclick={survey.openBin}>Open the Recycle Bin</button>{/if}
