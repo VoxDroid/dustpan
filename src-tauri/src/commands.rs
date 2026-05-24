@@ -299,6 +299,7 @@ pub fn clean_up(session: &Session, token: &str, tell: &dyn Fn(CleanEvent)) -> An
     }
     tell(CleanEvent::Done {
         stopped: session.stopped(),
+        drives: session.computer.drives(),
     });
     Ok(())
 }

@@ -236,6 +236,7 @@ pub enum CleanEvent {
     },
     Done {
         stopped: bool,
+        drives: Vec<Drive>,
     },
 }
 
