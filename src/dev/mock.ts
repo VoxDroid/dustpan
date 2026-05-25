@@ -148,7 +148,7 @@ export function mockEngine(): Engine {
         });
         if (!refused) finds = finds.filter((f) => f.id !== id);
       }
-      on({ type: "done", stopped: stop });
+      on({ type: "done", stopped: stop, drives });
     },
     async stop() {
       stop = true;

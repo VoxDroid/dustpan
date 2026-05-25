@@ -91,7 +91,7 @@ export type CleanEvent =
       gone: number;
       size: number;
     }
-  | { type: "done"; stopped: boolean };
+  | { type: "done"; stopped: boolean; drives: Drive[] };
 
 /** One folder or file in the picture of a drive. */
 export interface Part {

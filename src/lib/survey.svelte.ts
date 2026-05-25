@@ -264,6 +264,7 @@ export class Survey {
   private onClean(event: CleanEvent, byId: Map<number, Outcome>) {
     if (event.type === "done") {
       this.stopped = event.stopped;
+      if (this.overview) this.overview.drives = event.drives;
       return;
     }
     const outcome = byId.get(event.id);
