@@ -140,7 +140,7 @@ describe("cleaning", () => {
     const clean = vi.fn(async (_token: string, on: (e: CleanEvent) => void) => {
       on({ type: "working", id: 1 });
       on({ type: "result", id: 1, done: true, text: "", gone: 1, size: 600 });
-      on({ type: "done", stopped: false });
+      on({ type: "done", stopped: false, drives: [] });
     });
     const survey = await scanned({
       review: async (ids) => ({
@@ -180,7 +180,7 @@ describe("cleaning", () => {
           gone: 0,
           size: 0,
         });
-        on({ type: "done", stopped: true });
+        on({ type: "done", stopped: true, drives: [] });
       },
     });
     survey.toggle(kettle);
