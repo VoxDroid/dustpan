@@ -188,6 +188,7 @@ export class Survey {
   }
 
   async startReview() {
+    if (!this.picks.length || this.busy) return;
     this.view = "log";
     this.step = "review";
     this.permanent = false;
