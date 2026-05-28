@@ -32,6 +32,7 @@
     } else if (event.key === "Escape") {
       if (survey.busy && survey.view === "log") survey.stop();
       else if (survey.step === "review") survey.back();
+      else if (survey.step === "result") survey.step = "log";
       else survey.cursor = null;
     } else return;
     event.preventDefault();
