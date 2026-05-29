@@ -43,6 +43,7 @@
     aria-selected={picked}
     aria-label="{find.name}, {find.title}, {size(find.size)}"
     onclick={() => (survey.cursor = row.key)}
+    ondblclick={() => survey.toggle(find)}
     onkeydown={() => {}}
   >
     <button
