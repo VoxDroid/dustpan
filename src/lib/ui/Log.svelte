@@ -81,6 +81,13 @@
             aria-label="Find by name or path"
             bind:this={filter}
             bind:value={survey.filter}
+            onkeydown={(event) => {
+              if (event.key === "ArrowDown" || event.key === "Enter") {
+                event.preventDefault();
+                section?.focus();
+                if (!survey.cursor) survey.move(1);
+              }
+            }}
           />
           <button class="quiet" onclick={() => survey.scan()}>Look again</button>
         {/if}
