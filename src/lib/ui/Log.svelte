@@ -39,6 +39,7 @@
     const move: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
     if (event.key in move) {
       survey.move(move[event.key]!);
+      if (survey.cursor) section?.reveal(survey.cursor);
     } else if (event.key === " " && survey.current) survey.toggle(survey.current);
     else if (event.key === "Enter") void survey.startReview();
     else return;

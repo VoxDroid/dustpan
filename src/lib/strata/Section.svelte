@@ -149,6 +149,16 @@
     }
   }
 
+  /** Scrolls so that a row is in view, with a little room around it. */
+  export function reveal(key: string) {
+    const i = rows.findIndex((r) => r.key === key);
+    if (i < 0) return;
+    const from = spots.offsets[i]!;
+    const to = spots.offsets[i + 1]!;
+    if (from < scroll + 8) list.scrollTop = i <= 1 ? 0 : from - 8;
+    else if (to > scroll + height - 8) list.scrollTop = to - height + 8;
+  }
+
   export function focus() {
     list.focus();
   }
