@@ -35,8 +35,11 @@
     section?.focus();
   }
 
+  const PAGE = 8;
   function onkeydown(event: KeyboardEvent) {
-    const move: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
+    const move: Record<string, number> = {
+      ArrowDown: 1, ArrowUp: -1, PageDown: PAGE, PageUp: -PAGE, End: 1e6, Home: -1e6,
+    }; // prettier-ignore
     if (event.key in move) {
       survey.move(move[event.key]!);
       if (survey.cursor) section?.reveal(survey.cursor);
