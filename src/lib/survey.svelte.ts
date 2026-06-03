@@ -165,6 +165,7 @@ export class Survey {
   }
 
   toggle(find: Find) {
+    if (this.busy) return;
     const key = keyOf(find);
     if (!this.picked.delete(key)) this.picked.add(key);
   }
