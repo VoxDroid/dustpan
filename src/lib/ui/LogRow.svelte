@@ -26,9 +26,11 @@
       {@const all = survey.shown
         .filter((f) => f.level === band)
         .every((f) => survey.picked.has(`${f.rule}|${f.path}`))}
-      <button class="link" onclick={() => survey.toggleAll(band)}>
-        {all ? "Let go of all" : `Pick all ${count(row.count)}`}
-      </button>
+      {#if !survey.busy}
+        <button class="link" onclick={() => survey.toggleAll(band)}>
+          {all ? "Let go of all" : `Pick all ${count(row.count)}`}
+        </button>
+      {/if}
     {/if}
     {#if row.size}<strong>{size(row.size)}</strong>{/if}
   </div>
@@ -49,6 +51,7 @@
     <button
       class="pick"
       tabindex="-1"
+      disabled={survey.busy}
       aria-label={picked ? `Let go of ${find.name}` : `Pick ${find.name}`}
       onclick={(event) => {
         event.stopPropagation();
