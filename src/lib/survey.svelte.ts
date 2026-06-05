@@ -316,4 +316,4 @@ export class Survey {
   openSource = (url: string) => void this.engine.openSource(url);
 }
 
-const say = (error: unknown) => String(error);
+const say = (error: unknown) => (error instanceof Error ? error.message : String(error));
