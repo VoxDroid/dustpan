@@ -149,7 +149,7 @@ export class Survey {
       });
     } catch (error) {
       this.error = say(error);
-      this.step = "start";
+      this.step = this.finds.length ? "log" : "start";
     } finally {
       this.busy = false;
     }
