@@ -84,7 +84,7 @@ export class Survey {
         out.push({ type: "find", key: keyOf(find), height: 54, layer, find });
       }
     });
-    if (this.busy) return out;
+    if (this.filtered || this.busy) return out;
     if (this.left.length) {
       out.push({
         type: "head",
