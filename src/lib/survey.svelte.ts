@@ -61,9 +61,9 @@ export class Survey {
   constructor(private engine: Engine) {}
 
   readonly shown = $derived.by(() => {
-    const wanted = this.filter.trim().toLowerCase();
+    const words = this.filter.toLowerCase().split(/\s+/).filter(Boolean);
     return this.finds
-      .filter((f) => `${f.name} ${f.place} ${f.title}`.toLowerCase().includes(wanted))
+      .filter((f) => words.every((w) => `${f.name} ${f.place} ${f.title}`.toLowerCase().includes(w)))
       .sort(byOrder[this.order]);
   });
   readonly filtered = $derived(this.filter.trim() !== "");
