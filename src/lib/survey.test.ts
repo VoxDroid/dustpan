@@ -84,6 +84,12 @@ describe("looking", () => {
     expect(survey.shown.map((f) => f.name)).toEqual(["plotter", "lantern", "kettle"]);
   });
 
+  it("finds every word, in any order, in name, path or kind", async () => {
+    const survey = await scanned();
+    survey.filter = "RUST lant";
+    expect(survey.shown).toEqual([lantern]);
+  });
+
   it("says why it could not look, and stays usable", async () => {
     const survey = await scanned({
       scan: async () => {
