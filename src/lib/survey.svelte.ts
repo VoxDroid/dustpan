@@ -170,9 +170,9 @@ export class Survey {
     if (!this.picked.delete(key)) this.picked.add(key);
   }
 
-  /** Picks all of a level, or lets go of them when all are picked. */
+  /** Picks all of a level that are shown, or lets go of them when all are picked. */
   toggleAll(level: "safe" | "check") {
-    const keys = this.finds.filter((f) => f.level === level).map(keyOf);
+    const keys = this.shown.filter((f) => f.level === level).map(keyOf);
     const all = keys.every((key) => this.picked.has(key));
     for (const key of keys) {
       if (all) this.picked.delete(key);
