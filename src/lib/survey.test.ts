@@ -113,7 +113,11 @@ describe("picking", () => {
     expect(survey.picks).toEqual([plotter]);
   });
 
-  it("picks all of a group and lets go of it", () => {
+  it("picks all of a group, but only what is shown", () => {
+    survey.filter = "kettle";
+    survey.toggleAll("safe");
+    expect(survey.picks).toEqual([kettle]);
+    survey.filter = "";
     survey.toggleAll("safe");
     expect(survey.picks).toEqual([kettle, lantern]);
     survey.toggleAll("safe");
