@@ -17,7 +17,7 @@ use tauri_plugin_opener::OpenerExt;
 
 use crate::session::{token, Pending, Session};
 use crate::view::{
-    Cache, Checked, CleanEvent, Find, Folder, Left, Overview, Part, Rest, Review, ScanEvent, Way,
+    Cache, Checked, CleanEvent, Find, Folder, Left, Overview, Part, Rest, Review, ScanEvent, Walked, Way,
 };
 
 type Answered<T> = Result<T, String>;
@@ -330,19 +330,33 @@ pub fn stop(session: State<Session>) {
 }
 
 #[tauri::command]
-pub async fn explore(app: AppHandle, root: String) -> Answered<Folder> {
-    away(app, move |session| measure_all(session, &root)).await
+pub async fn explore(app: AppHandle, root: String, events: Channel<Walked>) -> Answered<Folder> {
+    away(app, move |session| {
+        measure_all(session, &root, &|walked| drop(events.send(walked)))
+    })
+    .await
 }
 
-pub fn measure_all(session: &Session, root: &str) -> Answered<Folder> {
+pub fn measure_all(session: &Session, root: &str, tell: &dyn Fn(Walked)) -> Answered<Folder> {
     let root = paths::tidy(root);
-    let tree = biggest::tree(&*session.computer.disk, &root, &|_| (), &session.cancel).map_err(|error| {
-        let why = match error {
-            TreeError::Cancelled => String::new(),
-            TreeError::Io(error) => dustpan_core::strerror(&error),
-        };
-        format!("{} cannot be read. {why}", report::visible(&root))
-    })?;
+    let progress = |progress: Progress| {
+        if let Progress::Counts(c) = progress {
+            tell(Walked {
+                folders: c.folders,
+                files: c.files,
+                bytes: c.bytes,
+                r#where: c.current,
+            });
+        }
+    };
+    let tree =
+        biggest::tree(&*session.computer.disk, &root, &progress, &session.cancel).map_err(|error| {
+            let why = match error {
+                TreeError::Cancelled => String::new(),
+                TreeError::Io(error) => dustpan_core::strerror(&error),
+            };
+            format!("{} cannot be read. {why}", report::visible(&root))
+        })?;
     let mut state = session.state();
     state.tree = Some(tree);
     let tree = state.tree.as_ref().expect("just put there");
@@ -607,7 +621,7 @@ mod tests {
     #[test]
     fn the_drive_adds_up_and_shows_what_can_go() {
         let (session, _, _) = scanned();
-        let root = measure_all(&session, "C:\\").unwrap();
+        let root = measure_all(&session, "C:\\", &|_| ()).unwrap();
         assert_eq!(
             root.parts.iter().map(|p| p.size).sum::<u64>() + root.rest.size,
             root.size

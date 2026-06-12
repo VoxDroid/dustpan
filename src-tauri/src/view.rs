@@ -199,6 +199,15 @@ pub enum ScanEvent {
     },
 }
 
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Walked {
+    pub folders: u64,
+    pub files: u64,
+    pub bytes: u64,
+    pub r#where: String,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Way {
