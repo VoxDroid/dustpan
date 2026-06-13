@@ -15,7 +15,7 @@ export async function connect(): Promise<Engine> {
   return {
     overview: () => invoke<Overview>("overview"),
     scan: (roots, on) => invoke("scan", { roots, events: listen<ScanEvent>(on) }),
-    explore: (root) => invoke<Folder>("explore", { root }),
+    explore: (root, on) => invoke<Folder>("explore", { root, events: listen(on) }),
     folder: (path) => invoke<Folder>("folder", { path }),
     review: (ids, permanent) => invoke<Review>("review", { ids, permanent }),
     clean: (token, on) => invoke("clean", { token, events: listen<CleanEvent>(on) }),

@@ -294,8 +294,9 @@ export class Survey {
     this.columns = [];
     this.exploringRoot = root;
     this.exploring = true;
+    this.progress = { folders: 0, files: 0, bytes: 0, where: "" };
     try {
-      this.columns = [await this.engine.explore(root)];
+      this.columns = [await this.engine.explore(root, (p) => (this.progress = p))];
     } catch (error) {
       this.error = say(error);
     } finally {

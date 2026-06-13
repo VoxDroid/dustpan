@@ -115,7 +115,10 @@ export interface Folder {
 export interface Engine {
   overview(): Promise<Overview>;
   scan(roots: string[], on: (event: ScanEvent) => void): Promise<void>;
-  explore(root: string): Promise<Folder>;
+  explore(
+    root: string,
+    on: (event: { folders: number; files: number; bytes: number; where: string }) => void,
+  ): Promise<Folder>;
   folder(path: string): Promise<Folder>;
   review(ids: number[], permanent: boolean): Promise<Review>;
   clean(token: string, on: (event: CleanEvent) => void): Promise<void>;

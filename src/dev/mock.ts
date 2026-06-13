@@ -112,8 +112,16 @@ export function mockEngine(): Engine {
         stopped: stop,
       });
     },
-    async explore() {
-      await wait(slow ? 4000 : 300);
+    async explore(_root, on) {
+      for (let i = 1; i <= 12; i++) {
+        await wait(slow ? 400 : 30);
+        on({
+          folders: i * 9100,
+          files: i * 71234,
+          bytes: (tree.size * i) / 12,
+          where: "C:\\Users\\sam\\Videos",
+        });
+      }
       return folder("C:\\");
     },
     folder: async (path) => folder(path),
