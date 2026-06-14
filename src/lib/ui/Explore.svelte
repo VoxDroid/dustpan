@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { count, size } from "../format";
+  import { count, shorten, size } from "../format";
   import type { Survey } from "../survey.svelte";
 
   let { survey }: { survey: Survey } = $props();
@@ -12,6 +12,10 @@
   <div class="top">
     {#if survey.exploring}
       <h1>Reading <span>{survey.exploringRoot}</span></h1>
+      <p>
+        {count(survey.progress.files)} files in {count(survey.progress.folders)} folders
+        <em>{shorten(survey.progress.where, 60)}</em>
+      </p>
     {:else if folder}
       <h1>{size(folder.size)} <span>in {folder.path}</span></h1>
       <p>Click a folder to see what is in it.</p>
@@ -66,6 +70,12 @@
   .top p {
     margin-top: 6px;
     font-size: 14px;
+  }
+
+  em {
+    margin-left: 14px;
+    font-style: normal;
+    opacity: 0.75;
   }
 
   .parts {
