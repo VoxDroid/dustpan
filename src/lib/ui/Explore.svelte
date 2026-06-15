@@ -20,6 +20,11 @@
       <h1>{size(folder.size)} <span>in {folder.path}</span></h1>
       <p>Click a folder to see what is in it.</p>
     {/if}
+    <div class="controls">
+      {#if survey.exploring}
+        <button class="quiet" onclick={() => survey.stop()}>Stop</button>
+      {/if}
+    </div>
   </div>
   {#if survey.error}<p class="error" role="alert">{survey.error}</p>{/if}
   {#if folder}
@@ -76,6 +81,14 @@
     margin-left: 14px;
     font-style: normal;
     opacity: 0.75;
+  }
+
+  .controls {
+    position: absolute;
+    top: 22px;
+    right: 26px;
+    display: flex;
+    gap: 6px;
   }
 
   .parts {

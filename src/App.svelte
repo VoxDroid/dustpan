@@ -30,7 +30,7 @@
       if (survey.view === "drive") void survey.explore(survey.columns[0]?.path ?? home);
       else if (survey.step === "log" || survey.step === "start") void survey.scan();
     } else if (event.key === "Escape") {
-      if (survey.busy && survey.view === "log") survey.stop();
+      if (survey.busy) survey.stop();
       else if (survey.step === "review") survey.back();
       else if (survey.step === "result") survey.step = "log";
       else survey.cursor = null;
