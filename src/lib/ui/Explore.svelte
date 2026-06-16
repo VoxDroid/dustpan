@@ -23,6 +23,16 @@
     <div class="controls">
       {#if survey.exploring}
         <button class="quiet" onclick={() => survey.stop()}>Stop</button>
+      {:else}
+        {#each survey.overview?.drives ?? [] as drive (drive.root)}
+          <button
+            class="drive"
+            aria-pressed={survey.columns[0]?.path === drive.root}
+            onclick={() => survey.explore(drive.root)}
+          >
+            {drive.root.slice(0, 2)}
+          </button>
+        {/each}
       {/if}
     </div>
   </div>
@@ -89,6 +99,17 @@
     right: 26px;
     display: flex;
     gap: 6px;
+  }
+
+  .drive {
+    padding: 7px 13px 6px;
+    font-size: 17px;
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .drive[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--paper);
   }
 
   .parts {
