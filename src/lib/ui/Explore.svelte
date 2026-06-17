@@ -18,7 +18,15 @@
       </p>
     {:else if folder}
       <h1>{size(folder.size)} <span>in {folder.path}</span></h1>
-      <p>Click a folder to see what is in it.</p>
+      {#if level > 0}
+        <p>
+          <button class="link" onclick={() => (survey.columns = survey.columns.slice(0, level))}>
+            Back up
+          </button>
+        </p>
+      {:else}
+        <p>Click a folder to see what is in it.</p>
+      {/if}
     {/if}
     <div class="controls">
       {#if survey.exploring}
