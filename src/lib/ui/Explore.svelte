@@ -1,11 +1,15 @@
 <script lang="ts">
   import { count, shorten, size } from "../format";
+  import { rockOf } from "../kinds";
   import type { Survey } from "../survey.svelte";
 
   let { survey }: { survey: Survey } = $props();
 
   const level = $derived(survey.columns.length - 1);
   const folder = $derived(survey.columns[level]);
+  const biggest = $derived(Math.max(1, ...(folder?.parts.map((p) => p.size) ?? [])));
+  /** The colour of what can go; soil for everything else. */
+  const rock = (id: number | null) => rockOf(survey.finds.find((f) => f.id === id)?.rule ?? null);
 </script>
 
 <div class="explore">
@@ -51,6 +55,9 @@
         <li>
           <button disabled={!part.folder} onclick={() => survey.enter(level, part.path)}>
             <span class="name">{part.name}</span>
+            <span class="bar">
+              <i style:width="{(part.size / biggest) * 100}%" style:background="var(--{rock(part.find)})"></i>
+            </span>
             <b>{size(part.size)}</b>
           </button>
         </li>
@@ -131,7 +138,7 @@
   .parts button,
   .rest {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 92px;
+    grid-template-columns: minmax(0, 300px) 1fr 92px;
     gap: 18px;
     align-items: center;
     width: 100%;
@@ -149,6 +156,16 @@
     white-space: nowrap;
   }
 
+  .bar {
+    height: 14px;
+  }
+
+  .bar i {
+    display: block;
+    height: 100%;
+    box-shadow: inset 0 0 0 1px var(--ink);
+  }
+
   .parts b {
     font-weight: 500;
     text-align: right;
@@ -159,7 +176,7 @@
   }
 
   .rest b {
-    grid-column: 2;
+    grid-column: 3;
   }
 
   .error {
