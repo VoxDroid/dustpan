@@ -1,15 +1,62 @@
 <script lang="ts">
+  import type { Folder, Part } from "../contract";
   import { count, shorten, size } from "../format";
-  import { rockOf } from "../kinds";
-  import type { Survey } from "../survey.svelte";
+  import { rockOf, type Rock } from "../kinds";
+  import { drawLayer, palette, prepare } from "../strata/draw";
+  import { stack } from "../strata/layout";
+  import { type Survey } from "../survey.svelte";
 
   let { survey }: { survey: Survey } = $props();
 
+  const TOP = 14;
+  const BOTTOM = 22;
+  const wide = 240;
+
+  let canvas = $state<HTMLCanvasElement>();
+  let height = $state(0);
+
+  interface Slot {
+    part: Part | null;
+    name: string;
+    size: number;
+    rock: Rock;
+    y0: number;
+    y1: number;
+  }
+
+  const slotsOf = (folder: Folder): Slot[] => {
+    const all = [...folder.parts.map((p) => p.size), ...(folder.rest.size ? [folder.rest.size] : [])];
+    const layers = stack([{ ids: all.map((_, i) => i), sizes: all }], TOP, Math.max(TOP, height - BOTTOM));
+    return layers.map((layer, i) => {
+      const part = folder.parts[i] ?? null;
+      return {
+        part,
+        name: part?.name ?? (folder.rest.count ? `${count(folder.rest.count)} smaller` : "small files"),
+        size: all[i]!,
+        rock: rockOf(survey.finds.find((f) => f.id === part?.find)?.rule ?? null),
+        y0: layer.y0,
+        y1: layer.y1,
+      };
+    });
+  };
+
   const level = $derived(survey.columns.length - 1);
   const folder = $derived(survey.columns[level]);
-  const biggest = $derived(Math.max(1, ...(folder?.parts.map((p) => p.size) ?? [])));
-  /** The colour of what can go; soil for everything else. */
-  const rock = (id: number | null) => rockOf(survey.finds.find((f) => f.id === id)?.rule ?? null);
+  const slots = $derived(folder ? slotsOf(folder) : []);
+
+  $effect(() => {
+    if (!canvas || !height || survey.exploring) return;
+    const p = palette(document.documentElement);
+    const c = prepare(canvas, wide, height);
+    for (const s of slots) {
+      drawLayer(c, p, 0, wide, { rock: s.rock, key: s.name, y0: s.y0, y1: s.y1, taken: 0, strong: false });
+    }
+    if (slots.length) {
+      c.strokeStyle = p.ink;
+      c.lineWidth = 1.6;
+      c.strokeRect(0, TOP, wide, height - BOTTOM - TOP);
+    }
+  });
 </script>
 
 <div class="explore">
@@ -49,27 +96,25 @@
     </div>
   </div>
   {#if survey.error}<p class="error" role="alert">{survey.error}</p>{/if}
-  {#if folder}
-    <ul class="parts">
-      {#each folder.parts as part (part.path)}
-        <li>
-          <button disabled={!part.folder} onclick={() => survey.enter(level, part.path)}>
-            <span class="name">{part.name}</span>
-            <span class="bar">
-              <i style:width="{(part.size / biggest) * 100}%" style:background="var(--{rock(part.find)})"></i>
-            </span>
-            <b>{size(part.size)}</b>
-          </button>
-        </li>
-      {/each}
-      {#if folder.rest.size}
-        <li class="rest">
-          <span>{folder.rest.count ? `${count(folder.rest.count)} smaller` : "small files"}</span>
-          <b>{size(folder.rest.size)}</b>
-        </li>
-      {/if}
-    </ul>
-  {/if}
+  <div class="core" style:width="{wide}px" bind:clientHeight={height}>
+    <canvas bind:this={canvas} style:width="{wide}px" style:height="{height}px" aria-hidden="true"></canvas>
+    {#each slots as slot (slot.name)}
+      {@const h = slot.y1 - slot.y0}
+      <button
+        class="slot"
+        disabled={!slot.part?.folder}
+        aria-label="{slot.name}, {size(slot.size)}"
+        style:top="{slot.y0}px"
+        style:width="{wide}px"
+        style:height="{h}px"
+        onclick={() => survey.enter(level, slot.part!.path)}
+      >
+        {#if h > 17}
+          <span class="tag"><b>{slot.name}</b> {size(slot.size)}</span>
+        {/if}
+      </button>
+    {/each}
+  </div>
 </div>
 
 <style>
@@ -127,56 +172,38 @@
     color: var(--paper);
   }
 
-  .parts {
+  .core {
+    position: relative;
     flex: 1;
     min-height: 0;
-    overflow-y: auto;
-    padding: 0 26px 20px;
-    list-style: none;
+    margin: 0 26px;
   }
 
-  .parts button,
-  .rest {
-    display: grid;
-    grid-template-columns: minmax(0, 300px) 1fr 92px;
-    gap: 18px;
+  canvas {
+    position: absolute;
+    inset: 0 auto auto 0;
+  }
+
+  .slot {
+    position: absolute;
+    left: 0;
+    display: flex;
     align-items: center;
-    width: 100%;
-    height: 40px;
-    border-top: 1px solid var(--line);
+    padding: 0 9px;
   }
 
-  .parts button:hover:not(:disabled) {
-    background: var(--hover);
-  }
-
-  .name {
+  .tag {
+    max-width: 100%;
     overflow: hidden;
+    font-size: 13px;
+    line-height: 17px;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .bar {
-    height: 14px;
-  }
-
-  .bar i {
-    display: block;
-    height: 100%;
-    box-shadow: inset 0 0 0 1px var(--ink);
-  }
-
-  .parts b {
+  .tag b {
+    margin-right: 5px;
     font-weight: 500;
-    text-align: right;
-  }
-
-  .rest {
-    color: var(--mid);
-  }
-
-  .rest b {
-    grid-column: 3;
   }
 
   .error {
