@@ -110,7 +110,7 @@
         onclick={() => survey.enter(level, slot.part!.path)}
       >
         {#if h > 17}
-          <span class="tag"><b>{slot.name}</b> {size(slot.size)}</span>
+          <span class={["tag", { big: h > 46 }]}><b>{slot.name}</b> {size(slot.size)}</span>
         {/if}
       </button>
     {/each}
@@ -192,8 +192,11 @@
     padding: 0 9px;
   }
 
+  /* Names lie on a slip of paper, so that they stay readable on any rock. */
   .tag {
     max-width: 100%;
+    padding: 0 6px;
+    background: var(--paper);
     overflow: hidden;
     font-size: 13px;
     line-height: 17px;
@@ -204,6 +207,12 @@
   .tag b {
     margin-right: 5px;
     font-weight: 500;
+  }
+
+  .big {
+    padding: 3px 8px;
+    font-size: 15px;
+    line-height: 20px;
   }
 
   .error {
