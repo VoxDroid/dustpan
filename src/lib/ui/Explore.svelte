@@ -8,12 +8,13 @@
 
   let { survey }: { survey: Survey } = $props();
 
-  const TOP = 14;
+  const BETWEEN = 84;
+  const TOP = 62;
   const BOTTOM = 22;
-  const wide = 240;
 
   let canvas = $state<HTMLCanvasElement>();
   let height = $state(0);
+  const wide = 240;
 
   interface Slot {
     part: Part | null;
@@ -22,9 +23,10 @@
     rock: Rock;
     y0: number;
     y1: number;
+    open: boolean;
   }
 
-  const slotsOf = (folder: Folder): Slot[] => {
+  const slotsOf = (folder: Folder, next: Folder | undefined): Slot[] => {
     const all = [...folder.parts.map((p) => p.size), ...(folder.rest.size ? [folder.rest.size] : [])];
     const layers = stack([{ ids: all.map((_, i) => i), sizes: all }], TOP, Math.max(TOP, height - BOTTOM));
     return layers.map((layer, i) => {
@@ -36,26 +38,34 @@
         rock: rockOf(survey.finds.find((f) => f.id === part?.find)?.rule ?? null),
         y0: layer.y0,
         y1: layer.y1,
+        open: !!part && part.path === next?.path,
       };
     });
   };
 
-  const level = $derived(survey.columns.length - 1);
-  const folder = $derived(survey.columns[level]);
-  const slots = $derived(folder ? slotsOf(folder) : []);
+  const columns = $derived(
+    survey.columns.map((folder, i) => ({ folder, slots: slotsOf(folder, survey.columns[i + 1]) })),
+  );
+  const width = $derived(columns.length ? 52 - BETWEEN + columns.length * (wide + BETWEEN) : 28 + wide);
+  const x = (i: number) => 26 + i * (wide + BETWEEN);
 
   $effect(() => {
     if (!canvas || !height || survey.exploring) return;
     const p = palette(document.documentElement);
-    const c = prepare(canvas, wide, height);
-    for (const s of slots) {
-      drawLayer(c, p, 0, wide, { rock: s.rock, key: s.name, y0: s.y0, y1: s.y1, taken: 0, strong: false });
-    }
-    if (slots.length) {
-      c.strokeStyle = p.ink;
-      c.lineWidth = 1.6;
-      c.strokeRect(0, TOP, wide, height - BOTTOM - TOP);
-    }
+    const c = prepare(canvas, width, height);
+    columns.forEach(({ slots }, i) => {
+      slots.forEach((s) => {
+        drawLayer(c, p, x(i), wide, {
+          rock: s.rock, key: `${i}${s.name}`, y0: s.y0, y1: s.y1,
+          taken: 0, strong: s.open,
+        }); // prettier-ignore
+      });
+      if (slots.length) {
+        c.strokeStyle = p.ink;
+        c.lineWidth = 1.6;
+        c.strokeRect(x(i), TOP, wide, height - BOTTOM - TOP);
+      }
+    });
   });
 </script>
 
@@ -67,17 +77,9 @@
         {count(survey.progress.files)} files in {count(survey.progress.folders)} folders
         <em>{shorten(survey.progress.where, 60)}</em>
       </p>
-    {:else if folder}
-      <h1>{size(folder.size)} <span>in {folder.path}</span></h1>
-      {#if level > 0}
-        <p>
-          <button class="link" onclick={() => (survey.columns = survey.columns.slice(0, level))}>
-            Back up
-          </button>
-        </p>
-      {:else}
-        <p>Click a folder to see what is in it.</p>
-      {/if}
+    {:else if survey.columns[0]}
+      <h1>{size(survey.columns[0].size)} <span>on {survey.columns[0].path}</span></h1>
+      <p>Click a folder to see what is in it.</p>
     {/if}
     <div class="controls">
       {#if survey.exploring}
@@ -96,24 +98,33 @@
     </div>
   </div>
   {#if survey.error}<p class="error" role="alert">{survey.error}</p>{/if}
-  <div class="core" style:width="{wide}px" bind:clientHeight={height}>
-    <canvas bind:this={canvas} style:width="{wide}px" style:height="{height}px" aria-hidden="true"></canvas>
-    {#each slots as slot (slot.name)}
-      {@const h = slot.y1 - slot.y0}
-      <button
-        class="slot"
-        disabled={!slot.part?.folder}
-        aria-label="{slot.name}, {size(slot.size)}"
-        style:top="{slot.y0}px"
-        style:width="{wide}px"
-        style:height="{h}px"
-        onclick={() => survey.enter(level, slot.part!.path)}
-      >
-        {#if h > 17}
-          <span class={["tag", { big: h > 46 }]}><b>{slot.name}</b> {size(slot.size)}</span>
-        {/if}
-      </button>
-    {/each}
+  <div class="scroller" bind:clientHeight={height}>
+    <div class="sheet" style:width="{width}px" style:height="{height}px">
+      <canvas bind:this={canvas} style:width="{width}px" style:height="{height}px" aria-hidden="true"
+      ></canvas>
+      {#each columns as { folder, slots }, i (folder.path)}
+        <div class="title" style:left="{x(i)}px" style:width="{wide + 60}px">
+          <b>{i ? folder.path.split("\\").at(-1) : folder.path}</b>{size(folder.size)}
+        </div>
+        {#each slots as slot (slot.name)}
+          {@const h = slot.y1 - slot.y0}
+          <button
+            class="slot"
+            disabled={!slot.part?.folder}
+            aria-label="{slot.name}, {size(slot.size)}"
+            style:left="{x(i)}px"
+            style:top="{slot.y0}px"
+            style:width="{wide}px"
+            style:height="{h}px"
+            onclick={() => survey.enter(i, slot.part!.path)}
+          >
+            {#if h > 17}
+              <span class={["tag", { big: h > 46 }]}><b>{slot.name}</b> {size(slot.size)}</span>
+            {/if}
+          </button>
+        {/each}
+      {/each}
+    </div>
   </div>
 </div>
 
@@ -172,11 +183,15 @@
     color: var(--paper);
   }
 
-  .core {
-    position: relative;
+  .scroller {
     flex: 1;
     min-height: 0;
-    margin: 0 26px;
+    overflow: auto hidden;
+    outline: none;
+  }
+
+  .sheet {
+    position: relative;
   }
 
   canvas {
@@ -184,9 +199,26 @@
     inset: 0 auto auto 0;
   }
 
+  .title {
+    position: absolute;
+    top: 14px;
+    color: var(--mid);
+    font-size: 14px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .title b {
+    display: block;
+    overflow: hidden;
+    color: var(--ink);
+    font-size: 19px;
+    font-weight: 500;
+    text-overflow: ellipsis;
+  }
+
   .slot {
     position: absolute;
-    left: 0;
     display: flex;
     align-items: center;
     padding: 0 9px;
@@ -196,8 +228,8 @@
   .tag {
     max-width: 100%;
     padding: 0 6px;
-    background: var(--paper);
     overflow: hidden;
+    background: var(--paper);
     font-size: 13px;
     line-height: 17px;
     text-overflow: ellipsis;
