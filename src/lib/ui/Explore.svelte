@@ -15,6 +15,8 @@
   let canvas = $state<HTMLCanvasElement>();
   let height = $state(0);
   const wide = 240;
+  /** The layer that was clicked last. */
+  let went = $state<[number, number] | null>(null);
 
   interface Slot {
     part: Part | null;
@@ -47,6 +49,7 @@
     survey.columns.map((folder, i) => ({ folder, slots: slotsOf(folder, survey.columns[i + 1]) })),
   );
   const width = $derived(columns.length ? 52 - BETWEEN + columns.length * (wide + BETWEEN) : 28 + wide);
+  const chosen = $derived(went ? columns[went[0]]?.slots[went[1]] : undefined);
   const x = (i: number) => 26 + i * (wide + BETWEEN);
 
   $effect(() => {
@@ -54,10 +57,10 @@
     const p = palette(document.documentElement);
     const c = prepare(canvas, width, height);
     columns.forEach(({ slots }, i) => {
-      slots.forEach((s) => {
+      slots.forEach((s, j) => {
         drawLayer(c, p, x(i), wide, {
           rock: s.rock, key: `${i}${s.name}`, y0: s.y0, y1: s.y1,
-          taken: 0, strong: s.open,
+          taken: 0, strong: s.open || (went?.[0] === i && went[1] === j),
         }); // prettier-ignore
       });
       if (slots.length) {
@@ -67,6 +70,14 @@
       }
     });
   });
+
+  async function choose(level: number, index: number) {
+    went = [level, index];
+    const part = columns[level]?.slots[index]?.part;
+    if (part?.folder) {
+      await survey.enter(level, part.path);
+    } else survey.columns = survey.columns.slice(0, level + 1);
+  }
 </script>
 
 <div class="explore">
@@ -79,7 +90,13 @@
       </p>
     {:else if survey.columns[0]}
       <h1>{size(survey.columns[0].size)} <span>on {survey.columns[0].path}</span></h1>
-      <p>Click a folder to see what is in it.</p>
+      <p>
+        {#if chosen?.part}
+          {chosen.part.path}, {size(chosen.size)}
+        {:else}
+          Click a layer to see it closer.
+        {/if}
+      </p>
     {/if}
     <div class="controls">
       {#if survey.exploring}
@@ -89,7 +106,7 @@
           <button
             class="drive"
             aria-pressed={survey.columns[0]?.path === drive.root}
-            onclick={() => survey.explore(drive.root)}
+            onclick={() => ((went = null), survey.explore(drive.root))}
           >
             {drive.root.slice(0, 2)}
           </button>
@@ -106,17 +123,16 @@
         <div class="title" style:left="{x(i)}px" style:width="{wide + 60}px">
           <b>{i ? folder.path.split("\\").at(-1) : folder.path}</b>{size(folder.size)}
         </div>
-        {#each slots as slot (slot.name)}
+        {#each slots as slot, j (slot.name)}
           {@const h = slot.y1 - slot.y0}
           <button
-            class="slot"
-            disabled={!slot.part?.folder}
+            class={["slot", { here: went?.[0] === i && went[1] === j }]}
             aria-label="{slot.name}, {size(slot.size)}"
             style:left="{x(i)}px"
             style:top="{slot.y0}px"
             style:width="{wide}px"
             style:height="{h}px"
-            onclick={() => survey.enter(i, slot.part!.path)}
+            onclick={() => choose(i, j)}
           >
             {#if h > 17}
               <span class={["tag", { big: h > 46 }]}><b>{slot.name}</b> {size(slot.size)}</span>
@@ -222,6 +238,13 @@
     display: flex;
     align-items: center;
     padding: 0 9px;
+    cursor: pointer;
+  }
+
+  .here {
+    z-index: 1;
+    outline: 2.5px solid var(--ink);
+    outline-offset: 0;
   }
 
   /* Names lie on a slip of paper, so that they stay readable on any rock. */
