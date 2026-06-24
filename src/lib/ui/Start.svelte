@@ -24,11 +24,14 @@
   </div>
   <div class="drives">
     {#each drives as drive (drive.root)}
-      <div class="one">
+      <button
+        onclick={() => survey.explore(drive.root)}
+        aria-label="See what fills {drive.root} {drive.label}, {size(drive.free)} free of {size(drive.total)}"
+      >
         <span class="drive">{drive.root.slice(0, 2)} <em>{drive.label}</em></span>
         <span class="bar"><i style:width="{(1 - drive.free / drive.total) * 100}%"></i></span>
         <span class="free">{size(drive.free)} free of {size(drive.total)}</span>
-      </div>
+      </button>
     {/each}
   </div>
 </div>
@@ -81,11 +84,12 @@
     width: min(330px, 30vw);
   }
 
-  .one {
+  .drives button {
     display: flex;
     flex-direction: column;
     gap: 6px;
     padding: 2px 0;
+    cursor: pointer;
   }
 
   .bar {
@@ -98,5 +102,26 @@
     height: 100%;
     background: var(--soil);
     box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+
+  .drives button:hover .bar i {
+    background: var(--faint);
+  }
+
+  .drive {
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 1.2;
+  }
+
+  .drive em {
+    color: var(--mid);
+    font-style: normal;
+    font-weight: 400;
+  }
+
+  .free {
+    color: var(--mid);
+    font-size: 13.5px;
   }
 </style>
