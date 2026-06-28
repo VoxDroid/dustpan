@@ -7,7 +7,7 @@
   import Pan from "./Pan.svelte";
   import Specimen from "./Specimen.svelte";
 
-  let { survey }: { survey: Survey } = $props();
+  let { survey, theme }: { survey: Survey; theme: string } = $props();
 
   let section = $state<Section<Row>>();
   let filter = $state<HTMLInputElement>();
@@ -106,6 +106,7 @@
           taken={(key) => survey.picked.has(key)}
           cursor={survey.cursor}
           {marks}
+          {theme}
           {onkeydown}
         >
           {#snippet row(item)}<LogRow row={item} {survey} {now} />{/snippet}
@@ -136,7 +137,7 @@
   </main>
   <aside>
     {#if survey.current}
-      {#key survey.cursor}<Specimen find={survey.current} {survey} {now} />{/key}
+      {#key survey.cursor}<Specimen find={survey.current} {survey} {theme} {now} />{/key}
     {:else}
       <p class="hint">Choose a line to see why it can go.</p>
     {/if}

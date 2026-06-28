@@ -1,7 +1,13 @@
 <script lang="ts">
   import type { Survey } from "../survey.svelte";
 
-  let { survey }: { survey: Survey } = $props();
+  interface Props {
+    survey: Survey;
+    theme: "light" | "dark";
+    ontheme: () => void;
+  }
+
+  let { survey, theme, ontheme }: Props = $props();
 
   const home = $derived(survey.overview?.drives[0]?.root ?? "C:\\");
 </script>
@@ -20,6 +26,11 @@
       What fills the drive
     </button>
   </nav>
+  <div class="tools">
+    <button onclick={ontheme} aria-label="Switch to {theme === 'dark' ? 'light' : 'dark'}">
+      {theme === "dark" ? "Light" : "Dark"}
+    </button>
+  </div>
 </header>
 
 <style>
@@ -45,7 +56,8 @@
     gap: 24px;
   }
 
-  nav button {
+  nav button,
+  .tools button {
     color: var(--mid);
   }
 
@@ -55,6 +67,7 @@
   }
 
   nav button:hover:not(:disabled),
+  .tools button:hover,
   nav button[aria-current] {
     color: var(--ink);
   }
@@ -69,5 +82,12 @@
 
   nav button:disabled {
     opacity: 0.5;
+  }
+
+  .tools {
+    display: flex;
+    gap: 18px;
+    margin-left: auto;
+    padding-right: 20px;
   }
 </style>

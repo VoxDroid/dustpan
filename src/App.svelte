@@ -12,7 +12,20 @@
 
   // svelte-ignore state_referenced_locally
   const survey = new Survey(engine);
+  let theme = $state(
+    document.documentElement.dataset.theme === "dark" ? ("dark" as const) : ("light" as const),
+  );
   let log = $state<Log>();
+
+  function setTheme(next: "light" | "dark") {
+    theme = next;
+    document.documentElement.dataset.theme = next;
+  }
+
+  function switchTheme() {
+    const next = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+  }
 
   onMount(() => {
     void survey.open();
@@ -42,16 +55,16 @@
 <svelte:window {onkeydown} />
 
 <div class="window">
-  <TitleBar {survey} />
+  <TitleBar {survey} {theme} ontheme={switchTheme} />
   <div class="body">
     {#if survey.view === "drive"}
-      <Explore {survey} />
+      <Explore {survey} {theme} />
     {:else if survey.step === "start"}
       <Start {survey} />
     {:else if survey.step === "log"}
-      <Log bind:this={log} {survey} />
+      <Log bind:this={log} {survey} {theme} />
     {:else}
-      <Review {survey} />
+      <Review {survey} {theme} />
     {/if}
   </div>
 </div>

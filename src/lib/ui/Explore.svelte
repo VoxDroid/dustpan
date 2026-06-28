@@ -6,7 +6,7 @@
   import { stack } from "../strata/layout";
   import { type Survey } from "../survey.svelte";
 
-  let { survey }: { survey: Survey } = $props();
+  let { survey, theme }: { survey: Survey; theme: string } = $props();
 
   const BETWEEN = 84;
   const TOP = 62;
@@ -53,6 +53,7 @@
   const x = (i: number) => 26 + i * (wide + BETWEEN);
 
   $effect(() => {
+    void theme;
     if (!canvas || !height || survey.exploring) return;
     const p = palette(document.documentElement);
     const c = prepare(canvas, width, height);

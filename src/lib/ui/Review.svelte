@@ -5,7 +5,7 @@
   import Section, { type SectionRow } from "../strata/Section.svelte";
   import { keyOf, type Outcome, type Survey } from "../survey.svelte";
 
-  let { survey }: { survey: Survey } = $props();
+  let { survey, theme }: { survey: Survey; theme: string } = $props();
 
   type Row = SectionRow & { find: Find; checked: Checked | null; outcome: Outcome | null };
 
@@ -86,6 +86,7 @@
           const row = rows.find((r) => r.key === key);
           return !row?.outcome && !!row?.checked?.why;
         }}
+        {theme}
       >
         {#snippet row(item)}
           {@const stay =

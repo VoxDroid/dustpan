@@ -28,10 +28,20 @@
     taken?: (key: string) => boolean;
     cursor?: string | null;
     marks?: RulerMark[];
+    theme: string;
     onkeydown?: (event: KeyboardEvent) => void;
   }
 
-  let { rows, row, label, taken = () => false, cursor = null, marks = [], onkeydown }: Props = $props();
+  let {
+    rows,
+    row,
+    label,
+    taken = () => false,
+    cursor = null,
+    marks = [],
+    theme,
+    onkeydown,
+  }: Props = $props();
 
   const TOP = 10;
   const BOTTOM = 18;
@@ -75,7 +85,7 @@
   const strong = (i: number) => (layered[i]!.key === cursor ? 1 : 0);
 
   $effect(() => {
-    void [width, height, marks, cursor, scroll];
+    void [width, height, marks, theme, cursor, scroll];
     for (const r of layered) taken(r.key);
     void layers;
     colours = palette(document.documentElement);

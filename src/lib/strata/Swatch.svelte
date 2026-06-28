@@ -8,13 +8,15 @@
     pieces: { key: string; rock: Rock; size: number }[];
     width: number;
     height: number;
+    theme: string;
     framed?: boolean;
   }
 
-  let { pieces, width, height, framed = true }: Props = $props();
+  let { pieces, width, height, theme, framed = true }: Props = $props();
   let canvas: HTMLCanvasElement;
 
   $effect(() => {
+    void theme;
     const p = palette(document.documentElement);
     const c = prepare(canvas, width, height);
     const total = pieces.reduce((sum, piece) => sum + piece.size, 0) || 1;

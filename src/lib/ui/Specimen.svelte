@@ -5,7 +5,7 @@
   import Swatch from "../strata/Swatch.svelte";
   import { keyOf, type Survey } from "../survey.svelte";
 
-  let { find, survey, now }: { find: Find; survey: Survey; now: number } = $props();
+  let { find, survey, theme, now }: { find: Find; survey: Survey; theme: string; now: number } = $props();
 
   const rebuild = $derived(find.rebuild);
 
@@ -16,7 +16,12 @@
 </script>
 
 <article bind:clientWidth={full}>
-  <Swatch pieces={[{ key: keyOf(find), rock: rockOf(find.rule), size: 1 }]} width={room} height={30} />
+  <Swatch
+    pieces={[{ key: keyOf(find), rock: rockOf(find.rule), size: 1 }]}
+    width={room}
+    height={30}
+    {theme}
+  />
   <h2 class="select">{find.name}</h2>
   <p class="sub">
     {find.title.charAt(0).toUpperCase() + find.title.slice(1)}, last changed {ago(now - find.changed)}
