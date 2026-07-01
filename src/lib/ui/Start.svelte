@@ -21,6 +21,9 @@
       </button>
       <button class="quiet" onclick={() => survey.chooseFolder()}>Choose a folder</button>
     </div>
+    <p class="calm">
+      Looking changes nothing. It reads names and sizes, and a few small files that prove what a folder is.
+    </p>
   </div>
   <div class="drives">
     {#each drives as drive (drive.root)}
@@ -74,6 +77,12 @@
     display: flex;
     gap: 10px;
     margin-top: 30px;
+  }
+
+  .calm {
+    margin-top: 18px;
+    color: var(--mid);
+    font-size: 14px;
   }
 
   .drives {
