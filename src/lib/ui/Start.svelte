@@ -16,7 +16,8 @@
     </p>
     {#if survey.error}<p class="error" role="alert">{survey.error}</p>{/if}
     <div class="acts">
-      <button class="act" onclick={() => survey.scan([])}>
+      <!-- svelte-ignore a11y_autofocus -->
+      <button class="act" autofocus onclick={() => survey.scan([])}>
         Look through {survey.overview?.home ?? "my folder"}
       </button>
       <button class="quiet" onclick={() => survey.chooseFolder()}>Choose a folder</button>
