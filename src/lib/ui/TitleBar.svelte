@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Survey } from "../survey.svelte";
+  import Mark from "./Mark.svelte";
 
   interface Props {
     survey: Survey;
@@ -13,7 +14,7 @@
 </script>
 
 <header>
-  <div class="name">Dustpan</div>
+  <div class="name"><Mark /> Dustpan</div>
   <nav aria-label="Views">
     <button aria-current={survey.view === "log" ? "page" : undefined} onclick={() => (survey.view = "log")}>
       What can go
