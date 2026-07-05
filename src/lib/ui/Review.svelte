@@ -176,6 +176,13 @@
             ? "The space is free."
             : "Nothing was moved."}
       </p>
+      {#if kept.length}
+        <h3>What to do about the rest</h3>
+        <p class="tip">
+          Close the program that uses it and try again. What has changed shows up again the next time you
+          look.
+        </p>
+      {/if}
       <div class="acts">
         {#if recycled.length}<button class="act" onclick={survey.openBin}>Open the Recycle Bin</button>{/if}
         <button class="quiet" onclick={() => (survey.step = "log")}> Back to the list </button>
@@ -308,11 +315,16 @@
     border: 0;
   }
 
-  legend {
+  legend,
+  h3 {
     padding: 0;
     color: var(--mid);
     font-size: 13.5px;
     font-weight: 500;
+  }
+
+  h3 {
+    margin-top: 28px;
   }
 
   fieldset label {
@@ -343,6 +355,11 @@
 
   input[type="radio"]:checked {
     border: 5.5px solid var(--ink);
+  }
+
+  .tip {
+    margin-top: 6px;
+    line-height: 1.45;
   }
 
   .error {
