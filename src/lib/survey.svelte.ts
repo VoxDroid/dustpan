@@ -1,5 +1,5 @@
 import { SvelteSet } from "svelte/reactivity";
-import type { Cache, Checked, CleanEvent, Engine, Find, Folder, Left, Overview } from "./contract";
+import type { Cache, Checked, CleanEvent, Drive, Engine, Find, Folder, Left, Overview } from "./contract";
 import { rockOf } from "./kinds";
 import type { SectionRow } from "./strata/Section.svelte";
 
@@ -315,6 +315,10 @@ export class Survey {
   reveal = (find: Find) => void this.engine.reveal(find.id);
   openBin = () => void this.engine.openBin();
   openSource = (url: string) => void this.engine.openSource(url);
+
+  driveOf(path: string): Drive | undefined {
+    return this.overview?.drives.find((d) => path.toUpperCase().startsWith(d.root.toUpperCase()));
+  }
 }
 
 const say = (error: unknown) => (error instanceof Error ? error.message : String(error));
