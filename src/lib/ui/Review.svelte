@@ -27,6 +27,7 @@
     }));
   });
 
+  const drive = $derived(survey.driveOf(survey.picks[0]?.path ?? survey.outcomes[0]?.find.path ?? ""));
   const forGood = $derived(
     survey.permanent ? survey.goes.filter((f) => f.level === "safe").reduce((sum, f) => sum + f.parts, 0) : 0,
   );
@@ -142,6 +143,16 @@
           </span>
         </label>
       </fieldset>
+
+      {#if drive}
+        <h3>Drive {drive.root.slice(0, 2)}</h3>
+        <div class="drive" aria-hidden="true">
+          <i style:flex={drive.total - drive.free - survey.goesSize}></i>
+          <i class="going" style:flex={survey.goesSize}></i>
+          <i class="free" style:flex={drive.free}></i>
+        </div>
+        <p class="sub">{size(drive.free)} free now, {size(drive.free + survey.goesSize)} after</p>
+      {/if}
 
       {#if survey.error}<p class="error" role="alert">{survey.error}</p>{/if}
       <div class="acts">
@@ -355,6 +366,27 @@
 
   input[type="radio"]:checked {
     border: 5.5px solid var(--ink);
+  }
+
+  .drive {
+    display: flex;
+    height: 26px;
+    margin-top: 9px;
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+
+  .drive i {
+    background: var(--soil);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+
+  .drive .going {
+    margin: 0 -1.5px;
+    background: repeating-linear-gradient(-45deg, var(--tape) 0 1.5px, transparent 1.5px 7px);
+  }
+
+  .drive .free {
+    background: none;
   }
 
   .tip {
