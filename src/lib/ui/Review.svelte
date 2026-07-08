@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Checked, Find } from "../contract";
-  import { count, size, things } from "../format";
+  import { count, size, sizeParts, things } from "../format";
   import { rockOf } from "../kinds";
   import Section, { type SectionRow } from "../strata/Section.svelte";
   import { keyOf, type Outcome, type Survey } from "../survey.svelte";
@@ -90,6 +90,7 @@
         {theme}
       >
         {#snippet row(item)}
+          {@const [number, unit] = sizeParts(item.find.size)}
           {@const stay =
             !!item.checked?.why || item.outcome?.state === "stayed" || item.outcome?.state === "part"}
           <div class={["row", { stay, over: item.outcome?.state === "gone" }]}>
@@ -100,7 +101,7 @@
               </span>
             </div>
             <div class="state" aria-live="polite">{word(item)}</div>
-            <div class="size">{size(item.find.size)}</div>
+            <div class="size">{number}<small>{unit}</small></div>
           </div>
         {/snippet}
       </Section>
@@ -303,6 +304,14 @@
   .size {
     font-size: 21px;
     text-align: right;
+  }
+
+  .size small {
+    display: inline-block;
+    width: 25px;
+    margin-left: 4px;
+    font-size: 13px;
+    text-align: left;
   }
 
   aside {

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { age, count, size } from "../format";
+  import { age, count, size, sizeParts } from "../format";
   import type { LogRow, Survey } from "../survey.svelte";
 
   interface Props {
@@ -37,6 +37,7 @@
 {:else if row.type === "find"}
   {@const find = row.find}
   {@const picked = survey.picked.has(row.key)}
+  {@const [number, unit] = sizeParts(find.size)}
   <div
     class={["find", { picked, current: survey.cursor === row.key }]}
     id="row-{row.key}"
@@ -72,7 +73,7 @@
       </span>
     </div>
     <div class="age">{age(now - find.changed)}</div>
-    <div class="size">{size(find.size)}</div>
+    <div class="size">{number}<small>{unit}</small></div>
   </div>
 {:else if row.type === "left"}
   <div class="aside">
@@ -87,7 +88,7 @@
         onclick={() => navigator.clipboard.writeText(row.cache.command)}>{row.cache.command}</button
       >
     </div>
-    <div class="size">{size(row.cache.size)}</div>
+    <div class="size">{sizeParts(row.cache.size)[0]}<small>{sizeParts(row.cache.size)[1]}</small></div>
   </div>
 {/if}
 
@@ -232,6 +233,15 @@
     font-size: 21px;
     text-align: right;
     white-space: nowrap;
+  }
+
+  .size small {
+    display: inline-block;
+    width: 25px;
+    margin-left: 4px;
+    color: var(--mid);
+    font-size: 13px;
+    text-align: left;
   }
 
   .command:hover {

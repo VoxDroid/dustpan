@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Find } from "../contract";
-  import { ago, count, size } from "../format";
+  import { ago, count, size, sizeParts } from "../format";
   import { rockOf } from "../kinds";
   import Swatch from "../strata/Swatch.svelte";
   import { keyOf, type Survey } from "../survey.svelte";
@@ -10,6 +10,7 @@
   const rebuild = $derived(find.rebuild);
 
   const picked = $derived(survey.picked.has(keyOf(find)));
+  const [number, unit] = $derived(sizeParts(find.size));
   let full = $state(340);
   const room = $derived(full - 48);
   const command = $derived(/^(cargo|npm|pnpm|yarn|dotnet|mvn|next) /.test(rebuild));
@@ -26,7 +27,7 @@
   <p class="sub">
     {find.title.charAt(0).toUpperCase() + find.title.slice(1)}, last changed {ago(now - find.changed)}
   </p>
-  <p class="size">{size(find.size)}<span>{count(find.files)} files</span></p>
+  <p class="size">{number}<small>{unit}</small><span>{count(find.files)} files</span></p>
 
   {#if find.biggest.length}
     <h3>The biggest of {count(find.parts)}</h3>
@@ -94,6 +95,11 @@
     margin-top: 10px;
     font-size: 30px;
     line-height: 1;
+  }
+
+  .size small {
+    margin-left: 5px;
+    font-size: 17px;
   }
 
   .size span {
