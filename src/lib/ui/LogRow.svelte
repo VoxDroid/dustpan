@@ -11,16 +11,17 @@
   let { row, survey, now }: Props = $props();
 
   const HEADS = {
-    safe: "Safe to clean",
-    check: "Have a look first",
-    left: "Stays",
-    caches: "Better left to its own tool",
+    safe: ["Safe to clean", "The tool that made it makes it again."],
+    check: ["Have a look first", "Only you know if you still need it."],
+    left: ["Stays", "It looks like something to clean, and is not."],
+    caches: ["Better left to its own tool", "The command empties it."],
   } as const;
 </script>
 
 {#if row.type === "head"}
   <div class="head">
-    <h2>{HEADS[row.band]}</h2>
+    <h2>{HEADS[row.band][0]}</h2>
+    <p>{HEADS[row.band][1]}</p>
     {#if row.band === "safe" || row.band === "check"}
       {@const band = row.band}
       {@const all = survey.shown
@@ -107,6 +108,14 @@
     white-space: nowrap;
   }
 
+  .head p {
+    overflow: hidden;
+    color: var(--mid);
+    font-size: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .head .link {
     margin-left: auto;
     font-size: 14px;
@@ -115,11 +124,14 @@
 
   .head strong {
     min-width: 84px;
-    margin-left: auto;
     font-size: 17px;
     font-weight: 500;
     text-align: right;
     white-space: nowrap;
+  }
+
+  .head p + strong {
+    margin-left: auto;
   }
 
   .find,
