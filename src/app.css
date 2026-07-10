@@ -1,19 +1,19 @@
-/* The sheet: paper, ink, map pigments, and one colour of marking tape. */
+/* The sheet: cool paper, dark ink, map pigments, and one colour of marking tape. */
 :root {
   color-scheme: light;
-  --paper: #ece7dc;
-  --sheet: #f7f4ed;
-  --ink: #1f1a12;
-  --mid: #6b6253;
-  --line: #c8bfad;
-  --faint: #d9d2c3;
+  --paper: #e4e9e8;
+  --sheet: #f2f5f4;
+  --ink: #12201e;
+  --mid: #56665f;
+  --line: #b7c3bf;
+  --faint: #ced7d4;
   --tape: #ff4b0f;
   --tape-ink: #1c0600;
   --tape-text: #bf3200;
-  --mark: rgb(31 26 18 / 0.52);
-  --faint-mark: rgb(31 26 18 / 0.27);
+  --mark: rgb(18 32 30 / 0.52);
+  --faint-mark: rgb(18 32 30 / 0.27);
   --ribbon: 0.42;
-  --hover: rgb(31 26 18 / 0.05);
+  --hover: rgb(18 32 30 / 0.05);
 
   --schist: #dc937c;
   --brick: #92bdd1;
@@ -29,25 +29,25 @@
   --block: #d2bca9;
   --marl: #d8b0a0;
   --gneiss: #b9c0a2;
-  --soil: #ddd6c7;
-  --plain: #e4ded1;
+  --soil: #d3d9d6;
+  --plain: #dde3e1;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --paper: #171410;
-  --sheet: #201c16;
-  --ink: #ede8dd;
-  --mid: #a39a89;
-  --line: #3d372d;
-  --faint: #322d24;
+  --paper: #0f1618;
+  --sheet: #162022;
+  --ink: #e4ece9;
+  --mid: #91a39e;
+  --line: #2f3e40;
+  --faint: #213033;
   --tape: #ff6a30;
   --tape-ink: #1c0600;
   --tape-text: #ff8a5c;
-  --mark: rgb(243 238 228 / 0.46);
-  --faint-mark: rgb(243 238 228 / 0.2);
+  --mark: rgb(236 243 240 / 0.46);
+  --faint-mark: rgb(236 243 240 / 0.2);
   --ribbon: 0.34;
-  --hover: rgb(237 232 221 / 0.055);
+  --hover: rgb(228 236 233 / 0.055);
 
   --schist: #96503f;
   --brick: #3c667c;
@@ -63,8 +63,8 @@
   --block: #7a6656;
   --marl: #8a5e50;
   --gneiss: #626a4b;
-  --soil: #383227;
-  --plain: #2c2820;
+  --soil: #2a3638;
+  --plain: #202b2d;
 }
 
 * {
