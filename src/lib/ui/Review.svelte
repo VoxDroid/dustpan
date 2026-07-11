@@ -226,6 +226,7 @@
   h1 {
     font-size: 40px;
     font-weight: 400;
+    font-stretch: 75%;
     line-height: 1;
   }
 
@@ -239,6 +240,7 @@
   .sub {
     margin-top: 6px;
     font-size: 14.5px;
+    font-stretch: 86%;
   }
 
   .middle {
@@ -272,12 +274,14 @@
   .what b {
     font-size: 18px;
     font-weight: 500;
+    font-stretch: 86%;
     line-height: 1.2;
   }
 
   .what span {
     color: var(--mid);
     font-size: 13px;
+    font-stretch: 82%;
   }
 
   .what i {
@@ -288,6 +292,7 @@
 
   .state {
     font-size: 14px;
+    font-stretch: 85%;
     line-height: 1.25;
   }
 
@@ -303,6 +308,7 @@
 
   .size {
     font-size: 21px;
+    font-stretch: 78%;
     text-align: right;
   }
 
@@ -326,6 +332,7 @@
   h2 {
     font-size: 54px;
     font-weight: 400;
+    font-stretch: 75%;
     line-height: 0.95;
   }
 
@@ -341,6 +348,7 @@
     color: var(--mid);
     font-size: 13.5px;
     font-weight: 500;
+    font-stretch: 85%;
   }
 
   h3 {
@@ -362,6 +370,7 @@
     color: var(--ink);
     font-size: 17px;
     font-weight: 500;
+    font-stretch: 86%;
   }
 
   input[type="radio"] {

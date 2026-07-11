@@ -174,6 +174,7 @@
   h1 {
     font-size: 40px;
     font-weight: 400;
+    font-stretch: 75%;
     line-height: 1;
   }
 
@@ -186,6 +187,7 @@
     overflow: hidden;
     color: var(--mid);
     font-size: 14px;
+    font-stretch: 85%;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -208,6 +210,7 @@
   .order {
     color: var(--mid);
     font-size: 14px;
+    font-stretch: 85%;
   }
 
   .order button {
@@ -272,6 +275,7 @@
   .none h2 {
     font-size: 40px;
     font-weight: 400;
+    font-stretch: 75%;
   }
 
   .none p {

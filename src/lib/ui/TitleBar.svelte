@@ -50,6 +50,7 @@
     margin-right: 30px;
     font-size: 18px;
     font-weight: 600;
+    font-stretch: var(--condensed);
   }
 
   nav {
@@ -60,6 +61,7 @@
   nav button,
   .tools button {
     color: var(--mid);
+    font-stretch: 86%;
   }
 
   nav button {

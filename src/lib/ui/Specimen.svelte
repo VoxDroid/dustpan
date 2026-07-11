@@ -83,17 +83,20 @@
     overflow-wrap: anywhere;
     font-size: 32px;
     font-weight: 500;
+    font-stretch: 75%;
     line-height: 1.02;
   }
 
   .sub {
     margin-top: 5px;
     color: var(--mid);
+    font-stretch: 85%;
   }
 
   .size {
     margin-top: 10px;
     font-size: 30px;
+    font-stretch: 78%;
     line-height: 1;
   }
 
@@ -106,6 +109,7 @@
     margin-left: 12px;
     color: var(--mid);
     font-size: 14px;
+    font-stretch: 85%;
   }
 
   h3 {
@@ -113,6 +117,7 @@
     color: var(--mid);
     font-size: 13.5px;
     font-weight: 500;
+    font-stretch: 85%;
   }
 
   ul {
@@ -156,6 +161,7 @@
 
   .command {
     font-size: 19px;
+    font-stretch: 84%;
   }
 
   .command:hover {

@@ -27,10 +27,12 @@
     margin-right: 8px;
     font-size: 24px;
     font-weight: 400;
+    font-stretch: 77%;
   }
 
   p,
   button {
+    font-stretch: 85%;
     white-space: nowrap;
   }
 

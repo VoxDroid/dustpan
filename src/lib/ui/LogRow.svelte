@@ -105,6 +105,7 @@
   h2 {
     font-size: 21px;
     font-weight: 500;
+    font-stretch: var(--condensed);
     white-space: nowrap;
   }
 
@@ -126,6 +127,7 @@
     min-width: 84px;
     font-size: 17px;
     font-weight: 500;
+    font-stretch: var(--condensed);
     text-align: right;
     white-space: nowrap;
   }
@@ -208,6 +210,7 @@
   .what b {
     font-size: 17px;
     font-weight: 500;
+    font-stretch: 86%;
     line-height: 1.2;
   }
 
@@ -215,6 +218,7 @@
   .command {
     color: var(--mid);
     font-size: 13px;
+    font-stretch: 82%;
   }
 
   .what i {
@@ -228,6 +232,7 @@
     overflow: hidden;
     color: var(--mid);
     font-size: 13px;
+    font-stretch: 82%;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -243,6 +248,7 @@
 
   .size {
     font-size: 21px;
+    font-stretch: 78%;
     text-align: right;
     white-space: nowrap;
   }

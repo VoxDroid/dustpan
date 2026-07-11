@@ -162,6 +162,7 @@
   h1 {
     font-size: 40px;
     font-weight: 400;
+    font-stretch: 75%;
     line-height: 1;
   }
 
@@ -173,6 +174,7 @@
   .top p {
     margin-top: 6px;
     font-size: 14px;
+    font-stretch: 85%;
   }
 
   em {
@@ -192,6 +194,7 @@
   .drive {
     padding: 7px 13px 6px;
     font-size: 17px;
+    font-stretch: 80%;
     box-shadow: inset 0 0 0 1px var(--line);
   }
 
@@ -221,6 +224,7 @@
     top: 14px;
     color: var(--mid);
     font-size: 14px;
+    font-stretch: 84%;
     line-height: 1.2;
     white-space: nowrap;
   }
@@ -231,6 +235,7 @@
     color: var(--ink);
     font-size: 19px;
     font-weight: 500;
+    font-stretch: 78%;
     text-overflow: ellipsis;
   }
 
@@ -255,6 +260,7 @@
     overflow: hidden;
     background: var(--paper);
     font-size: 13px;
+    font-stretch: 80%;
     line-height: 17px;
     text-overflow: ellipsis;
     white-space: nowrap;

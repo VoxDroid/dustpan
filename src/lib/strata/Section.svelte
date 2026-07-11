@@ -142,7 +142,7 @@
   function ruler(c: CanvasRenderingContext2D, p: Palette, x: number) {
     const total = layered.reduce((sum, r) => sum + r.layer!.size, 0);
     if (!total) return;
-    c.font = "12px Segoe UI";
+    c.font = "500 12.5px Bahnschrift";
     c.textAlign = "right";
     c.textBaseline = "middle";
     c.fillStyle = p.mid;

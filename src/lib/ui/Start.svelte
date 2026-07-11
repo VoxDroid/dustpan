@@ -58,6 +58,7 @@
   h1 {
     font-size: clamp(44px, 5.2vw, 68px);
     font-weight: 400;
+    font-stretch: 75%;
     line-height: 0.98;
     letter-spacing: -0.005em;
   }
@@ -121,6 +122,7 @@
   .drive {
     font-size: 17px;
     font-weight: 500;
+    font-stretch: 80%;
     line-height: 1.2;
   }
 
@@ -133,5 +135,6 @@
   .free {
     color: var(--mid);
     font-size: 13.5px;
+    font-stretch: 84%;
   }
 </style>
