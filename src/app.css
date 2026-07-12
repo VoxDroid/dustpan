@@ -31,6 +31,8 @@
   --gneiss: #b9c0a2;
   --soil: #d3d9d6;
   --plain: #dde3e1;
+
+  --condensed: 78%;
 }
 
 :root[data-theme="dark"] {
@@ -82,9 +84,11 @@ body {
   overflow: hidden;
   background: var(--paper);
   color: var(--ink);
-  font-family: "Segoe UI", sans-serif;
+  /* Longhands: a percentage of width is not allowed in the short form, and minifiers merge it in. */
+  font-family: Bahnschrift, "DIN Alternate", "Segoe UI", sans-serif;
   font-size: 15px;
   line-height: 1.4;
+  font-stretch: 90%;
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   user-select: none;
@@ -96,6 +100,7 @@ input {
   font-family: inherit;
   font-size: inherit;
   font-weight: inherit;
+  font-stretch: inherit;
   color: inherit;
 }
 
@@ -149,6 +154,7 @@ button {
   color: var(--tape-ink);
   font-size: 16px;
   font-weight: 600;
+  font-stretch: 84%;
   transition: background 0.12s;
 }
 
@@ -169,6 +175,7 @@ button {
   padding: 11px 16px 10px;
   box-shadow: inset 0 0 0 1px var(--line);
   font-size: 16px;
+  font-stretch: 84%;
 }
 
 .quiet:hover {
