@@ -19,8 +19,8 @@
     gap: 18px;
     height: 68px;
     padding: 0 22px 0 26px;
-    border-top: 1px solid var(--line);
-    background: var(--sheet);
+    background: var(--ink);
+    color: var(--paper);
   }
 
   b {
@@ -36,7 +36,15 @@
     white-space: nowrap;
   }
 
+  .link {
+    text-decoration-color: color-mix(in oklab, var(--paper) 40%, transparent);
+  }
+
   .act {
     margin-left: auto;
+  }
+
+  .pan :focus-visible {
+    outline-color: var(--paper);
   }
 </style>
