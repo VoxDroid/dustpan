@@ -133,7 +133,7 @@
         <div class="none"><p>The first layers show up as soon as something is found.</p></div>
       {/if}
     </div>
-    {#if survey.picks.length && !survey.busy}<Pan {survey} />{/if}
+    {#if survey.picks.length && !survey.busy}<Pan {survey} {theme} />{/if}
   </main>
   <aside>
     {#if survey.current}

@@ -1,12 +1,18 @@
 <script lang="ts">
   import { size, things } from "../format";
-  import { type Survey } from "../survey.svelte";
+  import { rockOf } from "../kinds";
+  import Swatch from "../strata/Swatch.svelte";
+  import { keyOf, type Survey } from "../survey.svelte";
 
-  let { survey }: { survey: Survey } = $props();
+  let { survey, theme }: { survey: Survey; theme: string } = $props();
+  let room = $state(900);
+  const wide = $derived(Math.max(90, Math.min(272, room - 610)));
+  const pieces = $derived(survey.picks.map((f) => ({ key: keyOf(f), rock: rockOf(f.rule), size: f.size })));
   const parts = $derived(survey.picks.reduce((sum, f) => sum + f.parts, 0));
 </script>
 
-<div class="pan">
+<div class="pan" bind:clientWidth={room}>
+  <div class="scoop"><Swatch {pieces} width={wide} height={40} {theme} framed={false} /></div>
   <p aria-live="polite"><b>{size(survey.pickedSize)}</b> {things(parts)} in the pan</p>
   <button class="link" onclick={() => survey.picked.clear()}>Empty the pan</button>
   <button class="act" onclick={() => survey.startReview()}>Review before it goes</button>
@@ -21,6 +27,11 @@
     padding: 0 22px 0 26px;
     background: var(--ink);
     color: var(--paper);
+  }
+
+  .scoop {
+    padding: 2px;
+    background: var(--paper);
   }
 
   b {
