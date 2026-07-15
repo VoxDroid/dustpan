@@ -12,6 +12,7 @@
 </script>
 
 <div class="pan" bind:clientWidth={room}>
+  <!-- The pan itself: what is picked has already slid into it. -->
   <div class="scoop"><Swatch {pieces} width={wide} height={40} {theme} framed={false} /></div>
   <p aria-live="polite"><b>{size(survey.pickedSize)}</b> {things(parts)} in the pan</p>
   <button class="link" onclick={() => survey.picked.clear()}>Empty the pan</button>
@@ -30,8 +31,9 @@
   }
 
   .scoop {
-    padding: 2px;
+    padding: 0 2px 2px;
     background: var(--paper);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 13px) 100%, 13px 100%);
   }
 
   b {
