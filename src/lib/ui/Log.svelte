@@ -108,6 +108,7 @@
           {marks}
           {theme}
           {onkeydown}
+          onchoose={(key) => (survey.cursor = key)}
         >
           {#snippet row(item)}<LogRow row={item} {survey} {now} />{/snippet}
         </Section>

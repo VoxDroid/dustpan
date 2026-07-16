@@ -29,6 +29,8 @@
     cursor?: string | null;
     marks?: RulerMark[];
     theme: string;
+    /** Somebody pointed at a layer or a row and wants it. */
+    onchoose?: (key: string) => void;
     onkeydown?: (event: KeyboardEvent) => void;
   }
 
@@ -40,6 +42,7 @@
     cursor = null,
     marks = [],
     theme,
+    onchoose,
     onkeydown,
   }: Props = $props();
 
@@ -159,13 +162,31 @@
     }
   }
 
+  function layerAt(event: MouseEvent): string | null {
+    const box = canvas.getBoundingClientRect();
+    const x = event.clientX - box.left;
+    const y = event.clientY - box.top;
+    if (x < gutter - 6 || x > gutter + column + 6) return null;
+    let best: string | null = null;
+    let near = 5;
+    layers.forEach((layer, i) => {
+      const off = y < layer.y0 ? layer.y0 - y : y > layer.y1 ? y - layer.y1 : 0;
+      if (off < near) {
+        near = off;
+        best = layered[i]!.key;
+      }
+    });
+    return best;
+  }
+
   /** Scrolls so that a row is in view, with a little room around it. */
-  export function reveal(key: string) {
+  export function reveal(key: string, middle = false) {
     const i = rows.findIndex((r) => r.key === key);
     if (i < 0) return;
     const from = spots.offsets[i]!;
     const to = spots.offsets[i + 1]!;
-    if (from < scroll + 8) list.scrollTop = i <= 1 ? 0 : from - 8;
+    if (middle) list.scrollTo({ top: from - (height - rows[i]!.height) / 2, behavior: "smooth" });
+    else if (from < scroll + 8) list.scrollTop = i <= 1 ? 0 : from - 8;
     else if (to > scroll + height - 8) list.scrollTop = to - height + 8;
   }
 
@@ -180,7 +201,20 @@
 
 <div class="section" bind:clientHeight={height} bind:clientWidth={width}>
   <!-- The column repeats what the list says, so it is only for the eyes and the mouse. -->
-  <canvas bind:this={canvas} aria-hidden="true" style:width="{left}px" style:height="{height}px"></canvas>
+  <canvas
+    bind:this={canvas}
+    aria-hidden="true"
+    style:width="{left}px"
+    style:height="{height}px"
+    onclick={(event) => {
+      const key = layerAt(event);
+      if (!key) return;
+      onchoose?.(key);
+      reveal(key, true);
+      list.focus();
+    }}
+    class="pointer"
+  ></canvas>
   <div
     class="list"
     bind:this={list}
@@ -213,6 +247,10 @@
   canvas {
     position: absolute;
     inset: 0 auto auto 0;
+  }
+
+  .pointer {
+    cursor: pointer;
   }
 
   .list {
