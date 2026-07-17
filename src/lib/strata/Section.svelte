@@ -57,6 +57,7 @@
   const column = 128;
   const ribbons = 148;
 
+  let hover = $state<string | null>(null);
   let list: HTMLDivElement;
   let canvas: HTMLCanvasElement;
   let colours: Palette | undefined;
@@ -85,10 +86,13 @@
   const top = (i: number) => layers[i]!.y0;
   const bottom = (i: number) => layers[i]!.y1;
   const out = (i: number) => (taken(layered[i]!.key) ? 1 : 0);
-  const strong = (i: number) => (layered[i]!.key === cursor ? 1 : 0);
+  const strong = (i: number) => {
+    const key = layered[i]!.key;
+    return key === cursor ? 1 : key === hover ? 0.55 : 0;
+  };
 
   $effect(() => {
-    void [width, height, marks, theme, cursor, scroll];
+    void [width, height, marks, theme, cursor, hover, scroll];
     for (const r of layered) taken(r.key);
     void layers;
     colours = palette(document.documentElement);
@@ -206,6 +210,8 @@
     aria-hidden="true"
     style:width="{left}px"
     style:height="{height}px"
+    onmousemove={(event) => (hover = layerAt(event))}
+    onmouseleave={() => (hover = null)}
     onclick={(event) => {
       const key = layerAt(event);
       if (!key) return;
@@ -213,7 +219,7 @@
       reveal(key, true);
       list.focus();
     }}
-    class="pointer"
+    class={{ pointer: hover !== null }}
   ></canvas>
   <div
     class="list"
@@ -229,7 +235,13 @@
   >
     <div style:height="{spots.height + 28}px">
       {#each rows as item, i (item.key)}
-        <div class="row" role="presentation" style:height="{item.height}px">
+        <div
+          class="row"
+          role="presentation"
+          style:height="{item.height}px"
+          onmouseenter={() => (hover = item.layer ? item.key : null)}
+          onmouseleave={() => (hover = null)}
+        >
           {@render row(item, i)}
         </div>
       {/each}
