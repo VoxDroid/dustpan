@@ -52,14 +52,41 @@ export function prepare(canvas: HTMLCanvasElement, width: number, height: number
   return c;
 }
 
+/** How far the contact between two layers strays from a straight line. */
+function contact(seed: number, x: number, strength: number): number {
+  return (Math.sin(x * 0.062 + (seed % 97)) * 1.25 + Math.sin(x * 0.171 + (seed % 31)) * 0.65) * strength;
+}
+
 export interface LayerLook {
   rock: Rock;
   key: string;
   y0: number;
   y1: number;
+  /** Heights of the neighbours; 0 at the edge of a band, where the contact is straight. */
+  above: number;
+  below: number;
   /** 0 is solid rock, 1 is taken out. */
   taken: number;
   strong: boolean;
+}
+
+const wavy = (a: number, b: number) => Math.max(0, Math.min(1, (Math.min(a, b) - 5) / 9));
+
+function outline(x: number, w: number, layer: LayerLook): Path2D {
+  const h = layer.y1 - layer.y0;
+  const top = wavy(h, layer.above);
+  const bottom = wavy(h, layer.below);
+  const path = new Path2D();
+  const steps = 18;
+  const topSeed = seedOf(layer.key);
+  const bottomSeed = topSeed >> 7;
+  path.moveTo(x, layer.y0 + contact(topSeed, 0, top));
+  for (let i = 1; i <= steps; i++)
+    path.lineTo(x + (w * i) / steps, layer.y0 + contact(topSeed, (w * i) / steps, top));
+  for (let i = steps; i >= 0; i--)
+    path.lineTo(x + (w * i) / steps, layer.y1 + contact(bottomSeed, (w * i) / steps, bottom));
+  path.closePath();
+  return path;
 }
 
 /** Fills a box with a rock: its colour, and its marks in ink. */
@@ -85,8 +112,7 @@ function paint(
 export function drawLayer(c: CanvasRenderingContext2D, p: Palette, x: number, w: number, layer: LayerLook) {
   const h = layer.y1 - layer.y0;
   if (h <= 0) return;
-  const shape = new Path2D();
-  shape.rect(x, layer.y0, w, h);
+  const shape = outline(x, w, layer);
   const solid = 1 - layer.taken;
   c.save();
   c.clip(shape);
