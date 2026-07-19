@@ -124,11 +124,14 @@
 
   function drawStone(c: CanvasRenderingContext2D, p: Palette) {
     layered.forEach((r, i) => {
+      const next = (j: number) => (layered[j]?.layer!.band === r.layer!.band ? bottom(j) - top(j) : 0);
       drawLayer(c, p, gutter, column, {
         rock: r.layer!.rock,
         key: r.key,
         y0: top(i),
         y1: bottom(i),
+        above: next(i - 1),
+        below: next(i + 1),
         taken: out(i),
         strong: strong(i) > 0.3,
       });

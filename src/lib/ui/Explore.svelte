@@ -59,8 +59,11 @@
     const c = prepare(canvas, width, height);
     columns.forEach(({ slots }, i) => {
       slots.forEach((s, j) => {
+        const above = slots[j - 1];
+        const below = slots[j + 1];
         drawLayer(c, p, x(i), wide, {
           rock: s.rock, key: `${i}${s.name}`, y0: s.y0, y1: s.y1,
+          above: above ? above.y1 - above.y0 : 0, below: below ? below.y1 - below.y0 : 0,
           taken: 0, strong: s.open || (went?.[0] === i && went[1] === j),
         }); // prettier-ignore
       });
