@@ -152,11 +152,12 @@ export interface RibbonLook {
 
 /** The band of colour from a layer (a) to its row (b). */
 export function drawRibbon(c: CanvasRenderingContext2D, p: Palette, r: RibbonLook) {
+  const reach = (r.x1 - r.x0) * 0.55;
   const path = new Path2D();
   path.moveTo(r.x0, r.a0);
-  path.lineTo(r.x1, r.b0);
+  path.bezierCurveTo(r.x0 + reach, r.a0, r.x1 - reach, r.b0, r.x1, r.b0);
   path.lineTo(r.x1, r.b1);
-  path.lineTo(r.x0, r.a1);
+  path.bezierCurveTo(r.x1 - reach, r.b1, r.x0 + reach, r.a1, r.x0, r.a1);
   path.closePath();
   c.fillStyle = p.pigment[r.rock];
   c.globalAlpha = p.ribbon * (1 - r.taken * 0.75) + r.strong * 0.22;
