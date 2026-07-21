@@ -59,7 +59,9 @@
 
   let hover = $state<string | null>(null);
   let list: HTMLDivElement;
-  let canvas: HTMLCanvasElement;
+  /** The ribbons are drawn on every step of scrolling, the stone only when it changes. */
+  let flow: HTMLCanvasElement;
+  let stone: HTMLCanvasElement;
   let colours: Palette | undefined;
 
   const spots = $derived(new Rows(rows.map((r) => r.height)));
@@ -92,7 +94,12 @@
   };
 
   $effect(() => {
-    void [width, height, marks, theme, cursor, hover, scroll];
+    void scroll;
+    drawFlow();
+  });
+
+  $effect(() => {
+    void [width, height, marks, theme, cursor, hover];
     for (const r of layered) taken(r.key);
     void layers;
     colours = palette(document.documentElement);
@@ -100,8 +107,13 @@
   });
 
   function draw() {
-    if (!canvas || !width || !height || !colours) return;
-    const c = prepare(canvas, left, height);
+    drawFlow();
+    drawStone();
+  }
+
+  function drawFlow() {
+    if (!flow || !width || !height || !colours) return;
+    const c = prepare(flow, left, height);
     const [first, last] = view;
     for (let i = Math.max(0, first - 1); i < Math.min(rows.length, last + 1); i++) {
       const layer = layerOf[i]!;
@@ -119,10 +131,12 @@
         strong: strong(layer),
       });
     }
-    drawStone(c, colours);
   }
 
-  function drawStone(c: CanvasRenderingContext2D, p: Palette) {
+  function drawStone() {
+    if (!stone || !width || !height || !colours) return;
+    const c = prepare(stone, gutter + column + 2, height);
+    const p = colours;
     layered.forEach((r, i) => {
       const next = (j: number) => (layered[j]?.layer!.band === r.layer!.band ? bottom(j) - top(j) : 0);
       drawLayer(c, p, gutter, column, {
@@ -170,7 +184,7 @@
   }
 
   function layerAt(event: MouseEvent): string | null {
-    const box = canvas.getBoundingClientRect();
+    const box = stone.getBoundingClientRect();
     const x = event.clientX - box.left;
     const y = event.clientY - box.top;
     if (x < gutter - 6 || x > gutter + column + 6) return null;
@@ -208,10 +222,11 @@
 
 <div class="section" bind:clientHeight={height} bind:clientWidth={width}>
   <!-- The column repeats what the list says, so it is only for the eyes and the mouse. -->
+  <canvas bind:this={flow} aria-hidden="true" style:width="{left}px" style:height="{height}px"></canvas>
   <canvas
-    bind:this={canvas}
+    bind:this={stone}
     aria-hidden="true"
-    style:width="{left}px"
+    style:width="{gutter + column + 2}px"
     style:height="{height}px"
     onmousemove={(event) => (hover = layerAt(event))}
     onmouseleave={() => (hover = null)}
