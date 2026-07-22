@@ -252,17 +252,20 @@
     aria-activedescendant={cursor ? `row-${cursor}` : undefined}
   >
     <div style:height="{spots.height + 28}px">
-      {#each rows as item, i (item.key)}
-        <div
-          class="row"
-          role="presentation"
-          style:height="{item.height}px"
-          onmouseenter={() => (hover = item.layer ? item.key : null)}
-          onmouseleave={() => (hover = null)}
-        >
-          {@render row(item, i)}
-        </div>
-      {/each}
+      <div class="view" style:height="{height}px">
+        {#each rows.slice(view[0], view[1]) as item, i (item.key)}
+          <div
+            class="row"
+            role="presentation"
+            style:height="{item.height}px"
+            style:translate="0 {spots.offsets[view[0] + i]! - scroll}px"
+            onmouseenter={() => (hover = item.layer ? item.key : null)}
+            onmouseleave={() => (hover = null)}
+          >
+            {@render row(item, view[0] + i)}
+          </div>
+        {/each}
+      </div>
     </div>
   </div>
 </div>
@@ -288,5 +291,17 @@
     inset: 0;
     overflow: hidden auto;
     outline: none;
+  }
+
+  .view {
+    position: sticky;
+    top: 0;
+    overflow: hidden;
+  }
+
+  .row {
+    position: absolute;
+    inset: 0 0 auto;
+    will-change: translate;
   }
 </style>
