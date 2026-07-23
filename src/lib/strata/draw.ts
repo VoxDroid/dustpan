@@ -112,6 +112,12 @@ function paint(
 export function drawLayer(c: CanvasRenderingContext2D, p: Palette, x: number, w: number, layer: LayerLook) {
   const h = layer.y1 - layer.y0;
   if (h <= 0) return;
+  if (h < 1.4) {
+    // Thinner than a line: only its colour, so that hundreds of them become a fine band.
+    c.fillStyle = layer.taken > 0.5 ? p.tape : p.pigment[layer.rock];
+    c.fillRect(x, layer.y0, w, Math.max(h, 0.6));
+    return;
+  }
   const shape = outline(x, w, layer);
   const solid = 1 - layer.taken;
   c.save();
