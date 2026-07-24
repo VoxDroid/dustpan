@@ -137,7 +137,14 @@
     if (!stone || !width || !height || !colours) return;
     const c = prepare(stone, gutter + column + 2, height);
     const p = colours;
+    let drawn = -1;
     layered.forEach((r, i) => {
+      if (layers[i]!.y1 - layers[i]!.y0 < 1) {
+        // Many layers can share a pixel. The first one there stands for the others.
+        const half = Math.floor(layers[i]!.y1 * 2);
+        if (half === drawn) return;
+        drawn = half;
+      }
       const next = (j: number) => (layered[j]?.layer!.band === r.layer!.band ? bottom(j) - top(j) : 0);
       drawLayer(c, p, gutter, column, {
         rock: r.layer!.rock,
