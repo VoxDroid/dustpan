@@ -135,11 +135,23 @@ export class Survey {
     this.cursor = null;
     this.stopped = false;
     this.progress = { folders: 0, files: 0, bytes: 0, where: "" };
+    // Finds can come by the hundred; the window takes them in once a frame.
+    let waiting: Find[] = [];
+    let frame = 0;
+    const take = () => {
+      frame = 0;
+      this.finds = [...this.finds, ...waiting];
+      waiting = [];
+    };
     try {
       await this.engine.scan(roots, (event) => {
         if (event.type === "progress") this.progress = event;
-        else if (event.type === "find") this.finds = [...this.finds, event.find];
-        else {
+        else if (event.type === "find") {
+          waiting.push(event.find);
+          frame ||= requestAnimationFrame(take);
+        } else {
+          cancelAnimationFrame(frame);
+          waiting = [];
           this.finds = event.finds;
           this.left = event.left;
           this.caches = event.caches;
@@ -151,6 +163,7 @@ export class Survey {
       this.error = say(error);
       this.step = this.finds.length ? "log" : "start";
     } finally {
+      cancelAnimationFrame(frame);
       this.busy = false;
     }
   }
