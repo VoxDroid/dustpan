@@ -7,6 +7,39 @@
 
   let { find, survey, theme, now }: { find: Find; survey: Survey; theme: string; now: number } = $props();
 
+  interface Line {
+    name: string;
+    note?: string;
+    level: number;
+    proof?: boolean;
+    folder?: boolean;
+  }
+
+  const beside = $derived(find.evidence.filter((e) => e.file && e.text.endsWith("next to it")));
+  const inside = $derived(find.evidence.filter((e) => e.file && !e.text.endsWith("next to it")));
+  const checks = $derived(
+    find.evidence.filter((e) => !e.file && !/next to it$|in it$|around it$/.test(e.text)),
+  );
+  const own = $derived(find.path.split("\\").at(-1) ?? "");
+  const around = $derived(find.place.includes("\\") ? find.place.slice(0, find.place.lastIndexOf("\\")) : "");
+
+  /** The folder as it lies on the disk, with the files that give it away. */
+  const lines = $derived.by((): Line[] => {
+    if (find.parts > 1 || (!beside.length && !inside.length)) return [];
+    const out: Line[] = [{ name: `${around}\\`, level: 0, folder: true }];
+    for (const e of beside) out.push({ name: e.file!, note: "next to it", level: 1, proof: true });
+    out.push({ name: `${own}\\`, note: size(find.size), level: 1, folder: true });
+    inside.forEach((e) =>
+      out.push({
+        name: e.file!,
+        note: "in it",
+        level: 2,
+        proof: true,
+      }),
+    );
+    return out;
+  });
+
   const rebuild = $derived(find.rebuild);
 
   const picked = $derived(survey.picked.has(keyOf(find)));
@@ -29,7 +62,17 @@
   </p>
   <p class="size">{number}<small>{unit}</small><span>{count(find.files)} files</span></p>
 
-  {#if find.biggest.length}
+  {#if lines.length}
+    <h3>How dustpan knows</h3>
+    <ul class="tree">
+      {#each lines as line (line.level + line.name)}
+        <li class={[`l${line.level}`, { proof: line.proof }]}>
+          <span class="select">{line.name}</span>
+          {#if line.note}<em>{line.note}</em>{/if}
+        </li>
+      {/each}
+    </ul>
+  {:else if find.biggest.length}
     <h3>The biggest of {count(find.parts)}</h3>
     <ul class="biggest">
       {#each find.biggest as part (part.name)}
@@ -41,9 +84,9 @@
     <p class="path select">{find.path}</p>
   {/if}
 
-  <h3>How dustpan knows</h3>
+  <h3>Checked just now</h3>
   <ul class="checks">
-    {#each find.evidence as check (check.text)}
+    {#each checks as check (check.text)}
       <li>
         <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5l2.7 2.7L10 3" /></svg>{check.text
           .charAt(0)
@@ -125,11 +168,46 @@
     list-style: none;
   }
 
+  .tree li {
+    padding: 2.5px 0;
+    line-height: 1.35;
+  }
+
+  .tree .l1 {
+    padding-left: 20px;
+  }
+
+  .tree .l2 {
+    padding-left: 44px;
+  }
+
+  .tree em {
+    margin-left: 7px;
+    color: var(--mid);
+    font-size: 13px;
+    font-style: normal;
+    font-stretch: 82%;
+  }
+
+  .proof span {
+    color: var(--tape-text);
+    font-weight: 500;
+  }
+
   .biggest li {
     display: flex;
     justify-content: space-between;
     gap: 16px;
     padding: 3px 0;
+  }
+
+  .biggest.all {
+    max-height: 300px;
+    overflow-y: auto;
+  }
+
+  .more {
+    margin-top: 6px;
   }
 
   .biggest span {
