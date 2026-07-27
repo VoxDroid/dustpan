@@ -11,6 +11,7 @@
     name: string;
     note?: string;
     level: number;
+    last: boolean;
     proof?: boolean;
     folder?: boolean;
   }
@@ -26,14 +27,16 @@
   /** The folder as it lies on the disk, with the files that give it away. */
   const lines = $derived.by((): Line[] => {
     if (find.parts > 1 || (!beside.length && !inside.length)) return [];
-    const out: Line[] = [{ name: `${around}\\`, level: 0, folder: true }];
-    for (const e of beside) out.push({ name: e.file!, note: "next to it", level: 1, proof: true });
-    out.push({ name: `${own}\\`, note: size(find.size), level: 1, folder: true });
-    inside.forEach((e) =>
+    const out: Line[] = [{ name: `${around}\\`, level: 0, last: false, folder: true }];
+    for (const e of beside)
+      out.push({ name: e.file!, note: "next to it", level: 1, last: false, proof: true });
+    out.push({ name: `${own}\\`, note: size(find.size), level: 1, last: true, folder: true });
+    inside.forEach((e, i) =>
       out.push({
         name: e.file!,
         note: "in it",
         level: 2,
+        last: i === inside.length - 1,
         proof: true,
       }),
     );
@@ -66,7 +69,7 @@
     <h3>How dustpan knows</h3>
     <ul class="tree">
       {#each lines as line (line.level + line.name)}
-        <li class={[`l${line.level}`, { proof: line.proof }]}>
+        <li class={[`l${line.level}`, { last: line.last, proof: line.proof }]}>
           <span class="select">{line.name}</span>
           {#if line.note}<em>{line.note}</em>{/if}
         </li>
@@ -169,6 +172,7 @@
   }
 
   .tree li {
+    position: relative;
     padding: 2.5px 0;
     line-height: 1.35;
   }
@@ -179,6 +183,29 @@
 
   .tree .l2 {
     padding-left: 44px;
+  }
+
+  /* The lines of the tree: a stem from above and a branch to the name. */
+  .tree .l1::before,
+  .tree .l2::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 5px;
+    width: 10px;
+    height: 100%;
+    border-left: 1.5px solid var(--line);
+    background: linear-gradient(var(--line), var(--line)) 0 50% / 10px 1.5px no-repeat;
+  }
+
+  .tree .l2::before {
+    left: 29px;
+  }
+
+  .tree .last::before {
+    height: 50%;
+    border-bottom: 1.5px solid var(--line);
+    background: none;
   }
 
   .tree em {
