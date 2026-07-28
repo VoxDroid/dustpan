@@ -29,12 +29,12 @@
     if (find.parts > 1 || (!beside.length && !inside.length)) return [];
     const out: Line[] = [{ name: `${around}\\`, level: 0, last: false, folder: true }];
     for (const e of beside)
-      out.push({ name: e.file!, note: "next to it", level: 1, last: false, proof: true });
+      out.push({ name: e.file!, note: NOTES[e.file!] ?? "next to it", level: 1, last: false, proof: true });
     out.push({ name: `${own}\\`, note: size(find.size), level: 1, last: true, folder: true });
     inside.forEach((e, i) =>
       out.push({
         name: e.file!,
-        note: "in it",
+        note: NOTES[e.file!] ?? "in it",
         level: 2,
         last: i === inside.length - 1,
         proof: true,
@@ -42,6 +42,26 @@
     );
     return out;
   });
+
+  const NOTES: Record<string, string> = {
+    "Cargo.toml": "a Rust project",
+    ".rustc_info.json": "written by cargo",
+    "CACHEDIR.TAG": "says that this is a cache",
+    "package.json": "a Node project",
+    "pnpm-lock.yaml": "pins the versions",
+    "package-lock.json": "pins the versions",
+    "yarn.lock": "pins the versions",
+    ".modules.yaml": "written by pnpm",
+    ".package-lock.json": "written by npm",
+    ".yarn-integrity": "written by Yarn",
+    "pyvenv.cfg": "written by Python's venv",
+    "requirements.txt": "lists what to install",
+    "pyproject.toml": "lists what to install",
+    "build-manifest.json": "written by Next.js",
+    "project.assets.json": "written by dotnet restore",
+    "CMakeCache.txt": "written by CMake",
+    ArtifactDB: "written by Unity",
+  };
 
   const rebuild = $derived(find.rebuild);
 
