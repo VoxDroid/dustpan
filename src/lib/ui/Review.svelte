@@ -10,7 +10,7 @@
   type Row = SectionRow & { find: Find; checked: Checked | null; outcome: Outcome | null };
 
   const reviewing = $derived(survey.step === "review");
-  let sure = $state(false);
+  let typed = $state("");
 
   const checks = $derived(new Map(survey.checked?.map((c) => [c.id, c])));
   const rows = $derived.by((): Row[] => {
@@ -40,7 +40,9 @@
   const recycled = $derived(
     survey.outcomes.filter((o) => o.gone && (!survey.permanent || o.find.level === "check")),
   );
-  const ready = $derived(survey.goes.length > 0);
+  const ready = $derived(
+    survey.goes.length > 0 && (!survey.permanent || typed.trim().toLowerCase() === "delete"),
+  );
 
   const word = (row: Row) => {
     if (row.outcome) {
@@ -135,7 +137,7 @@
             type="radio"
             name="how"
             checked={survey.permanent}
-            onchange={() => ((sure = false), survey.setPermanent(true))}
+            onchange={() => ((typed = ""), survey.setPermanent(true))}
           />
           <span>
             <b>Deleted for good</b>Free at once, and only for what is safe.{looks
@@ -157,18 +159,21 @@
 
       {#if survey.error}<p class="error" role="alert">{survey.error}</p>{/if}
       <div class="acts">
-        <button
-          class="act"
-          disabled={!ready}
-          onclick={() => (survey.permanent && !sure ? (sure = true) : survey.clean())}
-        >
-          {survey.permanent && sure
-            ? "Yes, delete for good"
-            : forGood === 0
-              ? `Move ${things(parts)} to the bin`
-              : parts === forGood
-                ? `Delete ${things(parts)}`
-                : `Delete ${count(forGood)}, recycle ${count(parts - forGood)}`}
+        {#if survey.permanent}
+          <label class="type">
+            Type <b>delete</b> to unlock the button<input
+              bind:value={typed}
+              spellcheck="false"
+              autocomplete="off"
+            />
+          </label>
+        {/if}
+        <button class="act" disabled={!ready} onclick={() => survey.clean()}>
+          {forGood === 0
+            ? `Move ${things(parts)} to the bin`
+            : parts === forGood
+              ? `Delete ${things(parts)}`
+              : `Delete ${count(forGood)}, recycle ${count(parts - forGood)}`}
         </button>
         <button class="quiet" onclick={() => survey.back()}>Back to the list</button>
       </div>
@@ -432,5 +437,22 @@
   .acts .act {
     padding-block: 14px 13px;
     font-size: 18px;
+  }
+
+  .type {
+    display: block;
+    font-size: 14px;
+  }
+
+  .type input {
+    display: block;
+    width: 100%;
+    margin-top: 6px;
+    padding: 9px 12px 8px;
+    border: 0;
+    background: var(--paper);
+    box-shadow: inset 0 0 0 1px var(--mid);
+    font-size: 17px;
+    user-select: text;
   }
 </style>
