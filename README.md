@@ -18,6 +18,12 @@ drill core: every layer is as thick as the thing is big, and every kind has its 
 Windows, installed programs, OneDrive, application data and your own Documents, Desktop and so on are refused. Links
 are never followed.
 
+## Try it without a risk
+
+    dustpan-app --demo
+
+runs on a made-up computer. Nothing on your disk is read or changed.
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
