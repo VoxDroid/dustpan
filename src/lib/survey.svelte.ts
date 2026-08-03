@@ -112,6 +112,11 @@ export class Survey {
     return out;
   });
 
+  /** One of each kind that was found. */
+  readonly legend = $derived([
+    ...new Map(this.finds.map((f) => [f.title, { title: f.title, rule: f.rule }])).values(),
+  ]);
+
   async open() {
     try {
       this.overview = await this.engine.overview();
