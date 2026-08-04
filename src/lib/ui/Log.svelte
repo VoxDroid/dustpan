@@ -3,6 +3,7 @@
   import { ruler } from "../strata/layout";
   import Section, { type RulerMark } from "../strata/Section.svelte";
   import type { LogRow as Row, Order, Survey } from "../survey.svelte";
+  import Legend from "./Legend.svelte";
   import LogRow from "./LogRow.svelte";
   import Pan from "./Pan.svelte";
   import Specimen from "./Specimen.svelte";
@@ -140,7 +141,7 @@
     {#if survey.current}
       {#key survey.cursor}<Specimen find={survey.current} {survey} {theme} {now} />{/key}
     {:else}
-      <p class="hint">Choose a line to see why it can go.</p>
+      <Legend {survey} {theme} />
     {/if}
   </aside>
 </div>
@@ -253,11 +254,6 @@
   .controls .quiet {
     padding: 8px 13px 7px;
     font-size: 14px;
-  }
-
-  .hint {
-    padding: 24px;
-    color: var(--mid);
   }
 
   .middle {
