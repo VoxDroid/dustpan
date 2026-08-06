@@ -112,10 +112,16 @@ export class Survey {
     return out;
   });
 
-  /** One of each kind that was found. */
-  readonly legend = $derived([
-    ...new Map(this.finds.map((f) => [f.title, { title: f.title, rule: f.rule }])).values(),
-  ]);
+  readonly legend = $derived.by(() => {
+    const kinds = new Map<string, { title: string; rule: string; size: number; count: number }>();
+    for (const f of this.finds) {
+      const kind = kinds.get(f.title) ?? { title: f.title, rule: f.rule, size: 0, count: 0 };
+      kind.size += f.size;
+      kind.count += f.parts;
+      kinds.set(f.title, kind);
+    }
+    return [...kinds.values()].sort((a, b) => b.size - a.size);
+  });
 
   async open() {
     try {
