@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { count, size } from "../format";
   import { rockOf } from "../kinds";
   import Swatch from "../strata/Swatch.svelte";
   import type { Survey } from "../survey.svelte";
@@ -19,7 +20,8 @@
             height={30}
             {theme}
           />
-          <span>{kind.title}</span>
+          <span>{kind.title}<small>{count(kind.count)}</small></span>
+          <b>{size(kind.size)}</b>
         </div>
       </li>
     {/each}
@@ -53,9 +55,21 @@
 
   .kind {
     display: grid;
-    grid-template-columns: 54px 1fr;
+    grid-template-columns: 54px 1fr auto;
     gap: 13px;
     align-items: center;
     padding: 5px 8px;
+  }
+
+  small {
+    margin-left: 7px;
+    color: var(--mid);
+    font-size: 13px;
+  }
+
+  b {
+    font-size: 16px;
+    font-weight: 400;
+    font-stretch: 80%;
   }
 </style>
