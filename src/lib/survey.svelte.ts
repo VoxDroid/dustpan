@@ -50,6 +50,7 @@ export class Survey {
 
   order = $state<Order>("size");
   filter = $state("");
+  kinds = new SvelteSet<string>();
   picked = new SvelteSet<string>();
   cursor = $state<string | null>(null);
 
@@ -63,10 +64,11 @@ export class Survey {
   readonly shown = $derived.by(() => {
     const words = this.filter.toLowerCase().split(/\s+/).filter(Boolean);
     return this.finds
+      .filter((f) => !this.kinds.size || this.kinds.has(f.title))
       .filter((f) => words.every((w) => `${f.name} ${f.place} ${f.title}`.toLowerCase().includes(w)))
       .sort(byOrder[this.order]);
   });
-  readonly filtered = $derived(this.filter.trim() !== "");
+  readonly filtered = $derived(this.filter.trim() !== "" || this.kinds.size > 0);
   readonly picks = $derived(this.finds.filter((f) => this.picked.has(keyOf(f))).sort(byOrder.size));
   readonly pickedSize = $derived(this.picks.reduce((sum, f) => sum + f.size, 0));
   readonly total = $derived(this.finds.reduce((sum, f) => sum + f.size, 0));
@@ -142,6 +144,7 @@ export class Survey {
     this.left = [];
     this.caches = [];
     this.picked.clear();
+    this.kinds.clear();
     this.filter = "";
     this.cursor = null;
     this.stopped = false;
