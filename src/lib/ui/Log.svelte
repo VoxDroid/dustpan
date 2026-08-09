@@ -122,6 +122,7 @@
               class="quiet"
               onclick={() => {
                 survey.filter = "";
+                survey.kinds.clear();
               }}
             >
               Show them all
