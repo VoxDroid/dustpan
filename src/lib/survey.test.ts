@@ -88,6 +88,9 @@ describe("looking", () => {
     const survey = await scanned();
     survey.filter = "RUST lant";
     expect(survey.shown).toEqual([lantern]);
+    survey.filter = "";
+    survey.kinds.add("Python venv");
+    expect(survey.shown).toEqual([plotter]);
   });
 
   it("says why it could not look, and stays usable", async () => {
