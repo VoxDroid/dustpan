@@ -3,7 +3,7 @@ import type { Cache, Checked, CleanEvent, Drive, Engine, Find, Folder, Left, Ove
 import { rockOf } from "./kinds";
 import type { SectionRow } from "./strata/Section.svelte";
 
-export type Order = "size" | "age";
+export type Order = "size" | "age" | "kind";
 export type Step = "start" | "log" | "review" | "cleaning" | "result";
 export type View = "log" | "drive";
 
@@ -29,6 +29,7 @@ const byOrder: Record<Order, (a: Find, b: Find) => number> = {
   size: (a, b) => b.size - a.size,
   // The longer nobody touched it, the deeper it lies.
   age: (a, b) => b.changed - a.changed,
+  kind: (a, b) => a.title.localeCompare(b.title) || b.size - a.size,
 };
 
 /** Everything the window knows and can do. The components only show it and call it. */
