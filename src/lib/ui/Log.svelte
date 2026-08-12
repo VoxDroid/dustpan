@@ -18,6 +18,7 @@
   const ORDERS: [Order, string][] = [
     ["size", "size"],
     ["age", "age"],
+    ["kind", "kind"],
   ];
 
   const layered = $derived(survey.rows.filter((r) => r.type === "find"));
