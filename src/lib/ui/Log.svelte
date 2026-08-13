@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { count, shorten, size } from "../format";
+  import { age, count, shorten, size } from "../format";
   import { ruler } from "../strata/layout";
   import Section, { type RulerMark } from "../strata/Section.svelte";
   import type { LogRow as Row, Order, Survey } from "../survey.svelte";
@@ -24,9 +24,22 @@
   const layered = $derived(survey.rows.filter((r) => r.type === "find"));
   const shownSize = $derived(layered.reduce((sum, r) => sum + r.find.size, 0));
 
-  const marks = $derived(
-    ruler(shownSize, tall).map((at): RulerMark => ({ at, text: at ? size(at).replace(/\.0 /, " ") : "0" })),
-  );
+  /** Sizes at the side, or ages when the oldest lies deepest. */
+  const marks = $derived.by((): RulerMark[] => {
+    if (survey.order !== "age") {
+      return ruler(shownSize, tall).map((at) => ({ at, text: at ? size(at).replace(/\.0 /, " ") : "0" }));
+    }
+    const out: RulerMark[] = [];
+    let at = 0;
+    let before = "";
+    for (const row of layered) {
+      const text = age(now - row.find.changed);
+      if (text !== before) out.push({ at, text });
+      before = text;
+      at += row.find.size;
+    }
+    return out;
+  });
 
   export function findText() {
     filter?.focus();
