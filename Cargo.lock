@@ -850,7 +850,7 @@ checksum = "92773504d58c093f6de2459af4af33faa518c13451eb8f2b5698ed3d36e7c813"
 
 [[package]]
 name = "dustpan-app"
-version = "0.9.0"
+version = "3.0.0"
 dependencies = [
  "dustpan-core",
  "serde",
@@ -863,7 +863,7 @@ dependencies = [
 
 [[package]]
 name = "dustpan-cli"
-version = "0.9.0"
+version = "3.0.0"
 dependencies = [
  "dustpan-core",
  "serde_json",
@@ -871,7 +871,7 @@ dependencies = [
 
 [[package]]
 name = "dustpan-core"
-version = "0.9.0"
+version = "3.0.0"
 dependencies = [
  "rayon",
  "serde",

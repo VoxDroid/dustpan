@@ -143,7 +143,7 @@ fn help_and_rules() {
     let mut c = computer();
     assert!(c.run(&[]).contains("scan"));
     assert!(c.run(&["rules"]).contains("Rust build"));
-    assert_eq!(c.run(&["--version"]), "0.9.0\n");
+    assert_eq!(c.run(&["--version"]), "3.0.0\n");
 }
 
 #[test]
