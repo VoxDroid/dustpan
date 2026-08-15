@@ -61,7 +61,7 @@
     {#if survey.view === "drive"}
       <Explore {survey} {theme} />
     {:else if survey.step === "start"}
-      <Start {survey} />
+      <Start {survey} {theme} />
     {:else if survey.step === "log"}
       <Log bind:this={log} {survey} {theme} />
     {:else}

@@ -1,10 +1,45 @@
 <script lang="ts">
   import { size } from "../format";
+  import { palette, prepare, drawLayer } from "../strata/draw";
   import type { Survey } from "../survey.svelte";
 
-  let { survey }: { survey: Survey } = $props();
+  let { survey, theme }: { survey: Survey; theme: string } = $props();
 
+  const WIDE = 92;
+  const APART = 150;
+  let canvas = $state<HTMLCanvasElement>();
+  let height = $state(0);
   const drives = $derived(survey.overview?.drives ?? []);
+  const most = $derived(Math.max(1, ...drives.map((d) => d.total)));
+  /** Drives are as tall as they are big, but never too small to see. */
+  const tall = $derived(drives.map((d) => Math.max(90, (d.total / most) * (height - 74))));
+
+  $effect(() => {
+    void theme;
+    if (!canvas || !height) return;
+    const p = palette(document.documentElement);
+    const c = prepare(canvas, drives.length * APART, height);
+    drives.forEach((drive, i) => {
+      const x = i * APART + 2;
+      const bottom = height - 62;
+      const top = bottom - tall[i]!;
+      const ground = top + (drive.free / drive.total) * tall[i]!;
+      // Air above, ground below: that is all there is to say before anybody has looked.
+      drawLayer(c, p, x, WIDE, {
+        rock: "soil",
+        key: drive.root,
+        y0: ground,
+        y1: bottom,
+        above: 99,
+        below: 0,
+        taken: 0,
+        strong: false,
+      });
+      c.strokeStyle = p.ink;
+      c.lineWidth = 1.6;
+      c.strokeRect(x, top, WIDE, bottom - top);
+    });
+  });
 </script>
 
 <div class="start">
@@ -26,15 +61,22 @@
       Looking changes nothing. It reads names and sizes, and a few small files that prove what a folder is.
     </p>
   </div>
-  <div class="drives">
-    {#each drives as drive (drive.root)}
+  <div class="drives" bind:clientHeight={height}>
+    <canvas
+      bind:this={canvas}
+      style:width="{drives.length * APART}px"
+      style:height="{height}px"
+      aria-hidden="true"
+    ></canvas>
+    {#each drives as drive, i (drive.root)}
       <button
+        style:left="{i * APART}px"
+        style:height="{(tall[i] ?? 0) + 62}px"
         onclick={() => survey.explore(drive.root)}
         aria-label="See what fills {drive.root} {drive.label}, {size(drive.free)} free of {size(drive.total)}"
       >
         <span class="drive">{drive.root.slice(0, 2)} <em>{drive.label}</em></span>
-        <span class="bar"><i style:width="{(1 - drive.free / drive.total) * 100}%"></i></span>
-        <span class="free">{size(drive.free)} free of {size(drive.total)}</span>
+        <span class="free">{size(drive.free)} free</span>
       </button>
     {/each}
   </div>
@@ -88,35 +130,25 @@
   }
 
   .drives {
-    display: flex;
-    flex-direction: column;
-    align-self: center;
-    gap: 22px;
-    width: min(330px, 30vw);
+    position: relative;
+    height: calc(100% - 46px);
+    margin-top: 46px;
+  }
+
+  canvas {
+    display: block;
   }
 
   .drives button {
+    position: absolute;
+    bottom: 0;
+    width: 118px;
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    padding: 2px 0;
-    cursor: pointer;
-  }
-
-  .bar {
-    height: 22px;
-    box-shadow: inset 0 0 0 1.5px var(--ink);
-  }
-
-  .bar i {
-    display: block;
+    justify-content: flex-end;
     height: 100%;
-    background: var(--soil);
-    box-shadow: inset 0 0 0 1.5px var(--ink);
-  }
-
-  .drives button:hover .bar i {
-    background: var(--faint);
+    padding-bottom: 12px;
+    cursor: pointer;
   }
 
   .drive {
