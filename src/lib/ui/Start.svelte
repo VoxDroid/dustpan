@@ -9,6 +9,7 @@
   const APART = 150;
   let canvas = $state<HTMLCanvasElement>();
   let height = $state(0);
+  let hover = $state(-1);
   const drives = $derived(survey.overview?.drives ?? []);
   const most = $derived(Math.max(1, ...drives.map((d) => d.total)));
   /** Drives are as tall as they are big, but never too small to see. */
@@ -33,10 +34,10 @@
         above: 99,
         below: 0,
         taken: 0,
-        strong: false,
+        strong: hover === i,
       });
       c.strokeStyle = p.ink;
-      c.lineWidth = 1.6;
+      c.lineWidth = hover === i ? 2.4 : 1.6;
       c.strokeRect(x, top, WIDE, bottom - top);
     });
   });
@@ -72,6 +73,10 @@
       <button
         style:left="{i * APART}px"
         style:height="{(tall[i] ?? 0) + 62}px"
+        onmouseenter={() => (hover = i)}
+        onmouseleave={() => (hover = -1)}
+        onfocus={() => (hover = i)}
+        onblur={() => (hover = -1)}
         onclick={() => survey.explore(drive.root)}
         aria-label="See what fills {drive.root} {drive.label}, {size(drive.free)} free of {size(drive.total)}"
       >
