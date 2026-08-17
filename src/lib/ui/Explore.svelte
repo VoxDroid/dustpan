@@ -75,6 +75,12 @@
     });
   });
 
+  /** What is used on the drive is known before anybody has read it, so the progress is a true one. */
+  const drive = $derived(survey.overview?.drives.find((d) => d.root === survey.exploringRoot));
+  const share = $derived(
+    drive ? Math.min(1, survey.progress.bytes / Math.max(1, drive.total - drive.free)) : 0,
+  );
+
   async function choose(level: number, index: number) {
     went = [level, index];
     const part = columns[level]?.slots[index]?.part;
@@ -87,7 +93,7 @@
 <div class="explore">
   <div class="top">
     {#if survey.exploring}
-      <h1>Reading <span>{survey.exploringRoot}</span></h1>
+      <h1>{Math.floor(share * 100)} % <span>of {survey.exploringRoot} read</span></h1>
       <p>
         {count(survey.progress.files)} files in {count(survey.progress.folders)} folders
         <em>{shorten(survey.progress.where, 60)}</em>
