@@ -81,6 +81,34 @@
     drive ? Math.min(1, survey.progress.bytes / Math.max(1, drive.total - drive.free)) : 0,
   );
 
+  $effect(() => {
+    void theme;
+    if (!canvas || !height || !survey.exploring || !drive) return;
+    const p = palette(document.documentElement);
+    const c = prepare(canvas, width, height);
+    const from = TOP;
+    const to = height - BOTTOM;
+    const ground = from + (drive.free / drive.total) * (to - from);
+    const read = to - share * (to - ground);
+    if (to - read > 1) {
+      drawLayer(c, p, 26, wide, {
+        rock: "soil", key: drive.root, y0: read, y1: to, above: 99, below: 0, taken: 0, strong: false,
+      }); // prettier-ignore
+    }
+    // The part that is still to be read is only outlined.
+    c.setLineDash([2, 5]);
+    c.strokeStyle = p.mid;
+    c.lineWidth = 1;
+    c.beginPath();
+    c.moveTo(26, ground);
+    c.lineTo(26 + wide, ground);
+    c.stroke();
+    c.setLineDash([]);
+    c.strokeStyle = p.ink;
+    c.lineWidth = 1.6;
+    c.strokeRect(26, from, wide, to - from);
+  });
+
   async function choose(level: number, index: number) {
     went = [level, index];
     const part = columns[level]?.slots[index]?.part;
@@ -129,6 +157,19 @@
     <div class="sheet" style:width="{width}px" style:height="{height}px">
       <canvas bind:this={canvas} style:width="{width}px" style:height="{height}px" aria-hidden="true"
       ></canvas>
+      {#if survey.exploring && drive}
+        <div
+          class="reading"
+          style:left="{26 + wide}px"
+          style:top="{TOP + (drive.free / drive.total) * (height - TOP - BOTTOM)}px"
+        >
+          <b>{size(drive.total - drive.free)} is used</b>
+          <p>
+            Every folder on {drive.root} is read once, and its files are added up. On a big drive this takes a
+            minute or two.
+          </p>
+        </div>
+      {/if}
       {#each columns as { folder, slots }, i (folder.path)}
         <div class="title" style:left="{x(i)}px" style:width="{wide + 60}px">
           <b>{i ? folder.path.split("\\").at(-1) : folder.path}</b>{size(folder.size)}
@@ -246,6 +287,25 @@
     font-weight: 500;
     font-stretch: 78%;
     text-overflow: ellipsis;
+  }
+
+  .reading {
+    position: absolute;
+    width: 330px;
+    padding: 0 0 0 16px;
+    translate: 0 -0.8em;
+  }
+
+  .reading b {
+    font-size: 19px;
+    font-weight: 500;
+    font-stretch: 78%;
+  }
+
+  .reading p {
+    margin-top: 4px;
+    color: var(--mid);
+    line-height: 1.45;
   }
 
   .slot {
