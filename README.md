@@ -24,6 +24,25 @@ are never followed.
 
 runs on a made-up computer. Nothing on your disk is read or changed.
 
+## Build
+
+You need Rust, Node with pnpm, and the C++ build tools of Visual Studio.
+
+    pnpm install
+    pnpm tauri build
+
+The same engine is also a command line tool: `cargo run -p dustpan-cli --release -- scan`.
+
+    crates/dustpan-core   the engine: rules, guard, scan, cleaning
+    crates/dustpan-cli    the command line
+    src-tauri             the window's side of the engine
+    src                   the window: Svelte 5, one canvas library in src/lib/strata
+
+## Tests
+
+    cargo test --workspace
+    pnpm test
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
