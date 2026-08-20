@@ -411,6 +411,7 @@ fn part(child: &NodeView, folder: &str, found: &HashMap<String, u32>) -> Part {
         path,
         size: child.size,
         folder: child.folder,
+        mostly: child.mostly,
     }
 }
 
@@ -632,6 +633,10 @@ mod tests {
         let sam = at("C:\\Users\\sam");
         let code = sam.parts.iter().find(|p| p.name == "code").unwrap();
         assert!(code.find.is_none(), "it only holds some");
+        assert_eq!(
+            sam.parts.iter().find(|p| p.name == "Videos").unwrap().mostly,
+            Some(biggest::Sort::Video)
+        );
         let kettle = at("C:\\Users\\sam\\code\\kettle");
         assert!(kettle
             .parts

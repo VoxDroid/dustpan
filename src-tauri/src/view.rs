@@ -1,5 +1,6 @@
 //! What the window is told. The other half is in src/lib/contract.ts.
 
+use dustpan_core::biggest::Sort;
 use dustpan_core::report::{self, Row};
 use dustpan_core::{paths, Evidence, Left as Kept, Level};
 use serde::Serialize;
@@ -257,6 +258,7 @@ pub struct Part {
     pub size: u64,
     pub folder: bool,
     pub find: Option<u32>,
+    pub mostly: Option<Sort>,
 }
 
 #[derive(Debug, Serialize)]
