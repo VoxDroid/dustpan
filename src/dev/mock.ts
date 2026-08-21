@@ -1,6 +1,6 @@
 /** A stand-in for the engine, so that the window can be worked on in a browser. Never part of the app. */
 import demo from "../../demo.json";
-import type { Drive, Engine, Find, Folder, Left, Cache, Part, ScanEvent } from "../lib/contract";
+import type { Drive, Engine, Find, Folder, Ground, Left, Cache, Part, ScanEvent } from "../lib/contract";
 import made from "./finds.json";
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -39,6 +39,28 @@ function grow(): Node {
   return root;
 }
 
+const SORTS: [Ground, RegExp][] = [
+  ["video", /\.(mov|mp4|mkv)$/i],
+  ["pictures", /\.(cr3|heic|tif|png|exr|jpg)$/i],
+  ["sound", /\.(wav|flac|mp3)$/i],
+  ["programs", /\.(dll|exe|msi|node|sys)$/i],
+  ["archives", /\.(zip|cab|whl|crate)$/i],
+  ["disks", /\.(vmdk|iso)$/i],
+  ["documents", /\.(pdf|docx|mbox)$/i],
+];
+
+function mostly(node: Node): Ground | null {
+  const sums = new Map<Ground, number>();
+  const add = (n: Node) => {
+    if (n.below) return n.below.forEach(add);
+    const sort = SORTS.find(([, test]) => test.test(n.name))?.[0];
+    if (sort) sums.set(sort, (sums.get(sort) ?? 0) + n.size);
+  };
+  add(node);
+  const [best] = [...sums].sort((a, b) => b[1] - a[1]);
+  return best && best[1] > node.size * 0.6 ? best[0] : null;
+}
+
 export function mockEngine(): Engine {
   const now = Date.now();
   let finds = (made.finds as unknown as (Omit<Find, "changed"> & { ago: number })[]).map(
@@ -67,6 +89,7 @@ export function mockEngine(): Engine {
           size: n.size,
           folder: !!n.below,
           find: finds.find((f) => f.path === n.path)?.id ?? null,
+          mostly: mostly(n),
         };
       });
     const small = all.filter((n) => n.size < least);

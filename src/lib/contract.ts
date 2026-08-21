@@ -101,7 +101,19 @@ export interface Part {
   folder: boolean;
   /** The id of the find that this is, if it is one. */
   find: number | null;
+  /** What most of it is, when one sort of file makes up most of it. */
+  mostly: Ground | null;
 }
+
+export type Ground =
+  | "video"
+  | "pictures"
+  | "sound"
+  | "programs"
+  | "archives"
+  | "disks"
+  | "documents"
+  | "code";
 
 export interface Folder {
   path: string;
