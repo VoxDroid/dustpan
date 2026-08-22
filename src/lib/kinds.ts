@@ -1,3 +1,5 @@
+import type { Ground } from "./contract";
+
 /** Which rock a kind of find is drawn as. Pigments are in app.css, patterns in strata/pattern.ts. */
 export type Rock =
   | "schist"
@@ -15,7 +17,8 @@ export type Rock =
   | "marl"
   | "gneiss"
   | "soil"
-  | "plain";
+  | "plain"
+  | Ground;
 
 const ROCKS: Record<string, Rock> = {
   "rust-target": "schist",

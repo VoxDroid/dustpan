@@ -17,9 +17,21 @@ export interface Palette {
 const ROCKS: Rock[] = [
   "schist", "brick", "shale", "pebble", "sand", "granite", "slate", "basalt",
   "lamina", "silt", "breccia", "block", "marl", "gneiss", "soil", "plain",
+  "video", "pictures", "sound", "programs", "archives", "disks", "documents", "code",
 ]; // prettier-ignore
 
-const GROUND = new Set<Rock>(["soil", "plain"]);
+const GROUND = new Set<Rock>([
+  "soil",
+  "plain",
+  "video",
+  "pictures",
+  "sound",
+  "programs",
+  "archives",
+  "disks",
+  "documents",
+  "code",
+]);
 
 export function palette(of: Element): Palette {
   const css = getComputedStyle(of);

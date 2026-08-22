@@ -178,6 +178,15 @@ const MARKS: Record<Rock, Marks> = {
     });
   },
   plain() {},
+  // Ordinary ground by what most of it is: quieter than the rocks, so that those stand out.
+  video() {},
+  pictures() {},
+  sound() {},
+  programs() {},
+  archives() {},
+  disks() {},
+  documents() {},
+  code() {},
 };
 
 /** The marks of one layer, to be stroked and filled inside its outline. */
