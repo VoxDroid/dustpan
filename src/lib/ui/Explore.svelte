@@ -37,7 +37,7 @@
         part,
         name: part?.name ?? (folder.rest.count ? `${count(folder.rest.count)} smaller` : "small files"),
         size: all[i]!,
-        rock: rockOf(survey.finds.find((f) => f.id === part?.find)?.rule ?? null),
+        rock: part?.mostly ?? rockOf(survey.finds.find((f) => f.id === part?.find)?.rule ?? null),
         y0: layer.y0,
         y1: layer.y1,
         open: !!part && part.path === next?.path,
