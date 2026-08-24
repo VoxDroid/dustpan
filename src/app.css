@@ -31,6 +31,14 @@
   --gneiss: #b9c0a2;
   --soil: #d3d9d6;
   --plain: #dde3e1;
+  --video: #cdd6d8;
+  --pictures: #d6d9d2;
+  --sound: #d5d4da;
+  --programs: #d0d6db;
+  --archives: #dad6cf;
+  --disks: #ccd4d1;
+  --documents: #dfe1da;
+  --code: #d2dad3;
 
   --condensed: 78%;
 }
@@ -67,6 +75,14 @@
   --gneiss: #626a4b;
   --soil: #2a3638;
   --plain: #202b2d;
+  --video: #28373c;
+  --pictures: #2d3835;
+  --sound: #2f343d;
+  --programs: #293640;
+  --archives: #35352f;
+  --disks: #25353a;
+  --documents: #303a37;
+  --code: #29382f;
 }
 
 * {
