@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Folder, Part } from "../contract";
+  import type { Folder, Ground, Part } from "../contract";
   import { count, shorten, size } from "../format";
   import { rockOf, type Rock } from "../kinds";
   import { drawLayer, palette, prepare } from "../strata/draw";
@@ -11,6 +11,17 @@
   const BETWEEN = 84;
   const TOP = 62;
   const BOTTOM = 22;
+
+  const NAMES: Record<Ground, string> = {
+    video: "video",
+    pictures: "pictures",
+    sound: "sound",
+    programs: "programs",
+    archives: "archives",
+    disks: "disk images",
+    documents: "documents",
+    code: "code",
+  };
 
   let canvas = $state<HTMLCanvasElement>();
   let height = $state(0);
@@ -130,7 +141,9 @@
       <h1>{size(survey.columns[0].size)} <span>on {survey.columns[0].path}</span></h1>
       <p>
         {#if chosen?.part}
-          {chosen.part.path}, {size(chosen.size)}
+          {chosen.part.path}, {size(chosen.size)}{chosen.part.mostly
+            ? `, mostly ${NAMES[chosen.part.mostly]}`
+            : ""}
         {:else}
           Click a layer to see it closer.
         {/if}
