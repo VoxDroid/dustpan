@@ -179,8 +179,20 @@ const MARKS: Record<Rock, Marks> = {
   },
   plain() {},
   // Ordinary ground by what most of it is: quieter than the rocks, so that those stand out.
-  video() {},
-  pictures() {},
+  video(p, _d, b, next) {
+    // Strips of frames.
+    for (let y = 5; y < b.h; y += 13) {
+      const shift = next() * 12;
+      for (let x = -shift; x < b.w; x += 12) p.rect(b.x + x, b.y + y, 8, 5.5);
+    }
+  },
+  pictures(p, _d, b, next) {
+    scatter(b, 20, 15, next, (x, y) => {
+      p.rect(x - 4, y - 3, 8, 6);
+      line(p, x - 4, y + 3, x + 0.5, y - 0.5);
+      line(p, x + 0.5, y - 0.5, x + 4, y + 3);
+    });
+  },
   sound() {},
   programs() {},
   archives() {},
