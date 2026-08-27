@@ -193,9 +193,27 @@ const MARKS: Record<Rock, Marks> = {
       line(p, x + 0.5, y - 0.5, x + 4, y + 3);
     });
   },
-  sound() {},
-  programs() {},
-  archives() {},
+  sound(p, _d, b, next) {
+    for (let y = 8; y < b.h + 4; y += 14) {
+      for (let x = 3; x < b.w; x += 4.5) {
+        const h = 1 + next() ** 2 * 5;
+        line(p, b.x + x, b.y + y - h, b.x + x, b.y + y + h);
+      }
+    }
+  },
+  programs(p, d, b, next) {
+    scatter(b, 15, 13, next, (x, y) => {
+      p.moveTo(x + 2.6, y);
+      p.arc(x, y, 2.6, 0, Math.PI * 2);
+      d.rect(x - 0.5, y - 0.5, 1, 1);
+    });
+  },
+  archives(p, _d, b, next) {
+    scatter(b, 16, 10, next, (x, y) => {
+      line(p, x - 4, y - 1.4, x + 4, y - 1.4);
+      line(p, x - 4, y + 1.4, x + 4, y + 1.4);
+    });
+  },
   disks() {},
   documents() {},
   code() {},
