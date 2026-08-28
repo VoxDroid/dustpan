@@ -214,9 +214,30 @@ const MARKS: Record<Rock, Marks> = {
       line(p, x - 4, y + 1.4, x + 4, y + 1.4);
     });
   },
-  disks() {},
-  documents() {},
-  code() {},
+  disks(p, _d, b, next) {
+    scatter(b, 22, 16, next, (x, y) => {
+      p.moveTo(x + 5.5, y);
+      p.ellipse(x, y, 5.5, 2.2, 0, 0, Math.PI * 2);
+      line(p, x - 5.5, y, x - 5.5, y + 4);
+      p.ellipse(x, y + 4, 5.5, 2.2, 0, Math.PI, 0, true);
+      p.lineTo(x + 5.5, y);
+    });
+  },
+  documents(p, _d, b, next) {
+    for (let y = 4; y < b.h; y += 5) {
+      for (let x = 4 + next() * 10; x < b.w - 6; ) {
+        const run = 5 + next() * 18;
+        line(p, b.x + x, b.y + y, b.x + Math.min(b.w - 4, x + run), b.y + y);
+        x += run + 4;
+      }
+    }
+  },
+  code(p, _d, b, next) {
+    for (let y = 4; y < b.h; y += 5) {
+      const from = 5 + Math.floor(next() * 5) * 9;
+      line(p, b.x + from, b.y + y, b.x + Math.min(b.w - 4, from + 12 + next() * 70), b.y + y);
+    }
+  },
 };
 
 /** The marks of one layer, to be stroked and filled inside its outline. */
