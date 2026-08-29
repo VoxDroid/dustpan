@@ -17,7 +17,8 @@ use tauri_plugin_opener::OpenerExt;
 
 use crate::session::{token, Pending, Session};
 use crate::view::{
-    Cache, Checked, CleanEvent, Find, Folder, Left, Overview, Part, Rest, Review, ScanEvent, Walked, Way,
+    Cache, Checked, CleanEvent, Find, Folder, Left, Overview, Part, Rest, Review, ScanEvent, Vein, Walked,
+    Way,
 };
 
 type Answered<T> = Result<T, String>;
@@ -383,10 +384,10 @@ fn folder_of(tree: &Tree, id: u32, rows: &HashMap<u32, Row>) -> Option<Folder> {
         .filter(|c| c.size >= least && c.size > 0)
         .count()
         .min(120);
-    let found = finds_in(&path, rows);
+    let mut veins = veins(&path, rows);
     let parts: Vec<Part> = children[..shown]
         .iter()
-        .map(|child| part(child, &path, &found))
+        .map(|child| part(child, &path, &mut veins))
         .collect();
     // Small files are not in the tree one by one, only in the size of their folder.
     let size = node.size - parts.iter().map(|p| p.size).sum::<u64>();
@@ -403,26 +404,59 @@ fn folder_of(tree: &Tree, id: u32, rows: &HashMap<u32, Row>) -> Option<Folder> {
     })
 }
 
-fn part(child: &NodeView, folder: &str, found: &HashMap<String, u32>) -> Part {
+fn part(child: &NodeView, folder: &str, veins: &mut HashMap<String, Veins>) -> Part {
     let path = paths::join(folder, &child.name);
+    let found = veins.remove(&paths::key(&path)).unwrap_or_default();
+    let mut veins: Vec<Vein> = found
+        .sizes
+        .into_iter()
+        .map(|(rule, size)| Vein {
+            rule,
+            size: size.min(child.size),
+        })
+        .collect();
+    veins.sort_by_key(|vein| std::cmp::Reverse(vein.size));
     Part {
         name: report::visible(&child.name),
-        find: found.get(&paths::key(&path)).copied(),
         path,
         size: child.size,
         folder: child.folder,
+        find: found.find,
+        veins,
         mostly: child.mostly,
     }
 }
 
-/// The finds that lie directly in a folder, by where they are.
-fn finds_in(folder: &str, rows: &HashMap<u32, Row>) -> HashMap<String, u32> {
-    rows.iter()
-        .filter(|(_, row)| {
-            row.finds.len() == 1 && paths::key(&paths::parent(&row.finds[0].path)) == paths::key(folder)
-        })
-        .map(|(&id, row)| (paths::key(&row.finds[0].path), id))
-        .collect()
+#[derive(Default)]
+struct Veins {
+    find: Option<u32>,
+    sizes: HashMap<&'static str, u64>,
+}
+
+/// For everything directly in a folder: how much of it can go, by rule.
+fn veins(folder: &str, rows: &HashMap<u32, Row>) -> HashMap<String, Veins> {
+    let mut out: HashMap<String, Veins> = HashMap::new();
+    for (&id, row) in rows {
+        for find in &row.finds {
+            if !paths::within(&find.path, folder) {
+                continue;
+            }
+            let mut child = find.path.clone();
+            while paths::key(&paths::parent(&child)) != paths::key(folder) {
+                let up = paths::parent(&child);
+                if up == child {
+                    break;
+                }
+                child = up;
+            }
+            let here = out.entry(paths::key(&child)).or_default();
+            *here.sizes.entry(find.rule.key).or_default() += find.measure.size;
+            if paths::key(&child) == paths::key(&find.path) && row.finds.len() == 1 {
+                here.find = Some(id);
+            }
+        }
+    }
+    out
 }
 
 #[tauri::command]
@@ -632,7 +666,8 @@ mod tests {
         let at = |path: &str| folder_of(tree, tree.find(path).unwrap(), &state.rows).unwrap();
         let sam = at("C:\\Users\\sam");
         let code = sam.parts.iter().find(|p| p.name == "code").unwrap();
-        assert!(code.find.is_none(), "it only holds some");
+        assert_eq!(code.veins[0].rule, "rust-target");
+        assert!(code.veins.iter().map(|v| v.size).sum::<u64>() <= code.size);
         assert_eq!(
             sam.parts.iter().find(|p| p.name == "Videos").unwrap().mostly,
             Some(biggest::Sort::Video)

@@ -251,6 +251,12 @@ pub enum CleanEvent {
 }
 
 #[derive(Debug, Serialize)]
+pub struct Vein {
+    pub rule: &'static str,
+    pub size: u64,
+}
+
+#[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Part {
     pub name: String,
@@ -258,6 +264,7 @@ pub struct Part {
     pub size: u64,
     pub folder: bool,
     pub find: Option<u32>,
+    pub veins: Vec<Vein>,
     pub mostly: Option<Sort>,
 }
 
