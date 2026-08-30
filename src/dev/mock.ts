@@ -83,12 +83,18 @@ export function mockEngine(): Engine {
     const parts = all
       .filter((n) => n.size >= least)
       .map((n): Part => {
+        const veins = new Map<string, number>();
+        for (const f of finds) {
+          if (n.path === f.path) veins.set(f.rule, n.size);
+          else if (f.path.startsWith(`${n.path}\\`)) veins.set(f.rule, (veins.get(f.rule) ?? 0) + f.size);
+        }
         return {
           name: n.name,
           path: n.path,
           size: n.size,
           folder: !!n.below,
           find: finds.find((f) => f.path === n.path)?.id ?? null,
+          veins: [...veins].map(([rule, size]) => ({ rule, size })).sort((a, b) => b.size - a.size),
           mostly: mostly(n),
         };
       });

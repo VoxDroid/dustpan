@@ -101,6 +101,8 @@ export interface Part {
   folder: boolean;
   /** The id of the find that this is, if it is one. */
   find: number | null;
+  /** How much of it can go, by rule, biggest first. */
+  veins: { rule: string; size: number }[];
   /** What most of it is, when one sort of file makes up most of it. */
   mostly: Ground | null;
 }
