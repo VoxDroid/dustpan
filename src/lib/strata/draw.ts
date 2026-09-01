@@ -80,6 +80,8 @@ export interface LayerLook {
   /** 0 is solid rock, 1 is taken out. */
   taken: number;
   strong: boolean;
+  /** Other rock that runs through it, by its share of the width, from the right. */
+  veins?: { rock: Rock; share: number }[];
 }
 
 const wavy = (a: number, b: number) => Math.max(0, Math.min(1, (Math.min(a, b) - 5) / 9));
@@ -137,6 +139,26 @@ export function drawLayer(c: CanvasRenderingContext2D, p: Palette, x: number, w:
   if (solid > 0) {
     c.globalAlpha = solid;
     paint(c, p, layer.rock, { x, y: layer.y0 - 3, w, h: h + 6 }, layer.key, h > 3, layer.strong);
+    let right = x + w;
+    for (const vein of layer.veins ?? []) {
+      const width = vein.share * w;
+      if (width < 0.5) continue;
+      c.save();
+      c.beginPath();
+      c.rect(right - width, layer.y0 - 3, width, h + 6);
+      c.clip();
+      paint(
+        c,
+        p,
+        vein.rock,
+        { x: right - width, y: layer.y0 - 3, w: width, h: h + 6 },
+        layer.key + vein.rock,
+        h > 3,
+        layer.strong,
+      );
+      c.restore();
+      right -= width;
+    }
   }
   if (layer.taken > 0) {
     // What is picked is gone from the column already: a hole, tied off with tape.
