@@ -34,6 +34,7 @@
     name: string;
     size: number;
     rock: Rock;
+    veins: { rock: Rock; share: number }[];
     y0: number;
     y1: number;
     open: boolean;
@@ -48,7 +49,11 @@
         part,
         name: part?.name ?? (folder.rest.count ? `${count(folder.rest.count)} smaller` : "small files"),
         size: all[i]!,
-        rock: part?.mostly ?? rockOf(survey.finds.find((f) => f.id === part?.find)?.rule ?? null),
+        rock: part?.mostly ?? "soil",
+        veins: (part?.veins ?? []).map((vein) => ({
+          rock: rockOf(vein.rule),
+          share: vein.size / part!.size,
+        })),
         y0: layer.y0,
         y1: layer.y1,
         open: !!part && part.path === next?.path,
@@ -73,7 +78,7 @@
         const above = slots[j - 1];
         const below = slots[j + 1];
         drawLayer(c, p, x(i), wide, {
-          rock: s.rock, key: `${i}${s.name}`, y0: s.y0, y1: s.y1,
+          rock: s.rock, veins: s.veins, key: `${i}${s.name}`, y0: s.y0, y1: s.y1,
           above: above ? above.y1 - above.y0 : 0, below: below ? below.y1 - below.y0 : 0,
           taken: 0, strong: s.open || (went?.[0] === i && went[1] === j),
         }); // prettier-ignore
@@ -143,7 +148,8 @@
         {#if chosen?.part}
           {chosen.part.path}, {size(chosen.size)}{chosen.part.mostly
             ? `, mostly ${NAMES[chosen.part.mostly]}`
-            : ""}
+            : ""}{#if chosen.part.veins.length}. {size(chosen.part.veins.reduce((sum, v) => sum + v.size, 0))}
+            of it can go.{/if}
         {:else}
           Click a layer to see it closer.
         {/if}
