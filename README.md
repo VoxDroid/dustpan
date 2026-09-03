@@ -13,7 +13,7 @@ drill core: every layer is as thick as the thing is big, and every kind has its 
   cargo leaves in it, and git must not have files of it. You see the files that prove it.
 - **Review.** What you pick is looked at again before anything moves. It goes to the Recycle Bin, unless you decide
   otherwise, and what changed in the meantime stays.
-- **What fills the drive.** The whole drive as cores side by side.
+- **What fills the drive.** The whole drive as cores side by side. Coloured veins show how much of each folder can go.
 
 Windows, installed programs, OneDrive, application data and your own Documents, Desktop and so on are refused. Links
 are never followed.
