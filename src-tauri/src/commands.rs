@@ -385,9 +385,15 @@ fn folder_of(tree: &Tree, id: u32, rows: &HashMap<u32, Row>) -> Option<Folder> {
         .count()
         .min(120);
     let mut veins = veins(&path, rows);
+    // Inside of a find everything is part of it.
+    let around = rows
+        .values()
+        .flat_map(|row| &row.finds)
+        .find(|find| paths::within(&path, &find.path));
+    let whole = around.map(|find| find.rule.key);
     let parts: Vec<Part> = children[..shown]
         .iter()
-        .map(|child| part(child, &path, &mut veins))
+        .map(|child| part(child, &path, &mut veins, whole))
         .collect();
     // Small files are not in the tree one by one, only in the size of their folder.
     let size = node.size - parts.iter().map(|p| p.size).sum::<u64>();
@@ -404,11 +410,16 @@ fn folder_of(tree: &Tree, id: u32, rows: &HashMap<u32, Row>) -> Option<Folder> {
     })
 }
 
-fn part(child: &NodeView, folder: &str, veins: &mut HashMap<String, Veins>) -> Part {
+fn part(
+    child: &NodeView,
+    folder: &str,
+    veins: &mut HashMap<String, Veins>,
+    whole: Option<&'static str>,
+) -> Part {
     let path = paths::join(folder, &child.name);
     let found = veins.remove(&paths::key(&path)).unwrap_or_default();
-    let mut veins: Vec<Vein> = found
-        .sizes
+    let sizes = whole.map_or(found.sizes, |rule| HashMap::from([(rule, child.size)]));
+    let mut veins: Vec<Vein> = sizes
         .into_iter()
         .map(|(rule, size)| Vein {
             rule,
@@ -680,5 +691,10 @@ mod tests {
             .unwrap()
             .find
             .is_some());
+        let inside = at("C:\\Users\\sam\\code\\kettle\\target");
+        assert!(inside
+            .parts
+            .iter()
+            .all(|p| p.veins.len() == 1 && p.veins[0].size == p.size));
     }
 }
