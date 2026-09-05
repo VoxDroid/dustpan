@@ -85,7 +85,7 @@ export function mockEngine(): Engine {
       .map((n): Part => {
         const veins = new Map<string, number>();
         for (const f of finds) {
-          if (n.path === f.path) veins.set(f.rule, n.size);
+          if (n.path === f.path || n.path.startsWith(`${f.path}\\`)) veins.set(f.rule, n.size);
           else if (f.path.startsWith(`${n.path}\\`)) veins.set(f.rule, (veins.get(f.rule) ?? 0) + f.size);
         }
         return {
