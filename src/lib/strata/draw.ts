@@ -144,19 +144,41 @@ export function drawLayer(c: CanvasRenderingContext2D, p: Palette, x: number, w:
       const width = vein.share * w;
       if (width < 0.5) continue;
       c.save();
-      c.beginPath();
-      c.rect(right - width, layer.y0 - 3, width, h + 6);
-      c.clip();
-      paint(
-        c,
-        p,
-        vein.rock,
-        { x: right - width, y: layer.y0 - 3, w: width, h: h + 6 },
-        layer.key + vein.rock,
-        h > 3,
-        layer.strong,
-      );
-      c.restore();
+      if (right - width > x + 1) {
+        const side = new Path2D();
+        const wave = (y: number) => right - width + contact(seedOf(layer.key), y, Math.min(1, width / 12));
+        side.moveTo(wave(-3), layer.y0 - 3);
+        for (let y = 0; y <= h + 6; y += 5) side.lineTo(wave(y), layer.y0 - 3 + y);
+        c.lineWidth = 0.9;
+        c.strokeStyle = p.ink;
+        const shape = new Path2D(side);
+        shape.lineTo(right, layer.y1 + 3);
+        shape.lineTo(right, layer.y0 - 3);
+        shape.closePath();
+        c.clip(shape);
+        paint(
+          c,
+          p,
+          vein.rock,
+          { x: right - width - 3, y: layer.y0 - 3, w: width + 3, h: h + 6 },
+          layer.key + vein.rock,
+          h > 3,
+          layer.strong,
+        );
+        c.restore();
+        if (h > 3) c.stroke(side);
+      } else {
+        paint(
+          c,
+          p,
+          vein.rock,
+          { x, y: layer.y0 - 3, w: right - x, h: h + 6 },
+          layer.key + vein.rock,
+          h > 3,
+          layer.strong,
+        );
+        c.restore();
+      }
       right -= width;
     }
   }
