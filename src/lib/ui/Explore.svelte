@@ -4,7 +4,7 @@
   import { rockOf, type Rock } from "../kinds";
   import { drawLayer, palette, prepare } from "../strata/draw";
   import { stack } from "../strata/layout";
-  import { type Survey } from "../survey.svelte";
+  import { keyOf, type Survey } from "../survey.svelte";
 
   let { survey, theme }: { survey: Survey; theme: string } = $props();
 
@@ -66,6 +66,7 @@
   );
   const width = $derived(columns.length ? 52 - BETWEEN + columns.length * (wide + BETWEEN) : 28 + wide);
   const chosen = $derived(went ? columns[went[0]]?.slots[went[1]] : undefined);
+  const find = $derived(survey.finds.find((f) => f.id === chosen?.part?.find) ?? null);
   const x = (i: number) => 26 + i * (wide + BETWEEN);
 
   $effect(() => {
@@ -212,6 +213,17 @@
       {/each}
     </div>
   </div>
+  {#if find}
+    <div class="foot">
+      <p>
+        <b>{find.name}</b>
+        {find.title}, {size(find.size)}. {find.level === "safe" ? "It can go." : "Have a look first."}
+      </p>
+      <button class="quiet" onclick={() => survey.toggle(find)}>
+        {survey.picked.has(keyOf(find)) ? "Let go of it" : "Pick it"}
+      </button>
+    </div>
+  {/if}
 </div>
 
 <style>
@@ -363,6 +375,28 @@
     padding: 3px 8px;
     font-size: 15px;
     line-height: 20px;
+  }
+
+  .foot {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    height: 60px;
+    padding: 0 26px;
+    border-top: 1px solid var(--line);
+    background: var(--sheet);
+  }
+
+  .foot b {
+    margin-right: 6px;
+    font-size: 17px;
+    font-weight: 500;
+    font-stretch: 84%;
+  }
+
+  .foot .quiet {
+    padding: 8px 14px 7px;
+    font-size: 15px;
   }
 
   .error {
