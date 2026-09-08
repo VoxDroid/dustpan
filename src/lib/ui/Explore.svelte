@@ -219,6 +219,9 @@
         <b>{find.name}</b>
         {find.title}, {size(find.size)}. {find.level === "safe" ? "It can go." : "Have a look first."}
       </p>
+      <button class="link" onclick={() => ((survey.cursor = keyOf(find)), (survey.view = "log"))}>
+        See why
+      </button>
       <button class="quiet" onclick={() => survey.toggle(find)}>
         {survey.picked.has(keyOf(find)) ? "Let go of it" : "Pick it"}
       </button>
@@ -392,6 +395,10 @@
     font-size: 17px;
     font-weight: 500;
     font-stretch: 84%;
+  }
+
+  .foot .link {
+    margin-left: auto;
   }
 
   .foot .quiet {
