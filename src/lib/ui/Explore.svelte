@@ -2,7 +2,7 @@
   import type { Folder, Ground, Part } from "../contract";
   import { count, shorten, size } from "../format";
   import { rockOf, type Rock } from "../kinds";
-  import { drawLayer, palette, prepare } from "../strata/draw";
+  import { drawLayer, drawRibbon, palette, prepare } from "../strata/draw";
   import { stack } from "../strata/layout";
   import { keyOf, type Survey } from "../survey.svelte";
 
@@ -75,6 +75,14 @@
     const p = palette(document.documentElement);
     const c = prepare(canvas, width, height);
     columns.forEach(({ slots }, i) => {
+      const open = slots.find((s) => s.open);
+      if (open && columns[i + 1]) {
+        // The wedge says: this column is that layer, seen closer.
+        drawRibbon(c, p, {
+          rock: open.rock,
+          x0: x(i) + wide, x1: x(i + 1), a0: open.y0, a1: open.y1, b0: TOP, b1: height - BOTTOM, taken: 0, strong: 0.8,
+        }); // prettier-ignore
+      }
       slots.forEach((s, j) => {
         const above = slots[j - 1];
         const below = slots[j + 1];
