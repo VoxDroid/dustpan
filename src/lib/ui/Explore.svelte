@@ -25,7 +25,9 @@
 
   let canvas = $state<HTMLCanvasElement>();
   let height = $state(0);
-  const wide = 240;
+  let room = $state(0);
+  /** Four columns fill the window; more of them scroll. */
+  const wide = $derived(Math.round(Math.min(330, Math.max(196, (room - 52 - 3 * BETWEEN) / 4))));
   /** The layer that was clicked last. */
   let went = $state<[number, number] | null>(null);
 
@@ -181,7 +183,7 @@
     </div>
   </div>
   {#if survey.error}<p class="error" role="alert">{survey.error}</p>{/if}
-  <div class="scroller" bind:clientHeight={height}>
+  <div class="scroller" bind:clientHeight={height} bind:clientWidth={room}>
     <div class="sheet" style:width="{width}px" style:height="{height}px">
       <canvas bind:this={canvas} style:width="{width}px" style:height="{height}px" aria-hidden="true"
       ></canvas>
