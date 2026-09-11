@@ -16,7 +16,7 @@ drill core: every layer is as thick as the thing is big, and every kind has its 
 - **What fills the drive.** The whole drive as cores side by side. Coloured veins show how much of each folder can go.
 
 Windows, installed programs, OneDrive, application data and your own Documents, Desktop and so on are refused. Links
-are never followed.
+are never followed. [docs/safety.md](docs/safety.md) has every check.
 
 ## Try it without a risk
 

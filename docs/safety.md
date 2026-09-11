@@ -1,0 +1,37 @@
+# How dustpan keeps your files safe
+
+When in doubt it leaves things alone. A folder that stays costs some space, a
+folder that goes by mistake costs somebody's work.
+
+## Before something is offered
+
+1. A rule must know it, and the evidence the rule asks for must be there.
+2. The path must be a plain full path on a built-in drive, at least two names
+   deep, and must not be reached through a link, a junction, a short name like
+   `PROGRA~1` or a drive made with `subst`.
+3. It must not be, or hold, your user folder, Desktop, Documents, Downloads,
+   Pictures, Music, Videos, the folder you are in, or dustpan itself.
+4. It must not be inside Windows, installed programs, `ProgramData`, another
+   user's folder, a OneDrive folder, `AppData` or a dot folder such as
+   `.vscode`. A few rules are about one exact spot in there, and open only that.
+5. All of it must be readable, without cloud files and without a git
+   repository inside.
+6. Git must not have files of it. Dustpan reads git's index itself. If it
+   cannot understand the index, the folder stays.
+7. There is no `.dustpan-keep` file above it or anywhere in it.
+
+## Before something goes
+
+Looking never changes anything. In the window, what you pick goes to a review
+page first. It shows everything that would go and what stays after all, and
+only its button moves something. Before anything is deleted for good, you type
+the word `delete`. The page can only ask for what this review showed, and only
+once.
+
+On the command line `scan` cannot clean. `clean` lets you choose numbers, and
+then you type words like `recycle 3`, with the number of things that go. There
+is no option that answers for you.
+
+Every item is looked at again right before it goes, with all of the checks
+above. If a file was added, changed or removed since you saw the list, or if
+another folder has taken its place, it stays.
