@@ -24,6 +24,7 @@
   };
 
   let canvas = $state<HTMLCanvasElement>();
+  let scroller = $state<HTMLDivElement>();
   let height = $state(0);
   let room = $state(0);
   /** Four columns fill the window; more of them scroll. */
@@ -141,6 +142,7 @@
     const part = columns[level]?.slots[index]?.part;
     if (part?.folder) {
       await survey.enter(level, part.path);
+      requestAnimationFrame(() => scroller?.scrollTo({ left: 1e6, behavior: "smooth" }));
     } else survey.columns = survey.columns.slice(0, level + 1);
   }
 </script>
@@ -183,7 +185,7 @@
     </div>
   </div>
   {#if survey.error}<p class="error" role="alert">{survey.error}</p>{/if}
-  <div class="scroller" bind:clientHeight={height} bind:clientWidth={room}>
+  <div class="scroller" bind:this={scroller} bind:clientHeight={height} bind:clientWidth={room}>
     <div class="sheet" style:width="{width}px" style:height="{height}px">
       <canvas bind:this={canvas} style:width="{width}px" style:height="{height}px" aria-hidden="true"
       ></canvas>
