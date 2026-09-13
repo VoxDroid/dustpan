@@ -29,7 +29,7 @@
   let room = $state(0);
   /** Four columns fill the window; more of them scroll. */
   const wide = $derived(Math.round(Math.min(330, Math.max(196, (room - 52 - 3 * BETWEEN) / 4))));
-  /** The layer that was clicked last. */
+  /** The layer that the keyboard is on; null until somebody has chosen one. */
   let went = $state<[number, number] | null>(null);
 
   interface Slot {
@@ -68,7 +68,12 @@
     survey.columns.map((folder, i) => ({ folder, slots: slotsOf(folder, survey.columns[i + 1]) })),
   );
   const width = $derived(columns.length ? 52 - BETWEEN + columns.length * (wide + BETWEEN) : 28 + wide);
-  const chosen = $derived(went ? columns[went[0]]?.slots[went[1]] : undefined);
+  const at = $derived.by((): [number, number] => {
+    const last = Math.max(0, columns.length - 1);
+    if (!went || went[0] > last) return [last, 0];
+    return went;
+  });
+  const chosen = $derived(went ? columns[at[0]]?.slots[at[1]] : undefined);
   const find = $derived(survey.finds.find((f) => f.id === chosen?.part?.find) ?? null);
   const x = (i: number) => 26 + i * (wide + BETWEEN);
 
@@ -92,7 +97,7 @@
         drawLayer(c, p, x(i), wide, {
           rock: s.rock, veins: s.veins, key: `${i}${s.name}`, y0: s.y0, y1: s.y1,
           above: above ? above.y1 - above.y0 : 0, below: below ? below.y1 - below.y0 : 0,
-          taken: 0, strong: s.open || (went?.[0] === i && went[1] === j),
+          taken: 0, strong: s.open || (!!went && at[0] === i && at[1] === j),
         }); // prettier-ignore
       });
       if (slots.length) {
@@ -145,6 +150,23 @@
       requestAnimationFrame(() => scroller?.scrollTo({ left: 1e6, behavior: "smooth" }));
     } else survey.columns = survey.columns.slice(0, level + 1);
   }
+
+  async function onkeydown(event: KeyboardEvent) {
+    const [level, index] = at;
+    const last = (columns[level]?.slots.length ?? 1) - 1;
+    if (event.key === "ArrowDown") went = [level, Math.min(last, index + 1)];
+    else if (event.key === "ArrowUp") went = [level, Math.max(0, index - 1)];
+    else if (event.key === "ArrowRight" || event.key === "Enter") {
+      if (!chosen?.part?.folder) return;
+      await choose(level, index);
+      went = [level + 1, 0];
+    } else if (event.key === "ArrowLeft" && level > 0) {
+      const back = columns[level - 1]!.slots.findIndex((s) => s.open);
+      survey.columns = survey.columns.slice(0, level + 1);
+      went = [level - 1, Math.max(0, back)];
+    } else return;
+    event.preventDefault();
+  }
 </script>
 
 <div class="explore">
@@ -185,7 +207,17 @@
     </div>
   </div>
   {#if survey.error}<p class="error" role="alert">{survey.error}</p>{/if}
-  <div class="scroller" bind:this={scroller} bind:clientHeight={height} bind:clientWidth={room}>
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+  <div
+    class="scroller"
+    bind:this={scroller}
+    bind:clientHeight={height}
+    bind:clientWidth={room}
+    tabindex="0"
+    role="tree"
+    aria-label="What fills the drive"
+    {onkeydown}
+  >
     <div class="sheet" style:width="{width}px" style:height="{height}px">
       <canvas bind:this={canvas} style:width="{width}px" style:height="{height}px" aria-hidden="true"
       ></canvas>
@@ -209,7 +241,10 @@
         {#each slots as slot, j (slot.name)}
           {@const h = slot.y1 - slot.y0}
           <button
-            class={["slot", { here: went?.[0] === i && went[1] === j }]}
+            class={["slot", { here: !!went && at[0] === i && at[1] === j }]}
+            tabindex="-1"
+            role="treeitem"
+            aria-selected={at[0] === i && at[1] === j}
             aria-label="{slot.name}, {size(slot.size)}"
             style:left="{x(i)}px"
             style:top="{slot.y0}px"
