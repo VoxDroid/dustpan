@@ -10,11 +10,14 @@
 
   let { survey, theme, ontheme }: Props = $props();
 
+  const native = "__TAURI_INTERNALS__" in window;
+  const frame = async () => (await import("@tauri-apps/api/window")).getCurrentWindow();
+
   const home = $derived(survey.overview?.drives[0]?.root ?? "C:\\");
 </script>
 
-<header>
-  <div class="name"><Mark /> Dustpan</div>
+<header data-tauri-drag-region>
+  <div class="name" data-tauri-drag-region><Mark /> Dustpan</div>
   <nav aria-label="Views">
     <button aria-current={survey.view === "log" ? "page" : undefined} onclick={() => (survey.view = "log")}>
       What can go
@@ -32,6 +35,19 @@
       {theme === "dark" ? "Light" : "Dark"}
     </button>
   </div>
+  {#if native}
+    <div class="frame">
+      <button tabindex="-1" aria-label="Minimize" onclick={async () => (await frame()).minimize()}>
+        <svg viewBox="0 0 12 12"><path d="M1.5 6.5h9" /></svg>
+      </button>
+      <button tabindex="-1" aria-label="Maximize" onclick={async () => (await frame()).toggleMaximize()}>
+        <svg viewBox="0 0 12 12"><path d="M1.5 1.5h9v9h-9z" /></svg>
+      </button>
+      <button tabindex="-1" class="close" aria-label="Close" onclick={async () => (await frame()).close()}>
+        <svg viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9" /></svg>
+      </button>
+    </div>
+  {/if}
 </header>
 
 <style>
@@ -92,5 +108,32 @@
     gap: 18px;
     margin-left: auto;
     padding-right: 20px;
+  }
+
+  .frame {
+    display: flex;
+  }
+
+  .frame button {
+    display: grid;
+    place-items: center;
+    width: 46px;
+  }
+
+  .frame button:hover {
+    background: var(--faint);
+  }
+
+  .frame .close:hover {
+    background: #c42b1c;
+    color: #fff;
+  }
+
+  svg {
+    width: 12px;
+    height: 12px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1;
   }
 </style>
