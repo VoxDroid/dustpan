@@ -12,6 +12,17 @@
 
   const native = "__TAURI_INTERNALS__" in window;
   const frame = async () => (await import("@tauri-apps/api/window")).getCurrentWindow();
+  let maximized = $state(false);
+
+  $effect(() => {
+    if (!native) return;
+    let off: (() => void) | undefined;
+    void frame().then(async (w) => {
+      maximized = await w.isMaximized();
+      off = await w.onResized(async () => (maximized = await w.isMaximized()));
+    });
+    return () => off?.();
+  });
 
   const home = $derived(survey.overview?.drives[0]?.root ?? "C:\\");
 </script>
@@ -40,8 +51,16 @@
       <button tabindex="-1" aria-label="Minimize" onclick={async () => (await frame()).minimize()}>
         <svg viewBox="0 0 12 12"><path d="M1.5 6.5h9" /></svg>
       </button>
-      <button tabindex="-1" aria-label="Maximize" onclick={async () => (await frame()).toggleMaximize()}>
-        <svg viewBox="0 0 12 12"><path d="M1.5 1.5h9v9h-9z" /></svg>
+      <button
+        tabindex="-1"
+        aria-label={maximized ? "Restore" : "Maximize"}
+        onclick={async () => (await frame()).toggleMaximize()}
+      >
+        <svg viewBox="0 0 12 12">
+          {#if maximized}<path d="M1.5 3.5h7v7h-7zM3.5 3.5v-2h7v7h-2" />{:else}<path
+              d="M1.5 1.5h9v9h-9z"
+            />{/if}
+        </svg>
       </button>
       <button tabindex="-1" class="close" aria-label="Close" onclick={async () => (await frame()).close()}>
         <svg viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9" /></svg>
