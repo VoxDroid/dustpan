@@ -41,6 +41,7 @@
       What fills the drive
     </button>
   </nav>
+  {#if survey.overview?.demo}<div class="demo">Made-up computer, nothing here is real</div>{/if}
   <div class="tools">
     <button onclick={ontheme} aria-label="Switch to {theme === 'dark' ? 'light' : 'dark'}">
       {theme === "dark" ? "Light" : "Dark"}
@@ -120,6 +121,14 @@
 
   nav button:disabled {
     opacity: 0.5;
+  }
+
+  .demo {
+    align-self: center;
+    margin-left: 30px;
+    color: var(--tape-text);
+    font-size: 13.5px;
+    font-stretch: 84%;
   }
 
   .tools {
