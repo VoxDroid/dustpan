@@ -3,6 +3,7 @@
   import type { Engine } from "./lib/contract";
   import { Survey } from "./lib/survey.svelte";
   import Explore from "./lib/ui/Explore.svelte";
+  import Keys from "./lib/ui/Keys.svelte";
   import Log from "./lib/ui/Log.svelte";
   import Review from "./lib/ui/Review.svelte";
   import Start from "./lib/ui/Start.svelte";
@@ -15,6 +16,7 @@
   let theme = $state(
     document.documentElement.dataset.theme === "dark" ? ("dark" as const) : ("light" as const),
   );
+  let keys = $state(false);
   let log = $state<Log>();
 
   function setTheme(next: "light" | "dark") {
@@ -43,7 +45,8 @@
     } else if (event.key === "F5") {
       if (survey.view === "drive") void survey.explore(survey.columns[0]?.path ?? home);
       else if (survey.step === "log" || survey.step === "start") void survey.scan();
-    } else if (event.key === "Escape") {
+    } else if (event.key === "F1") keys = true;
+    else if (event.key === "Escape") {
       if (survey.busy) survey.stop();
       else if (survey.step === "review") survey.back();
       else if (survey.step === "result") survey.step = "log";
@@ -56,7 +59,7 @@
 <svelte:window {onkeydown} />
 
 <div class="window">
-  <TitleBar {survey} {theme} ontheme={switchTheme} />
+  <TitleBar {survey} {theme} ontheme={switchTheme} onkeys={() => (keys = true)} />
   <div class="body">
     {#if survey.view === "drive"}
       <Explore {survey} {theme} />
@@ -69,6 +72,7 @@
     {/if}
   </div>
 </div>
+{#if keys}<Keys onclose={() => (keys = false)} />{/if}
 
 <style>
   .window {

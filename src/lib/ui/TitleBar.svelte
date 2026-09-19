@@ -6,9 +6,10 @@
     survey: Survey;
     theme: "light" | "dark";
     ontheme: () => void;
+    onkeys: () => void;
   }
 
-  let { survey, theme, ontheme }: Props = $props();
+  let { survey, theme, ontheme, onkeys }: Props = $props();
 
   const native = "__TAURI_INTERNALS__" in window;
   const frame = async () => (await import("@tauri-apps/api/window")).getCurrentWindow();
@@ -43,6 +44,7 @@
   </nav>
   {#if survey.overview?.demo}<div class="demo">Made-up computer, nothing here is real</div>{/if}
   <div class="tools">
+    <button onclick={onkeys}>Keys</button>
     <button onclick={ontheme} aria-label="Switch to {theme === 'dark' ? 'light' : 'dark'}">
       {theme === "dark" ? "Light" : "Dark"}
     </button>
