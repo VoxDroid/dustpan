@@ -19,6 +19,7 @@
   import { onMount, type Snippet } from "svelte";
   import { drawLayer, drawRibbon, palette, prepare, type Palette } from "./draw";
   import { Rows, stack } from "./layout";
+  import { Glide } from "./motion";
 
   interface Props {
     rows: Row[];
@@ -85,23 +86,33 @@
     return Int32Array.from(rows, (r) => (r.layer ? next++ : -1));
   });
 
-  const top = (i: number) => layers[i]!.y0;
-  const bottom = (i: number) => layers[i]!.y1;
+  const top = (i: number) => glide.get(`0${layered[i]!.key}`, layers[i]!.y0);
+  const bottom = (i: number) => glide.get(`1${layered[i]!.key}`, layers[i]!.y1);
   const out = (i: number) => (taken(layered[i]!.key) ? 1 : 0);
   const strong = (i: number) => {
     const key = layered[i]!.key;
     return key === cursor ? 1 : key === hover ? 0.55 : 0;
   };
 
+  const glide = new Glide(() => draw());
+
+  $effect(() => {
+    layers.forEach((layer, i) => {
+      const key = layered[i]!.key;
+      glide.to(`0${key}`, layer.y0);
+      glide.to(`1${key}`, layer.y1);
+    });
+    glide.wake();
+  });
+
   $effect(() => {
     void scroll;
-    drawFlow();
+    glide.wake();
   });
 
   $effect(() => {
     void [width, height, marks, theme, cursor, hover];
     for (const r of layered) taken(r.key);
-    void layers;
     colours = palette(document.documentElement);
     draw();
   });
@@ -224,6 +235,7 @@
 
   onMount(() => {
     void document.fonts.ready.then(draw);
+    return () => glide.stop();
   });
 </script>
 
