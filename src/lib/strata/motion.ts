@@ -12,16 +12,29 @@ export class Glide {
     private speed = 1e-5,
   ) {}
 
-  /** Moves a value to `to`; a value that is new is there at once. */
-  to(key: string, to: number) {
-    if (!this.now.has(key)) this.now.set(key, to);
+  /** Moves a value to `to`; a value that is new starts at `from`. */
+  to(key: string, to: number, from = to) {
+    if (!this.now.has(key)) this.now.set(key, from);
     if (this.aim.get(key) === to) return;
     this.aim.set(key, to);
     this.wake();
   }
 
+  has(key: string): boolean {
+    return this.now.has(key);
+  }
+
   get(key: string, otherwise = 0): number {
     return this.now.get(key) ?? otherwise;
+  }
+
+  /** Drops what is not in `keep`, so that the maps do not grow for ever. */
+  keep(keys: Set<string>) {
+    for (const key of this.now.keys()) {
+      if (keys.has(key)) continue;
+      this.now.delete(key);
+      this.aim.delete(key);
+    }
   }
 
   wake() {
