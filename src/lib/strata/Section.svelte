@@ -97,11 +97,16 @@
   const glide = new Glide(() => draw());
 
   $effect(() => {
+    const keys = new Set<string>();
+    let above = TOP;
     layers.forEach((layer, i) => {
       const key = layered[i]!.key;
-      glide.to(`0${key}`, layer.y0);
-      glide.to(`1${key}`, layer.y1);
+      glide.to(`0${key}`, layer.y0, above);
+      glide.to(`1${key}`, layer.y1, above);
+      for (const c of "01") keys.add(c + key);
+      above = glide.get(`1${key}`);
     });
+    glide.keep(keys);
     glide.wake();
   });
 
