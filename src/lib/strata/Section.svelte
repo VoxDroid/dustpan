@@ -88,11 +88,8 @@
 
   const top = (i: number) => glide.get(`0${layered[i]!.key}`, layers[i]!.y0);
   const bottom = (i: number) => glide.get(`1${layered[i]!.key}`, layers[i]!.y1);
-  const out = (i: number) => (taken(layered[i]!.key) ? 1 : 0);
-  const strong = (i: number) => {
-    const key = layered[i]!.key;
-    return key === cursor ? 1 : key === hover ? 0.55 : 0;
-  };
+  const out = (i: number) => glide.get(`t${layered[i]!.key}`);
+  const strong = (i: number) => glide.get(`s${layered[i]!.key}`);
 
   const glide = new Glide(() => draw());
 
@@ -103,7 +100,9 @@
       const key = layered[i]!.key;
       glide.to(`0${key}`, layer.y0, above);
       glide.to(`1${key}`, layer.y1, above);
-      for (const c of "01") keys.add(c + key);
+      glide.to(`t${key}`, taken(key) ? 1 : 0);
+      glide.to(`s${key}`, key === cursor ? 1 : key === hover ? 0.55 : 0);
+      for (const c of "01ts") keys.add(c + key);
       above = glide.get(`1${key}`);
     });
     glide.keep(keys);
@@ -116,8 +115,7 @@
   });
 
   $effect(() => {
-    void [width, height, marks, theme, cursor, hover];
-    for (const r of layered) taken(r.key);
+    void [width, height, marks, theme];
     colours = palette(document.documentElement);
     draw();
   });
