@@ -85,11 +85,16 @@
     let next = 0;
     return Int32Array.from(rows, (r) => (r.layer ? next++ : -1));
   });
+  /** Only layers that can be seen move; thousands of thinner ones just lie where they belong. */
+  const thick = $derived(layers.map((layer) => layer.y1 - layer.y0 >= 1));
 
-  const top = (i: number) => glide.get(`0${layered[i]!.key}`, layers[i]!.y0);
-  const bottom = (i: number) => glide.get(`1${layered[i]!.key}`, layers[i]!.y1);
-  const out = (i: number) => glide.get(`t${layered[i]!.key}`);
-  const strong = (i: number) => glide.get(`s${layered[i]!.key}`);
+  const top = (i: number) => (thick[i] ? glide.get(`0${layered[i]!.key}`, layers[i]!.y0) : layers[i]!.y0);
+  const bottom = (i: number) => (thick[i] ? glide.get(`1${layered[i]!.key}`, layers[i]!.y1) : layers[i]!.y1);
+  const out = (i: number) => (thick[i] ? glide.get(`t${layered[i]!.key}`) : taken(layered[i]!.key) ? 1 : 0);
+  const strong = (i: number) => {
+    const key = layered[i]!.key;
+    return thick[i] ? glide.get(`s${key}`) : key === cursor ? 1 : key === hover ? 0.55 : 0;
+  };
 
   const glide = new Glide(() => draw());
 
@@ -98,6 +103,7 @@
     let above = TOP;
     layers.forEach((layer, i) => {
       const key = layered[i]!.key;
+      if (!thick[i]) return;
       glide.to(`0${key}`, layer.y0, above);
       glide.to(`1${key}`, layer.y1, above);
       glide.to(`t${key}`, taken(key) ? 1 : 0);
@@ -153,13 +159,14 @@
     const p = colours;
     let drawn = -1;
     layered.forEach((r, i) => {
-      if (layers[i]!.y1 - layers[i]!.y0 < 1) {
+      if (!thick[i]) {
         // Many layers can share a pixel. The first one there stands for the others.
         const half = Math.floor(layers[i]!.y1 * 2);
         if (half === drawn) return;
         drawn = half;
       }
-      const next = (j: number) => (layered[j]?.layer!.band === r.layer!.band ? bottom(j) - top(j) : 0);
+      const next = (j: number) =>
+        thick[j] && layered[j]!.layer!.band === r.layer!.band ? bottom(j) - top(j) : 0;
       drawLayer(c, p, gutter, column, {
         rock: r.layer!.rock,
         key: r.key,
