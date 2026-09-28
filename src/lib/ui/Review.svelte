@@ -89,6 +89,7 @@
           const row = rows.find((r) => r.key === key);
           return !row?.outcome && !!row?.checked?.why;
         }}
+        gone={(key) => rows.find((r) => r.key === key)?.outcome?.state === "gone"}
         {theme}
       >
         {#snippet row(item)}

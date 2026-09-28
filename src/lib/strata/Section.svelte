@@ -27,6 +27,8 @@
     label: string;
     /** Rows that are drawn as taken out of the column. */
     taken?: (key: string) => boolean;
+    /** Rows that have really gone: their layers crumble, and the level sinks. */
+    gone?: (key: string) => boolean;
     cursor?: string | null;
     marks?: RulerMark[];
     theme: string;
@@ -40,6 +42,7 @@
     row,
     label,
     taken = () => false,
+    gone = () => false,
     cursor = null,
     marks = [],
     theme,
@@ -73,7 +76,7 @@
     layered.forEach((r, i) => {
       const band = (out[r.layer!.band] ??= { ids: [], sizes: [] });
       band.ids.push(i);
-      band.sizes.push(r.layer!.size);
+      band.sizes.push(gone(r.key) ? 0 : r.layer!.size);
     });
     return Array.from(out, (band) => band ?? { ids: [], sizes: [] });
   });
@@ -103,7 +106,8 @@
     let above = TOP;
     layers.forEach((layer, i) => {
       const key = layered[i]!.key;
-      if (!thick[i]) return;
+      const fading = !thick[i] && glide.has(`0${key}`) && gone(key);
+      if (!thick[i] && !fading) return;
       glide.to(`0${key}`, layer.y0, above);
       glide.to(`1${key}`, layer.y1, above);
       glide.to(`t${key}`, taken(key) ? 1 : 0);
@@ -137,7 +141,7 @@
     const [first, last] = view;
     for (let i = Math.max(0, first - 1); i < Math.min(rows.length, last + 1); i++) {
       const layer = layerOf[i]!;
-      if (layer < 0) continue;
+      if (layer < 0 || gone(rows[i]!.key)) continue;
       const y = spots.offsets[i]! - scroll;
       drawRibbon(c, colours, {
         rock: rows[i]!.layer!.rock,
