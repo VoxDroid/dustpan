@@ -13,14 +13,15 @@ export interface Band {
 
 /**
  * Stacks the layers of each band between `top` and `bottom`, true to size.
- * Bands (what is safe, what needs a look) are kept apart by a gap.
+ * Bands (what is safe, what needs a look) are kept apart by a gap. What is `missing`
+ * leaves air at the top: when something goes, everything above it sinks.
  */
-export function stack(bands: Band[], top: number, bottom: number, gap = 12): Layer[] {
+export function stack(bands: Band[], top: number, bottom: number, gap = 12, missing = 0): Layer[] {
   const filled = bands.filter((band) => band.ids.length > 0);
-  const total = filled.reduce((sum, band) => sum + band.sizes.reduce((a, b) => a + b, 0), 0);
+  const total = missing + filled.reduce((sum, band) => sum + band.sizes.reduce((a, b) => a + b, 0), 0);
   const room = Math.max(0, bottom - top - gap * Math.max(0, filled.length - 1));
   const out: Layer[] = [];
-  let y = top;
+  let y = top + (total ? (missing / total) * room : 0);
   for (const band of filled) {
     band.ids.forEach((id, i) => {
       const next = y + (total ? (band.sizes[i]! / total) * room : 0);
