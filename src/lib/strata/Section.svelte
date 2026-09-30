@@ -80,7 +80,8 @@
     });
     return Array.from(out, (band) => band ?? { ids: [], sizes: [] });
   });
-  const layers = $derived(stack(bands, TOP, Math.max(TOP, height - BOTTOM)));
+  const missing = $derived(layered.reduce((sum, r) => sum + (gone(r.key) ? r.layer!.size : 0), 0));
+  const layers = $derived(stack(bands, TOP, Math.max(TOP, height - BOTTOM), 12, missing));
   const left = $derived(gutter + column + ribbons);
 
   /** For every row the number of its layer, or -1. */
@@ -188,8 +189,8 @@
     c.lineWidth = 1.6;
     for (const band of bands) {
       if (!band.ids.length) continue;
-      const y0 = top(band.ids[0]!);
-      const y1 = bottom(band.ids[band.ids.length - 1]!);
+      const y0 = missing ? TOP : top(band.ids[0]!);
+      const y1 = missing ? height - BOTTOM : bottom(band.ids[band.ids.length - 1]!);
       c.strokeRect(gutter, y0, column, Math.max(1, y1 - y0));
     }
     ruler(c, p, gutter);
