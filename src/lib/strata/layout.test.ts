@@ -21,6 +21,12 @@ describe("the column", () => {
     expect(b!.y1).toBeCloseTo(222);
   });
 
+  it("sinks when something has gone", () => {
+    const [a, b] = stack([{ ids: [1, 2], sizes: [0, 100] }], 0, 400, 12, 300);
+    expect(a).toEqual({ id: 1, y0: 300, y1: 300 });
+    expect(b).toEqual({ id: 2, y0: 300, y1: 400 });
+  });
+
   it("survives emptiness", () => {
     expect(stack([], 0, 400)).toEqual([]);
     expect(stack([{ ids: [1], sizes: [0] }], 0, 400)).toEqual([{ id: 1, y0: 0, y1: 0 }]);
