@@ -10,6 +10,8 @@ export class Glide {
   constructor(
     private draw: () => void,
     private speed = 1e-5,
+    /** True while something else on the canvas still moves. */
+    private busy: () => boolean = () => false,
   ) {}
 
   /** Moves a value to `to`; a value that is new starts at `from`. */
@@ -63,6 +65,6 @@ export class Glide {
       }
     }
     this.draw();
-    this.frame = moving ? requestAnimationFrame(this.step) : 0;
+    this.frame = moving || this.busy() ? requestAnimationFrame(this.step) : 0;
   };
 }
