@@ -100,7 +100,59 @@
     return thick[i] ? glide.get(`s${key}`) : key === cursor ? 1 : key === hover ? 0.55 : 0;
   };
 
-  const glide = new Glide(() => draw());
+  const glide = new Glide(
+    () => draw(),
+    1e-5,
+    () => grains.length > 0,
+  );
+
+  interface Grain {
+    x: number;
+    y: number;
+    dx: number;
+    dy: number;
+    colour: string;
+  }
+  let grains: Grain[] = [];
+
+  /** Turns a layer into falling grains, about one for every few square pixels. */
+  function crumble(i: number) {
+    const key = layered[i]!.key;
+    if (!colours) return;
+    const y0 = glide.get(`0${key}`);
+    const y1 = glide.get(`1${key}`);
+    const many = Math.min(900, Math.max(40, ((y1 - y0) * column) / 26));
+    for (let n = 0; n < many; n++) {
+      grains.push({
+        x: gutter + Math.random() * column,
+        y: y0 + Math.random() * (y1 - y0),
+        dx: (Math.random() - 0.5) * 26,
+        dy: Math.random() * -30,
+        colour: colours.pigment[layered[i]!.layer!.rock],
+      });
+    }
+  }
+
+  let before = 0;
+  function fall(c: CanvasRenderingContext2D) {
+    const time = performance.now();
+    const past = Math.min(0.05, (time - before) / 1000);
+    before = time;
+    if (!grains.length) return;
+    c.save();
+    c.beginPath();
+    c.rect(gutter, TOP, column, height - BOTTOM - TOP);
+    c.clip();
+    for (const grain of grains) {
+      grain.dy += 900 * past;
+      grain.x += grain.dx * past;
+      grain.y += grain.dy * past;
+      c.fillStyle = grain.colour;
+      c.fillRect(grain.x, grain.y, 2.4, 2.4);
+    }
+    c.restore();
+    grains = grains.filter((grain) => grain.y < height);
+  }
 
   $effect(() => {
     const keys = new Set<string>();
@@ -108,6 +160,7 @@
     layers.forEach((layer, i) => {
       const key = layered[i]!.key;
       const fading = !thick[i] && glide.has(`0${key}`) && gone(key);
+      if (gone(key)) crumble(i);
       if (!thick[i] && !fading) return;
       glide.to(`0${key}`, layer.y0, above);
       glide.to(`1${key}`, layer.y1, above);
@@ -162,6 +215,7 @@
     if (!stone || !width || !height || !colours) return;
     const c = prepare(stone, gutter + column + 2, height);
     const p = colours;
+    fall(c);
     let drawn = -1;
     layered.forEach((r, i) => {
       if (!thick[i]) {
