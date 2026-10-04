@@ -324,7 +324,14 @@ export class Survey {
     this.exploring = true;
     this.progress = { folders: 0, files: 0, bytes: 0, where: "" };
     try {
-      this.columns = [await this.engine.explore(root, (p) => (this.progress = p))];
+      const columns = [await this.engine.explore(root, (p) => (this.progress = p))];
+      // Go straight down while one folder is nearly everything: nobody wants to click through C:\\Users.
+      for (;;) {
+        const { parts, size } = columns.at(-1)!;
+        if (!parts[0]?.folder || parts[0].size < size * 0.72 || columns.length > 4) break;
+        columns.push(await this.engine.folder(parts[0].path));
+      }
+      this.columns = columns;
     } catch (error) {
       this.error = say(error);
     } finally {
