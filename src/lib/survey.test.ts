@@ -209,5 +209,38 @@ describe("cleaning", () => {
   });
 });
 
+it("goes straight down to where the drive gets interesting", async () => {
+  const part = (name: string, path: string, size: number) => ({
+    name,
+    path,
+    size,
+    folder: true,
+    find: null,
+    veins: [],
+    mostly: null,
+  });
+  const folders: Record<string, Folder> = {
+    "C:\\": {
+      ...folder("C:\\"),
+      size: 100,
+      parts: [part("Users", "C:\\Users", 80), part("Windows", "C:\\Windows", 20)],
+    },
+    "C:\\Users": { ...folder("C:\\Users"), size: 80, parts: [part("sam", "C:\\Users\\sam", 80)] },
+    "C:\\Users\\sam": {
+      ...folder("C:\\Users\\sam"),
+      size: 80,
+      parts: [part("a", "a", 40), part("b", "b", 40)],
+    },
+  };
+  const survey = await scanned({
+    explore: async () => folders["C:\\"]!,
+    folder: async (path) => folders[path]!,
+  });
+  await survey.explore("C:\\");
+  expect(survey.columns.map((c) => c.path)).toEqual(["C:\\", "C:\\Users", "C:\\Users\\sam"]);
+  await survey.enter(0, "C:\\Users");
+  expect(survey.columns).toHaveLength(2);
+});
+
 // Keeps the type in use, so that a change of the contract breaks here first.
 export type { ScanEvent };
