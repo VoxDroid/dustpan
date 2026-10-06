@@ -350,14 +350,16 @@ pub fn measure_all(session: &Session, root: &str, tell: &dyn Fn(Walked)) -> Answ
             });
         }
     };
-    let tree =
-        biggest::tree(&*session.computer.disk, &root, &progress, &session.cancel).map_err(|error| {
-            let why = match error {
-                TreeError::Cancelled => String::new(),
-                TreeError::Io(error) => dustpan_core::strerror(&error),
-            };
-            format!("{} cannot be read. {why}", report::visible(&root))
-        })?;
+    let tree = biggest::tree(&*session.computer.disk, &root, &progress, &session.cancel).map_err(
+        |error| match error {
+            TreeError::Cancelled => "You stopped it, so there is nothing to show.".to_string(),
+            TreeError::Io(error) => format!(
+                "{} cannot be read: {}.",
+                report::visible(&root),
+                dustpan_core::strerror(&error)
+            ),
+        },
+    )?;
     let mut state = session.state();
     state.tree = Some(tree);
     let tree = state.tree.as_ref().expect("just put there");
