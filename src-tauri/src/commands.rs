@@ -476,6 +476,9 @@ fn veins(folder: &str, rows: &HashMap<u32, Row>) -> HashMap<String, Veins> {
 pub fn reveal(session: State<Session>, id: u32) -> Answered<()> {
     let path = session.state().rows.get(&id).map(|row| row.finds[0].path.clone());
     let path = path.ok_or("It is not in the list any more.")?;
+    if session.computer.demo {
+        return Err("This computer is made up, so Explorer cannot show it.".into());
+    }
     dustpan_core::show_in_explorer(&path).map_err(|error| dustpan_core::strerror(&error))
 }
 
