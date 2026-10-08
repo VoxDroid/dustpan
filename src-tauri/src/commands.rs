@@ -504,7 +504,14 @@ pub fn open_source(app: AppHandle, url: String) -> Answered<()> {
 }
 
 #[tauri::command]
-pub async fn choose_folder(app: AppHandle) -> Answered<Option<String>> {
+pub async fn choose_folder(app: AppHandle, session: State<'_, Session>) -> Answered<Option<String>> {
+    if session.computer.demo {
+        return Ok(session
+            .computer
+            .places()
+            .ok()
+            .map(|p| paths::join(&p.profile, "code")));
+    }
     let (send, receive) = std::sync::mpsc::channel();
     app.dialog().file().pick_folder(move |folder| {
         let _ = send.send(folder);
