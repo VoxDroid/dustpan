@@ -35,3 +35,17 @@ is no option that answers for you.
 Every item is looked at again right before it goes, with all of the checks
 above. If a file was added, changed or removed since you saw the list, or if
 another folder has taken its place, it stays.
+
+## The Recycle Bin
+
+Windows deletes for good, without a word, what does not fit in the bin.
+Dustpan listens while Windows works and stops it when that would happen.
+
+Every entry in the bin takes Windows a good part of a second. So ten or more
+things from the temp folder first move into one new folder there, called
+`dustpan` and a number, and that folder goes to the bin. If Windows says no,
+everything moves back and each half is tried again, so one awkward file does
+not keep the others. To restore them, restore that folder.
+
+If something swapped places on the way into that folder and cannot go back,
+the folder stays where it is, and dustpan says where. It never goes to the bin.
