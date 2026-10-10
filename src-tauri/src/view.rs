@@ -30,6 +30,7 @@ impl From<dustpan_core::DriveInfo> for Drive {
 pub struct Overview {
     pub version: &'static str,
     pub demo: bool,
+    pub admin: bool,
     pub home: String,
     pub drives: Vec<Drive>,
 }

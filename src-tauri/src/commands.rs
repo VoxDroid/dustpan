@@ -45,6 +45,7 @@ pub fn overview(session: State<Session>) -> Overview {
     Overview {
         version: env!("CARGO_PKG_VERSION"),
         demo: session.computer.demo,
+        admin: !session.computer.demo && dustpan_core::is_admin(),
         home: session
             .computer
             .places()
