@@ -59,6 +59,8 @@ export interface Drive {
 export interface Overview {
   version: string;
   demo: boolean;
+  /** Cleaning is refused with administrator rights. */
+  admin: boolean;
   home: string;
   drives: Drive[];
 }

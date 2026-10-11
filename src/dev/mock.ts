@@ -110,7 +110,7 @@ export function mockEngine(): Engine {
 
   return {
     async overview() {
-      return { version: "3.0.0", demo: true, home: demo.home, drives };
+      return { version: "3.0.0", demo: true, admin: false, home: demo.home, drives };
     },
     async scan(roots, on: (event: ScanEvent) => void) {
       stop = false;
