@@ -160,22 +160,29 @@
 
       {#if survey.error}<p class="error" role="alert">{survey.error}</p>{/if}
       <div class="acts">
-        {#if survey.permanent}
-          <label class="type">
-            Type <b>delete</b> to unlock the button<input
-              bind:value={typed}
-              spellcheck="false"
-              autocomplete="off"
-            />
-          </label>
+        {#if survey.overview?.admin}
+          <p class="sub">
+            Dustpan does not clean with administrator rights. Start it the normal way; nothing it cleans needs
+            them.
+          </p>
+        {:else}
+          {#if survey.permanent}
+            <label class="type">
+              Type <b>delete</b> to unlock the button<input
+                bind:value={typed}
+                spellcheck="false"
+                autocomplete="off"
+              />
+            </label>
+          {/if}
+          <button class="act" disabled={!ready} onclick={() => survey.clean()}>
+            {forGood === 0
+              ? `Move ${things(parts)} to the bin`
+              : parts === forGood
+                ? `Delete ${things(parts)}`
+                : `Delete ${count(forGood)}, recycle ${count(parts - forGood)}`}
+          </button>
         {/if}
-        <button class="act" disabled={!ready} onclick={() => survey.clean()}>
-          {forGood === 0
-            ? `Move ${things(parts)} to the bin`
-            : parts === forGood
-              ? `Delete ${things(parts)}`
-              : `Delete ${count(forGood)}, recycle ${count(parts - forGood)}`}
-        </button>
         <button class="quiet" onclick={() => survey.back()}>Back to the list</button>
       </div>
     {:else if survey.step === "cleaning"}
