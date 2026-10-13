@@ -20,7 +20,7 @@ const fine = (id: number, permanent = false): Checked => ({
 
 function engine(over: Partial<Engine> = {}): Engine {
   return {
-    overview: async () => ({ version: "2", demo: true, home: "C:\\Users\\sam", drives: [] }),
+    overview: async () => ({ version: "2", demo: true, admin: false, home: "C:\\Users\\sam", drives: [] }),
     scan: async (_roots, on) => {
       on({ type: "find", find: { ...kettle, id: 99 } });
       on({
