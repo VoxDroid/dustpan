@@ -77,7 +77,11 @@ pub fn look_through(session: &Session, roots: Vec<String>, tell: &dyn Fn(ScanEve
     } else {
         String::new()
     };
-    session.state().rows.clear();
+    {
+        let mut state = session.state();
+        state.rows.clear();
+        state.pending = None;
+    }
 
     // Numbers of finds that are only shown while scanning; the list at the end has its own.
     let passing = std::cell::Cell::new(1 << 30);
@@ -626,13 +630,16 @@ mod tests {
     }
 
     #[test]
-    fn a_new_review_makes_the_old_one_worthless() {
+    fn a_new_scan_or_review_makes_the_old_review_worthless() {
         let (session, finds, _) = scanned();
         let kettle = [id(&finds, "kettle", "rust-target")];
         let first = look_again(&session, &kettle, false).unwrap();
         let second = look_again(&session, &kettle, false).unwrap();
         assert_ne!(first.token, second.token);
         assert!(clean_all(&session, &first.token).is_err());
+        let third = look_again(&session, &kettle, false).unwrap();
+        scan_again(&session);
+        assert!(clean_all(&session, &third.token).is_err());
     }
 
     #[test]
