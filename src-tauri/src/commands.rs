@@ -295,6 +295,7 @@ pub fn clean_up(session: &Session, token: &str, tell: &dyn Fn(CleanEvent)) -> An
             .map(|(f, _)| f.measure.size)
             .sum();
         let count = gone.iter().filter(|gone| **gone).count();
+        forget(session, id, &finds, &gone);
         tell(CleanEvent::Result {
             id,
             done: count == finds.len(),
@@ -327,6 +328,24 @@ fn describe(outcomes: &[Outcome], wanted: usize, note: &str) -> String {
         Some(outcome) => outcome.text.clone(),
         None if outcomes.len() < wanted => "stopped before it was its turn".into(),
         None => String::new(),
+    }
+}
+
+/// Takes what is gone out of the list.
+fn forget(session: &Session, id: u32, finds: &[dustpan_core::Find], gone: &[bool]) {
+    let gone: HashSet<&str> = finds
+        .iter()
+        .zip(gone)
+        .filter(|(_, gone)| **gone)
+        .map(|(f, _)| f.path.as_str())
+        .collect();
+    let mut state = session.state();
+    let Some(row) = state.rows.get_mut(&id) else {
+        return;
+    };
+    row.finds.retain(|find| !gone.contains(find.path.as_str()));
+    if row.finds.is_empty() {
+        state.rows.remove(&id);
     }
 }
 
