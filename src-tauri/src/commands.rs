@@ -149,7 +149,7 @@ fn real_folders(examiner: &Examiner, asked: Vec<String>) -> Answered<Vec<String>
     asked
         .into_iter()
         .map(|path| {
-            let path = paths::tidy(&path);
+            let path = paths::tidy(&examiner.disk.real(&path).unwrap_or(path));
             if let Some(why) = examiner.guard.closed(&path) {
                 return Err(format!(
                     "Dustpan does not look in {}: {}.",
