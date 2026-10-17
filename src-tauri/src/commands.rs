@@ -184,6 +184,11 @@ fn caches(examiner: &Examiner) -> Vec<Cache> {
 
 /// What looked like a find and stays, the telling ones first.
 fn left(answers: &[Answer], base: &str) -> Vec<Left> {
+    let found: HashSet<String> = answers
+        .iter()
+        .filter_map(Answer::find)
+        .map(|f| paths::key(&f.path))
+        .collect();
     let kept: Vec<&dustpan_core::Left> = answers
         .iter()
         .filter_map(|a| {
@@ -193,7 +198,7 @@ fn left(answers: &[Answer], base: &str) -> Vec<Left> {
                 None
             }
         })
-        .filter(|left| left.rule.home.is_none())
+        .filter(|left| left.rule.home.is_none() && !found.contains(&paths::key(&left.path)))
         .collect();
     let mut seen = HashSet::new();
     let mut out: Vec<Left> = kept
