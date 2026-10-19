@@ -189,7 +189,7 @@ fn left(answers: &[Answer], base: &str) -> Vec<Left> {
         .filter_map(Answer::find)
         .map(|f| paths::key(&f.path))
         .collect();
-    let kept: Vec<&dustpan_core::Left> = answers
+    let mut kept: Vec<&dustpan_core::Left> = answers
         .iter()
         .filter_map(|a| {
             if let Answer::Left(left) = a {
@@ -200,6 +200,9 @@ fn left(answers: &[Answer], base: &str) -> Vec<Left> {
         })
         .filter(|left| left.rule.home.is_none() && !found.contains(&paths::key(&left.path)))
         .collect();
+    // Several rules can have something to say about one folder. "git has files of it" tells
+    // more than "no pom.xml next to it", and otherwise the first rule is the likeliest.
+    kept.sort_by_key(|left| left.why.starts_with("no "));
     let mut seen = HashSet::new();
     let mut out: Vec<Left> = kept
         .into_iter()
