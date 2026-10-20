@@ -65,6 +65,11 @@
 
   const rebuild = $derived(find.rebuild);
 
+  /** Sentences start with a capital, commands do not. */
+  const sentence = $derived(
+    /^(python|cmake) /.test(rebuild) ? rebuild : rebuild.charAt(0).toUpperCase() + rebuild.slice(1),
+  );
+
   const picked = $derived(survey.picked.has(keyOf(find)));
   const [number, unit] = $derived(sizeParts(find.size));
   let full = $state(340);
@@ -124,7 +129,7 @@
       {rebuild}
     </button>
   {:else}
-    <p class="back">{rebuild}</p>
+    <p class="back">{sentence}</p>
   {/if}
 
   <footer>
