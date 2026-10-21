@@ -63,7 +63,15 @@
     ArtifactDB: "written by Unity",
   };
 
-  const rebuild = $derived(find.rebuild);
+  /** The one command that fits this project, where the rule names several. */
+  const rebuild = $derived.by(() => {
+    if (find.rule !== "node-modules") return find.rebuild;
+    const lock = find.evidence.find(
+      (e) => e.file && /lock|shrinkwrap/.test(e.file) && !e.file.startsWith("."),
+    )?.file;
+    if (lock === "pnpm-lock.yaml") return "pnpm install";
+    return lock === "yarn.lock" ? "yarn install --frozen-lockfile" : "npm ci";
+  });
 
   /** Sentences start with a capital, commands do not. */
   const sentence = $derived(
