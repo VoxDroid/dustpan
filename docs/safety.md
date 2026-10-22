@@ -49,3 +49,15 @@ not keep the others. To restore them, restore that folder.
 
 If something swapped places on the way into that folder and cannot go back,
 the folder stays where it is, and dustpan says where. It never goes to the bin.
+
+## Deleting for good
+
+This, or `--permanent` on the command line, only works for rules marked *safe*. The folder gets another name
+first (`.dustpan-` and some letters). Windows refuses that while a program has
+a file in it open. Then every file that is named like a program or a library is
+checked: when one is running or read-only, the old name comes back and the
+folder stays whole. Links and junctions inside are removed as links; what they
+point to is not touched.
+
+If you stop it half-way, the rest is in that folder with the new name. It can
+be deleted by hand.
