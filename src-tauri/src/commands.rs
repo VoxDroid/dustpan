@@ -85,14 +85,22 @@ pub fn look_through(session: &Session, roots: Vec<String>, tell: &dyn Fn(ScanEve
 
     // Numbers of finds that are only shown while scanning; the list at the end has its own.
     let passing = std::cell::Cell::new(1 << 30);
+    // Every walk counts from zero, but people see one scan: (all before this walk, this walk).
+    let counted = std::cell::Cell::new(([0; 3], [0; 3]));
     let progress = |progress: Progress| {
         let event = match progress {
-            Progress::Counts(c) => ScanEvent::Progress {
-                folders: c.folders,
-                files: c.files,
-                bytes: c.bytes,
-                r#where: c.current,
-            },
+            Progress::Counts(c) => {
+                let now = [c.folders, c.files, c.bytes];
+                let before = counted.get().0;
+                counted.set((before, now));
+                let [folders, files, bytes] = std::array::from_fn(|i| before[i] + now[i]);
+                ScanEvent::Progress {
+                    folders,
+                    files,
+                    bytes,
+                    r#where: c.current,
+                }
+            }
             Progress::Found { find } => {
                 passing.set(passing.get() + 1);
                 let row = Row {
@@ -108,6 +116,8 @@ pub fn look_through(session: &Session, roots: Vec<String>, tell: &dyn Fn(ScanEve
     let mut answers = Vec::new();
     for root in &roots {
         answers.extend(scan_folder(&examiner, root, &progress, &session.cancel).unwrap_or_default());
+        let (before, now) = counted.get();
+        counted.set((std::array::from_fn(|i| before[i] + now[i]), [0; 3]));
     }
     if home {
         answers.extend(scan_homes(&examiner, &progress, &session.cancel).unwrap_or_default());
@@ -623,6 +633,19 @@ mod tests {
         assert!(!finds
             .iter()
             .any(|f| f.path.contains("OneDrive") || f.path.contains("old-ledger")));
+    }
+
+    #[test]
+    fn the_counters_only_go_up() {
+        let session = Session::new(Computer::made_up(false));
+        let seen = RefCell::new(vec![0]);
+        look_through(&session, Vec::new(), &|event| {
+            if let ScanEvent::Progress { files, .. } = event {
+                seen.borrow_mut().push(files);
+            }
+        })
+        .unwrap();
+        assert!(seen.borrow().is_sorted() && seen.borrow().last() > Some(&1000));
     }
 
     #[test]
