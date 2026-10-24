@@ -56,7 +56,7 @@
   }
 </script>
 
-<svelte:window {onkeydown} />
+<svelte:window {onkeydown} oncontextmenu={(event) => event.preventDefault()} />
 
 <div class="window">
   <TitleBar {survey} {theme} ontheme={switchTheme} onkeys={() => (keys = true)} />
