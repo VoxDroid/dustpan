@@ -36,6 +36,7 @@
   });
 
   function onkeydown(event: KeyboardEvent) {
+    if (keys) return;
     const home = survey.overview?.drives[0]?.root ?? "C:\\";
     if (event.ctrlKey && event.key === "f") log?.findText();
     else if (event.ctrlKey && event.key === "1") survey.view = "log";
