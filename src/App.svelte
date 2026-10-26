@@ -51,7 +51,10 @@
       if (survey.busy) survey.stop();
       else if (survey.step === "review") survey.back();
       else if (survey.step === "result") survey.step = "log";
-      else survey.cursor = null;
+      else if (survey.filtered) {
+        survey.filter = "";
+        survey.kinds.clear();
+      } else survey.cursor = null;
     } else return;
     event.preventDefault();
   }
