@@ -40,7 +40,9 @@ export function ago(ms: number): string {
   return `${age(ms)} ago`;
 }
 
-/** Cuts a long path to size. */
+/** Cuts the middle out of a long path; its end says the most. */
 export function shorten(path: string, width: number): string {
-  return path.length <= width ? path : `${path.slice(0, width - 1)}…`;
+  if (path.length <= width) return path;
+  const head = Math.max(3, Math.floor((width - 1) / 3));
+  return `${path.slice(0, head)}…${path.slice(path.length - (width - 1 - head))}`;
 }
