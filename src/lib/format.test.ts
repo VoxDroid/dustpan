@@ -27,8 +27,9 @@ describe("ages", () => {
   ])("rounds down", (ms, text) => expect(age(ms)).toBe(text));
 });
 
-it("cuts a long path to size", () => {
+it("keeps the end of a long path", () => {
   const short = shorten("C:\\Users\\sam\\code\\kettle\\target\\debug", 24);
   expect(short).toHaveLength(24);
+  expect(short.endsWith("target\\debug")).toBe(true);
   expect(shorten("C:\\a", 24)).toBe("C:\\a");
 });
