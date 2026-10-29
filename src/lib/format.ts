@@ -14,7 +14,7 @@ export const size = (bytes: number) => sizeParts(bytes).join(" ");
 
 export const count = (n: number) => Math.round(n).toLocaleString("en-US");
 
-export const things = (n: number) => `${count(n)} things`;
+export const things = (n: number) => `${count(n)} thing${n === 1 ? "" : "s"}`;
 
 const HOUR = 3_600_000;
 const STEPS: [number, string][] = [
