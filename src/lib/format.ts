@@ -37,7 +37,8 @@ export function age(ms: number): string {
 }
 
 export function ago(ms: number): string {
-  return `${age(ms)} ago`;
+  const text = age(ms);
+  return text === "just now" ? text : `${text} ago`;
 }
 
 /** Cuts the middle out of a long path; its end says the most. */
