@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { age, shorten, size, things } from "./format";
+import { age, ago, shorten, size, things } from "./format";
 
 const KB = 1024;
 const GB = KB ** 3;
@@ -25,6 +25,11 @@ describe("ages", () => {
     [61 * 24 * HOUR, "2 months"],
     [800 * 24 * HOUR, "2 years"],
   ])("rounds down", (ms, text) => expect(age(ms)).toBe(text));
+
+  it("does not say 'just now ago'", () => {
+    expect(ago(5)).toBe("just now");
+    expect(ago(HOUR)).toBe("1 hour ago");
+  });
 });
 
 it("counts one thing and many things", () => {
