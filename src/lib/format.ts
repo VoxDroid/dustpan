@@ -4,7 +4,7 @@ const UNITS = ["B", "KB", "MB", "GB", "TB", "PB"];
 export function sizeParts(bytes: number): [string, string] {
   if (bytes < 1024) return [String(Math.round(bytes)), "B"];
   let power = 1;
-  while (power < UNITS.length - 1 && bytes >= 1024 ** (power + 1)) power++;
+  while (power < UNITS.length - 1 && bytes * 2 >= 1024 ** power * 2047) power++;
   const tenths = Math.floor(bytes / (1024 ** power / 10) + 0.5);
   const text = tenths >= 1000 ? String(Math.floor(bytes / 1024 ** power + 0.5)) : (tenths / 10).toFixed(1);
   return [text, UNITS[power]!];
