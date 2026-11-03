@@ -12,7 +12,9 @@ describe("sizes", () => {
     [KB, "1.0 KB"],
     [1536, "1.5 KB"],
     [100 * KB, "100 KB"],
+    [1048575, "1.0 MB"],
     [61.4 * GB, "61.4 GB"],
+    [1023.5 * GB, "1.0 TB"],
   ])("writes %d bytes as %s, like the engine", (bytes, text) => expect(size(bytes)).toBe(text));
 });
 
