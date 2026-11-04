@@ -61,3 +61,17 @@ point to is not touched.
 
 If you stop it half-way, the rest is in that folder with the new name. It can
 be deleted by hand.
+
+## What it cannot know
+
+- It knows the folder of OneDrive. Folders of other sync programs are only
+  recognised by files that are still in the cloud.
+- If CMake was once run in the wrong folder, what you saved there later looks
+  like part of the build. That is one reason why such folders are *look first*.
+- When the Recycle Bin is nearly full, a big item can push out older ones.
+- If you put a file of your own into a build folder, dustpan sees a build
+  folder. `cargo clean` would delete that file as well.
+- A program you start straight from `target\release` has to be built again.
+- Somebody who can change files while dustpan runs could swap a folder in the
+  short time between the last look and the deletion. That is one reason why it
+  refuses to run with administrator rights.
