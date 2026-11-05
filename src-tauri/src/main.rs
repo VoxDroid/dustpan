@@ -42,12 +42,14 @@ fn main() {
             commands::choose_folder,
         ])
         .setup(move |app| {
+            // Hidden until the page has something to show; `overview` brings it up.
             WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
                 .title(title)
                 .inner_size(1280.0, 820.0)
                 .min_inner_size(960.0, 620.0)
                 .center()
                 .decorations(false)
+                .visible(false)
                 .build()?;
             Ok(())
         })

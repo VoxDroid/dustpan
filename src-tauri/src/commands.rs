@@ -11,7 +11,7 @@ use dustpan_core::{
     Progress,
 };
 use tauri::ipc::Channel;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Manager, State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
@@ -41,7 +41,10 @@ async fn away<T: Send + 'static>(
 }
 
 #[tauri::command]
-pub fn overview(session: State<Session>) -> Overview {
+pub fn overview(window: WebviewWindow, session: State<Session>) -> Overview {
+    // The page is there now, so the window can be seen.
+    let _ = window.show();
+    let _ = window.set_focus();
     Overview {
         version: env!("CARGO_PKG_VERSION"),
         demo: session.computer.demo,
