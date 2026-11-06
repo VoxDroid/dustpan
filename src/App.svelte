@@ -33,6 +33,12 @@
   onMount(() => {
     void survey.open();
     if (import.meta.env.DEV) Object.assign(window, { survey });
+    const system = matchMedia("(prefers-color-scheme: dark)");
+    const follow = () => {
+      if (!localStorage.getItem("theme")) setTheme(system.matches ? "dark" : "light");
+    };
+    system.addEventListener("change", follow);
+    return () => system.removeEventListener("change", follow);
   });
 
   function onkeydown(event: KeyboardEvent) {
