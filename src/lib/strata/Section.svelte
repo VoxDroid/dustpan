@@ -328,7 +328,7 @@
     class={{ pointer: hover !== null }}
   ></canvas>
   <div
-    class="list"
+    class={["list", { lost: !cursor }]}
     bind:this={list}
     style:left="{left}px"
     onscroll={(event) => (scroll = event.currentTarget.scrollTop)}
@@ -379,6 +379,11 @@
     inset: 0;
     overflow: hidden auto;
     outline: none;
+  }
+
+  /* With a current row it is plain where the keyboard is; without one the list has to say so. */
+  .lost:focus-visible {
+    box-shadow: inset 2px 0 0 var(--ink);
   }
 
   .view {
