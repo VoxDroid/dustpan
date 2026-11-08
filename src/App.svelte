@@ -41,6 +41,11 @@
     return () => system.removeEventListener("change", follow);
   });
 
+  // The list has the keyboard as soon as there is one.
+  $effect(() => {
+    if (survey.step === "log" && !survey.busy && survey.view === "log") log?.focusList();
+  });
+
   function onkeydown(event: KeyboardEvent) {
     if (keys) return;
     const home = survey.overview?.drives[0]?.root ?? "C:\\";
