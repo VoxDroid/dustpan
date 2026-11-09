@@ -295,4 +295,10 @@
     margin: 8px 0 20px;
     color: var(--mid);
   }
+
+  @media (max-width: 1060px) {
+    .order {
+      display: none;
+    }
+  }
 </style>

@@ -379,6 +379,7 @@
     inset: 0;
     overflow: hidden auto;
     outline: none;
+    container-type: inline-size;
   }
 
   /* With a current row it is plain where the keyboard is; without one the list has to say so. */

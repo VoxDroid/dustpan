@@ -267,4 +267,22 @@
     text-decoration: underline;
     text-underline-offset: 3px;
   }
+
+  @container (max-width: 560px) {
+    .head p {
+      display: none;
+    }
+  }
+
+  @container (max-width: 430px) {
+    .find {
+      grid-template-columns: 22px minmax(0, 1fr) 84px;
+      column-gap: 10px;
+      padding: 0 12px;
+    }
+
+    .age {
+      display: none;
+    }
+  }
 </style>
