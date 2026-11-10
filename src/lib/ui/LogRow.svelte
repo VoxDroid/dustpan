@@ -73,6 +73,12 @@
         {find.place}
       </span>
     </div>
+    <div class="proof">
+      {find.evidence
+        .flatMap((e) => e.file ?? [])
+        .slice(0, 2)
+        .join(", ")}
+    </div>
     <div class="age">{age(now - find.changed)}</div>
     <div class="size">{number}<small>{unit}</small></div>
   </div>
@@ -227,6 +233,7 @@
     font-style: normal;
   }
 
+  .proof,
   .age,
   .why {
     overflow: hidden;
@@ -268,6 +275,10 @@
     text-underline-offset: 3px;
   }
 
+  .proof {
+    display: none;
+  }
+
   @container (max-width: 560px) {
     .head p {
       display: none;
@@ -283,6 +294,17 @@
 
     .age {
       display: none;
+    }
+  }
+
+  /* The proof is in the panel at the right; with enough room it is in the row as well. */
+  @container (min-width: 760px) {
+    .find {
+      grid-template-columns: 22px minmax(0, 1.4fr) minmax(0, 1fr) 84px 92px;
+    }
+
+    .proof {
+      display: block;
     }
   }
 </style>
