@@ -57,9 +57,11 @@
   let height = $state(0);
   let scroll = $state(0);
 
-  const gutter = 78;
-  const column = 128;
-  const ribbons = 148;
+  // The names matter more than the drawing, so that gives way first when there is little room.
+  const tight = $derived(width > 0 && width < 720);
+  const gutter = $derived(tight ? 62 : 78);
+  const column = $derived(tight ? 92 : 128);
+  const ribbons = $derived(tight ? 74 : 148);
 
   let hover = $state<string | null>(null);
   let list: HTMLDivElement;
