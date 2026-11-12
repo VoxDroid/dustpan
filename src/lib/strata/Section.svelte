@@ -327,6 +327,7 @@
       reveal(key, true);
       list.focus();
     }}
+    onwheel={(event) => list.scrollBy({ top: event.deltaY })}
     class={{ pointer: hover !== null }}
   ></canvas>
   <div
