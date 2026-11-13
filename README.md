@@ -5,6 +5,8 @@ Shows what has settled on a Windows drive, says why it can go, and removes only 
 Builds, packages, caches and old temp files pile up in layers. Dustpan draws them the way a geologist draws a
 drill core: every layer is as thick as the thing is big, and every kind has its own rock.
 
+![What can go, with three things picked](docs/picked.png)
+
 ## What it does
 
 - **What can go.** Looks through your user folder in a few seconds: Rust, Node, Python, .NET, Maven, CMake, Next.js,
