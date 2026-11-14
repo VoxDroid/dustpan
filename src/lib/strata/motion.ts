@@ -1,5 +1,8 @@
 /** Lets numbers glide to where they should be, all in one animation frame. */
 
+const still = () =>
+  typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 export class Glide {
   private now = new Map<string, number>();
   private aim = new Map<string, number>();
@@ -19,6 +22,7 @@ export class Glide {
     if (!this.now.has(key)) this.now.set(key, from);
     if (this.aim.get(key) === to) return;
     this.aim.set(key, to);
+    if (still()) this.now.set(key, to);
     this.wake();
   }
 
