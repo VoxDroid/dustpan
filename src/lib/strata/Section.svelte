@@ -121,6 +121,7 @@
   function crumble(i: number) {
     const key = layered[i]!.key;
     if (!colours) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const y0 = glide.get(`0${key}`);
     const y1 = glide.get(`1${key}`);
     const many = Math.min(900, Math.max(40, ((y1 - y0) * column) / 26));
