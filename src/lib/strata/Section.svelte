@@ -116,11 +116,13 @@
     colour: string;
   }
   let grains: Grain[] = [];
+  const crumbled = new Set<string>();
 
   /** Turns a layer into falling grains, about one for every few square pixels. */
   function crumble(i: number) {
     const key = layered[i]!.key;
-    if (!colours) return;
+    if (crumbled.has(key) || !colours) return;
+    crumbled.add(key);
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const y0 = glide.get(`0${key}`);
     const y1 = glide.get(`1${key}`);
