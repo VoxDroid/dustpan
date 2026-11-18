@@ -179,8 +179,9 @@
   });
 
   $effect(() => {
+    // At once, together with the rows, or the ribbons would trail behind.
     void scroll;
-    glide.wake();
+    drawFlow();
   });
 
   $effect(() => {
