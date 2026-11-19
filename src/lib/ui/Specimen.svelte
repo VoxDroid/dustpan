@@ -82,6 +82,12 @@
   const [number, unit] = $derived(sizeParts(find.size));
   let full = $state(340);
   const room = $derived(full - 48);
+  let copied = $state(false);
+  async function copy() {
+    await navigator.clipboard.writeText(rebuild);
+    copied = true;
+    setTimeout(() => (copied = false), 1600);
+  }
   const command = $derived(/^(cargo|npm|pnpm|yarn|dotnet|mvn|next) /.test(rebuild));
 </script>
 
@@ -133,9 +139,7 @@
 
   <h3>To get it back</h3>
   {#if command}
-    <button class="command" onclick={() => navigator.clipboard.writeText(rebuild)} title="Copy">
-      {rebuild}
-    </button>
+    <button class="command" onclick={copy} title="Copy">{copied ? "Copied" : rebuild}</button>
   {:else}
     <p class="back">{sentence}</p>
   {/if}

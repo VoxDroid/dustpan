@@ -16,6 +16,13 @@
     left: ["Stays", "It looks like something to clean, and is not."],
     caches: ["Better left to its own tool", "The command empties it."],
   } as const;
+
+  let copied = $state(false);
+  async function copy(text: string) {
+    await navigator.clipboard.writeText(text);
+    copied = true;
+    setTimeout(() => (copied = false), 1600);
+  }
 </script>
 
 {#if row.type === "head"}
@@ -90,10 +97,9 @@
 {:else}
   <div class="aside">
     <div class="what">
-      <b>{row.cache.title}</b><button
-        class="command"
-        onclick={() => navigator.clipboard.writeText(row.cache.command)}>{row.cache.command}</button
-      >
+      <b>{row.cache.title}</b><button class="command" onclick={() => copy(row.cache.command)}>
+        {copied ? "Copied" : row.cache.command}
+      </button>
     </div>
     <div class="size">{sizeParts(row.cache.size)[0]}<small>{sizeParts(row.cache.size)[1]}</small></div>
   </div>
