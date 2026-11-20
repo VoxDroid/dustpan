@@ -44,6 +44,7 @@ export class Survey {
   progress = $state({ folders: 0, files: 0, bytes: 0, where: "" });
   seconds = $state(0);
   stopped = $state(false);
+  scannedAt = $state(0);
 
   finds = $state.raw<Find[]>([]);
   left = $state.raw<Left[]>([]);
@@ -172,6 +173,7 @@ export class Survey {
           this.caches = event.caches;
           this.seconds = event.seconds;
           this.stopped = event.stopped;
+          this.scannedAt = Date.now();
         }
       });
     } catch (error) {
