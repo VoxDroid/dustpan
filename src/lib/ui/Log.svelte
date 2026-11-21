@@ -13,7 +13,12 @@
   let section = $state<Section<Row>>();
   let filter = $state<HTMLInputElement>();
   let tall = $state(0);
-  const now = Date.now();
+  let now = $state(Date.now());
+
+  $effect(() => {
+    void survey.scannedAt;
+    now = Date.now();
+  });
 
   const ORDERS: [Order, string][] = [
     ["size", "size"],
