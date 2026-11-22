@@ -104,6 +104,8 @@ pub fn look_through(session: &Session, roots: Vec<String>, tell: &dyn Fn(ScanEve
                     r#where: c.current,
                 }
             }
+            // Small things that end up in one line would only flicker by.
+            Progress::Found { find } if find.rule.together && find.measure.size < 10 << 20 => return,
             Progress::Found { find } => {
                 passing.set(passing.get() + 1);
                 let row = Row {
