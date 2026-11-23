@@ -92,8 +92,9 @@ function outline(x: number, w: number, layer: LayerLook): Path2D {
   const bottom = wavy(h, layer.below);
   const path = new Path2D();
   const steps = 18;
-  const topSeed = seedOf(layer.key);
-  const bottomSeed = topSeed >> 7;
+  // The seed of a contact comes from its height, so both layers draw the same line.
+  const topSeed = Math.round(layer.y0 * 7);
+  const bottomSeed = Math.round(layer.y1 * 7);
   path.moveTo(x, layer.y0 + contact(topSeed, 0, top));
   for (let i = 1; i <= steps; i++)
     path.lineTo(x + (w * i) / steps, layer.y0 + contact(topSeed, (w * i) / steps, top));
