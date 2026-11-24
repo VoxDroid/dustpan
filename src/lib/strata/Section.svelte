@@ -265,14 +265,17 @@
     c.fillStyle = p.mid;
     let sum = 0;
     let i = 0;
+    let free = -20;
     for (const mark of marks) {
       while (i < layered.length - 1 && sum + layered[i]!.layer!.size <= mark.at)
         sum += layered[i++]!.layer!.size;
       const y0 = top(i);
       const y1 = bottom(i);
       const y = y0 + ((mark.at - sum) / layered[i]!.layer!.size) * (y1 - y0);
+      if (y < free) continue;
+      free = y + 17;
       c.fillRect(x - 8, Math.round(y), 7, 1);
-      c.fillText(mark.text, x - 13, y + 0.5);
+      c.fillText(mark.text, x - 13, Math.min(height - 8, Math.max(8, y + 0.5)));
     }
   }
 
