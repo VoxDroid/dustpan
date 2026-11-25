@@ -110,14 +110,7 @@ export interface Part {
 }
 
 export type Ground =
-  | "video"
-  | "pictures"
-  | "sound"
-  | "programs"
-  | "archives"
-  | "disks"
-  | "documents"
-  | "code";
+  "video" | "pictures" | "sound" | "programs" | "archives" | "disks" | "documents" | "code";
 
 export interface Folder {
   path: string;

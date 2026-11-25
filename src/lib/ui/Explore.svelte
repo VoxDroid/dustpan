@@ -183,8 +183,8 @@
         {#if chosen?.part}
           {chosen.part.path}, {size(chosen.size)}{chosen.part.mostly
             ? `, mostly ${NAMES[chosen.part.mostly]}`
-            : ""}{#if chosen.part.veins.length}. {size(chosen.part.veins.reduce((sum, v) => sum + v.size, 0))}
-            of it can go.{/if}
+            : ""}{#if chosen.part.veins.length}. {size(chosen.part.veins.reduce((sum, v) => sum + v.size, 0))} of
+            it can go.{/if}
         {:else}
           Click a layer to see it closer.
         {/if}
@@ -229,8 +229,8 @@
         >
           <b>{size(drive.total - drive.free)} is used</b>
           <p>
-            Every folder on {drive.root} is read once, and its files are added up. On a big drive this takes a
-            minute or two.
+            Every folder on {drive.root} is read once, and its files are added up. On a big drive this takes a minute
+            or two.
           </p>
         </div>
       {/if}

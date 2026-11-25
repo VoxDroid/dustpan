@@ -114,7 +114,7 @@ const MARKS: Record<Rock, Marks> = {
   // Columns.
   basalt(p, _d, b, next) {
     for (let x = 3; x < b.w; x += 6 + next() * 2) {
-      for (let y = -next() * 20; y < b.h; ) {
+      for (let y = -next() * 20; y < b.h;) {
         const run = 14 + next() * 24;
         line(p, b.x + x, b.y + Math.max(0, y), b.x + x, b.y + Math.min(b.h, y + run));
         y += run + 2.5;
@@ -225,7 +225,7 @@ const MARKS: Record<Rock, Marks> = {
   },
   documents(p, _d, b, next) {
     for (let y = 4; y < b.h; y += 5) {
-      for (let x = 4 + next() * 10; x < b.w - 6; ) {
+      for (let x = 4 + next() * 10; x < b.w - 6;) {
         const run = 5 + next() * 18;
         line(p, b.x + x, b.y + y, b.x + Math.min(b.w - 4, x + run), b.y + y);
         x += run + 4;
