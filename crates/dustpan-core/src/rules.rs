@@ -715,7 +715,7 @@ static RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
                     inside(&["ArtifactDB"]),
                 ],
                 "open the project in Unity; importing everything again can take hours",
-                "https://docs.unity3d.com/6000.0/Documentation/Manual/SpecialFolders.html",
+                "https://docs.unity.com/en-us/engine/6000.0/manual/get-started/project-configuration/default-directories",
             )
         },
         Rule {
