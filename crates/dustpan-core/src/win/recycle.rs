@@ -1,23 +1,23 @@
 //! IFileOperation with a listener that only lets one item go, and only to the bin.
 
 use std::ffi::c_void;
-use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::ptr::NonNull;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use windows::core::{implement, Ref, HRESULT, PCWSTR};
 use windows::Win32::Foundation::{E_ABORT, RPC_E_CHANGED_MODE};
 use windows::Win32::System::Com::{
-    CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, CLSCTX_ALL, COINIT_APARTMENTTHREADED,
+    CLSCTX_ALL, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize,
 };
 use windows::Win32::UI::Shell::{
-    FileOperation, IFileOperation, IFileOperationProgressSink, IFileOperationProgressSink_Impl, IShellItem,
-    SHCreateItemFromParsingName, FILEOPERATION_FLAGS, SIGDN_FILESYSPATH,
+    FILEOPERATION_FLAGS, FileOperation, IFileOperation, IFileOperationProgressSink,
+    IFileOperationProgressSink_Impl, IShellItem, SHCreateItemFromParsingName, SIGDN_FILESYSPATH,
 };
+use windows::core::{HRESULT, PCWSTR, Ref, implement};
 
 use super::terminated;
-use crate::recycle::{may_go, Heard};
+use crate::recycle::{Heard, may_go};
 
 const FLAGS: u32 = 0x4          // FOF_SILENT
     | 0x10                      // FOF_NOCONFIRMATION
@@ -159,11 +159,7 @@ impl IFileOperationProgressSink_Impl for Listener_Impl {
         }))
         .unwrap_or(false);
         self.0.heard().allowed = allowed;
-        if allowed {
-            Ok(())
-        } else {
-            refuse()
-        }
+        if allowed { Ok(()) } else { refuse() }
     }
     fn PostDeleteItem(
         &self,

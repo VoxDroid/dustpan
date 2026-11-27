@@ -9,7 +9,7 @@ use std::time::Duration;
 use serde::Serialize;
 
 use crate::disk::{Disk, Entry, Link};
-use crate::watch::{pool, Progress, Watch};
+use crate::watch::{Progress, Watch, pool};
 
 /// Smaller files only count in their folder.
 pub const SMALL_FILE: u64 = 1 << 20;

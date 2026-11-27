@@ -11,26 +11,26 @@ use std::ffi::c_void;
 use std::io;
 use std::sync::OnceLock;
 
-use windows::core::{BOOL, GUID, PCWSTR};
 use windows::Win32::Foundation::{CloseHandle, HANDLE};
-use windows::Win32::Security::Cryptography::{BCryptGenRandom, BCRYPT_USE_SYSTEM_PREFERRED_RNG};
+use windows::Win32::Security::Cryptography::{BCRYPT_USE_SYSTEM_PREFERRED_RNG, BCryptGenRandom};
 use windows::Win32::Storage::FileSystem::{
-    CreateDirectoryW, CreateFileW, DeleteFileW, FileAttributeTagInfo, FileDispositionInfoEx, FileIdInfo,
-    FindClose, FindExInfoBasic, FindExSearchNameMatch, FindFirstFileExW, FindNextFileW, GetDriveTypeW,
-    GetFileAttributesW, GetFileInformationByHandle, GetFileInformationByHandleEx, GetFinalPathNameByHandleW,
-    MoveFileExW, RemoveDirectoryW, SetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION, DELETE,
-    FILE_ATTRIBUTE_REPARSE_POINT, FILE_ATTRIBUTE_TAG_INFO, FILE_FLAGS_AND_ATTRIBUTES,
-    FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT, FILE_ID_INFO, FILE_READ_ATTRIBUTES,
-    FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, FIND_FIRST_EX_LARGE_FETCH, MOVE_FILE_FLAGS,
-    OPEN_EXISTING, WIN32_FIND_DATAW,
+    BY_HANDLE_FILE_INFORMATION, CreateDirectoryW, CreateFileW, DELETE, DeleteFileW,
+    FILE_ATTRIBUTE_REPARSE_POINT, FILE_ATTRIBUTE_TAG_INFO, FILE_FLAG_BACKUP_SEMANTICS,
+    FILE_FLAG_OPEN_REPARSE_POINT, FILE_FLAGS_AND_ATTRIBUTES, FILE_ID_INFO, FILE_READ_ATTRIBUTES,
+    FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, FIND_FIRST_EX_LARGE_FETCH, FileAttributeTagInfo,
+    FileDispositionInfoEx, FileIdInfo, FindClose, FindExInfoBasic, FindExSearchNameMatch, FindFirstFileExW,
+    FindNextFileW, GetDriveTypeW, GetFileAttributesW, GetFileInformationByHandle,
+    GetFileInformationByHandleEx, GetFinalPathNameByHandleW, MOVE_FILE_FLAGS, MoveFileExW, OPEN_EXISTING,
+    RemoveDirectoryW, SetFileInformationByHandle, WIN32_FIND_DATAW,
 };
 use windows::Win32::System::Com::CoTaskMemFree;
 use windows::Win32::System::Console::{
-    GetConsoleMode, GetStdHandle, SetConsoleCtrlHandler, CONSOLE_MODE, CTRL_BREAK_EVENT, CTRL_C_EVENT,
-    STD_INPUT_HANDLE, STD_OUTPUT_HANDLE,
+    CONSOLE_MODE, CTRL_BREAK_EVENT, CTRL_C_EVENT, GetConsoleMode, GetStdHandle, STD_INPUT_HANDLE,
+    STD_OUTPUT_HANDLE, SetConsoleCtrlHandler,
 };
 use windows::Win32::System::SystemInformation::GetLocalTime;
-use windows::Win32::UI::Shell::{IsUserAnAdmin, SHGetKnownFolderPath, KF_FLAG_DEFAULT};
+use windows::Win32::UI::Shell::{IsUserAnAdmin, KF_FLAG_DEFAULT, SHGetKnownFolderPath};
+use windows::core::{BOOL, GUID, PCWSTR};
 
 /// What a folder listing or a handle says about one thing, links not followed.
 #[derive(Debug, Clone)]
@@ -272,7 +272,7 @@ pub fn final_path(path: &str) -> io::Result<String> {
 pub fn delete_by_handle(path: &str) -> io::Result<()> {
     let handle = open(path, DELETE.0, FILE_FLAG_OPEN_REPARSE_POINT)?;
     let flags: u32 = 0x1 | 0x2 | 0x10; // delete, at once, even when read-only
-                                       // SAFETY: the buffer is the one flags word this class takes, with its true size.
+    // SAFETY: the buffer is the one flags word this class takes, with its true size.
     unsafe {
         SetFileInformationByHandle(
             handle.0,

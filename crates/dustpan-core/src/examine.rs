@@ -1,13 +1,13 @@
 //! Decide about one path: may it go, and if not, why not.
 
 use std::io;
-use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 
 use serde::Serialize;
 
 use crate::disk::{Disk, Identity};
-use crate::measure::{watched, Measure, KEEP};
+use crate::measure::{KEEP, Measure, watched};
 use crate::rules::{Look, Rule};
 use crate::watch::Watch;
 use crate::{ages, gitindex, guard::Guard, paths, strerror};

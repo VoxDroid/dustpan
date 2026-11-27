@@ -6,19 +6,19 @@ mod args;
 
 use std::cell::RefCell;
 use std::io::Write;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use args::{Args, Instead, HELP};
+use args::{Args, HELP, Instead};
 use dustpan_core::disk::real_path;
 use dustpan_core::examine::now;
-use dustpan_core::report::{self, thousands, visible, Row};
-use dustpan_core::rules::{by_key, Level, Look};
+use dustpan_core::report::{self, Row, thousands, visible};
+use dustpan_core::rules::{Level, Look, by_key};
 use dustpan_core::table::{columns, shorten};
 use dustpan_core::{
-    advice, biggest, measure_until, paths, pick::pick, rules, scan_all, sizes, strerror, Answer, Cleaner,
-    Examiner, Find, Guard, Hands, Log, NoPlaces, Places, Progress, RealDisk,
+    Answer, Cleaner, Examiner, Find, Guard, Hands, Log, NoPlaces, Places, Progress, RealDisk, advice,
+    biggest, measure_until, paths, pick::pick, rules, scan_all, sizes, strerror,
 };
 
 const DEFAULT_MIN: u64 = 10 << 20;

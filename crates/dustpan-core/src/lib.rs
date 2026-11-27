@@ -37,13 +37,13 @@ pub use disk::{Disk, Entry, Identity, Link, RealDisk};
 pub use examine::{Answer, Evidence, Examiner, Find, Left};
 pub use guard::Guard;
 pub use log::{History, Log, MemoryLog};
-pub use measure::{measure, measure_until, Measure};
+pub use measure::{Measure, measure, measure_until};
 pub use memory::MemoryDisk;
 pub use places::{NoPlaces, Places};
 pub use recycle::{Hands, NotRecycled, RecycleError, System};
-pub use rules::{rules, Level, Rule};
+pub use rules::{Level, Rule, rules};
 pub use scan::{scan, scan_all, scan_homes};
-pub use shell::{drives, open_recycle_bin, show_in_explorer, DriveInfo};
+pub use shell::{DriveInfo, drives, open_recycle_bin, show_in_explorer};
 pub use together::Together;
 pub use watch::{Cancelled, Counts, Progress};
 

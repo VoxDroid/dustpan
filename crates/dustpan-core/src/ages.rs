@@ -45,9 +45,5 @@ pub fn read(text: &str) -> Option<u64> {
 
 pub fn ago(seconds: f64) -> String {
     let age = show(seconds);
-    if age == "just now" {
-        age
-    } else {
-        age + " ago"
-    }
+    if age == "just now" { age } else { age + " ago" }
 }

@@ -6,7 +6,7 @@ use std::sync::{Mutex, PoisonError};
 use serde::Serialize;
 
 use crate::disk::{Disk, Entry, Link};
-use crate::watch::{pool, Cancelled, Watch};
+use crate::watch::{Cancelled, Watch, pool};
 
 /// Explorer likes to add the .txt
 pub const KEEP: [&str; 2] = [".dustpan-keep", ".dustpan-keep.txt"];

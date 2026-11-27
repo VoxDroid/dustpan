@@ -4,7 +4,7 @@ use std::io::{self, BufRead, IsTerminal};
 use std::process::ExitCode;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use dustpan_cli::{run, Env};
+use dustpan_cli::{Env, run};
 use dustpan_core::{Places, System};
 
 static CANCEL: AtomicBool = AtomicBool::new(false);

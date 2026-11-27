@@ -4,12 +4,12 @@
 //! cargo run --release -p dustpan-core --example bench
 
 use std::cell::Cell;
-use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 use std::time::Instant;
 
 use dustpan_core::examine::now;
-use dustpan_core::{biggest, scan, scan_homes, Answer, Examiner, Guard, Places, Progress, RealDisk};
+use dustpan_core::{Answer, Examiner, Guard, Places, Progress, RealDisk, biggest, scan, scan_homes};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let places = Places::from_system()?;

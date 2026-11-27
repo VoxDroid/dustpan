@@ -68,9 +68,11 @@ mod tests {
         let system = std::env::var("SystemDrive").unwrap() + "\\";
         let found = drives();
         assert!(found.iter().any(|d| d.root.eq_ignore_ascii_case(&system)));
-        assert!(found
-            .iter()
-            .all(|d| d.root.len() == 3 && d.free <= d.total && d.total > 0));
+        assert!(
+            found
+                .iter()
+                .all(|d| d.root.len() == 3 && d.free <= d.total && d.total > 0)
+        );
     }
 
     #[test]

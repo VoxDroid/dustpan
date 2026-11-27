@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use serde::{Serialize, Serializer};
-use unicode_general_category::{get_general_category, GeneralCategory as Category};
+use unicode_general_category::{GeneralCategory as Category, get_general_category};
 
 use crate::examine::Find;
 use crate::rules::{Level, Rule};

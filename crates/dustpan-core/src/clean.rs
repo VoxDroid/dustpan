@@ -7,7 +7,7 @@ use serde::Serialize;
 use crate::examine::{Answer, Examiner, Find};
 use crate::log::History;
 use crate::recycle::{Hands, NotRecycled, RecycleError, System};
-use crate::remove::{remove, RemoveError};
+use crate::remove::{RemoveError, remove};
 use crate::rules::{Level, Look};
 use crate::together::Together;
 use crate::watch::Watch;

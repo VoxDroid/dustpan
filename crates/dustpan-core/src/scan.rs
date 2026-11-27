@@ -10,8 +10,8 @@ use rayon::prelude::*;
 use crate::disk::{Entry, Link};
 use crate::examine::{Answer, Examiner, Find};
 use crate::paths;
-use crate::rules::{rules, Look, Rule};
-use crate::watch::{pool, Cancelled, Progress, Watch};
+use crate::rules::{Look, Rule, rules};
+use crate::watch::{Cancelled, Progress, Watch, pool};
 
 /// Never looked into: what is in there belongs to whatever made it.
 const SEALED: [&str; 2] = [".git", "node_modules"];
