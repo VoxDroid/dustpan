@@ -2,7 +2,7 @@
 
 use dustpan_core::biggest::Sort;
 use dustpan_core::report::{self, Row};
-use dustpan_core::{paths, Evidence, Left as Kept, Level};
+use dustpan_core::{Evidence, Left as Kept, Level, paths};
 use serde::Serialize;
 
 #[derive(Debug, Clone, Serialize)]

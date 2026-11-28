@@ -7,15 +7,15 @@ use dustpan_core::biggest::{self, NodeView, Tree, TreeError};
 use dustpan_core::report::{self, Row};
 use dustpan_core::rules::rules;
 use dustpan_core::{
-    advice, measure, paths, scan as scan_folder, scan_homes, Answer, Cleaner, Examiner, Level, Outcome,
-    Progress,
+    Answer, Cleaner, Examiner, Level, Outcome, Progress, advice, measure, paths, scan as scan_folder,
+    scan_homes,
 };
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
-use crate::session::{token, Pending, Session};
+use crate::session::{Pending, Session, token};
 use crate::view::{
     Cache, Checked, CleanEvent, Find, Folder, Left, Overview, Part, Rest, Review, ScanEvent, Vein, Walked,
     Way,
@@ -622,10 +622,12 @@ mod tests {
             (kettle.rule, kettle.place.as_str()),
             ("rust-target", "code\\kettle\\target")
         );
-        assert!(kettle
-            .evidence
-            .iter()
-            .any(|e| e.file.as_deref() == Some("Cargo.toml")));
+        assert!(
+            kettle
+                .evidence
+                .iter()
+                .any(|e| e.file.as_deref() == Some("Cargo.toml"))
+        );
         let temp = finds.iter().find(|f| f.parts == 1204).unwrap();
         assert_eq!(
             (temp.name.as_str(), temp.biggest.len()),
@@ -635,9 +637,11 @@ mod tests {
         assert!(why("museum-kiosk").contains("git"));
         assert!(why("old-ledger").contains("keep"));
         assert!(why("Pictures").contains("Cargo.toml"));
-        assert!(!finds
-            .iter()
-            .any(|f| f.path.contains("OneDrive") || f.path.contains("old-ledger")));
+        assert!(
+            !finds
+                .iter()
+                .any(|f| f.path.contains("OneDrive") || f.path.contains("old-ledger"))
+        );
     }
 
     #[test]
@@ -759,17 +763,21 @@ mod tests {
             Some(biggest::Sort::Video)
         );
         let kettle = at("C:\\Users\\sam\\code\\kettle");
-        assert!(kettle
-            .parts
-            .iter()
-            .find(|p| p.name == "target")
-            .unwrap()
-            .find
-            .is_some());
+        assert!(
+            kettle
+                .parts
+                .iter()
+                .find(|p| p.name == "target")
+                .unwrap()
+                .find
+                .is_some()
+        );
         let inside = at("C:\\Users\\sam\\code\\kettle\\target");
-        assert!(inside
-            .parts
-            .iter()
-            .all(|p| p.veins.len() == 1 && p.veins[0].size == p.size));
+        assert!(
+            inside
+                .parts
+                .iter()
+                .all(|p| p.veins.len() == 1 && p.veins[0].size == p.size)
+        );
     }
 }

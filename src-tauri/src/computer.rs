@@ -6,7 +6,7 @@
 use std::sync::Arc;
 
 use dustpan_core::recycle::Hands;
-use dustpan_core::{examine, paths, Disk, Examiner, Guard, History, Log, NoPlaces, Places, RealDisk, System};
+use dustpan_core::{Disk, Examiner, Guard, History, Log, NoPlaces, Places, RealDisk, System, examine, paths};
 
 use crate::demo;
 use crate::view::Drive;

@@ -2,12 +2,12 @@
 
 use std::collections::HashMap;
 use std::io;
-use std::sync::atomic::AtomicBool;
 use std::sync::OnceLock;
+use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
 use dustpan_core::recycle::{Hands, RecycleError};
-use dustpan_core::{examine, paths, Disk, Entry, Identity, MemoryDisk, Places};
+use dustpan_core::{Disk, Entry, Identity, MemoryDisk, Places, examine, paths};
 use serde::Deserialize;
 
 use crate::view::Drive;
