@@ -9,8 +9,8 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
 use dustpan_core::recycle::{Hands, NotRecycled, RecycleError};
 use dustpan_core::rules::by_key;
-use dustpan_core::{paths, Disk, Find, Measure, RealDisk, System, Together};
-use temp::{exists, Temp};
+use dustpan_core::{Disk, Find, Measure, RealDisk, System, Together, paths};
+use temp::{Temp, exists};
 
 type Bin = Box<dyn Fn(&str) -> Result<(), RecycleError> + Sync>;
 

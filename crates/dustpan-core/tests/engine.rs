@@ -3,17 +3,17 @@
 mod common;
 
 use std::io;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use common::What::{Size, Text};
-use common::{disk, examiner, places, small, Recorder, DAY, HOME, NOW};
+use common::{DAY, HOME, NOW, Recorder, disk, examiner, places, small};
 use dustpan_core::memory::index;
 use dustpan_core::recycle::{Hands, RecycleError};
-use dustpan_core::rules::{by_key, Look};
+use dustpan_core::rules::{Look, by_key};
 use dustpan_core::{
-    advice, biggest, measure, paths, report, rules, scan, scan_all, scan_homes, Answer, Cancelled, Cleaner,
-    Disk, Find, Guard, History, Level, Log, Measure, MemoryDisk, MemoryLog, Progress, Stopped,
+    Answer, Cancelled, Cleaner, Disk, Find, Guard, History, Level, Log, Measure, MemoryDisk, MemoryLog,
+    Progress, Stopped, advice, biggest, measure, paths, report, rules, scan, scan_all, scan_homes,
 };
 
 const MB: u64 = 1 << 20;
@@ -269,12 +269,14 @@ fn what_the_rules_ask_for() {
         missing("cargo-registry-cache", &folder, &[(&index, "x"), (&cache, "x")]),
         None
     );
-    assert!(missing(
-        "cargo-registry-cache",
-        &folder,
-        &[(&index, "x"), (&cache, "x"), (&mine, "x")]
-    )
-    .is_some());
+    assert!(
+        missing(
+            "cargo-registry-cache",
+            &folder,
+            &[(&index, "x"), (&cache, "x"), (&mine, "x")]
+        )
+        .is_some()
+    );
 }
 
 #[test]

@@ -8,9 +8,9 @@ use std::os::windows::fs::OpenOptionsExt;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use dustpan_core::recycle::{Hands, RecycleError};
-use dustpan_core::remove::{remove, RemoveError};
-use dustpan_core::{paths, Disk, RealDisk, System};
-use temp::{exists, junction, Temp};
+use dustpan_core::remove::{RemoveError, remove};
+use dustpan_core::{Disk, RealDisk, System, paths};
+use temp::{Temp, exists, junction};
 
 type Hook = Box<dyn Fn(&str) -> io::Result<()> + Sync>;
 

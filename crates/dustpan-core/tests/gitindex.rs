@@ -3,7 +3,7 @@
 #[path = "common/temp.rs"]
 mod temp;
 
-use dustpan_core::gitindex::{names, tracked, Error};
+use dustpan_core::gitindex::{Error, names, tracked};
 use dustpan_core::memory::index;
 use dustpan_core::{MemoryDisk, RealDisk};
 use temp::Temp;

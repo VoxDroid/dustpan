@@ -5,8 +5,8 @@ mod temp;
 
 use std::sync::atomic::AtomicBool;
 
-use dustpan_core::{biggest, measure, paths, Disk, Link, RealDisk};
-use temp::{junction, Temp};
+use dustpan_core::{Disk, Link, RealDisk, biggest, measure, paths};
+use temp::{Temp, junction};
 
 #[test]
 fn listing_look_and_read() {
@@ -135,9 +135,10 @@ fn the_tree_of_real_folders() {
 fn the_top_of_a_drive() {
     let root = std::env::var("SystemDrive").unwrap() + "\\";
     let disk = RealDisk::new();
-    assert!(disk
-        .look(&root)
-        .unwrap()
-        .is_some_and(|e| e.folder && e.link == Link::Plain));
+    assert!(
+        disk.look(&root)
+            .unwrap()
+            .is_some_and(|e| e.folder && e.link == Link::Plain)
+    );
     assert!(!disk.list(&root).unwrap().is_empty());
 }

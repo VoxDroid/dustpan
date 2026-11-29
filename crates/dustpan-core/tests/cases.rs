@@ -11,14 +11,14 @@ mod common;
 
 use std::io;
 use std::path::Path;
-use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 
-use common::{examiner, places, Recorder, NOW};
+use common::{NOW, Recorder, examiner, places};
 use dustpan_core::memory::index;
 use dustpan_core::{
-    ages, gitindex, paths, pick::pick, scan, scan_homes, sizes, table::shorten, Answer, Cleaner, Disk, Entry,
-    Examiner, Find, Guard, Identity, MemoryDisk, MemoryLog,
+    Answer, Cleaner, Disk, Entry, Examiner, Find, Guard, Identity, MemoryDisk, MemoryLog, ages, gitindex,
+    paths, pick::pick, scan, scan_homes, sizes, table::shorten,
 };
 
 /// Returns how many cases there were.

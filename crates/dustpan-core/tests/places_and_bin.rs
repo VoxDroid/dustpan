@@ -6,10 +6,10 @@ mod temp;
 use std::sync::atomic::AtomicBool;
 
 use dustpan_core::recycle::Hands;
-use dustpan_core::recycle::{recycle, RecycleError};
+use dustpan_core::recycle::{RecycleError, recycle};
 use dustpan_core::rules::by_key;
 use dustpan_core::{Disk, Find, Guard, Measure, Places, RealDisk, System, Together};
-use temp::{exists, junction, Temp};
+use temp::{Temp, exists, junction};
 
 #[test]
 fn this_computer() {

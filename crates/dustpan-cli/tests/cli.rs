@@ -4,13 +4,13 @@
 mod temp;
 
 use std::io;
-use std::sync::atomic::AtomicBool;
 use std::sync::Mutex;
+use std::sync::atomic::AtomicBool;
 
-use dustpan_cli::{run, Env};
+use dustpan_cli::{Env, run};
 use dustpan_core::recycle::{Hands, NotRecycled, RecycleError};
 use dustpan_core::{Places, System};
-use temp::{exists, Temp};
+use temp::{Temp, exists};
 
 /// Deleting is real; recycling is only written down.
 #[derive(Default)]
@@ -172,9 +172,10 @@ fn clean_asks_twice() {
 fn clean_needs_a_person_without_admin_rights() {
     let mut c = computer();
     c.console = false;
-    assert!(c
-        .typed(&["clean"], &["1", "recycle 1"])
-        .contains("needs a person"));
+    assert!(
+        c.typed(&["clean"], &["1", "recycle 1"])
+            .contains("needs a person")
+    );
     c.console = true;
     c.hands.admin = true;
     assert!(c.typed(&["clean"], &["1", "recycle 1"]).contains("administrator"));
@@ -220,15 +221,18 @@ fn why() {
     std::fs::remove_file(format!("{home}\\app\\Cargo.toml")).unwrap();
     assert!(c.run(&["why", &target]).contains("stays: no Cargo.toml"));
     assert!(c.run(&["why", &format!("{home}\\app")]).contains("does not know"));
-    assert!(c
-        .run(&["why", &format!("{home}\\AppData\\Local\\x")])
-        .contains("application data"));
-    assert!(c
-        .run(&["why", &format!("{home}\\AppData\\Local\\uv\\cache")])
-        .contains("uv cache clean"));
-    assert!(c
-        .run(&["why", &format!("{home}\\nothing\\here")])
-        .contains("There is nothing"));
+    assert!(
+        c.run(&["why", &format!("{home}\\AppData\\Local\\x")])
+            .contains("application data")
+    );
+    assert!(
+        c.run(&["why", &format!("{home}\\AppData\\Local\\uv\\cache")])
+            .contains("uv cache clean")
+    );
+    assert!(
+        c.run(&["why", &format!("{home}\\nothing\\here")])
+            .contains("There is nothing")
+    );
     assert_eq!(c.code, 1);
 }
 
@@ -258,9 +262,10 @@ fn small_things_are_shown_and_cleaned_together() {
     folders.sort();
     gone.sort();
     assert_eq!(gone, folders);
-    assert!(c
-        .run(&["scan", "--each", "--min", "0"])
-        .contains("a\\__pycache__"));
+    assert!(
+        c.run(&["scan", "--each", "--min", "0"])
+            .contains("a\\__pycache__")
+    );
 }
 
 #[test]
