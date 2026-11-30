@@ -124,10 +124,11 @@ pub const CACHES: [Cache; 9] = [
 pub fn present(disk: &dyn Disk, places: &Places) -> io::Result<Vec<(Cache, Entry)>> {
     let mut out = Vec::new();
     for cache in CACHES {
-        if let Some(entry) = disk.look(&cache.path(places))? {
-            if entry.folder && entry.link == Link::Plain {
-                out.push((cache, entry));
-            }
+        if let Some(entry) = disk.look(&cache.path(places))?
+            && entry.folder
+            && entry.link == Link::Plain
+        {
+            out.push((cache, entry));
         }
     }
     Ok(out)
