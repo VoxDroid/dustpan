@@ -93,9 +93,10 @@
         {theme}
       >
         {#snippet row(item)}
-          {@const [number, unit] = sizeParts(item.find.size)}
-          {@const stay =
-            !!item.checked?.why || item.outcome?.state === "stayed" || item.outcome?.state === "part"}
+          {const [number, unit] = $derived(sizeParts(item.find.size))}
+          {const stay = $derived(
+            !!item.checked?.why || item.outcome?.state === "stayed" || item.outcome?.state === "part",
+          )}
           <div class={["row", { stay, over: item.outcome?.state === "gone" }]}>
             <div class="what">
               <b>{item.find.name}</b><span>

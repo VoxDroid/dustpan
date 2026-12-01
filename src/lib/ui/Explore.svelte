@@ -239,7 +239,7 @@
           <b>{i ? folder.path.split("\\").at(-1) : folder.path}</b>{size(folder.size)}
         </div>
         {#each slots as slot, j (slot.name)}
-          {@const h = slot.y1 - slot.y0}
+          {const h = $derived(slot.y1 - slot.y0)}
           <button
             class={["slot", { here: !!went && at[0] === i && at[1] === j }]}
             tabindex="-1"

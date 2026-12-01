@@ -12,7 +12,7 @@
   <p>Every kind has its own rock. Click one to see only that.</p>
   <ul>
     {#each survey.legend as kind (kind.title)}
-      {@const on = survey.kinds.has(kind.title)}
+      {const on = $derived(survey.kinds.has(kind.title))}
       <li>
         <button
           aria-pressed={on}

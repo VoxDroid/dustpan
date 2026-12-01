@@ -30,10 +30,10 @@
     <h2>{HEADS[row.band][0]}</h2>
     <p>{HEADS[row.band][1]}</p>
     {#if row.band === "safe" || row.band === "check"}
-      {@const band = row.band}
-      {@const all = survey.shown
-        .filter((f) => f.level === band)
-        .every((f) => survey.picked.has(`${f.rule}|${f.path}`))}
+      {const band = $derived(row.band)}
+      {const all = $derived(
+        survey.shown.filter((f) => f.level === band).every((f) => survey.picked.has(`${f.rule}|${f.path}`)),
+      )}
       {#if !survey.busy}
         <button class="link" onclick={() => survey.toggleAll(band)}>
           {all ? "Let go of all" : `Pick all ${count(row.count)}`}
@@ -43,9 +43,9 @@
     {#if row.size}<strong>{size(row.size)}</strong>{/if}
   </div>
 {:else if row.type === "find"}
-  {@const find = row.find}
-  {@const picked = survey.picked.has(row.key)}
-  {@const [number, unit] = sizeParts(find.size)}
+  {const find = $derived(row.find)}
+  {const picked = $derived(survey.picked.has(row.key))}
+  {const [number, unit] = $derived(sizeParts(find.size))}
   <div
     class={["find", { picked, current: survey.cursor === row.key }]}
     id="row-{row.key}"
