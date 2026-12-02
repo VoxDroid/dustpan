@@ -19,6 +19,8 @@ use crate::{paths, strerror, win};
 
 /// Give up after the bin has said no this often.
 const REFUSALS: u32 = 30;
+/// So many names are tried for the folder that goes to the bin.
+const TRIES: u32 = 1000;
 /// The shell cannot move longer paths.
 const LONGEST: usize = 259;
 
@@ -132,11 +134,10 @@ impl<'a> Together<'a> {
             &paths::parent(&first.path),
             &format!("dustpan{hour:02}{minute:02}{second:02}"),
         );
-        let mut number = 0u32;
-        while self.hands.exists(&format!("{stem}{number}")) {
-            number += 1;
-        }
-        let path = format!("{stem}{number}");
+        let path = (0..TRIES)
+            .map(|number| format!("{stem}{number}"))
+            .find(|path| !self.hands.exists(path))
+            .ok_or_else(|| io::Error::other("there is no free name for a folder next to it"))?;
         self.hands.create_folder(&path)?;
         let mut open = Open {
             hands: self.hands,

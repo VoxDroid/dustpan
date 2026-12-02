@@ -224,6 +224,55 @@ fn something_else_in_its_place() {
 }
 
 #[test]
+fn a_name_that_is_never_free_ends_it() {
+    struct Full(Fake);
+    impl Hands for Full {
+        fn elevated(&self) -> bool {
+            false
+        }
+        fn recycle(&self, _: &str, _: &AtomicBool) -> Result<String, RecycleError> {
+            unreachable!("there is no box")
+        }
+        fn exists(&self, _: &str) -> bool {
+            true
+        }
+        fn create_folder(&self, path: &str) -> io::Result<()> {
+            self.0.create_folder(path)
+        }
+        fn rename(&self, from: &str, to: &str) -> io::Result<()> {
+            self.0.rename(from, to)
+        }
+        fn remove_empty_folder(&self, path: &str) -> io::Result<()> {
+            self.0.remove_empty_folder(path)
+        }
+        fn delete(&self, path: &str, folder: bool) -> io::Result<()> {
+            self.0.delete(path, folder)
+        }
+        fn everything(&self, top: &str) -> io::Result<Vec<(String, bool)>> {
+            self.0.everything(top)
+        }
+        fn is_busy(&self, path: &str) -> bool {
+            self.0.is_busy(path)
+        }
+    }
+    let setup = setup();
+    let hands = Full(setup.plain());
+    let (answers, stopped) = Together::new(
+        &RealDisk::new(),
+        &hands,
+        &|_| String::new(),
+        &|_| (),
+        &AtomicBool::new(false),
+    )
+    .clean(&setup.finds);
+    assert!(
+        answers.iter().all(|why| why.contains("no free name")),
+        "{answers:?}"
+    );
+    assert!(!stopped && setup.whole());
+}
+
+#[test]
 fn everything_goes_back_when_the_bin_says_no() {
     let s = setup();
     assert_eq!(s.go(&Fake::new(Box::new(|_| refuse("too big")))), ["too big"; 3]);
