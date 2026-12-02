@@ -8,6 +8,7 @@
 
 use std::collections::HashMap;
 use std::io;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::disk::Disk;
@@ -51,28 +52,32 @@ struct Open<'a> {
 impl Open<'_> {
     /// Returns what became of each: `why`, or where it is stuck.
     fn put_back(&mut self, why: &str) -> Vec<(String, String)> {
-        let answers = std::mem::take(&mut self.moved)
-            .into_iter()
-            .map(|path| {
-                let inside = paths::join(&self.path, paths::name(&path));
-                let answer = match self.hands.rename(&inside, &path) {
-                    Ok(()) => why.to_string(),
-                    Err(_) => format!("it was not cleaned, but it is now {inside}"),
-                };
-                (path, answer)
-            })
-            .collect();
+        let mut answers = Vec::new();
+        // One by one, so that a panic at one of them leaves the others to `drop`.
+        while let Some(path) = self.moved.pop() {
+            let inside = paths::join(&self.path, paths::name(&path));
+            let answer = match self.hands.rename(&inside, &path) {
+                Ok(()) => why.to_string(),
+                Err(_) => format!("it was not cleaned, but it is now {inside}"),
+            };
+            answers.push((path, answer));
+        }
         // Refused while something is still in it.
         let _ = self.hands.remove_empty_folder(&self.path);
+        self.path.clear();
         answers
     }
 }
 
 impl Drop for Open<'_> {
     fn drop(&mut self) {
-        // Only still full when something panicked on the way.
-        if !self.moved.is_empty() {
-            self.put_back("");
+        // Only still there when something panicked on the way.
+        while !self.path.is_empty() {
+            let before = self.moved.len();
+            let end = catch_unwind(AssertUnwindSafe(|| self.put_back("")));
+            if end.is_err() && self.moved.len() == before {
+                break;
+            }
         }
     }
 }
@@ -170,6 +175,7 @@ impl<'a> Together<'a> {
             self.answers.extend(open.put_back(why));
         } else {
             open.moved.clear();
+            open.path.clear();
             if !refused.is_empty() {
                 self.answers
                     .extend(moved.iter().map(|f| (f.path.clone(), refused.clone())));
