@@ -12,6 +12,7 @@ use dustpan_core::rules::by_key;
 use dustpan_core::{Disk, Find, Measure, RealDisk, System, Together, paths};
 use temp::{Temp, exists};
 
+type Hook = Box<dyn Fn(&str, &str) -> io::Result<()> + Sync>;
 type Bin = Box<dyn Fn(&str) -> Result<(), RecycleError> + Sync>;
 
 struct Fake {
@@ -22,6 +23,8 @@ struct Fake {
     folders: AtomicU32,
     /// The new folder that fails, counted from 1.
     full_at: u32,
+    /// Asked before every new name: from, to.
+    rename: Option<Hook>,
     cancel: AtomicBool,
 }
 
@@ -33,6 +36,7 @@ impl Fake {
             calls: 0.into(),
             folders: 0.into(),
             full_at: 0,
+            rename: None,
             cancel: false.into(),
         }
     }
@@ -65,6 +69,9 @@ impl Hands for Fake {
     }
     fn rename(&self, from: &str, to: &str) -> io::Result<()> {
         self.count();
+        if let Some(rename) = &self.rename {
+            rename(from, to)?;
+        }
         System.rename(from, to)
     }
     fn remove_empty_folder(&self, path: &str) -> io::Result<()> {
@@ -221,6 +228,30 @@ fn something_else_in_its_place() {
     s.top.folder("b");
     assert!(s.go(&s.plain())[1].contains("taken its place"));
     assert_eq!(s.top.names(""), ["b"]);
+}
+
+#[test]
+fn a_stranger_that_cannot_leave_the_box_does_not_go_to_the_bin() {
+    let mut setup = setup();
+    // Not what was looked at, and the way back is closed.
+    setup.finds[1].identity = setup.finds[0].identity;
+    let mut fake = setup.plain();
+    fake.rename = Some(Box::new(|from, _| {
+        let folder = paths::parent(from);
+        let number = paths::name(&folder).strip_prefix("dustpan");
+        if paths::name(from) == "b" && number.is_some_and(|rest| rest.parse::<u64>().is_ok()) {
+            return Err(io::Error::other("no"));
+        }
+        Ok(())
+    }));
+    let answers = setup.go(&fake);
+    assert_eq!((answers[0].as_str(), answers[2].as_str()), ("", ""));
+    let Some((_, now)) = answers[1].split_once("it is now ") else {
+        panic!("{answers:?}")
+    };
+    assert!(exists(&format!("{now}\\file")), "{now}");
+    assert_eq!(std::fs::read_dir(&setup.bin.0).unwrap().count(), 1);
+    assert!(!exists(&setup.top.path("a")) && !exists(&setup.top.path("c")));
 }
 
 #[test]

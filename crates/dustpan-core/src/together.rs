@@ -21,6 +21,7 @@ use crate::{paths, strerror, win};
 const REFUSALS: u32 = 30;
 /// So many names are tried for the folder that goes to the bin.
 const TRIES: u32 = 1000;
+const NO_TURN: &str = "it did not come to its turn";
 /// The shell cannot move longer paths.
 const LONGEST: usize = 259;
 
@@ -49,6 +50,8 @@ struct Open<'a> {
     path: String,
     /// The paths of what is in it.
     moved: Vec<String>,
+    /// Something is in it that nobody agreed to and that cannot get out again.
+    stranger: bool,
 }
 
 impl Open<'_> {
@@ -143,10 +146,12 @@ impl<'a> Together<'a> {
             hands: self.hands,
             path,
             moved: Vec::new(),
+            stranger: false,
         };
         let mut moved: Vec<&Find> = Vec::new();
         let mut refused = String::new();
-        for &find in finds {
+        let mut waiting: &[&Find] = &[];
+        for (at, &find) in finds.iter().enumerate() {
             if self.held() {
                 break;
             }
@@ -159,20 +164,21 @@ impl<'a> Together<'a> {
                 moved.push(find);
             }
             self.answers.insert(find.path.clone(), why);
+            if open.stranger {
+                waiting = &finds[at + 1..];
+                break;
+            }
         }
-        if !moved.is_empty() && !self.held() {
+        if !moved.is_empty() && !open.stranger && !self.held() {
             match self.hands.recycle(&open.path, self.cancel) {
                 Ok(_) => {}
                 Err(RecycleError::Stopped) => self.stopped = true,
                 Err(RecycleError::Not(NotRecycled(why))) => refused = why,
             }
         }
+        let stranger = open.stranger;
         if self.hands.exists(&open.path) {
-            let why = if refused.is_empty() {
-                "it did not come to its turn"
-            } else {
-                &refused
-            };
+            let why = if refused.is_empty() { NO_TURN } else { &refused };
             self.answers.extend(open.put_back(why));
         } else {
             open.moved.clear();
@@ -182,6 +188,15 @@ impl<'a> Together<'a> {
                     .extend(moved.iter().map(|f| (f.path.clone(), refused.clone())));
                 moved.clear();
             }
+        }
+        if stranger && !self.held() {
+            // That box stays where it is. The others get a new one.
+            let others: Vec<&Find> = moved
+                .into_iter()
+                .filter(|f| self.answers.get(&f.path).is_some_and(|why| why == NO_TURN))
+                .chain(waiting.iter().copied())
+                .collect();
+            return self.part(&others);
         }
         if refused.is_empty() || self.held() {
             return Ok(());
@@ -235,9 +250,13 @@ impl<'a> Together<'a> {
             return String::new();
         }
         open.moved.pop();
-        match identity.and_then(|_| self.hands.rename(&target, &find.path)) {
-            Ok(()) => "something else has taken its place".into(),
-            Err(_) => stuck,
+        match self.hands.rename(&target, &find.path) {
+            Ok(()) if identity.is_ok() => "something else has taken its place".into(),
+            Ok(()) => "it cannot be read".into(),
+            Err(_) => {
+                open.stranger = true;
+                stuck
+            }
         }
     }
 }
