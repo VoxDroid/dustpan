@@ -19,6 +19,7 @@ type Hook = Box<dyn Fn(&str) -> io::Result<()> + Sync>;
 struct Meddling {
     rename: Option<Hook>,
     after_rename: Option<Hook>,
+    everything: Option<Hook>,
     delete: Option<Hook>,
 }
 
@@ -52,6 +53,9 @@ impl Hands for Meddling {
         System.delete(path, folder)
     }
     fn everything(&self, top: &str) -> io::Result<Vec<(String, bool)>> {
+        if let Some(hook) = &self.everything {
+            hook(top)?;
+        }
         System.everything(top)
     }
     fn is_busy(&self, path: &str) -> bool {
@@ -329,4 +333,18 @@ fn nothing_happens_when_stopped_before() {
         "{answer:?}"
     );
     assert_eq!(top.names("goes"), ["sub"]);
+}
+
+#[test]
+fn a_panic_after_the_new_name_gives_the_old_one_back() {
+    let (_top, goes) = setup();
+    let hands = Meddling {
+        everything: Some(Box::new(|_| panic!("a mistake in dustpan"))),
+        ..Meddling::default()
+    };
+    let end = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        gone_with(&hands, &goes, &AtomicBool::new(false))
+    }));
+    assert!(end.is_err());
+    assert!(exists(&format!("{goes}\\sub\\file")));
 }

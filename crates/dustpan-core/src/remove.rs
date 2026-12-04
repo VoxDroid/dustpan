@@ -72,6 +72,30 @@ fn aside_name(path: &str) -> std::io::Result<String> {
     Ok(paths::join(&paths::parent(path), &name))
 }
 
+/// A thing under its other name. Until its deletion begins it gets the old one back,
+/// also when something panics on the way.
+struct Aside<'a> {
+    hands: &'a dyn Hands,
+    path: &'a str,
+    aside: &'a str,
+    whole: bool,
+}
+
+impl Aside<'_> {
+    fn back(&mut self) -> std::io::Result<()> {
+        self.whole = false;
+        self.hands.rename(self.aside, self.path)
+    }
+}
+
+impl Drop for Aside<'_> {
+    fn drop(&mut self) {
+        if self.whole {
+            let _ = self.back();
+        }
+    }
+}
+
 fn delete(
     hands: &dyn Hands,
     disk: &dyn Disk,
@@ -85,8 +109,14 @@ fn delete(
     };
     let aside = aside_name(path).map_err(in_use)?;
     hands.rename(path, &aside).map_err(in_use)?;
-    let back = || {
-        hands.rename(&aside, path).map_err(|_| {
+    let mut thing = Aside {
+        hands,
+        path,
+        aside: &aside,
+        whole: true,
+    };
+    let mut back = || {
+        thing.back().map_err(|_| {
             let message = format!("nothing was deleted, but it is now called {aside}");
             if held() {
                 RemoveError::Stopped { message, done: false }
@@ -124,6 +154,7 @@ fn delete(
         back()?;
         return Err(RemoveError::NotRemoved(why));
     }
+    thing.whole = false;
     let mut failed = 0u64;
     for (item, folder) in doomed {
         if held() {
