@@ -32,13 +32,14 @@ impl std::error::Error for RemoveError {}
 
 /// Delete `path` if it still is the thing that was looked at.
 ///
-/// It gets another name first. Windows refuses that while a program has a
+/// It gets the name `aside` first, which is one from `aside_name`. Windows refuses that while a program has a
 /// file in it open. Running programs do not stop it, so they are looked for.
 /// When something is in use, the old name comes back and nothing is lost.
 pub fn remove(
     hands: &dyn Hands,
     disk: &dyn Disk,
     path: &str,
+    aside: &str,
     identity: Identity,
     cancel: &AtomicBool,
 ) -> Result<(), RemoveError> {
@@ -49,7 +50,7 @@ pub fn remove(
             done: false,
         });
     }
-    match delete(hands, disk, path, identity, cancel) {
+    match delete(hands, disk, path, aside, identity, cancel) {
         Err(RemoveError::NotRemoved(message) | RemoveError::Partly(message)) if held() => {
             Err(RemoveError::Stopped { message, done: false })
         }
@@ -62,7 +63,9 @@ pub fn remove(
     }
 }
 
-fn aside_name(path: &str) -> std::io::Result<String> {
+/// A name next to `path` that nobody uses. It is written down before it is given, so
+/// that the history knows where the rest is when the power fails half-way.
+pub fn aside_name(path: &str) -> std::io::Result<String> {
     let mut random = [0u8; 8];
     win::random(&mut random)?;
     let mut name = String::from(".dustpan-");
@@ -100,6 +103,7 @@ fn delete(
     hands: &dyn Hands,
     disk: &dyn Disk,
     path: &str,
+    aside: &str,
     identity: Identity,
     cancel: &AtomicBool,
 ) -> Result<(), RemoveError> {
@@ -107,12 +111,11 @@ fn delete(
     let in_use = |error: std::io::Error| {
         RemoveError::NotRemoved(format!("in use or not allowed: {}", strerror(&error)))
     };
-    let aside = aside_name(path).map_err(in_use)?;
-    hands.rename(path, &aside).map_err(in_use)?;
+    hands.rename(path, aside).map_err(in_use)?;
     let mut thing = Aside {
         hands,
         path,
-        aside: &aside,
+        aside,
         whole: true,
     };
     let mut back = || {
@@ -126,10 +129,10 @@ fn delete(
         })
     };
     let checked = (|| {
-        if disk.identity(&aside)? != identity {
+        if disk.identity(aside)? != identity {
             return Ok((String::from("something else has taken its place"), Vec::new()));
         }
-        let doomed = hands.everything(&aside)?;
+        let doomed = hands.everything(aside)?;
         Ok((running(hands, &doomed, cancel), doomed))
     })();
     let (why, doomed) = match checked {

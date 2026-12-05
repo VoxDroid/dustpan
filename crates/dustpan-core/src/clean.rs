@@ -7,7 +7,7 @@ use serde::Serialize;
 use crate::examine::{Answer, Examiner, Find};
 use crate::log::History;
 use crate::recycle::{Hands, NotRecycled, RecycleError, System};
-use crate::remove::{RemoveError, remove};
+use crate::remove::{RemoveError, aside_name, remove};
 use crate::rules::{Level, Look};
 use crate::together::Together;
 use crate::watch::Watch;
@@ -195,7 +195,16 @@ impl<'a> Cleaner<'a> {
                 text: why,
             })
         };
-        if let Err(error) = self.log.add(doing, &[find], "") {
+        let aside = match aside_name(&find.path) {
+            Ok(aside) => aside,
+            Err(error) => return failed(strerror(&error)),
+        };
+        let note = if permanent {
+            format!("by way of {aside}")
+        } else {
+            String::new()
+        };
+        if let Err(error) = self.log.add(doing, &[find], &note) {
             return failed(strerror(&error));
         }
         if permanent {
@@ -203,6 +212,7 @@ impl<'a> Cleaner<'a> {
                 self.hands,
                 &*self.examiner.disk,
                 &find.path,
+                &aside,
                 find.identity,
                 cancel,
             ) {

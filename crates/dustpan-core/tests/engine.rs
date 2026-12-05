@@ -795,6 +795,22 @@ fn a_demo_cleaning_changes_the_demo() {
     assert_eq!(how(&log), ["recycling", "recycled", "deleting", "deleted"]);
 }
 
+#[test]
+fn the_history_knows_the_other_name_before_it_is_given() {
+    let disk = MemoryDisk::new(NOW);
+    project(&disk, &format!("{HOME}\\code\\a"));
+    let disk = Arc::new(disk);
+    let examiner = examiner(disk.clone());
+    let answers = scan(&examiner, HOME, &|_| {}, &go()).unwrap();
+    let find = answers.iter().find_map(Answer::find).unwrap();
+    let log = MemoryLog::default();
+    let cleaner = Cleaner::new(&examiner, &log, &*disk);
+    cleaner
+        .clean(std::slice::from_ref(find), true, &|_| {}, &go())
+        .unwrap();
+    assert!(log.lines()[0].contains("by way of") && log.lines()[0].contains(".dustpan-"));
+}
+
 struct Admin;
 
 impl Hands for Admin {

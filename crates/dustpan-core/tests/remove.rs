@@ -8,7 +8,7 @@ use std::os::windows::fs::OpenOptionsExt;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use dustpan_core::recycle::{Hands, RecycleError};
-use dustpan_core::remove::{RemoveError, remove};
+use dustpan_core::remove::{RemoveError, aside_name, remove};
 use dustpan_core::{Disk, RealDisk, System, paths};
 use temp::{Temp, exists, junction};
 
@@ -73,7 +73,8 @@ fn setup() -> (Temp, String) {
 
 fn gone_with(hands: &dyn Hands, path: &str, cancel: &AtomicBool) -> Result<(), RemoveError> {
     let identity = RealDisk::new().identity(path).unwrap();
-    remove(hands, &RealDisk::new(), path, identity, cancel)
+    let aside = aside_name(path).unwrap();
+    remove(hands, &RealDisk::new(), path, &aside, identity, cancel)
 }
 
 fn gone(path: &str) -> Result<(), RemoveError> {
@@ -232,7 +233,15 @@ fn something_else_in_its_place() {
     let before = RealDisk::new().identity(&goes).unwrap();
     std::fs::rename(&goes, top.path("moved")).unwrap();
     let kept = top.write("goes\\new", b"x");
-    let answer = remove(&System, &RealDisk::new(), &goes, before, &AtomicBool::new(false));
+    let aside = aside_name(&goes).unwrap();
+    let answer = remove(
+        &System,
+        &RealDisk::new(),
+        &goes,
+        &aside,
+        before,
+        &AtomicBool::new(false),
+    );
     assert!(matches!(answer, Err(RemoveError::NotRemoved(_))), "{answer:?}");
     assert!(exists(&kept));
 }
