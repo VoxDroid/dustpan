@@ -795,6 +795,73 @@ fn a_demo_cleaning_changes_the_demo() {
     assert_eq!(how(&log), ["recycling", "recycled", "deleting", "deleted"]);
 }
 
+/// Presses stop while the thing is already on its way.
+struct TooLate {
+    disk: Arc<MemoryDisk>,
+    cancel: AtomicBool,
+}
+
+impl Hands for TooLate {
+    fn elevated(&self) -> bool {
+        false
+    }
+    fn recycle(&self, path: &str, cancel: &AtomicBool) -> Result<String, RecycleError> {
+        self.disk.recycle(path, cancel)
+    }
+    fn exists(&self, path: &str) -> bool {
+        self.disk.exists(path)
+    }
+    fn create_folder(&self, path: &str) -> io::Result<()> {
+        self.disk.create_folder(path)
+    }
+    fn rename(&self, from: &str, to: &str) -> io::Result<()> {
+        self.disk.rename(from, to)
+    }
+    fn remove_empty_folder(&self, path: &str) -> io::Result<()> {
+        self.disk.remove_empty_folder(path)
+    }
+    fn delete(&self, path: &str, folder: bool) -> io::Result<()> {
+        self.disk.delete(path, folder)?;
+        if paths::name(path).starts_with(".dustpan-") {
+            self.cancel.store(true, Ordering::SeqCst);
+        }
+        Ok(())
+    }
+    fn everything(&self, top: &str) -> io::Result<Vec<(String, bool)>> {
+        self.disk.everything(top)
+    }
+    fn is_busy(&self, path: &str) -> bool {
+        self.disk.is_busy(path)
+    }
+}
+
+#[test]
+fn what_was_deleted_before_the_stop_counts_as_gone() {
+    let permanent = true;
+    let disk = MemoryDisk::new(NOW);
+    project(&disk, &format!("{HOME}\\code\\a"));
+    project(&disk, &format!("{HOME}\\code\\b"));
+    let disk = Arc::new(disk);
+    let examiner = examiner(disk.clone());
+    let finds: Vec<Find> = scan(&examiner, HOME, &|_| {}, &go())
+        .unwrap()
+        .iter()
+        .filter_map(Answer::find)
+        .cloned()
+        .collect();
+    let hands = TooLate {
+        disk: disk.clone(),
+        cancel: go(),
+    };
+    let log = MemoryLog::default();
+    let answer = Cleaner::new(&examiner, &log, &hands).clean(&finds, permanent, &|_| {}, &hands.cancel);
+    let Err(Stopped { outcomes, .. }) = answer else {
+        panic!("{answer:?}")
+    };
+    assert_eq!(outcomes.iter().map(|o| o.done).collect::<Vec<_>>(), [true]);
+    assert!(!disk.exists(&finds[0].path) && disk.exists(&finds[1].path));
+}
+
 #[test]
 fn the_history_knows_the_other_name_before_it_is_given() {
     let disk = MemoryDisk::new(NOW);

@@ -54,6 +54,20 @@ impl std::fmt::Debug for Cleaner<'_> {
     }
 }
 
+/// How a stop left one thing: what has to be known, and the outcome when it went after all.
+#[derive(Default)]
+struct Halt {
+    message: String,
+    finished: Option<Outcome>,
+}
+
+fn went(how: &str) -> Outcome {
+    Outcome {
+        done: true,
+        text: how.into(),
+    }
+}
+
 fn stopped(message: impl Into<String>, outcomes: Vec<Outcome>) -> Stopped {
     Stopped {
         message: message.into(),
@@ -114,7 +128,10 @@ impl<'a> Cleaner<'a> {
             progress(&find.path);
             match self.clean_one(find, permanent, cancel) {
                 Ok(outcome) => outcomes.push(outcome),
-                Err(message) => return Err(stopped(message, outcomes)),
+                Err(Halt { message, finished }) => {
+                    outcomes.extend(finished);
+                    return Err(stopped(message, outcomes));
+                }
             }
         }
         Ok(outcomes)
@@ -169,11 +186,10 @@ impl<'a> Cleaner<'a> {
         Ok(outcomes)
     }
 
-    /// An error is the message of a stop.
-    fn clean_one(&self, find: &Find, permanent: bool, cancel: &AtomicBool) -> Result<Outcome, String> {
+    fn clean_one(&self, find: &Find, permanent: bool, cancel: &AtomicBool) -> Result<Outcome, Halt> {
         let now = self.again(find, cancel);
         if cancel.load(Ordering::SeqCst) {
-            return Err(String::new());
+            return Err(Halt::default());
         }
         if !now.is_empty() {
             return Ok(Outcome {
@@ -222,7 +238,8 @@ impl<'a> Cleaner<'a> {
                     done: finished,
                 }) => {
                     self.note(if finished { done } else { "stopped" }, &[find], &message);
-                    return Err(message);
+                    let finished = finished.then(|| went(done));
+                    return Err(Halt { message, finished });
                 }
                 Err(RemoveError::NotRemoved(why) | RemoveError::Partly(why)) => return failed(why),
             }
@@ -232,7 +249,7 @@ impl<'a> Cleaner<'a> {
                 Err(RecycleError::Stopped) => {
                     let gone = matches!(self.examiner.disk.look(&find.path), Ok(None));
                     self.note(if gone { done } else { "stopped" }, &[find], "");
-                    return Err(String::new());
+                    return Err(Halt::default());
                 }
                 Err(RecycleError::Not(NotRecycled(why))) => return failed(why),
             }
