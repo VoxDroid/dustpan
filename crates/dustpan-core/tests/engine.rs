@@ -806,7 +806,9 @@ impl Hands for TooLate {
         false
     }
     fn recycle(&self, path: &str, cancel: &AtomicBool) -> Result<String, RecycleError> {
-        self.disk.recycle(path, cancel)
+        self.disk.recycle(path, cancel)?;
+        self.cancel.store(true, Ordering::SeqCst);
+        Err(RecycleError::Stopped)
     }
     fn exists(&self, path: &str) -> bool {
         self.disk.exists(path)
@@ -836,30 +838,31 @@ impl Hands for TooLate {
 }
 
 #[test]
-fn what_was_deleted_before_the_stop_counts_as_gone() {
-    let permanent = true;
-    let disk = MemoryDisk::new(NOW);
-    project(&disk, &format!("{HOME}\\code\\a"));
-    project(&disk, &format!("{HOME}\\code\\b"));
-    let disk = Arc::new(disk);
-    let examiner = examiner(disk.clone());
-    let finds: Vec<Find> = scan(&examiner, HOME, &|_| {}, &go())
-        .unwrap()
-        .iter()
-        .filter_map(Answer::find)
-        .cloned()
-        .collect();
-    let hands = TooLate {
-        disk: disk.clone(),
-        cancel: go(),
-    };
-    let log = MemoryLog::default();
-    let answer = Cleaner::new(&examiner, &log, &hands).clean(&finds, permanent, &|_| {}, &hands.cancel);
-    let Err(Stopped { outcomes, .. }) = answer else {
-        panic!("{answer:?}")
-    };
-    assert_eq!(outcomes.iter().map(|o| o.done).collect::<Vec<_>>(), [true]);
-    assert!(!disk.exists(&finds[0].path) && disk.exists(&finds[1].path));
+fn what_went_before_the_stop_counts_as_gone() {
+    for permanent in [false, true] {
+        let disk = MemoryDisk::new(NOW);
+        project(&disk, &format!("{HOME}\\code\\a"));
+        project(&disk, &format!("{HOME}\\code\\b"));
+        let disk = Arc::new(disk);
+        let examiner = examiner(disk.clone());
+        let finds: Vec<Find> = scan(&examiner, HOME, &|_| {}, &go())
+            .unwrap()
+            .iter()
+            .filter_map(Answer::find)
+            .cloned()
+            .collect();
+        let hands = TooLate {
+            disk: disk.clone(),
+            cancel: go(),
+        };
+        let log = MemoryLog::default();
+        let answer = Cleaner::new(&examiner, &log, &hands).clean(&finds, permanent, &|_| {}, &hands.cancel);
+        let Err(Stopped { outcomes, .. }) = answer else {
+            panic!("{answer:?}")
+        };
+        assert_eq!(outcomes.iter().map(|o| o.done).collect::<Vec<_>>(), [true]);
+        assert!(!disk.exists(&finds[0].path) && disk.exists(&finds[1].path));
+    }
 }
 
 #[test]

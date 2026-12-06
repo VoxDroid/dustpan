@@ -171,9 +171,14 @@ impl<'a> Cleaner<'a> {
         let outcomes: Vec<Outcome> = answers
             .iter()
             .map(|why| {
-                let done = why.is_empty();
-                let text = if done { "recycled".into() } else { why.clone() };
-                Outcome { done, text }
+                if why.is_empty() {
+                    went("recycled")
+                } else {
+                    Outcome {
+                        done: false,
+                        text: why.clone(),
+                    }
+                }
             })
             .collect();
         if stop {
@@ -247,18 +252,23 @@ impl<'a> Cleaner<'a> {
             match self.hands.recycle(&find.path, cancel) {
                 Ok(_) => {}
                 Err(RecycleError::Stopped) => {
-                    let gone = matches!(self.examiner.disk.look(&find.path), Ok(None));
+                    let gone = !self.there(find);
                     self.note(if gone { done } else { "stopped" }, &[find], "");
-                    return Err(Halt::default());
+                    return Err(Halt {
+                        message: String::new(),
+                        finished: gone.then(|| went(done)),
+                    });
                 }
                 Err(RecycleError::Not(NotRecycled(why))) => return failed(why),
             }
         }
         self.note(done, &[find], "");
-        Ok(Outcome {
-            done: true,
-            text: done.into(),
-        })
+        Ok(went(done))
+    }
+
+    /// False only when the disk says that nothing is there.
+    fn there(&self, find: &Find) -> bool {
+        !matches!(self.examiner.disk.look(&find.path), Ok(None))
     }
 
     /// Log something that already happened; a full disk must not hide it.
