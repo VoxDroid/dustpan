@@ -339,7 +339,12 @@ fn describe(outcomes: &[Outcome], wanted: usize, note: &str) -> String {
     if !note.is_empty() {
         return note.to_string();
     }
-    match outcomes.iter().find(|o| !o.done) {
+    // Something that is now in another place, or half gone, must not be missed.
+    let stayed = || outcomes.iter().filter(|o| !o.done);
+    match stayed()
+        .find(|o| o.text.contains("it is now") || o.text.contains("what is left"))
+        .or_else(|| stayed().next())
+    {
         Some(outcome) if wanted > 1 => {
             let count = wanted - outcomes.iter().filter(|o| o.done).count();
             format!(
@@ -733,6 +738,20 @@ mod tests {
         assert!(session.start().is_err());
         drop(busy);
         assert!(session.start().is_ok());
+    }
+
+    #[test]
+    fn where_something_is_left_is_said_first() {
+        let outcome = |text: &str| Outcome {
+            done: false,
+            text: text.into(),
+        };
+        let all = [
+            outcome("in use"),
+            outcome("3 items could not be deleted, what is left is in D:\\x"),
+        ];
+        assert!(describe(&all, 2, "").contains("what is left"));
+        assert_eq!(describe(&all[..1], 1, ""), "in use");
     }
 
     #[test]
