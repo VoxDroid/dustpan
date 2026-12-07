@@ -31,9 +31,11 @@ async fn away<T: Send + 'static>(
     app: AppHandle,
     work: impl FnOnce(&Session) -> Answered<T> + Send + 'static,
 ) -> Answered<T> {
+    // Begun here and not on the other thread, so that a stop pressed right after counts.
+    app.state::<Session>().begin()?;
     tauri::async_runtime::spawn_blocking(move || {
         let session = app.state::<Session>();
-        let _busy = session.start()?;
+        let _busy = session.busy();
         work(&session)
     })
     .await
@@ -734,10 +736,24 @@ mod tests {
     #[test]
     fn one_job_at_a_time() {
         let session = Session::new(Computer::made_up(false));
-        let busy = session.start().unwrap();
-        assert!(session.start().is_err());
+        session.begin().unwrap();
+        let busy = session.busy();
+        assert!(session.begin().is_err());
         drop(busy);
-        assert!(session.start().is_ok());
+        session.begin().unwrap();
+    }
+
+    #[test]
+    fn a_stop_before_the_job_runs_still_counts() {
+        let (session, finds, _) = scanned();
+        let ids = [id(&finds, "kettle", "rust-target")];
+        let review = look_again(&session, &ids, false).unwrap();
+        session.begin().unwrap();
+        session.stop();
+        assert_eq!(clean_all(&session, &review.token).unwrap(), []);
+        drop(session.busy());
+        session.begin().unwrap();
+        assert_eq!(scan_again(&session).0.len(), finds.len());
     }
 
     #[test]

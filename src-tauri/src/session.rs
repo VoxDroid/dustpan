@@ -34,7 +34,7 @@ pub struct Session {
     state: Mutex<State>,
 }
 
-/// While this lives, nothing else can start.
+/// Nothing else can begin until this is dropped.
 pub struct Busy<'a>(&'a Session);
 
 impl Drop for Busy<'_> {
@@ -57,13 +57,18 @@ impl Session {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// Starts a job, unless one is running.
-    pub fn start(&self) -> Result<Busy<'_>, String> {
+    /// Begins a job, unless one is running. From here on `stop` is meant for this one.
+    pub fn begin(&self) -> Result<(), String> {
         if self.busy.swap(true, Ordering::SeqCst) {
             return Err("Dustpan is still busy with something else.".into());
         }
         self.cancel.store(false, Ordering::SeqCst);
-        Ok(Busy(self))
+        Ok(())
+    }
+
+    /// Ends the job that was begun, however it ends.
+    pub fn busy(&self) -> Busy<'_> {
+        Busy(self)
     }
 
     pub fn stop(&self) {
