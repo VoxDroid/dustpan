@@ -60,6 +60,8 @@ export class Survey {
   checked = $state.raw<Checked[] | null>(null);
   outcomes = $state<Outcome[]>([]);
   private token = "";
+  /** Counts the reviews: only the newest one may answer. */
+  private turn = 0;
 
   constructor(private engine: Engine) {}
 
@@ -138,6 +140,7 @@ export class Survey {
   async scan(roots: string[] = this.roots) {
     if (this.busy) return;
     this.busy = true;
+    this.dropReview();
     this.roots = roots;
     this.error = "";
     this.view = "log";
@@ -226,22 +229,31 @@ export class Survey {
     await this.check();
   }
 
+  /** Forgets the last review; an answer that is still on its way counts for nothing. */
+  private dropReview() {
+    this.turn++;
+    this.token = "";
+    this.checked = null;
+  }
+
   /** Looks at every picked thing again. Only what this round allows can be cleaned. */
   private async check() {
     this.error = "";
-    this.checked = null;
+    this.dropReview();
+    const turn = this.turn;
     const ids = this.picks.map((f) => f.id);
     try {
       const { token, items } = await this.engine.review(ids, this.permanent);
-      if (this.step !== "review") return;
+      if (turn !== this.turn) return;
       this.token = token;
       this.checked = items;
     } catch (error) {
-      this.error = say(error);
+      if (turn === this.turn) this.error = say(error);
     }
   }
 
   async setPermanent(permanent: boolean) {
+    if (this.step !== "review") return;
     this.permanent = permanent;
     await this.check();
   }
@@ -253,12 +265,14 @@ export class Survey {
   readonly goesSize = $derived(this.goes.reduce((sum, f) => sum + f.size, 0));
 
   back() {
-    if (this.step === "review") this.step = "log";
+    if (this.step !== "review") return;
+    this.step = "log";
     this.error = "";
+    this.dropReview();
   }
 
   async clean() {
-    if (!this.goes.length || this.busy || !this.token) return;
+    if (this.step !== "review" || !this.goes.length || this.busy || !this.token) return;
     const outcomes = this.goes.map((find) => ({
       find,
       state: "waiting" as const,

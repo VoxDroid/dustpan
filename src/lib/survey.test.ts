@@ -209,6 +209,71 @@ describe("cleaning", () => {
   });
 });
 
+/** An engine whose reviews end when the test says so. */
+function patient() {
+  const open: { ids: number[]; permanent: boolean; end: () => void }[] = [];
+  const clean = vi.fn(async (_token: string) => undefined);
+  const over: Partial<Engine> = {
+    review: (ids, permanent) =>
+      new Promise((ok) => {
+        const token = `${ids}/${permanent}`;
+        open.push({
+          ids,
+          permanent,
+          end: () => ok({ token, items: ids.map((id) => fine(id, permanent)) }),
+        });
+      }),
+    clean,
+  };
+  return { open, clean, over };
+}
+const settle = () => new Promise((done) => setTimeout(done));
+
+describe("a review stands for exactly what is on the screen", () => {
+  it("drops the answer for the other way", async () => {
+    const { open, clean, over } = patient();
+    const survey = await scanned(over);
+    survey.toggle(kettle);
+    void survey.startReview();
+    await settle();
+    open[0]!.end();
+    await settle();
+    void survey.setPermanent(true);
+    await settle();
+    void survey.setPermanent(false);
+    await settle();
+    open[1]!.end();
+    await settle();
+    expect([survey.checked, survey.goes]).toEqual([null, []]);
+    await survey.clean();
+    expect(clean).not.toHaveBeenCalled();
+    open[2]!.end();
+    await settle();
+    await survey.clean();
+    expect(clean.mock.calls[0]![0]).toBe("1/false");
+  });
+
+  it("drops the answer for the list before", async () => {
+    const { open, clean, over } = patient();
+    const survey = await scanned(over);
+    survey.toggle(kettle);
+    survey.toggle(lantern);
+    void survey.startReview();
+    await settle();
+    survey.back();
+    survey.toggle(kettle);
+    void survey.startReview();
+    await settle();
+    open[0]!.end();
+    await settle();
+    expect(survey.checked).toBeNull();
+    open[1]!.end();
+    await settle();
+    await survey.clean();
+    expect(clean.mock.calls[0]![0]).toBe("2/false");
+  });
+});
+
 it("goes straight down to where the drive gets interesting", async () => {
   const part = (name: string, path: string, size: number) => ({
     name,
