@@ -15,7 +15,7 @@
   const checks = $derived(new Map(survey.checked?.map((c) => [c.id, c])));
   const rows = $derived.by((): Row[] => {
     const list = reviewing
-      ? survey.picks.map((find) => ({ find, outcome: null as Outcome | null }))
+      ? survey.reviewed.map((find) => ({ find, outcome: null as Outcome | null }))
       : survey.outcomes.map((outcome) => ({ find: outcome.find, outcome }));
     return list.map(({ find, outcome }) => ({
       key: keyOf(find),
@@ -27,7 +27,9 @@
     }));
   });
 
-  const drive = $derived(survey.driveOf(survey.picks[0]?.path ?? survey.outcomes[0]?.find.path ?? ""));
+  const drive = $derived(
+    survey.driveOf((reviewing ? survey.reviewed[0]?.path : undefined) ?? survey.outcomes[0]?.find.path ?? ""),
+  );
   const forGood = $derived(
     survey.permanent ? survey.goes.filter((f) => f.level === "safe").reduce((sum, f) => sum + f.parts, 0) : 0,
   );

@@ -57,6 +57,8 @@ export class Survey {
   cursor = $state<string | null>(null);
 
   permanent = $state(false);
+  /** The list that is under review. It never changes; another pick ends the review instead. */
+  reviewed = $state.raw<Find[]>([]);
   checked = $state.raw<Checked[] | null>(null);
   outcomes = $state<Outcome[]>([]);
   private token = "";
@@ -197,20 +199,32 @@ export class Survey {
     if (folder) await this.scan([folder]);
   }
 
+  /** The picks are about to change, so what was reviewed is no longer what is picked. */
+  private changing(): boolean {
+    if (this.busy) return false;
+    if (this.step === "review") this.back();
+    return true;
+  }
+
   toggle(find: Find) {
-    if (this.busy) return;
+    if (!this.changing()) return;
     const key = keyOf(find);
     if (!this.picked.delete(key)) this.picked.add(key);
   }
 
   /** Picks all of a level that are shown, or lets go of them when all are picked. */
   toggleAll(level: "safe" | "check") {
+    if (!this.changing()) return;
     const keys = this.shown.filter((f) => f.level === level).map(keyOf);
     const all = keys.every((key) => this.picked.has(key));
     for (const key of keys) {
       if (all) this.picked.delete(key);
       else this.picked.add(key);
     }
+  }
+
+  letGo() {
+    if (this.changing()) this.picked.clear();
   }
 
   move(by: number) {
@@ -226,6 +240,7 @@ export class Survey {
     this.view = "log";
     this.step = "review";
     this.permanent = false;
+    this.reviewed = this.picks;
     await this.check();
   }
 
@@ -241,7 +256,7 @@ export class Survey {
     this.error = "";
     this.dropReview();
     const turn = this.turn;
-    const ids = this.picks.map((f) => f.id);
+    const ids = this.reviewed.map((f) => f.id);
     try {
       const { token, items } = await this.engine.review(ids, this.permanent);
       if (turn !== this.turn) return;
@@ -260,7 +275,7 @@ export class Survey {
 
   readonly goes = $derived.by(() => {
     const fine = new Set(this.checked?.filter((c) => !c.why).map((c) => c.id));
-    return this.picks.filter((f) => fine.has(f.id));
+    return this.reviewed.filter((f) => fine.has(f.id));
   });
   readonly goesSize = $derived(this.goes.reduce((sum, f) => sum + f.size, 0));
 
@@ -333,6 +348,8 @@ export class Survey {
   async explore(root: string) {
     if (this.busy) return;
     this.busy = true;
+    if (this.step === "review") this.step = "log";
+    this.dropReview();
     this.view = "drive";
     this.error = "";
     this.columns = [];

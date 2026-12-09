@@ -15,7 +15,7 @@
   <!-- The pan itself: what is picked has already slid into it. -->
   <div class="scoop"><Swatch {pieces} width={wide} height={40} {theme} framed={false} /></div>
   <p aria-live="polite"><b>{size(survey.pickedSize)}</b> {things(parts)} in the pan</p>
-  <button class="link" onclick={() => survey.picked.clear()}>Empty the pan</button>
+  <button class="link" onclick={() => survey.letGo()}>Empty the pan</button>
   <button class="act" onclick={() => survey.startReview()}>Review before it goes</button>
 </div>
 

@@ -272,6 +272,23 @@ describe("a review stands for exactly what is on the screen", () => {
     await survey.clean();
     expect(clean.mock.calls[0]![0]).toBe("2/false");
   });
+
+  it("ends when something is picked or let go of elsewhere", async () => {
+    const survey = await scanned();
+    for (const change of [
+      () => survey.toggle(lantern),
+      () => survey.toggleAll("check"),
+      () => survey.letGo(),
+    ]) {
+      if (!survey.picked.size) survey.toggle(kettle);
+      await survey.startReview();
+      expect(survey.goes.length).toBeGreaterThan(0);
+      change();
+      expect([survey.step, survey.goes]).toEqual(["log", []]);
+      await survey.clean();
+      expect(survey.step).toBe("log");
+    }
+  });
 });
 
 it("goes straight down to where the drive gets interesting", async () => {
