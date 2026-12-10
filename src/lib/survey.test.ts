@@ -209,7 +209,7 @@ describe("cleaning", () => {
   });
 });
 
-/** An engine whose reviews end when the test says so. */
+/** An engine whose reviews end when the test says so. It is stopped the way the real one is. */
 function patient() {
   const open: { ids: number[]; permanent: boolean; end: () => void }[] = [];
   const clean = vi.fn(async (_token: string) => undefined);
@@ -242,6 +242,8 @@ describe("a review stands for exactly what is on the screen", () => {
     await settle();
     void survey.setPermanent(false);
     await settle();
+    // The engine looks at one thing at a time, so the new question waits for the old answer.
+    expect(open).toHaveLength(2);
     open[1]!.end();
     await settle();
     expect([survey.checked, survey.goes]).toEqual([null, []]);
@@ -288,6 +290,21 @@ describe("a review stands for exactly what is on the screen", () => {
       await survey.clean();
       expect(survey.step).toBe("log");
     }
+  });
+
+  it("does not start a scan before the engine has let go of it", async () => {
+    const { open, over } = patient();
+    const scan = vi.fn(engine().scan);
+    const survey = await scanned({ ...over, scan });
+    survey.toggle(kettle);
+    void survey.startReview();
+    await settle();
+    const again = survey.scan();
+    await settle();
+    expect(scan).toHaveBeenCalledTimes(1);
+    open[0]!.end();
+    await again;
+    expect(scan).toHaveBeenCalledTimes(2);
   });
 });
 

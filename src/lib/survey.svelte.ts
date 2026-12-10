@@ -64,6 +64,8 @@ export class Survey {
   private token = "";
   /** Counts the reviews: only the newest one may answer. */
   private turn = 0;
+  /** Settles when the engine has let go of the last review. */
+  private looking: Promise<unknown> | null = null;
 
   constructor(private engine: Engine) {}
 
@@ -142,7 +144,7 @@ export class Survey {
   async scan(roots: string[] = this.roots) {
     if (this.busy) return;
     this.busy = true;
-    this.dropReview();
+    await this.dropReview();
     this.roots = roots;
     this.error = "";
     this.view = "log";
@@ -244,26 +246,41 @@ export class Survey {
     await this.check();
   }
 
-  /** Forgets the last review; an answer that is still on its way counts for nothing. */
-  private dropReview() {
+  /** Forgets the last review and waits until the engine has let go of it. */
+  private async dropReview() {
     this.turn++;
     this.token = "";
     this.checked = null;
+    if (!this.looking) return;
+    await this.engine.stop();
+    await this.looking;
   }
 
   /** Looks at every picked thing again. Only what this round allows can be cleaned. */
   private async check() {
     this.error = "";
-    this.dropReview();
+    const dropped = this.dropReview();
     const turn = this.turn;
-    const ids = this.reviewed.map((f) => f.id);
+    await dropped;
+    if (turn !== this.turn) return;
+    const review = this.engine.review(
+      this.reviewed.map((f) => f.id),
+      this.permanent,
+    );
+    const looking = review.then(
+      () => undefined,
+      () => undefined,
+    );
+    this.looking = looking;
     try {
-      const { token, items } = await this.engine.review(ids, this.permanent);
+      const { token, items } = await review;
       if (turn !== this.turn) return;
       this.token = token;
       this.checked = items;
     } catch (error) {
       if (turn === this.turn) this.error = say(error);
+    } finally {
+      if (this.looking === looking) this.looking = null;
     }
   }
 
@@ -283,7 +300,7 @@ export class Survey {
     if (this.step !== "review") return;
     this.step = "log";
     this.error = "";
-    this.dropReview();
+    void this.dropReview();
   }
 
   async clean() {
@@ -349,7 +366,7 @@ export class Survey {
     if (this.busy) return;
     this.busy = true;
     if (this.step === "review") this.step = "log";
-    this.dropReview();
+    await this.dropReview();
     this.view = "drive";
     this.error = "";
     this.columns = [];

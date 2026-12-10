@@ -126,6 +126,12 @@ impl Examiner {
             .unwrap_or_else(|| left(rule, path, "stopped"))
     }
 
+    /// As `examine`, but None as soon as the flag is set.
+    pub fn examine_until(&self, rule: &'static Rule, path: &str, cancel: &AtomicBool) -> Option<Answer> {
+        let look = Look::new(&*self.disk, path);
+        self.watched(rule, path, &look, &Watch::new(cancel))
+    }
+
     /// None when cancelled.
     pub(crate) fn watched(
         &self,

@@ -255,7 +255,8 @@ pub fn look_again(session: &Session, ids: &[u32], permanent: bool) -> Answered<R
         let mut why = String::new();
         let mut fine = Vec::new();
         for find in row.finds {
-            match changed(&find, examiner.examine(find.rule, &find.path)) {
+            let now = examiner.examine_until(find.rule, &find.path, &session.cancel);
+            match changed(&find, now.ok_or("You stopped the review.")?) {
                 None => fine.push(find),
                 Some(reason) => why = reason,
             }
@@ -754,6 +755,12 @@ mod tests {
         drop(session.busy());
         session.begin().unwrap();
         assert_eq!(scan_again(&session).0.len(), finds.len());
+        session.stop();
+        assert!(
+            look_again(&session, &ids, false).is_err(),
+            "a review can be stopped"
+        );
+        assert!(session.state().pending.is_none());
     }
 
     #[test]
