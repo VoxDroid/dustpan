@@ -18,7 +18,8 @@ export async function connect(): Promise<Engine> {
     explore: (root, on) => invoke<Folder>("explore", { root, events: listen(on) }),
     folder: (path) => invoke<Folder>("folder", { path }),
     review: (ids, permanent) => invoke<Review>("review", { ids, permanent }),
-    clean: (token, on) => invoke("clean", { token, events: listen<CleanEvent>(on) }),
+    clean: (token, ids, permanent, on) =>
+      invoke("clean", { token, ids, permanent, events: listen<CleanEvent>(on) }),
     stop: () => invoke("stop"),
     reveal: (id) => invoke("reveal", { id }),
     openBin: () => invoke("open_bin"),

@@ -167,7 +167,7 @@ export function mockEngine(): Engine {
         }),
       };
     },
-    async clean(_token, on) {
+    async clean(_token, _ids, _permanent, on) {
       stop = false;
       for (const id of chosen) {
         const find = finds.find((f) => f.id === id)!;

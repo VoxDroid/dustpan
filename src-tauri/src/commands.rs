@@ -288,20 +288,39 @@ fn changed(find: &dustpan_core::Find, now: Answer) -> Option<String> {
 }
 
 #[tauri::command]
-pub async fn clean(app: AppHandle, token: String, events: Channel<CleanEvent>) -> Answered<()> {
+pub async fn clean(
+    app: AppHandle,
+    token: String,
+    ids: Vec<u32>,
+    permanent: bool,
+    events: Channel<CleanEvent>,
+) -> Answered<()> {
     away(app, move |session| {
-        clean_up(session, &token, &|event| {
+        clean_up(session, &token, &ids, permanent, &|event| {
             drop(events.send(event));
         })
     })
     .await
 }
 
-pub fn clean_up(session: &Session, token: &str, tell: &dyn Fn(CleanEvent)) -> Answered<()> {
-    let pending = session.state().pending.take_if(|pending| pending.token == token);
-    let Some(pending) = pending else {
-        return Err("This needs a new review first. Nothing was changed.".into());
-    };
+/// Cleans what a review allowed. `ids` and `permanent` are what the page shows: when that is
+/// not exactly what was reviewed, somebody would confirm one thing and get another.
+pub fn clean_up(
+    session: &Session,
+    token: &str,
+    ids: &[u32],
+    permanent: bool,
+    tell: &dyn Fn(CleanEvent),
+) -> Answered<()> {
+    let pending = session.state().pending.take();
+    let shown: HashSet<u32> = ids.iter().copied().collect();
+    let pending = pending
+        .filter(|pending| {
+            pending.token == token
+                && pending.permanent == permanent
+                && pending.items.iter().map(|(id, _)| *id).collect::<HashSet<_>>() == shown
+        })
+        .ok_or("This needs a new review first. Nothing was changed.")?;
     let examiner = session.computer.examiner()?;
     let cleaner = Cleaner::new(&examiner, &*session.computer.history, &*session.computer.hands);
     for (id, finds) in pending.items {
@@ -309,7 +328,7 @@ pub fn clean_up(session: &Session, token: &str, tell: &dyn Fn(CleanEvent)) -> An
             break;
         }
         tell(CleanEvent::Working { id });
-        let (outcomes, note) = match cleaner.clean(&finds, pending.permanent, &|_| (), &session.cancel) {
+        let (outcomes, note) = match cleaner.clean(&finds, permanent, &|_| (), &session.cancel) {
             Ok(outcomes) => (outcomes, String::new()),
             Err(stopped) => (stopped.outcomes, stopped.message),
         };
@@ -609,9 +628,17 @@ mod tests {
 
     type Results = Vec<(u32, bool, usize, String)>;
 
+    /// Cleans the way the page does when it shows the reviewed list.
     fn clean_all(session: &Session, token: &str) -> Answered<Results> {
+        let (ids, permanent) = session.state().pending.as_ref().map_or((Vec::new(), false), |p| {
+            (p.items.iter().map(|(id, _)| *id).collect(), p.permanent)
+        });
+        clean_these(session, token, &ids, permanent)
+    }
+
+    fn clean_these(session: &Session, token: &str, ids: &[u32], permanent: bool) -> Answered<Results> {
         let out = RefCell::new(Vec::new());
-        clean_up(session, token, &|event| {
+        clean_up(session, token, ids, permanent, &|event| {
             if let CleanEvent::Result {
                 id, done, text, gone, ..
             } = event
@@ -742,6 +769,20 @@ mod tests {
         assert!(session.begin().is_err());
         drop(busy);
         session.begin().unwrap();
+    }
+
+    #[test]
+    fn only_what_the_page_shows_is_cleaned() {
+        let (session, finds, _) = scanned();
+        let kettle = id(&finds, "kettle", "rust-target");
+        let tidepool = id(&finds, "tidepool", "rust-target");
+        let review = || look_again(&session, &[kettle, tidepool], true).unwrap().token;
+        // One was let go of, one is new, or the way was changed after the review.
+        assert!(clean_these(&session, &review(), &[tidepool], true).is_err());
+        let more = [kettle, tidepool, id(&finds, "lantern", "rust-target")];
+        assert!(clean_these(&session, &review(), &more, true).is_err());
+        assert!(clean_these(&session, &review(), &[kettle, tidepool], false).is_err());
+        assert_eq!(scan_again(&session).0.len(), finds.len());
     }
 
     #[test]

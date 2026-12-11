@@ -130,7 +130,8 @@ export interface Engine {
   ): Promise<Folder>;
   folder(path: string): Promise<Folder>;
   review(ids: number[], permanent: boolean): Promise<Review>;
-  clean(token: string, on: (event: CleanEvent) => void): Promise<void>;
+  /** `ids` and `permanent` are what is on the screen; the engine refuses when it reviewed something else. */
+  clean(token: string, ids: number[], permanent: boolean, on: (event: CleanEvent) => void): Promise<void>;
   /** Stops whatever is running. A cleaning finishes the line it is at. */
   stop(): Promise<void>;
   /** Shows a find in Explorer. */

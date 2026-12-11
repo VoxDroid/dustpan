@@ -321,7 +321,7 @@ export class Survey {
     const token = this.token;
     this.token = "";
     try {
-      await this.engine.clean(token, (event) => this.onClean(event, byId));
+      await this.engine.clean(token, [...byId.keys()], this.permanent, (event) => this.onClean(event, byId));
     } catch (error) {
       this.error = say(error);
     } finally {

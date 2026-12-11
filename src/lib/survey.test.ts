@@ -150,7 +150,7 @@ describe("cleaning", () => {
   });
 
   it("leaves out what the review turned down, and uses its token once", async () => {
-    const clean = vi.fn(async (_token: string, on: (e: CleanEvent) => void) => {
+    const clean = vi.fn(async (_t: string, _i: number[], _p: boolean, on: (e: CleanEvent) => void) => {
       on({ type: "working", id: 1 });
       on({ type: "result", id: 1, done: true, text: "", gone: 1, size: 600 });
       on({ type: "done", stopped: false, drives: [] });
@@ -172,6 +172,7 @@ describe("cleaning", () => {
     expect(survey.outcomes.map((o) => o.state)).toEqual(["gone"]);
     await survey.clean();
     expect(clean).toHaveBeenCalledTimes(1);
+    expect(clean.mock.calls[0]!.slice(0, 3)).toEqual(["t", [1], false]);
   });
 
   it("reviews again when the way it goes is changed", async () => {
@@ -184,7 +185,7 @@ describe("cleaning", () => {
 
   it("keeps what did not go, with the reason, and what was not reached", async () => {
     const survey = await scanned({
-      clean: async (_token, on) => {
+      clean: async (_token, _ids, _permanent, on) => {
         on({
           type: "result",
           id: 1,
@@ -212,7 +213,7 @@ describe("cleaning", () => {
 /** An engine whose reviews end when the test says so. It is stopped the way the real one is. */
 function patient() {
   const open: { ids: number[]; permanent: boolean; end: () => void }[] = [];
-  const clean = vi.fn(async (_token: string) => undefined);
+  const clean = vi.fn(async (_token: string, _ids: number[], _permanent: boolean) => undefined);
   const over: Partial<Engine> = {
     review: (ids, permanent) =>
       new Promise((ok) => {
@@ -252,7 +253,7 @@ describe("a review stands for exactly what is on the screen", () => {
     open[2]!.end();
     await settle();
     await survey.clean();
-    expect(clean.mock.calls[0]![0]).toBe("1/false");
+    expect(clean.mock.calls[0]!.slice(0, 3)).toEqual(["1/false", [1], false]);
   });
 
   it("drops the answer for the list before", async () => {
@@ -272,7 +273,7 @@ describe("a review stands for exactly what is on the screen", () => {
     open[1]!.end();
     await settle();
     await survey.clean();
-    expect(clean.mock.calls[0]![0]).toBe("2/false");
+    expect(clean.mock.calls[0]!.slice(0, 2)).toEqual(["2/false", [2]]);
   });
 
   it("ends when something is picked or let go of elsewhere", async () => {
