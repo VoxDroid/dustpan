@@ -221,8 +221,12 @@ pub enum Way {
 #[serde(rename_all = "camelCase")]
 pub struct Checked {
     pub id: u32,
+    /// Why it stays, or a part of it.
     pub why: String,
     pub goes: Way,
+    /// How many things of this line may go, and their size.
+    pub count: usize,
+    pub size: u64,
 }
 
 #[derive(Debug, Serialize)]

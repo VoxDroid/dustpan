@@ -290,11 +290,15 @@ export class Survey {
     await this.check();
   }
 
+  /** What the review allows, line by line; of some lines only a part. */
   readonly goes = $derived.by(() => {
-    const fine = new Set(this.checked?.filter((c) => !c.why).map((c) => c.id));
-    return this.reviewed.filter((f) => fine.has(f.id));
+    const allowed = new Map(this.checked?.filter((c) => c.count > 0).map((c) => [c.id, c]));
+    return this.reviewed.flatMap((find) => {
+      const checked = allowed.get(find.id);
+      return checked ? [{ find, count: checked.count, size: checked.size, goes: checked.goes }] : [];
+    });
   });
-  readonly goesSize = $derived(this.goes.reduce((sum, f) => sum + f.size, 0));
+  readonly goesSize = $derived(this.goes.reduce((sum, g) => sum + g.size, 0));
 
   back() {
     if (this.step !== "review") return;
@@ -305,7 +309,7 @@ export class Survey {
 
   async clean() {
     if (this.step !== "review" || !this.goes.length || this.busy || !this.token) return;
-    const outcomes = this.goes.map((find) => ({
+    const outcomes = this.goes.map(({ find }) => ({
       find,
       state: "waiting" as const,
       text: "",

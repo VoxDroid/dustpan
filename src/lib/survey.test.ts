@@ -16,6 +16,8 @@ const fine = (id: number, permanent = false): Checked => ({
   id,
   why: "",
   goes: permanent ? "delete" : "recycle",
+  count: 1,
+  size: [600, 200, 100][id - 1]!,
 });
 
 function engine(over: Partial<Engine> = {}): Engine {
@@ -158,14 +160,16 @@ describe("cleaning", () => {
     const survey = await scanned({
       review: async (ids) => ({
         token: "t",
-        items: ids.map((id) => (id === 2 ? { ...fine(id), why: "it changed after you saw it" } : fine(id))),
+        items: ids.map((id) =>
+          id === 2 ? { ...fine(id), why: "it changed after you saw it", count: 0, size: 0 } : fine(id),
+        ),
       }),
       clean,
     });
     survey.toggle(kettle);
     survey.toggle(lantern);
     await survey.startReview();
-    expect(survey.goes).toEqual([kettle]);
+    expect(survey.goes.map((g) => g.find)).toEqual([kettle]);
     await survey.clean();
     expect(survey.step).toBe("result");
     expect(survey.finds).toEqual([lantern, plotter]);
@@ -307,6 +311,18 @@ describe("a review stands for exactly what is on the screen", () => {
     await again;
     expect(scan).toHaveBeenCalledTimes(2);
   });
+});
+
+it("adds up only what of a line goes", async () => {
+  const survey = await scanned({
+    review: async () => ({
+      token: "t",
+      items: [{ id: 1, why: "it changed", goes: "recycle", count: 3, size: 500 }],
+    }),
+  });
+  survey.toggle(kettle);
+  await survey.startReview();
+  expect(survey.goesSize).toBe(500);
 });
 
 it("goes straight down to where the drive gets interesting", async () => {

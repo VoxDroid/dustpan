@@ -72,9 +72,12 @@ export type ScanEvent =
 
 export interface Checked {
   id: number;
-  /** Empty when it may go exactly as it was shown. */
+  /** Why it stays, or a part of it. Empty when it may go exactly as it was shown. */
   why: string;
   goes: "recycle" | "delete";
+  /** How many things of this line may go, and their size. */
+  count: number;
+  size: number;
 }
 
 export interface Review {

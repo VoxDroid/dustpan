@@ -261,11 +261,16 @@ pub fn look_again(session: &Session, ids: &[u32], permanent: bool) -> Answered<R
                 Some(reason) => why = reason,
             }
         }
+        items.push(Checked {
+            id,
+            why,
+            goes,
+            count: fine.len(),
+            size: fine.iter().map(|find| find.measure.size).sum(),
+        });
         if !fine.is_empty() {
-            why.clear();
             allowed.push((id, fine));
         }
-        items.push(Checked { id, why, goes });
     }
     let token = token();
     session.state().pending = Some(Pending {
@@ -783,6 +788,26 @@ mod tests {
         assert!(clean_these(&session, &review(), &more, true).is_err());
         assert!(clean_these(&session, &review(), &[kettle, tidepool], false).is_err());
         assert_eq!(scan_again(&session).0.len(), finds.len());
+    }
+
+    #[test]
+    fn a_line_says_how_much_of_it_goes() {
+        let (session, finds, _) = scanned();
+        let temp = finds.iter().find(|f| f.parts == 1204).unwrap().id;
+        // Two of them are not what they were any more.
+        let mut size = 0;
+        for find in &mut session.state().rows.get_mut(&temp).unwrap().finds[..2] {
+            size += find.measure.size;
+            find.measure.files += 1;
+        }
+        let review = look_again(&session, &[temp], false).unwrap();
+        let item = &review.items[0];
+        assert_eq!(
+            (item.count, item.why.as_str()),
+            (1202, "it changed after you saw it")
+        );
+        let whole = finds.iter().find(|f| f.id == temp).unwrap().size;
+        assert_eq!(item.size, whole - size);
     }
 
     #[test]

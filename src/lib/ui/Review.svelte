@@ -31,11 +31,11 @@
     survey.driveOf((reviewing ? survey.reviewed[0]?.path : undefined) ?? survey.outcomes[0]?.find.path ?? ""),
   );
   const forGood = $derived(
-    survey.permanent ? survey.goes.filter((f) => f.level === "safe").reduce((sum, f) => sum + f.parts, 0) : 0,
+    survey.goes.filter((g) => g.goes === "delete").reduce((sum, g) => sum + g.count, 0),
   );
-  const parts = $derived(survey.goes.reduce((sum, f) => sum + f.parts, 0));
-  const stays = $derived(survey.checked?.filter((c) => c.why).length ?? 0);
-  const looks = $derived(survey.goes.filter((f) => f.level === "check").length);
+  const parts = $derived(survey.goes.reduce((sum, g) => sum + g.count, 0));
+  const stays = $derived(survey.checked ? survey.reviewed.reduce((sum, f) => sum + f.parts, 0) - parts : 0);
+  const looks = $derived(survey.goes.some((g) => g.find.level === "check"));
   const gone = $derived(survey.outcomes.reduce((sum, o) => sum + o.size, 0));
   const kept = $derived(survey.outcomes.filter((o) => o.state === "stayed" || o.state === "part"));
   const working = $derived(survey.outcomes.find((o) => o.state === "working"));
@@ -56,10 +56,13 @@
       if (state === "part") return `${things(n)} gone. ${text}`;
       return `Stays: ${text}`;
     }
-    if (!row.checked) return "Looking again";
-    if (row.checked.why) return `Stays: ${row.checked.why}`;
+    if (!row.checked) return survey.checked ? "Stays: it is not in the list any more" : "Looking again";
+    const { why, count: goes, goes: way } = row.checked;
+    if (!goes) return `Stays: ${why}`;
+    const rest = row.find.parts - goes;
+    if (rest) return `${count(goes)} go, ${count(rest)} stay: ${why}`;
     if (!survey.permanent) return "As you saw it";
-    return row.checked.goes === "delete" ? "Goes for good" : "Goes to the bin";
+    return way === "delete" ? "Goes for good" : "Goes to the bin";
   };
 </script>
 

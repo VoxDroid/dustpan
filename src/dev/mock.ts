@@ -163,7 +163,7 @@ export function mockEngine(): Engine {
           const find = finds.find((f) => f.id === id)!;
           const why = find.name === "lantern" ? "it changed after you saw it" : "";
           const goes = permanent && find.level === "safe" ? "delete" : "recycle";
-          return { id, why, goes };
+          return { id, why, goes, count: why ? 0 : find.parts, size: why ? 0 : find.size };
         }),
       };
     },
