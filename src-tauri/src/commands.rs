@@ -566,7 +566,10 @@ pub fn reveal(session: State<Session>, id: u32) -> Answered<()> {
 }
 
 #[tauri::command]
-pub fn open_bin() -> Answered<()> {
+pub fn open_bin(session: State<Session>) -> Answered<()> {
+    if session.computer.demo {
+        return Err("This computer is made up, and so is its Recycle Bin.".into());
+    }
     dustpan_core::open_recycle_bin().map_err(|error| dustpan_core::strerror(&error))
 }
 
