@@ -154,7 +154,7 @@ describe("cleaning", () => {
   it("leaves out what the review turned down, and uses its token once", async () => {
     const clean = vi.fn(async (_t: string, _i: number[], _p: boolean, on: (e: CleanEvent) => void) => {
       on({ type: "working", id: 1 });
-      on({ type: "result", id: 1, done: true, text: "", gone: 1, size: 600 });
+      on({ type: "result", id: 1, done: true, text: "", gone: 1, size: 600, left: null });
       on({ type: "done", stopped: false, drives: [] });
     });
     const survey = await scanned({
@@ -197,6 +197,8 @@ describe("cleaning", () => {
           text: "in use",
           gone: 0,
           size: 0,
+
+          left: kettle,
         });
         on({ type: "done", stopped: true, drives: [] });
       },
@@ -313,16 +315,23 @@ describe("a review stands for exactly what is on the screen", () => {
   });
 });
 
-it("adds up only what of a line goes", async () => {
+it("shows what is left of a line", async () => {
+  const many = find(1, "many", 600, { parts: 5 });
+  const left = { ...many, parts: 2, size: 100 };
   const survey = await scanned({
     review: async () => ({
       token: "t",
       items: [{ id: 1, why: "it changed", goes: "recycle", count: 3, size: 500 }],
     }),
+    clean: async (_token, _ids, _permanent, on) =>
+      on({ type: "result", id: 1, done: false, text: "", gone: 3, size: 500, left }),
   });
   survey.toggle(kettle);
   await survey.startReview();
   expect(survey.goesSize).toBe(500);
+  await survey.clean();
+  expect(survey.finds.find((f) => f.id === 1)).toEqual(left);
+  expect(survey.outcomes[0]!.state).toBe("part");
 });
 
 it("goes straight down to where the drive gets interesting", async () => {

@@ -95,6 +95,8 @@ export type CleanEvent =
       text: string;
       gone: number;
       size: number;
+      /** The line as it is now, unless nothing of it is left. */
+      left: Find | null;
     }
   | { type: "done"; stopped: boolean; drives: Drive[] };
 

@@ -149,7 +149,11 @@ pub fn look_through(session: &Session, roots: Vec<String>, tell: &dyn Fn(ScanEve
         .map(|(&id, row)| Find::new(id, row, &base))
         .collect();
     finds.sort_by_key(|f| f.id);
-    session.state().rows = numbered;
+    {
+        let mut state = session.state();
+        state.rows = numbered;
+        state.base = base;
+    }
     let seconds = started.elapsed().as_secs_f64();
     tell(ScanEvent::Done {
         finds,
@@ -344,14 +348,14 @@ pub fn clean_up(
             .filter(|(_, gone)| **gone)
             .map(|(f, _)| f.measure.size)
             .sum();
-        let count = gone.iter().filter(|gone| **gone).count();
-        forget(session, id, &finds, &gone);
+        let left = forget(session, id, &finds, &gone);
         tell(CleanEvent::Result {
             id,
-            done: count == finds.len(),
+            done: left.is_none(),
             text: describe(&outcomes, finds.len(), &note),
-            gone: count,
+            gone: gone.iter().filter(|gone| **gone).count(),
             size,
+            left,
         });
     }
     tell(CleanEvent::Done {
@@ -386,8 +390,8 @@ fn describe(outcomes: &[Outcome], wanted: usize, note: &str) -> String {
     }
 }
 
-/// Takes what is gone out of the list.
-fn forget(session: &Session, id: u32, finds: &[dustpan_core::Find], gone: &[bool]) {
+/// Takes what is gone out of the list. Returns what is left of the line.
+fn forget(session: &Session, id: u32, finds: &[dustpan_core::Find], gone: &[bool]) -> Option<Box<Find>> {
     let gone: HashSet<&str> = finds
         .iter()
         .zip(gone)
@@ -395,13 +399,13 @@ fn forget(session: &Session, id: u32, finds: &[dustpan_core::Find], gone: &[bool
         .map(|(f, _)| f.path.as_str())
         .collect();
     let mut state = session.state();
-    let Some(row) = state.rows.get_mut(&id) else {
-        return;
-    };
+    let row = state.rows.get_mut(&id)?;
     row.finds.retain(|find| !gone.contains(find.path.as_str()));
     if row.finds.is_empty() {
         state.rows.remove(&id);
+        return None;
     }
+    Some(Box::new(Find::new(id, &state.rows[&id], &state.base)))
 }
 
 #[tauri::command]
@@ -808,6 +812,14 @@ mod tests {
         );
         let whole = finds.iter().find(|f| f.id == temp).unwrap().size;
         assert_eq!(item.size, whole - size);
+        let end = RefCell::new(None);
+        clean_up(&session, &review.token, &[temp], false, &|event| {
+            if let CleanEvent::Result { done, gone, left, .. } = event {
+                *end.borrow_mut() = Some((done, gone, left.unwrap().parts));
+            }
+        })
+        .unwrap();
+        assert_eq!(end.into_inner(), Some((false, 1202, 2)));
     }
 
     #[test]

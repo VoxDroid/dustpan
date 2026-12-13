@@ -23,6 +23,8 @@ pub struct Pending {
 #[derive(Default)]
 pub struct State {
     pub rows: HashMap<u32, Row>,
+    /// The folder that was looked in; places are said from there.
+    pub base: String,
     pub pending: Option<Pending>,
     pub tree: Option<Tree>,
 }

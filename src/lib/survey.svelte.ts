@@ -324,8 +324,11 @@ export class Survey {
     this.error = "";
     const token = this.token;
     this.token = "";
+    const now = new Map(this.finds.map((f) => [f.id, f]));
     try {
-      await this.engine.clean(token, [...byId.keys()], this.permanent, (event) => this.onClean(event, byId));
+      await this.engine.clean(token, [...byId.keys()], this.permanent, (event) =>
+        this.onClean(event, byId, now),
+      );
     } catch (error) {
       this.error = say(error);
     } finally {
@@ -335,15 +338,15 @@ export class Survey {
           o.text ||= "It was not its turn yet.";
         }
       }
-      const gone = new Set(this.outcomes.filter((o) => o.state === "gone").map((o) => keyOf(o.find)));
-      this.finds = this.finds.filter((f) => !gone.has(keyOf(f)));
-      for (const key of gone) this.picked.delete(key);
+      this.finds = [...now.values()];
+      const there = new Set(this.finds.map(keyOf));
+      for (const key of [...this.picked]) if (!there.has(key)) this.picked.delete(key);
       this.busy = false;
       this.step = "result";
     }
   }
 
-  private onClean(event: CleanEvent, byId: Map<number, Outcome>) {
+  private onClean(event: CleanEvent, byId: Map<number, Outcome>, now: Map<number, Find>) {
     if (event.type === "done") {
       this.stopped = event.stopped;
       if (this.overview) this.overview.drives = event.drives;
@@ -357,6 +360,8 @@ export class Survey {
       outcome.text = event.text;
       outcome.gone = event.gone;
       outcome.size = event.size;
+      if (event.left) now.set(event.id, event.left);
+      else now.delete(event.id);
     }
   }
 

@@ -248,6 +248,8 @@ pub enum CleanEvent {
         text: String,
         gone: usize,
         size: u64,
+        /// The line as it is now, unless nothing of it is left.
+        left: Option<Box<Find>>,
     },
     Done {
         stopped: bool,
