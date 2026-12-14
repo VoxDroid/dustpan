@@ -334,6 +334,20 @@ it("shows what is left of a line", async () => {
   expect(survey.outcomes[0]!.state).toBe("part");
 });
 
+it("never hides that something else was cleaned, or that it broke", async () => {
+  const survey = await scanned({
+    clean: async (_token, _ids, _permanent, on) => {
+      on({ type: "result", id: 3, done: true, text: "", gone: 1, size: 100, left: null });
+      on({ type: "working", id: 1 });
+    },
+  });
+  survey.toggle(kettle);
+  await survey.startReview();
+  await survey.clean();
+  expect(survey.error).toContain("not in this list");
+  expect(survey.outcomes[0]!.text).toContain("in the middle");
+});
+
 it("goes straight down to where the drive gets interesting", async () => {
   const part = (name: string, path: string, size: number) => ({
     name,

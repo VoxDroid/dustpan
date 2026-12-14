@@ -82,7 +82,9 @@
         <p>
           {survey.stopped ? "You stopped it. " : ""}{kept.length
             ? `${things(kept.length)} stayed, with the reason next to it.`
-            : "Everything went as planned."}
+            : survey.error
+              ? ""
+              : "Everything went as planned."}
         </p>
       {/if}
     </div>
@@ -207,6 +209,7 @@
             ? "The space is free."
             : "Nothing was moved."}
       </p>
+      {#if survey.error}<p class="error" role="alert">{survey.error}</p>{/if}
       {#if kept.length}
         <h3>What to do about the rest</h3>
         <p class="tip">
@@ -216,7 +219,9 @@
       {/if}
       <div class="acts">
         {#if recycled.length}<button class="act" onclick={survey.openBin}>Open the Recycle Bin</button>{/if}
-        <button class="quiet" onclick={() => (survey.step = "log")}> Back to the list </button>
+        <button class="quiet" onclick={() => ((survey.step = "log"), (survey.error = ""))}>
+          Back to the list
+        </button>
       </div>
     {/if}
   </aside>

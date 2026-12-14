@@ -39,7 +39,7 @@ async fn away<T: Send + 'static>(
         work(&session)
     })
     .await
-    .map_err(|_| "Something went wrong inside dustpan. Nothing was changed after that.".to_string())?
+    .map_err(|_| "Something went wrong inside dustpan. Look again before you go on.".to_string())?
 }
 
 #[tauri::command]

@@ -333,7 +333,10 @@ export class Survey {
       this.error = say(error);
     } finally {
       for (const o of this.outcomes) {
-        if (o.state === "waiting" || o.state === "working") {
+        if (o.state === "working") {
+          o.state = "stayed";
+          o.text = "It ended in the middle of this one. Look again to see what is there.";
+        } else if (o.state === "waiting") {
           o.state = "stayed";
           o.text ||= "It was not its turn yet.";
         }
@@ -353,7 +356,12 @@ export class Survey {
       return;
     }
     const outcome = byId.get(event.id);
-    if (!outcome) return;
+    if (!outcome) {
+      // Cannot happen; if it ever does, nobody may miss it.
+      this.error =
+        "Something was cleaned that was not in this list. Look again, and look in the Recycle Bin.";
+      return;
+    }
     if (event.type === "working") outcome.state = "working";
     else {
       outcome.state = event.done ? "gone" : event.gone ? "part" : "stayed";
@@ -407,7 +415,13 @@ export class Survey {
   // ---- small things
 
   reveal = (find: Find) => void this.engine.reveal(find.id);
-  openBin = () => void this.engine.openBin();
+  openBin = async () => {
+    try {
+      await this.engine.openBin();
+    } catch (error) {
+      this.error = say(error);
+    }
+  };
   openSource = (url: string) => void this.engine.openSource(url);
 
   driveOf(path: string): Drive | undefined {
