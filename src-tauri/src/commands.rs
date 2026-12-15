@@ -1,6 +1,7 @@
 //! What the window can ask for.
 
 use std::collections::{HashMap, HashSet};
+use std::sync::atomic::AtomicBool;
 use std::time::Instant;
 
 use dustpan_core::biggest::{self, NodeView, Tree, TreeError};
@@ -31,8 +32,16 @@ async fn away<T: Send + 'static>(
     app: AppHandle,
     work: impl FnOnce(&Session) -> Answered<T> + Send + 'static,
 ) -> Answered<T> {
+    run(app, false, work).await
+}
+
+async fn run<T: Send + 'static>(
+    app: AppHandle,
+    cleaning: bool,
+    work: impl FnOnce(&Session) -> Answered<T> + Send + 'static,
+) -> Answered<T> {
     // Begun here and not on the other thread, so that a stop pressed right after counts.
-    app.state::<Session>().begin()?;
+    app.state::<Session>().begin(cleaning)?;
     tauri::async_runtime::spawn_blocking(move || {
         let session = app.state::<Session>();
         let _busy = session.busy();
@@ -304,7 +313,7 @@ pub async fn clean(
     permanent: bool,
     events: Channel<CleanEvent>,
 ) -> Answered<()> {
-    away(app, move |session| {
+    run(app, true, move |session| {
         clean_up(session, &token, &ids, permanent, &|event| {
             drop(events.send(event));
         })
@@ -332,12 +341,14 @@ pub fn clean_up(
         .ok_or("This needs a new review first. Nothing was changed.")?;
     let examiner = session.computer.examiner()?;
     let cleaner = Cleaner::new(&examiner, &*session.computer.history, &*session.computer.hands);
+    // A stop is only looked at between two lines, so that nothing is left half-way.
+    let never = AtomicBool::new(false);
     for (id, finds) in pending.items {
         if session.stopped() {
             break;
         }
         tell(CleanEvent::Working { id });
-        let (outcomes, note) = match cleaner.clean(&finds, permanent, &|_| (), &session.cancel) {
+        let (outcomes, note) = match cleaner.clean(&finds, permanent, &|_| (), &never) {
             Ok(outcomes) => (outcomes, String::new()),
             Err(stopped) => (stopped.outcomes, stopped.message),
         };
@@ -776,11 +787,11 @@ mod tests {
     #[test]
     fn one_job_at_a_time() {
         let session = Session::new(Computer::made_up(false));
-        session.begin().unwrap();
+        session.begin(false).unwrap();
         let busy = session.busy();
-        assert!(session.begin().is_err());
+        assert!(session.begin(false).is_err());
         drop(busy);
-        session.begin().unwrap();
+        session.begin(false).unwrap();
     }
 
     #[test]
@@ -830,11 +841,11 @@ mod tests {
         let (session, finds, _) = scanned();
         let ids = [id(&finds, "kettle", "rust-target")];
         let review = look_again(&session, &ids, false).unwrap();
-        session.begin().unwrap();
+        session.begin(true).unwrap();
         session.stop();
         assert_eq!(clean_all(&session, &review.token).unwrap(), []);
         drop(session.busy());
-        session.begin().unwrap();
+        session.begin(false).unwrap();
         assert_eq!(scan_again(&session).0.len(), finds.len());
         session.stop();
         assert!(
@@ -842,6 +853,28 @@ mod tests {
             "a review can be stopped"
         );
         assert!(session.state().pending.is_none());
+    }
+
+    #[test]
+    fn a_stop_lets_the_one_that_is_going_go() {
+        let (session, finds, _) = scanned();
+        let ids = [
+            id(&finds, "kettle", "rust-target"),
+            id(&finds, "tidepool", "rust-target"),
+        ];
+        let review = look_again(&session, &ids, true).unwrap();
+        session.begin(true).unwrap();
+        let out = RefCell::new(Vec::new());
+        clean_up(&session, &review.token, &ids, true, &|event| match event {
+            CleanEvent::Working { .. } => {}
+            CleanEvent::Result { id, done, .. } => {
+                out.borrow_mut().push((id, done));
+                session.stop();
+            }
+            CleanEvent::Done { stopped, .. } => assert!(stopped),
+        })
+        .unwrap();
+        assert_eq!(out.into_inner(), [(ids[0], true)]);
     }
 
     #[test]

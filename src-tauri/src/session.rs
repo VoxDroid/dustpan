@@ -32,7 +32,10 @@ pub struct State {
 pub struct Session {
     pub computer: Computer,
     pub cancel: AtomicBool,
+    /// Stops a cleaning too, but only between two lines. What is under way is finished.
+    halt: AtomicBool,
     busy: AtomicBool,
+    cleaning: AtomicBool,
     state: Mutex<State>,
 }
 
@@ -41,6 +44,7 @@ pub struct Busy<'a>(&'a Session);
 
 impl Drop for Busy<'_> {
     fn drop(&mut self) {
+        self.0.cleaning.store(false, Ordering::SeqCst);
         self.0.busy.store(false, Ordering::SeqCst);
     }
 }
@@ -50,7 +54,9 @@ impl Session {
         Session {
             computer,
             cancel: AtomicBool::new(false),
+            halt: AtomicBool::new(false),
             busy: AtomicBool::new(false),
+            cleaning: AtomicBool::new(false),
             state: Mutex::default(),
         }
     }
@@ -60,11 +66,13 @@ impl Session {
     }
 
     /// Begins a job, unless one is running. From here on `stop` is meant for this one.
-    pub fn begin(&self) -> Result<(), String> {
+    pub fn begin(&self, cleaning: bool) -> Result<(), String> {
         if self.busy.swap(true, Ordering::SeqCst) {
             return Err("Dustpan is still busy with something else.".into());
         }
         self.cancel.store(false, Ordering::SeqCst);
+        self.halt.store(false, Ordering::SeqCst);
+        self.cleaning.store(cleaning, Ordering::SeqCst);
         Ok(())
     }
 
@@ -74,11 +82,15 @@ impl Session {
     }
 
     pub fn stop(&self) {
-        self.cancel.store(true, Ordering::SeqCst);
+        if self.cleaning.load(Ordering::SeqCst) {
+            self.halt.store(true, Ordering::SeqCst);
+        } else {
+            self.cancel.store(true, Ordering::SeqCst);
+        }
     }
 
     pub fn stopped(&self) -> bool {
-        self.cancel.load(Ordering::SeqCst)
+        self.cancel.load(Ordering::SeqCst) || self.halt.load(Ordering::SeqCst)
     }
 }
 
