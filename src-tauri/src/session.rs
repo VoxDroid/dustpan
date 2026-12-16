@@ -5,7 +5,7 @@
 
 use std::collections::HashMap;
 use std::hash::{BuildHasher, RandomState};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use dustpan_core::biggest::Tree;
@@ -38,6 +38,8 @@ pub struct Session {
     cleaning: AtomicBool,
     closing: AtomicBool,
     state: Mutex<State>,
+    /// The page numbers its jobs, so that a stop is only ever for its own.
+    job: AtomicU32,
 }
 
 /// Nothing else can begin until this is dropped.
@@ -59,6 +61,7 @@ impl Session {
             busy: AtomicBool::new(false),
             cleaning: AtomicBool::new(false),
             closing: AtomicBool::new(false),
+            job: AtomicU32::new(0),
             state: Mutex::default(),
         }
     }
@@ -67,14 +70,15 @@ impl Session {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// Begins a job, unless one is running. From here on `stop` is meant for this one.
-    pub fn begin(&self, cleaning: bool) -> Result<(), String> {
+    /// Begins a job, unless one is running. From here on `stop` with its number is meant for it.
+    pub fn begin(&self, job: u32, cleaning: bool) -> Result<(), String> {
         if self.busy.swap(true, Ordering::SeqCst) {
             return Err("Dustpan is still busy with something else.".into());
         }
         self.cancel.store(false, Ordering::SeqCst);
         self.halt.store(false, Ordering::SeqCst);
         self.cleaning.store(cleaning, Ordering::SeqCst);
+        self.job.store(job, Ordering::SeqCst);
         Ok(())
     }
 
@@ -83,7 +87,14 @@ impl Session {
         Busy(self)
     }
 
-    pub fn stop(&self) {
+    /// Stops this job while it is the latest one, and never a later one.
+    pub fn stop(&self, job: u32) {
+        if self.job.load(Ordering::SeqCst) == job {
+            self.halt_now();
+        }
+    }
+
+    fn halt_now(&self) {
         if self.cleaning.load(Ordering::SeqCst) {
             self.halt.store(true, Ordering::SeqCst);
         } else {
@@ -101,7 +112,7 @@ impl Session {
         // In this order, so that the end of the cleaning cannot slip in between unseen.
         self.closing.store(true, Ordering::SeqCst);
         if self.cleaning.load(Ordering::SeqCst) {
-            self.stop();
+            self.halt_now();
             return false;
         }
         true

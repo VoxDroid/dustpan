@@ -13,16 +13,18 @@ export async function connect(): Promise<Engine> {
     channel.onmessage = on;
     return channel;
   };
+  // The jobs have numbers, so that a stop finds its own even when it gets there first.
+  let job = 0;
   return {
     overview: () => invoke<Overview>("overview"),
-    scan: (roots, on) => invoke("scan", { roots, events: listen<ScanEvent>(on) }),
-    explore: (root, on) => invoke<Folder>("explore", { root, events: listen(on) }),
+    scan: (roots, on) => invoke("scan", { job: ++job, roots, events: listen<ScanEvent>(on) }),
+    explore: (root, on) => invoke<Folder>("explore", { job: ++job, root, events: listen(on) }),
     folder: (path) => invoke<Folder>("folder", { path }),
-    review: (ids, permanent) => invoke<Review>("review", { ids, permanent }),
+    review: (ids, permanent) => invoke<Review>("review", { job: ++job, ids, permanent }),
     clean: (token, ids, permanent, on) =>
-      invoke("clean", { token, ids, permanent, events: listen<CleanEvent>(on) }),
+      invoke("clean", { job: ++job, token, ids, permanent, events: listen<CleanEvent>(on) }),
     onClosing: (tell) => void onEvent("closing", tell),
-    stop: () => invoke("stop"),
+    stop: () => invoke("stop", { job }),
     reveal: (id) => invoke("reveal", { id }),
     openBin: () => invoke("open_bin"),
     openSource: (url) => invoke("open_source", { url }),

@@ -31,18 +31,20 @@ const MOST_LEFT: usize = 40;
 /// Runs something long away from the threads of the window, one job at a time.
 async fn away<T: Send + 'static>(
     app: AppHandle,
+    job: u32,
     work: impl FnOnce(&Session) -> Answered<T> + Send + 'static,
 ) -> Answered<T> {
-    run(app, false, work).await
+    run(app, job, false, work).await
 }
 
 async fn run<T: Send + 'static>(
     app: AppHandle,
+    job: u32,
     cleaning: bool,
     work: impl FnOnce(&Session) -> Answered<T> + Send + 'static,
 ) -> Answered<T> {
     // Begun here and not on the other thread, so that a stop pressed right after counts.
-    app.state::<Session>().begin(cleaning)?;
+    app.state::<Session>().begin(job, cleaning)?;
     tauri::async_runtime::spawn_blocking(move || {
         let session = app.state::<Session>();
         let busy = session.busy();
@@ -77,8 +79,8 @@ pub fn overview(window: WebviewWindow, session: State<Session>) -> Overview {
 }
 
 #[tauri::command]
-pub async fn scan(app: AppHandle, roots: Vec<String>, events: Channel<ScanEvent>) -> Answered<()> {
-    away(app, move |session| {
+pub async fn scan(app: AppHandle, job: u32, roots: Vec<String>, events: Channel<ScanEvent>) -> Answered<()> {
+    away(app, job, move |session| {
         look_through(session, roots, &|event| drop(events.send(event)))
     })
     .await
@@ -251,8 +253,8 @@ fn left(answers: &[Answer], base: &str) -> Vec<Left> {
 }
 
 #[tauri::command]
-pub async fn review(app: AppHandle, ids: Vec<u32>, permanent: bool) -> Answered<Review> {
-    away(app, move |session| look_again(session, &ids, permanent)).await
+pub async fn review(app: AppHandle, job: u32, ids: Vec<u32>, permanent: bool) -> Answered<Review> {
+    away(app, job, move |session| look_again(session, &ids, permanent)).await
 }
 
 pub fn look_again(session: &Session, ids: &[u32], permanent: bool) -> Answered<Review> {
@@ -315,12 +317,13 @@ fn changed(find: &dustpan_core::Find, now: Answer) -> Option<String> {
 #[tauri::command]
 pub async fn clean(
     app: AppHandle,
+    job: u32,
     token: String,
     ids: Vec<u32>,
     permanent: bool,
     events: Channel<CleanEvent>,
 ) -> Answered<()> {
-    run(app, true, move |session| {
+    run(app, job, true, move |session| {
         clean_up(session, &token, &ids, permanent, &|event| {
             drop(events.send(event));
         })
@@ -427,13 +430,13 @@ fn forget(session: &Session, id: u32, finds: &[dustpan_core::Find], gone: &[bool
 }
 
 #[tauri::command]
-pub fn stop(session: State<Session>) {
-    session.stop();
+pub fn stop(session: State<Session>, job: u32) {
+    session.stop(job);
 }
 
 #[tauri::command]
-pub async fn explore(app: AppHandle, root: String, events: Channel<Walked>) -> Answered<Folder> {
-    away(app, move |session| {
+pub async fn explore(app: AppHandle, job: u32, root: String, events: Channel<Walked>) -> Answered<Folder> {
+    away(app, job, move |session| {
         measure_all(session, &root, &|walked| drop(events.send(walked)))
     })
     .await
@@ -794,11 +797,11 @@ mod tests {
     #[test]
     fn one_job_at_a_time() {
         let session = Session::new(Computer::made_up(false));
-        session.begin(false).unwrap();
+        session.begin(1, false).unwrap();
         let busy = session.busy();
-        assert!(session.begin(false).is_err());
+        assert!(session.begin(1, false).is_err());
         drop(busy);
-        session.begin(false).unwrap();
+        session.begin(1, false).unwrap();
     }
 
     #[test]
@@ -848,18 +851,30 @@ mod tests {
         let (session, finds, _) = scanned();
         let ids = [id(&finds, "kettle", "rust-target")];
         let review = look_again(&session, &ids, false).unwrap();
-        session.begin(true).unwrap();
-        session.stop();
+        session.begin(1, true).unwrap();
+        session.stop(1);
         assert_eq!(clean_all(&session, &review.token).unwrap(), []);
         drop(session.busy());
-        session.begin(false).unwrap();
+        session.begin(2, false).unwrap();
         assert_eq!(scan_again(&session).0.len(), finds.len());
-        session.stop();
+        session.stop(2);
         assert!(
             look_again(&session, &ids, false).is_err(),
             "a review can be stopped"
         );
         assert!(session.state().pending.is_none());
+    }
+
+    #[test]
+    fn a_late_stop_is_not_for_the_next_job() {
+        let session = Session::new(Computer::made_up(false));
+        session.begin(5, false).unwrap();
+        drop(session.busy());
+        session.begin(6, false).unwrap();
+        session.stop(5);
+        assert!(!session.stopped());
+        session.stop(6);
+        assert!(session.stopped());
     }
 
     #[test]
@@ -870,13 +885,13 @@ mod tests {
             id(&finds, "tidepool", "rust-target"),
         ];
         let review = look_again(&session, &ids, true).unwrap();
-        session.begin(true).unwrap();
+        session.begin(1, true).unwrap();
         let out = RefCell::new(Vec::new());
         clean_up(&session, &review.token, &ids, true, &|event| match event {
             CleanEvent::Working { .. } => {}
             CleanEvent::Result { id, done, .. } => {
                 out.borrow_mut().push((id, done));
-                session.stop();
+                session.stop(1);
             }
             CleanEvent::Done { stopped, .. } => assert!(stopped),
         })
@@ -887,10 +902,10 @@ mod tests {
     #[test]
     fn the_window_waits_for_a_cleaning_but_for_nothing_else() {
         let session = Session::new(Computer::made_up(false));
-        session.begin(false).unwrap();
+        session.begin(1, false).unwrap();
         assert!(session.close());
         drop(session.busy());
-        session.begin(true).unwrap();
+        session.begin(1, true).unwrap();
         assert!(!session.close() && session.stopped());
         drop(session.busy());
         assert!(session.closing() && session.close());
