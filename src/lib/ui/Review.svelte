@@ -75,7 +75,9 @@
       {:else if survey.step === "cleaning"}
         <h1>{size(gone)} <span>gone</span></h1>
         <p>
-          {working ? `Now ${working.find.name}` : "Starting"}
+          {working ? `Now ${working.find.name}` : "Starting"}{survey.closing
+            ? ". The window closes as soon as this one is done"
+            : ""}
         </p>
       {:else}
         <h1>{size(gone)} <span>{gone ? "gone" : "gone, everything stayed"}</span></h1>

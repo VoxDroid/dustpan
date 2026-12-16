@@ -61,13 +61,16 @@ export class Survey {
   reviewed = $state.raw<Find[]>([]);
   checked = $state.raw<Checked[] | null>(null);
   outcomes = $state<Outcome[]>([]);
+  closing = $state(false);
   private token = "";
   /** Counts the reviews: only the newest one may answer. */
   private turn = 0;
   /** Settles when the engine has let go of the last review. */
   private looking: Promise<unknown> | null = null;
 
-  constructor(private engine: Engine) {}
+  constructor(private engine: Engine) {
+    engine.onClosing(() => (this.closing = true));
+  }
 
   readonly shown = $derived.by(() => {
     const words = this.filter.toLowerCase().split(/\s+/).filter(Boolean);

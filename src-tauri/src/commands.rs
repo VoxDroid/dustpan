@@ -1,6 +1,7 @@
 //! What the window can ask for.
 
 use std::collections::{HashMap, HashSet};
+use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 use std::sync::atomic::AtomicBool;
 use std::time::Instant;
 
@@ -44,8 +45,14 @@ async fn run<T: Send + 'static>(
     app.state::<Session>().begin(cleaning)?;
     tauri::async_runtime::spawn_blocking(move || {
         let session = app.state::<Session>();
-        let _busy = session.busy();
-        work(&session)
+        let busy = session.busy();
+        let answer = catch_unwind(AssertUnwindSafe(|| work(&session)));
+        drop(busy);
+        if session.closing() {
+            // The window was closed meanwhile, and only waited for this.
+            app.exit(0);
+        }
+        answer.unwrap_or_else(|panic| resume_unwind(panic))
     })
     .await
     .map_err(|_| "Something went wrong inside dustpan. Look again before you go on.".to_string())?
@@ -875,6 +882,18 @@ mod tests {
         })
         .unwrap();
         assert_eq!(out.into_inner(), [(ids[0], true)]);
+    }
+
+    #[test]
+    fn the_window_waits_for_a_cleaning_but_for_nothing_else() {
+        let session = Session::new(Computer::made_up(false));
+        session.begin(false).unwrap();
+        assert!(session.close());
+        drop(session.busy());
+        session.begin(true).unwrap();
+        assert!(!session.close() && session.stopped());
+        drop(session.busy());
+        assert!(session.closing() && session.close());
     }
 
     #[test]

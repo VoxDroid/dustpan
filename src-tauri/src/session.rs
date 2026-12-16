@@ -36,6 +36,7 @@ pub struct Session {
     halt: AtomicBool,
     busy: AtomicBool,
     cleaning: AtomicBool,
+    closing: AtomicBool,
     state: Mutex<State>,
 }
 
@@ -57,6 +58,7 @@ impl Session {
             halt: AtomicBool::new(false),
             busy: AtomicBool::new(false),
             cleaning: AtomicBool::new(false),
+            closing: AtomicBool::new(false),
             state: Mutex::default(),
         }
     }
@@ -91,6 +93,22 @@ impl Session {
 
     pub fn stopped(&self) -> bool {
         self.cancel.load(Ordering::SeqCst) || self.halt.load(Ordering::SeqCst)
+    }
+
+    /// Somebody closes the window. False when it has to stay until the cleaning has
+    /// finished what it is at; `closing` then says that it may go.
+    pub fn close(&self) -> bool {
+        // In this order, so that the end of the cleaning cannot slip in between unseen.
+        self.closing.store(true, Ordering::SeqCst);
+        if self.cleaning.load(Ordering::SeqCst) {
+            self.stop();
+            return false;
+        }
+        true
+    }
+
+    pub fn closing(&self) -> bool {
+        self.closing.load(Ordering::SeqCst)
     }
 }
 

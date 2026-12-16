@@ -7,6 +7,7 @@ export async function connect(): Promise<Engine> {
     throw new Error("Dustpan has to run in its own window.");
   }
   const { invoke, Channel } = await import("@tauri-apps/api/core");
+  const { listen: onEvent } = await import("@tauri-apps/api/event");
   const listen = <T>(on: (event: T) => void) => {
     const channel = new Channel<T>();
     channel.onmessage = on;
@@ -20,6 +21,7 @@ export async function connect(): Promise<Engine> {
     review: (ids, permanent) => invoke<Review>("review", { ids, permanent }),
     clean: (token, ids, permanent, on) =>
       invoke("clean", { token, ids, permanent, events: listen<CleanEvent>(on) }),
+    onClosing: (tell) => void onEvent("closing", tell),
     stop: () => invoke("stop"),
     reveal: (id) => invoke("reveal", { id }),
     openBin: () => invoke("open_bin"),

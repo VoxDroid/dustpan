@@ -8,7 +8,7 @@ mod demo;
 mod session;
 mod view;
 
-use tauri::{WebviewUrl, WebviewWindowBuilder};
+use tauri::{Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
 fn main() {
     dustpan_core::show_cloud_files();
@@ -41,6 +41,15 @@ fn main() {
             commands::open_source,
             commands::choose_folder,
         ])
+        .on_window_event(|window, event| {
+            // A cleaning is never cut off in the middle of a folder.
+            if let WindowEvent::CloseRequested { api, .. } = event
+                && !window.state::<session::Session>().close()
+            {
+                api.prevent_close();
+                let _ = window.emit("closing", ());
+            }
+        })
         .setup(move |app| {
             // Hidden until the page has something to show; `overview` brings it up.
             WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
