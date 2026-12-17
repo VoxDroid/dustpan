@@ -21,6 +21,8 @@ pub const MANY: usize = 10;
 pub struct Outcome {
     pub done: bool,
     pub text: String,
+    /// It did not go as it should, and is not where it was either. The text says more.
+    pub moved: bool,
 }
 
 /// The cancel flag was set while cleaning.
@@ -65,6 +67,7 @@ fn went(how: &str) -> Outcome {
     Outcome {
         done: true,
         text: how.into(),
+        moved: false,
     }
 }
 
@@ -105,6 +108,7 @@ impl<'a> Cleaner<'a> {
                 .map(|_| Outcome {
                     done: false,
                     text: text.into(),
+                    moved: false,
                 })
                 .collect());
         }
@@ -170,14 +174,12 @@ impl<'a> Cleaner<'a> {
         }
         let outcomes: Vec<Outcome> = answers
             .iter()
-            .map(|why| {
+            .zip(finds)
+            .map(|(why, find)| {
                 if why.is_empty() {
                     went("recycled")
                 } else {
-                    Outcome {
-                        done: false,
-                        text: why.clone(),
-                    }
+                    self.stayed(find, why.clone())
                 }
             })
             .collect();
@@ -197,10 +199,7 @@ impl<'a> Cleaner<'a> {
             return Err(Halt::default());
         }
         if !now.is_empty() {
-            return Ok(Outcome {
-                done: false,
-                text: now,
-            });
+            return Ok(self.stayed(find, now));
         }
         // What is not made again by itself only ever goes to the bin.
         let permanent = permanent && find.rule.level == Level::Safe;
@@ -211,10 +210,7 @@ impl<'a> Cleaner<'a> {
         };
         let failed = |why: String| {
             self.note("failed", &[find], &why);
-            Ok(Outcome {
-                done: false,
-                text: why,
-            })
+            Ok(self.stayed(find, why))
         };
         let aside = match aside_name(&find.path) {
             Ok(aside) => aside,
@@ -269,6 +265,15 @@ impl<'a> Cleaner<'a> {
     /// False only when the disk says that nothing is there.
     fn there(&self, find: &Find) -> bool {
         !matches!(self.examiner.disk.look(&find.path), Ok(None))
+    }
+
+    /// It did not go. The disk has the last word on whether it is still in its place.
+    fn stayed(&self, find: &Find, text: String) -> Outcome {
+        Outcome {
+            done: false,
+            text,
+            moved: !self.there(find),
+        }
     }
 
     /// Log something that already happened; a full disk must not hide it.

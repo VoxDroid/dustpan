@@ -344,9 +344,7 @@ impl Run<'_> {
             };
             say!(self, "{word}  {}{stayed}", row.where_(&base));
             // These must not be missed.
-            let (moved, rest): (Vec<_>, Vec<_>) = failed
-                .into_iter()
-                .partition(|(_, r)| r.text.contains("it is now"));
+            let (moved, rest): (Vec<_>, Vec<_>) = failed.into_iter().partition(|(_, r)| r.moved);
             for (find, result) in moved.iter().chain(rest.iter().take(5)) {
                 say!(
                     self,

@@ -799,6 +799,8 @@ fn a_demo_cleaning_changes_the_demo() {
 struct TooLate {
     disk: Arc<MemoryDisk>,
     cancel: AtomicBool,
+    /// Nothing can be deleted for good.
+    stuck: bool,
 }
 
 impl Hands for TooLate {
@@ -823,6 +825,9 @@ impl Hands for TooLate {
         self.disk.remove_empty_folder(path)
     }
     fn delete(&self, path: &str, folder: bool) -> io::Result<()> {
+        if self.stuck {
+            return Err(io::Error::other("no"));
+        }
         self.disk.delete(path, folder)?;
         if paths::name(path).starts_with(".dustpan-") {
             self.cancel.store(true, Ordering::SeqCst);
@@ -854,6 +859,7 @@ fn what_went_before_the_stop_counts_as_gone() {
         let hands = TooLate {
             disk: disk.clone(),
             cancel: go(),
+            stuck: false,
         };
         let log = MemoryLog::default();
         let answer = Cleaner::new(&examiner, &log, &hands).clean(&finds, permanent, &|_| {}, &hands.cancel);
@@ -863,6 +869,30 @@ fn what_went_before_the_stop_counts_as_gone() {
         assert_eq!(outcomes.iter().map(|o| o.done).collect::<Vec<_>>(), [true]);
         assert!(!disk.exists(&finds[0].path) && disk.exists(&finds[1].path));
     }
+}
+
+#[test]
+fn what_is_not_in_its_place_any_more_is_not_called_stayed() {
+    let disk = MemoryDisk::new(NOW);
+    project(&disk, &format!("{HOME}\\code\\a"));
+    let disk = Arc::new(disk);
+    let examiner = examiner(disk.clone());
+    let answers = scan(&examiner, HOME, &|_| {}, &go()).unwrap();
+    let find = answers.iter().find_map(Answer::find).unwrap();
+    let hands = TooLate {
+        disk,
+        cancel: go(),
+        stuck: true,
+    };
+    let log = MemoryLog::default();
+    let half = Cleaner::new(&examiner, &log, &hands)
+        .clean(std::slice::from_ref(find), true, &|_| {}, &hands.cancel)
+        .unwrap()
+        .remove(0);
+    assert!(
+        !half.done && half.moved && half.text.contains("what is left is in"),
+        "{half:?}"
+    );
 }
 
 #[test]

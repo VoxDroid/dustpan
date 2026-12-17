@@ -362,16 +362,20 @@ pub fn clean_up(
             Err(stopped) => (stopped.outcomes, stopped.message),
         };
         let gone: Vec<bool> = outcomes.iter().map(|o| o.done).collect();
+        let moved = outcomes.iter().any(|o| o.moved);
         let size = finds
             .iter()
             .zip(&gone)
             .filter(|(_, gone)| **gone)
             .map(|(f, _)| f.measure.size)
             .sum();
-        let left = forget(session, id, &finds, &gone);
+        // What is not at its path any more leaves the list, wherever it is.
+        let away: Vec<bool> = outcomes.iter().map(|o| o.done || o.moved).collect();
+        let left = forget(session, id, &finds, &away);
         tell(CleanEvent::Result {
             id,
-            done: left.is_none(),
+            moved,
+            done: left.is_none() && gone.iter().all(|gone| *gone),
             text: describe(&outcomes, finds.len(), &note),
             gone: gone.iter().filter(|gone| **gone).count(),
             size,
@@ -392,10 +396,7 @@ fn describe(outcomes: &[Outcome], wanted: usize, note: &str) -> String {
     }
     // Something that is now in another place, or half gone, must not be missed.
     let stayed = || outcomes.iter().filter(|o| !o.done);
-    match stayed()
-        .find(|o| o.text.contains("it is now") || o.text.contains("what is left"))
-        .or_else(|| stayed().next())
-    {
+    match stayed().find(|o| o.moved).or_else(|| stayed().next()) {
         Some(outcome) if wanted > 1 => {
             let count = wanted - outcomes.iter().filter(|o| o.done).count();
             format!(
@@ -918,6 +919,7 @@ mod tests {
         let outcome = |text: &str| Outcome {
             done: false,
             text: text.into(),
+            moved: text.contains("what is left"),
         };
         let all = [
             outcome("in use"),
