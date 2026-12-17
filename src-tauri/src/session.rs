@@ -38,8 +38,10 @@ pub struct Session {
     cleaning: AtomicBool,
     closing: AtomicBool,
     state: Mutex<State>,
-    /// The page numbers its jobs, so that a stop is only ever for its own.
+    /// The page numbers its jobs. A stop can overtake the start of its job, so the
+    /// highest number that was stopped is kept as well.
     job: AtomicU32,
+    stopped_job: AtomicU32,
 }
 
 /// Nothing else can begin until this is dropped.
@@ -62,6 +64,7 @@ impl Session {
             cleaning: AtomicBool::new(false),
             closing: AtomicBool::new(false),
             job: AtomicU32::new(0),
+            stopped_job: AtomicU32::new(0),
             state: Mutex::default(),
         }
     }
@@ -70,7 +73,7 @@ impl Session {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// Begins a job, unless one is running. From here on `stop` with its number is meant for it.
+    /// Begins a job, unless one is running.
     pub fn begin(&self, job: u32, cleaning: bool) -> Result<(), String> {
         if self.busy.swap(true, Ordering::SeqCst) {
             return Err("Dustpan is still busy with something else.".into());
@@ -79,6 +82,9 @@ impl Session {
         self.halt.store(false, Ordering::SeqCst);
         self.cleaning.store(cleaning, Ordering::SeqCst);
         self.job.store(job, Ordering::SeqCst);
+        if self.stopped_job.load(Ordering::SeqCst) >= job {
+            self.halt_now();
+        }
         Ok(())
     }
 
@@ -87,8 +93,9 @@ impl Session {
         Busy(self)
     }
 
-    /// Stops this job while it is the latest one, and never a later one.
+    /// Stops this job, whether it has begun or not, and never a later one.
     pub fn stop(&self, job: u32) {
+        self.stopped_job.fetch_max(job, Ordering::SeqCst);
         if self.job.load(Ordering::SeqCst) == job {
             self.halt_now();
         }

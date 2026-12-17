@@ -43,7 +43,6 @@ async fn run<T: Send + 'static>(
     cleaning: bool,
     work: impl FnOnce(&Session) -> Answered<T> + Send + 'static,
 ) -> Answered<T> {
-    // Begun here and not on the other thread, so that a stop pressed right after counts.
     app.state::<Session>().begin(job, cleaning)?;
     tauri::async_runtime::spawn_blocking(move || {
         let session = app.state::<Session>();
@@ -866,13 +865,16 @@ mod tests {
     }
 
     #[test]
-    fn a_late_stop_is_not_for_the_next_job() {
+    fn a_stop_finds_its_job_in_any_order() {
         let session = Session::new(Computer::made_up(false));
+        session.stop(5);
         session.begin(5, false).unwrap();
+        assert!(session.stopped(), "it was stopped before it began");
         drop(session.busy());
         session.begin(6, false).unwrap();
-        session.stop(5);
         assert!(!session.stopped());
+        session.stop(5);
+        assert!(!session.stopped(), "a late stop is not for the next job");
         session.stop(6);
         assert!(session.stopped());
     }
