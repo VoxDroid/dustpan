@@ -38,6 +38,7 @@
   const looks = $derived(survey.goes.some((g) => g.find.level === "check"));
   const gone = $derived(survey.outcomes.reduce((sum, o) => sum + o.size, 0));
   const kept = $derived(survey.outcomes.filter((o) => o.state === "stayed" || o.state === "part"));
+  const moved = $derived(survey.outcomes.filter((o) => o.moved));
   const working = $derived(survey.outcomes.find((o) => o.state === "working"));
   const recycled = $derived(
     survey.outcomes.filter((o) => o.gone && (!survey.permanent || o.find.level === "check")),
@@ -53,6 +54,7 @@
       if (state === "working") return "Going";
       if (state === "gone")
         return survey.permanent && row.find.level === "safe" ? "Deleted" : "In the Recycle Bin";
+      if (row.outcome.moved) return `Have a look: ${text}`;
       if (state === "part") return `${things(n)} gone. ${text}`;
       return `Stays: ${text}`;
     }
@@ -80,13 +82,17 @@
             : ""}
         </p>
       {:else}
-        <h1>{size(gone)} <span>{gone ? "gone" : "gone, everything stayed"}</span></h1>
+        <h1>{size(gone)} <span>{gone ? "gone" : moved.length ? "gone" : "gone, everything stayed"}</span></h1>
         <p>
-          {survey.stopped ? "You stopped it. " : ""}{kept.length
-            ? `${things(kept.length)} stayed, with the reason next to it.`
-            : survey.error
+          {survey.stopped ? "You stopped it. " : ""}{moved.length
+            ? `${things(moved.length)} did not go and ${moved.length === 1 ? "is" : "are"} not where ${moved.length === 1 ? "it was" : "they were"}. `
+            : ""}{kept.length > moved.length
+            ? `${things(kept.length - moved.length)} stayed, with the reason next to it.`
+            : kept.length
               ? ""
-              : "Everything went as planned."}
+              : survey.error
+                ? ""
+                : "Everything went as planned."}
         </p>
       {/if}
     </div>
@@ -212,7 +218,18 @@
             : "Nothing was moved."}
       </p>
       {#if survey.error}<p class="error" role="alert">{survey.error}</p>{/if}
-      {#if kept.length}
+      {#if moved.length}
+        <h3>Not where it was</h3>
+        {#each moved as o (keyOf(o.find))}
+          <p class="tip select"><b>{o.find.name}</b> {o.text}</p>
+        {/each}
+        {#if !survey.overview?.demo}
+          <p class="tip select">
+            Everything dustpan did is written down in %LOCALAPPDATA%\dustpan\history.jsonl.
+          </p>
+        {/if}
+      {/if}
+      {#if kept.length > moved.length}
         <h3>What to do about the rest</h3>
         <p class="tip">
           Close the program that uses it and try again. What has changed shows up again the next time you

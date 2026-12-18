@@ -155,7 +155,7 @@ describe("cleaning", () => {
   it("leaves out what the review turned down, and uses its token once", async () => {
     const clean = vi.fn(async (_t: string, _i: number[], _p: boolean, on: (e: CleanEvent) => void) => {
       on({ type: "working", id: 1 });
-      on({ type: "result", id: 1, done: true, text: "", gone: 1, size: 600, left: null });
+      on({ type: "result", id: 1, done: true, text: "", gone: 1, size: 600, moved: false, left: null });
       on({ type: "done", stopped: false, drives: [] });
     });
     const survey = await scanned({
@@ -198,7 +198,7 @@ describe("cleaning", () => {
           text: "in use",
           gone: 0,
           size: 0,
-
+          moved: false,
           left: kettle,
         });
         on({ type: "done", stopped: true, drives: [] });
@@ -325,7 +325,7 @@ it("shows what is left of a line", async () => {
       items: [{ id: 1, why: "it changed", goes: "recycle", count: 3, size: 500 }],
     }),
     clean: async (_token, _ids, _permanent, on) =>
-      on({ type: "result", id: 1, done: false, text: "", gone: 3, size: 500, left }),
+      on({ type: "result", id: 1, done: false, text: "", gone: 3, size: 500, moved: false, left }),
   });
   survey.toggle(kettle);
   await survey.startReview();
@@ -335,10 +335,24 @@ it("shows what is left of a line", async () => {
   expect(survey.outcomes[0]!.state).toBe("part");
 });
 
+it("names what is neither gone nor in its place, and takes it out of the list", async () => {
+  const survey = await scanned({
+    clean: async (_token, _ids, _permanent, on) => {
+      const text = "2 items could not be deleted, what is left is in C:\\.dustpan-1";
+      on({ type: "result", id: 1, done: false, text, gone: 0, size: 0, moved: true, left: null });
+    },
+  });
+  survey.toggle(kettle);
+  await survey.startReview();
+  await survey.clean();
+  expect([survey.outcomes[0]!.state, survey.outcomes[0]!.moved]).toEqual(["stayed", true]);
+  expect([survey.finds, survey.picks]).toEqual([[lantern, plotter], []]);
+});
+
 it("never hides that something else was cleaned, or that it broke", async () => {
   const survey = await scanned({
     clean: async (_token, _ids, _permanent, on) => {
-      on({ type: "result", id: 3, done: true, text: "", gone: 1, size: 100, left: null });
+      on({ type: "result", id: 3, done: true, text: "", gone: 1, size: 100, moved: false, left: null });
       on({ type: "working", id: 1 });
     },
   });

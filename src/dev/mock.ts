@@ -183,6 +183,7 @@ export function mockEngine(): Engine {
           text: refused ? "in use: python.exe is running in it" : "recycled",
           gone: refused ? 0 : find.parts,
           size: refused ? 0 : find.size,
+          moved: false,
           left: refused ? find : null,
         });
         if (!refused) finds = finds.filter((f) => f.id !== id);

@@ -21,6 +21,8 @@ export interface Outcome {
   text: string;
   gone: number;
   size: number;
+  /** Something of it is neither gone nor where it was. */
+  moved: boolean;
 }
 
 export const keyOf = (find: Find) => `${find.rule}|${find.path}`;
@@ -318,6 +320,7 @@ export class Survey {
       text: "",
       gone: 0,
       size: 0,
+      moved: false,
     }));
     this.outcomes = outcomes;
     const byId = new Map(this.outcomes.map((o) => [o.find.id, o]));
@@ -371,6 +374,7 @@ export class Survey {
       outcome.text = event.text;
       outcome.gone = event.gone;
       outcome.size = event.size;
+      outcome.moved = event.moved;
       if (event.left) now.set(event.id, event.left);
       else now.delete(event.id);
     }

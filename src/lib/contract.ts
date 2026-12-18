@@ -95,6 +95,8 @@ export type CleanEvent =
       text: string;
       gone: number;
       size: number;
+      /** Something of it did not go, and is not where it was either. The text says more. */
+      moved: boolean;
       /** The line as it is now, unless nothing of it is left. */
       left: Find | null;
     }
