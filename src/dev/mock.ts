@@ -168,6 +168,9 @@ export function mockEngine(): Engine {
       };
     },
     onClosing() {},
+    async names(id) {
+      return finds.find((f) => f.id === id)!.biggest;
+    },
     async clean(_token, _ids, _permanent, on) {
       stop = false;
       for (const id of chosen) {

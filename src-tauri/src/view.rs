@@ -87,17 +87,23 @@ impl Find {
             rebuild: rule.rebuild,
             source: rule.source,
             parts: row.finds.len(),
-            biggest: if many {
-                let piece = |f: &dustpan_core::Find| Piece {
-                    name: report::short(&f.path, base),
-                    size: f.measure.size,
-                };
-                row.finds.iter().take(3).map(piece).collect()
-            } else {
-                Vec::new()
-            },
+            biggest: if many { pieces(row, base, 3) } else { Vec::new() },
         }
     }
+}
+
+/// The biggest things that a line stands for.
+pub fn pieces(row: &Row, base: &str, most: usize) -> Vec<Piece> {
+    let mut finds: Vec<_> = row.finds.iter().collect();
+    finds.sort_by_key(|f| std::cmp::Reverse(f.measure.size));
+    finds
+        .into_iter()
+        .take(most)
+        .map(|f| Piece {
+            name: report::short(&f.path, base),
+            size: f.measure.size,
+        })
+        .collect()
 }
 
 /// What somebody would call it: the project a build belongs to, not `target`.

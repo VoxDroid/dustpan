@@ -429,6 +429,7 @@ export class Survey {
       this.error = say(error);
     }
   };
+  names = (find: Find) => this.engine.names(find.id);
   openSource = (url: string) => void this.engine.openSource(url);
 
   driveOf(path: string): Drive | undefined {

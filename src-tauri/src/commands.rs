@@ -19,8 +19,8 @@ use tauri_plugin_opener::OpenerExt;
 
 use crate::session::{Pending, Session, token};
 use crate::view::{
-    Cache, Checked, CleanEvent, Find, Folder, Left, Overview, Part, Rest, Review, ScanEvent, Vein, Walked,
-    Way,
+    Cache, Checked, CleanEvent, Find, Folder, Left, Overview, Part, Piece, Rest, Review, ScanEvent, Vein,
+    Walked, Way, pieces,
 };
 
 type Answered<T> = Result<T, String>;
@@ -574,6 +574,14 @@ fn veins(folder: &str, rows: &HashMap<u32, Row>) -> HashMap<String, Veins> {
         }
     }
     out
+}
+
+/// Everything that one line of the list stands for.
+#[tauri::command]
+pub fn names(session: State<Session>, id: u32) -> Answered<Vec<Piece>> {
+    let state = session.state();
+    let row = state.rows.get(&id).ok_or("It is not in the list any more.")?;
+    Ok(pieces(row, &state.base, usize::MAX))
 }
 
 #[tauri::command]

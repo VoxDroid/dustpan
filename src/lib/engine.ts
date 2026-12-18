@@ -23,6 +23,7 @@ export async function connect(): Promise<Engine> {
     review: (ids, permanent) => invoke<Review>("review", { job: ++job, ids, permanent }),
     clean: (token, ids, permanent, on) =>
       invoke("clean", { job: ++job, token, ids, permanent, events: listen<CleanEvent>(on) }),
+    names: (id) => invoke("names", { id }),
     onClosing: (tell) => void onEvent("closing", tell),
     stop: () => invoke("stop", { job }),
     reveal: (id) => invoke("reveal", { id }),

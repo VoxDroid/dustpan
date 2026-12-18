@@ -36,6 +36,7 @@ fn main() {
             commands::review,
             commands::clean,
             commands::stop,
+            commands::names,
             commands::reveal,
             commands::open_bin,
             commands::open_source,

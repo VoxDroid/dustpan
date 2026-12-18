@@ -78,6 +78,9 @@
     /^(python|cmake) /.test(rebuild) ? rebuild : rebuild.charAt(0).toUpperCase() + rebuild.slice(1),
   );
 
+  let named = $state.raw<{ find: Find; names: Find["biggest"] } | null>(null);
+  const all = $derived(named?.find === find ? named.names : null);
+
   const picked = $derived(survey.picked.has(keyOf(find)));
   const [number, unit] = $derived(sizeParts(find.size));
   let full = $state(340);
@@ -115,12 +118,18 @@
       {/each}
     </ul>
   {:else if find.biggest.length}
-    <h3>The biggest of {count(find.parts)}</h3>
-    <ul class="biggest">
-      {#each find.biggest as part (part.name)}
-        <li><span>{part.name.split("\\").slice(-2).join("\\")}</span>{size(part.size)}</li>
+    <h3>{all ? `All ${count(find.parts)}` : `The biggest of ${count(find.parts)}`}</h3>
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+    <ul class={["biggest", { all }]} tabindex={all ? 0 : undefined}>
+      {#each all ?? find.biggest as part (part.name)}
+        <li><span title={part.name}>{part.name.split("\\").slice(-2).join("\\")}</span>{size(part.size)}</li>
       {/each}
     </ul>
+    {#if !all && find.parts > find.biggest.length}
+      <button class="link more" onclick={async () => (named = { find, names: await survey.names(find) })}>
+        Show all {count(find.parts)}
+      </button>
+    {/if}
   {:else}
     <h3>Where it is</h3>
     <p class="path select">{find.path}</p>
@@ -268,6 +277,11 @@
   .biggest.all {
     max-height: 300px;
     overflow-y: auto;
+  }
+
+  .biggest.all li {
+    content-visibility: auto;
+    contain-intrinsic-height: auto 25px;
   }
 
   .more {

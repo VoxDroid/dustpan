@@ -141,6 +141,8 @@ export interface Engine {
   clean(token: string, ids: number[], permanent: boolean, on: (event: CleanEvent) => void): Promise<void>;
   /** Stops whatever is running. A cleaning finishes the line it is at. */
   stop(): Promise<void>;
+  /** Everything that one line stands for, biggest first. */
+  names(id: number): Promise<{ name: string; size: number }[]>;
   /** Tells when somebody closes the window during a cleaning, which has to end first. */
   onClosing(tell: () => void): void;
   /** Shows a find in Explorer. */
