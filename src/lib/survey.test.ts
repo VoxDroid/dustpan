@@ -317,10 +317,12 @@ describe("a review stands for exactly what is on the screen", () => {
   });
 });
 
-it("shows what is left of a line", async () => {
+it("shows what is left of a line, and takes gone finds out of the drive", async () => {
   const many = find(1, "many", 600, { parts: 5 });
   const left = { ...many, parts: 2, size: 100 };
+  const asked = vi.fn(async (path: string) => folder(path));
   const survey = await scanned({
+    folder: asked,
     review: async () => ({
       token: "t",
       items: [{ id: 1, why: "it changed", goes: "recycle", count: 3, size: 500 }],
@@ -328,12 +330,15 @@ it("shows what is left of a line", async () => {
     clean: async (_token, _ids, _permanent, on) =>
       on({ type: "result", id: 1, done: false, text: "", gone: 3, size: 500, moved: false, left }),
   });
+  await survey.explore("C:\\");
+  asked.mockClear();
   survey.toggle(kettle);
   await survey.startReview();
   expect(survey.goesSize).toBe(500);
   await survey.clean();
   expect(survey.finds.find((f) => f.id === 1)).toEqual(left);
   expect(survey.outcomes[0]!.state).toBe("part");
+  expect(asked).toHaveBeenCalledWith("C:\\");
 });
 
 it("names what is neither gone nor in its place, and takes it out of the list", async () => {

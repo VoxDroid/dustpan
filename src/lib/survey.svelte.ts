@@ -150,6 +150,8 @@ export class Survey {
     if (this.busy) return;
     this.busy = true;
     await this.dropReview();
+    const drawn = this.columns.map((folder) => folder.path);
+    this.columns = [];
     this.roots = roots;
     this.error = "";
     this.view = "log";
@@ -195,6 +197,7 @@ export class Survey {
       cancelAnimationFrame(frame);
       this.busy = false;
     }
+    await this.redraw(drawn);
   }
 
   stop() {
@@ -353,6 +356,7 @@ export class Survey {
       this.busy = false;
       this.step = "result";
     }
+    await this.redraw(this.columns.map((folder) => folder.path));
   }
 
   private onClean(event: CleanEvent, byId: Map<number, Outcome>, now: Map<number, Find>) {
@@ -411,6 +415,12 @@ export class Survey {
     } finally {
       this.exploring = this.busy = false;
     }
+  }
+
+  /** Shows the same folders with the finds of now. The sizes are still those that were measured. */
+  private async redraw(paths: string[]) {
+    if (!paths.length) return;
+    this.columns = await Promise.all(paths.map((path) => this.engine.folder(path))).catch(() => []);
   }
 
   /** Opens a folder next to the one it is in. */
