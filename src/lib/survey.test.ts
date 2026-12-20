@@ -341,6 +341,33 @@ it("shows what is left of a line, and takes gone finds out of the drive", async 
   expect(asked).toHaveBeenCalledWith("C:\\");
 });
 
+it("does not let a late answer bring back the drive of the scan before", async () => {
+  const waiting: (() => void)[] = [];
+  let hold = false;
+  const survey = await scanned({
+    folder: (path) => {
+      const made = { ...folder(path), size: waiting.length };
+      return hold ? new Promise((ok) => waiting.push(() => ok(made))) : Promise.resolve(made);
+    },
+  });
+  await survey.explore("C:\\");
+  hold = true;
+  const first = survey.scan();
+  await settle();
+  expect(waiting).toHaveLength(1);
+  // The second scan starts while the drawing after the first is still under way.
+  const drawn = [folder("C:\\")];
+  survey.columns = drawn;
+  const second = survey.scan();
+  await settle();
+  waiting[0]!();
+  await first;
+  expect(survey.columns).toEqual([]);
+  waiting[1]!();
+  await second;
+  expect(survey.columns.map((c) => c.size)).toEqual([1]);
+});
+
 it("names what is neither gone nor in its place, and takes it out of the list", async () => {
   const survey = await scanned({
     clean: async (_token, _ids, _permanent, on) => {

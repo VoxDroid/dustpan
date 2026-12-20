@@ -152,6 +152,7 @@ export class Survey {
     await this.dropReview();
     const drawn = this.columns.map((folder) => folder.path);
     this.columns = [];
+    this.drawing++;
     this.roots = roots;
     this.error = "";
     this.view = "log";
@@ -389,6 +390,8 @@ export class Survey {
   columns = $state.raw<Folder[]>([]);
   exploring = $state(false);
   exploringRoot = $state("");
+  /** Only the newest answer about folders may be shown; an older one has the ids of before. */
+  private drawing = 0;
 
   async explore(root: string) {
     if (this.busy) return;
@@ -398,6 +401,7 @@ export class Survey {
     this.view = "drive";
     this.error = "";
     this.columns = [];
+    this.drawing++;
     this.exploringRoot = root;
     this.exploring = true;
     this.progress = { folders: 0, files: 0, bytes: 0, where: "" };
@@ -420,13 +424,16 @@ export class Survey {
   /** Shows the same folders with the finds of now. The sizes are still those that were measured. */
   private async redraw(paths: string[]) {
     if (!paths.length) return;
-    this.columns = await Promise.all(paths.map((path) => this.engine.folder(path))).catch(() => []);
+    const drawing = ++this.drawing;
+    const columns = await Promise.all(paths.map((path) => this.engine.folder(path))).catch(() => []);
+    if (drawing === this.drawing) this.columns = columns;
   }
 
   /** Opens a folder next to the one it is in. */
   async enter(level: number, path: string) {
+    const drawing = ++this.drawing;
     const folder = await this.engine.folder(path);
-    this.columns = [...this.columns.slice(0, level + 1), folder];
+    if (drawing === this.drawing) this.columns = [...this.columns.slice(0, level + 1), folder];
   }
 
   // ---- small things
