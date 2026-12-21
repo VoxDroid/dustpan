@@ -826,6 +826,8 @@ impl Hands for TooLate {
     }
     fn delete(&self, path: &str, folder: bool) -> io::Result<()> {
         if self.stuck {
+            // A build makes the folder anew meanwhile.
+            project(&self.disk, &format!("{HOME}\\code\\a"));
             return Err(io::Error::other("no"));
         }
         self.disk.delete(path, folder)?;
@@ -885,10 +887,16 @@ fn what_is_not_in_its_place_any_more_is_not_called_stayed() {
         stuck: true,
     };
     let log = MemoryLog::default();
-    let half = Cleaner::new(&examiner, &log, &hands)
-        .clean(std::slice::from_ref(find), true, &|_| {}, &hands.cancel)
-        .unwrap()
-        .remove(0);
+    let mut changed = find.clone();
+    changed.measure.files += 1;
+    let clean = |find: &Find| {
+        Cleaner::new(&examiner, &log, &hands)
+            .clean(std::slice::from_ref(find), true, &|_| {}, &hands.cancel)
+            .unwrap()
+            .remove(0)
+    };
+    assert!(!clean(&changed).moved, "it was not touched");
+    let half = clean(find);
     assert!(
         !half.done && half.moved && half.text.contains("what is left is in"),
         "{half:?}"

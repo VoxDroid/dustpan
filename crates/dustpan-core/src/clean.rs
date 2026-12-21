@@ -1,5 +1,7 @@
 //! Cleans what was chosen, after looking at it all over again.
 
+use std::cell::RefCell;
+use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde::Serialize;
@@ -147,7 +149,17 @@ impl<'a> Cleaner<'a> {
         progress: &dyn Fn(&str),
         cancel: &AtomicBool,
     ) -> Result<Vec<Outcome>, Stopped> {
-        let again = |find: &Find| self.again(find, cancel);
+        // What was turned down without being touched.
+        let untouched = RefCell::new(HashSet::new());
+        let again = |find: &Find| {
+            let why = self.again(find, cancel);
+            if why.is_empty() {
+                untouched.borrow_mut().remove(&find.path);
+            } else {
+                untouched.borrow_mut().insert(find.path.clone());
+            }
+            why
+        };
         let all: Vec<&Find> = finds.iter().collect();
         let note = "together, by way of a folder called dustpan and a number";
         let (answers, stop) = match self.log.add("recycling", &all, note) {
@@ -179,7 +191,7 @@ impl<'a> Cleaner<'a> {
                 if why.is_empty() {
                     went("recycled")
                 } else {
-                    self.stayed(find, why.clone())
+                    self.stayed(find, why.clone(), !untouched.borrow().contains(&find.path))
                 }
             })
             .collect();
@@ -199,7 +211,7 @@ impl<'a> Cleaner<'a> {
             return Err(Halt::default());
         }
         if !now.is_empty() {
-            return Ok(self.stayed(find, now));
+            return Ok(self.stayed(find, now, false));
         }
         // What is not made again by itself only ever goes to the bin.
         let permanent = permanent && find.rule.level == Level::Safe;
@@ -210,7 +222,7 @@ impl<'a> Cleaner<'a> {
         };
         let failed = |why: String| {
             self.note("failed", &[find], &why);
-            Ok(self.stayed(find, why))
+            Ok(self.stayed(find, why, true))
         };
         let aside = match aside_name(&find.path) {
             Ok(aside) => aside,
@@ -267,12 +279,17 @@ impl<'a> Cleaner<'a> {
         !matches!(self.examiner.disk.look(&find.path), Ok(None))
     }
 
-    /// It did not go. The disk has the last word on whether it is still in its place.
-    fn stayed(&self, find: &Find, text: String) -> Outcome {
+    /// It did not go. The disk has the last word on whether it is still in its place; once
+    /// it was `touched`, something else may be there by now.
+    fn stayed(&self, find: &Find, text: String, touched: bool) -> Outcome {
+        let same = match self.examiner.disk.identity(&find.path) {
+            Ok(identity) => !touched || identity == find.identity,
+            Err(_) => self.there(find),
+        };
         Outcome {
             done: false,
             text,
-            moved: !self.there(find),
+            moved: !same,
         }
     }
 
