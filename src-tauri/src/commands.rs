@@ -394,19 +394,36 @@ fn describe(outcomes: &[Outcome], wanted: usize, note: &str) -> String {
     if !note.is_empty() {
         return note.to_string();
     }
+    let left = wanted - outcomes.iter().filter(|o| o.done).count();
     // Something that is now in another place, or half gone, must not be missed.
-    let stayed = || outcomes.iter().filter(|o| !o.done);
-    match stayed().find(|o| o.moved).or_else(|| stayed().next()) {
+    let moved: Vec<&str> = outcomes
+        .iter()
+        .filter(|o| o.moved)
+        .map(|o| o.text.as_str())
+        .collect();
+    if !moved.is_empty() {
+        let mut text = if wanted > 1 {
+            format!("{} did not go. ", report::thousands(left))
+        } else {
+            String::new()
+        };
+        text += &moved[..moved.len().min(5)].join("; ");
+        if moved.len() > 5 {
+            let more = report::thousands(moved.len() - 5);
+            text += &format!("; and {more} more, which are in dustpan's history");
+        }
+        return text;
+    }
+    match outcomes.iter().find(|o| !o.done) {
         Some(outcome) if wanted > 1 => {
-            let count = wanted - outcomes.iter().filter(|o| o.done).count();
             format!(
                 "{} stayed, for example because: {}",
-                report::thousands(count),
+                report::thousands(left),
                 outcome.text
             )
         }
         Some(outcome) => outcome.text.clone(),
-        None if outcomes.len() < wanted => "stopped before it was its turn".into(),
+        None if left > 0 => "stopped before it was its turn".into(),
         None => String::new(),
     }
 }
