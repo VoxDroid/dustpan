@@ -48,6 +48,7 @@ pub struct Cleaner<'a> {
     examiner: &'a Examiner,
     log: &'a dyn History,
     hands: &'a dyn Hands,
+    between: Option<&'a AtomicBool>,
 }
 
 impl std::fmt::Debug for Cleaner<'_> {
@@ -83,7 +84,19 @@ fn stopped(message: impl Into<String>, outcomes: Vec<Outcome>) -> Stopped {
 impl<'a> Cleaner<'a> {
     /// `hands` must belong to the same disk as `examiner`.
     pub fn new(examiner: &'a Examiner, log: &'a dyn History, hands: &'a dyn Hands) -> Self {
-        Cleaner { examiner, log, hands }
+        Cleaner {
+            examiner,
+            log,
+            hands,
+            between: None,
+        }
+    }
+
+    /// A second flag that only stops between two things, never in the middle of one.
+    #[must_use]
+    pub fn stop_between(mut self, flag: &'a AtomicBool) -> Self {
+        self.between = Some(flag);
+        self
     }
 
     /// For the real computer.
@@ -128,7 +141,8 @@ impl<'a> Cleaner<'a> {
         }
         let mut outcomes = Vec::new();
         for find in finds {
-            if cancel.load(Ordering::SeqCst) {
+            let between = self.between.is_some_and(|flag| flag.load(Ordering::SeqCst));
+            if between || cancel.load(Ordering::SeqCst) {
                 return Err(stopped("", outcomes));
             }
             progress(&find.path);
@@ -149,6 +163,8 @@ impl<'a> Cleaner<'a> {
         progress: &dyn Fn(&str),
         cancel: &AtomicBool,
     ) -> Result<Vec<Outcome>, Stopped> {
+        // Things that go together can all go back, so here both flags may stop at any time.
+        let cancel = self.between.unwrap_or(cancel);
         // What was turned down without being touched.
         let untouched = RefCell::new(HashSet::new());
         let again = |find: &Find| {

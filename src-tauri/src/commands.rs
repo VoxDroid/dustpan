@@ -349,8 +349,9 @@ pub fn clean_up(
         })
         .ok_or("This needs a new review first. Nothing was changed.")?;
     let examiner = session.computer.examiner()?;
-    let cleaner = Cleaner::new(&examiner, &*session.computer.history, &*session.computer.hands);
-    // A stop is only looked at between two lines, so that nothing is left half-way.
+    // A stop is only looked at between two things, so that nothing is left half-way.
+    let cleaner = Cleaner::new(&examiner, &*session.computer.history, &*session.computer.hands)
+        .stop_between(&session.halt);
     let never = AtomicBool::new(false);
     for (id, finds) in pending.items {
         if session.stopped() {
@@ -925,6 +926,32 @@ mod tests {
         })
         .unwrap();
         assert_eq!(out.into_inner(), [(ids[0], true)]);
+    }
+
+    #[test]
+    fn a_stop_between_the_things_of_one_line() {
+        let (session, finds, _) = scanned();
+        let bytecode = finds.iter().find(|f| f.rule == "python-bytecode").unwrap();
+        assert!(bytecode.parts > 1);
+        let review = look_again(&session, &[bytecode.id], true).unwrap();
+        session.begin(1, true).unwrap();
+        let end = RefCell::new(None);
+        clean_up(
+            &session,
+            &review.token,
+            &[bytecode.id],
+            true,
+            &|event| match event {
+                CleanEvent::Working { .. } => session.stop(1),
+                CleanEvent::Result { gone, text, .. } => *end.borrow_mut() = Some((gone, text)),
+                CleanEvent::Done { .. } => {}
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            end.into_inner(),
+            Some((0, "stopped before it was its turn".into()))
+        );
     }
 
     #[test]

@@ -33,7 +33,7 @@ pub struct Session {
     pub computer: Computer,
     pub cancel: AtomicBool,
     /// Stops a cleaning too, but only between two lines. What is under way is finished.
-    halt: AtomicBool,
+    pub halt: AtomicBool,
     busy: AtomicBool,
     cleaning: AtomicBool,
     closing: AtomicBool,
