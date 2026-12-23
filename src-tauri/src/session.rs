@@ -36,7 +36,7 @@ pub struct Session {
     pub halt: AtomicBool,
     busy: AtomicBool,
     cleaning: AtomicBool,
-    closing: AtomicBool,
+    pub closing: AtomicBool,
     state: Mutex<State>,
     /// The page numbers its jobs. A stop can overtake the start of its job, so the
     /// highest number that was stopped is kept as well.
@@ -75,6 +75,9 @@ impl Session {
 
     /// Begins a job, unless one is running.
     pub fn begin(&self, job: u32, cleaning: bool) -> Result<(), String> {
+        if self.closing() {
+            return Err("The window is closing.".into());
+        }
         if self.busy.swap(true, Ordering::SeqCst) {
             return Err("Dustpan is still busy with something else.".into());
         }

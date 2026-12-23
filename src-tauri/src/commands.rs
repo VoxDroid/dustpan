@@ -960,6 +960,8 @@ mod tests {
         session.begin(1, false).unwrap();
         assert!(session.close());
         drop(session.busy());
+        assert!(session.begin(1, true).is_err(), "it is on its way out");
+        session.closing.store(false, std::sync::atomic::Ordering::SeqCst);
         session.begin(1, true).unwrap();
         assert!(!session.close() && session.stopped());
         drop(session.busy());
