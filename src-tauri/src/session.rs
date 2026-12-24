@@ -36,7 +36,9 @@ pub struct Session {
     pub halt: AtomicBool,
     busy: AtomicBool,
     cleaning: AtomicBool,
-    pub closing: AtomicBool,
+    closing: AtomicBool,
+    /// A cleaning left something that somebody has to read about.
+    pub trouble: AtomicBool,
     state: Mutex<State>,
     /// The page numbers its jobs. A stop can overtake the start of its job, so the
     /// highest number that was stopped is kept as well.
@@ -63,6 +65,7 @@ impl Session {
             busy: AtomicBool::new(false),
             cleaning: AtomicBool::new(false),
             closing: AtomicBool::new(false),
+            trouble: AtomicBool::new(false),
             job: AtomicU32::new(0),
             stopped_job: AtomicU32::new(0),
             state: Mutex::default(),
@@ -83,6 +86,7 @@ impl Session {
         }
         self.cancel.store(false, Ordering::SeqCst);
         self.halt.store(false, Ordering::SeqCst);
+        self.trouble.store(false, Ordering::SeqCst);
         self.cleaning.store(cleaning, Ordering::SeqCst);
         self.job.store(job, Ordering::SeqCst);
         if self.stopped_job.load(Ordering::SeqCst) >= job {
@@ -126,6 +130,11 @@ impl Session {
             return false;
         }
         true
+    }
+
+    /// The window stays after all, because there is something to read in it.
+    pub fn stay(&self) {
+        self.closing.store(false, Ordering::SeqCst);
     }
 
     pub fn closing(&self) -> bool {

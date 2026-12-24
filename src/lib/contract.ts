@@ -143,8 +143,11 @@ export interface Engine {
   stop(): Promise<void>;
   /** Everything that one line stands for, biggest first. */
   names(id: number): Promise<{ name: string; size: number }[]>;
-  /** Tells when somebody closes the window during a cleaning, which has to end first. */
-  onClosing(tell: () => void): void;
+  /**
+   * Tells when somebody closes the window during a cleaning, which has to end first; and
+   * when the window stays after all, because of something that has to be read.
+   */
+  onClosing(tell: (closing: boolean) => void): void;
   /** Shows a find in Explorer. */
   reveal(id: number): Promise<void>;
   openBin(): Promise<void>;

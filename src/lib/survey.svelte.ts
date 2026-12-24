@@ -71,7 +71,7 @@ export class Survey {
   private looking: Promise<unknown> | null = null;
 
   constructor(private engine: Engine) {
-    engine.onClosing(() => (this.closing = true));
+    engine.onClosing((closing) => (this.closing = closing));
   }
 
   readonly shown = $derived.by(() => {

@@ -2,7 +2,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
 use dustpan_core::biggest::{self, NodeView, Tree, TreeError};
@@ -13,7 +13,7 @@ use dustpan_core::{
     scan_homes,
 };
 use tauri::ipc::Channel;
-use tauri::{AppHandle, Manager, State, WebviewWindow};
+use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
@@ -50,8 +50,13 @@ async fn run<T: Send + 'static>(
         let answer = catch_unwind(AssertUnwindSafe(|| work(&session)));
         drop(busy);
         if session.closing() {
-            // The window was closed meanwhile, and only waited for this.
-            app.exit(0);
+            // The window was closed meanwhile, and only waited for this. A bad end is shown.
+            if cleaning && (session.trouble.load(Ordering::SeqCst) || !matches!(answer, Ok(Ok(_)))) {
+                session.stay();
+                let _ = app.emit("closing", false);
+            } else {
+                app.exit(0);
+            }
         }
         answer.unwrap_or_else(|panic| resume_unwind(panic))
     })
@@ -364,6 +369,9 @@ pub fn clean_up(
         };
         let gone: Vec<bool> = outcomes.iter().map(|o| o.done).collect();
         let moved = outcomes.iter().any(|o| o.moved);
+        if moved {
+            session.trouble.store(true, Ordering::SeqCst);
+        }
         let size = finds
             .iter()
             .zip(&gone)
@@ -961,7 +969,7 @@ mod tests {
         assert!(session.close());
         drop(session.busy());
         assert!(session.begin(1, true).is_err(), "it is on its way out");
-        session.closing.store(false, std::sync::atomic::Ordering::SeqCst);
+        session.stay();
         session.begin(1, true).unwrap();
         assert!(!session.close() && session.stopped());
         drop(session.busy());

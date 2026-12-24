@@ -48,7 +48,7 @@ fn main() {
                 && !window.state::<session::Session>().close()
             {
                 api.prevent_close();
-                let _ = window.emit("closing", ());
+                let _ = window.emit("closing", true);
             }
         })
         .setup(move |app| {

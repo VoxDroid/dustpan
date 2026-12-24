@@ -24,7 +24,7 @@ export async function connect(): Promise<Engine> {
     clean: (token, ids, permanent, on) =>
       invoke("clean", { job: ++job, token, ids, permanent, events: listen<CleanEvent>(on) }),
     names: (id) => invoke("names", { id }),
-    onClosing: (tell) => void onEvent("closing", tell),
+    onClosing: (tell) => void onEvent<boolean>("closing", (event) => tell(event.payload)),
     stop: () => invoke("stop", { job }),
     reveal: (id) => invoke("reveal", { id }),
     openBin: () => invoke("open_bin"),
