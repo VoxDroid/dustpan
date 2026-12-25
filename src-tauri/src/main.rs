@@ -9,11 +9,16 @@ mod session;
 mod view;
 
 use tauri::{Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri_plugin_dialog::DialogExt;
 
 fn main() {
     dustpan_core::show_cloud_files();
+    // A slip in `--demo` must not open the real computer.
+    let unknown = std::env::args()
+        .skip(1)
+        .find(|word| !["--demo", "--slow"].contains(&word.as_str()));
     let asked = |wanted: &str| std::env::args().any(|word| word == wanted);
-    let computer = if asked("--demo") {
+    let computer = if unknown.is_some() || asked("--demo") {
         computer::Computer::made_up(asked("--slow"))
     } else {
         computer::Computer::real()
@@ -52,6 +57,16 @@ fn main() {
             }
         })
         .setup(move |app| {
+            if let Some(word) = unknown {
+                let handle = app.handle().clone();
+                app.dialog()
+                    .message(format!(
+                        "Dustpan does not know \"{word}\". It only takes --demo and --slow."
+                    ))
+                    .title("Dustpan")
+                    .show(move |_| handle.exit(2));
+                return Ok(());
+            }
             // Hidden until the page has something to show; `overview` brings it up.
             WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
                 .title(title)
