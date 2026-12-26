@@ -9,7 +9,7 @@
 
 <section>
   <h2>Legend</h2>
-  <p>Every kind has its own rock. Click one to see only that.</p>
+  <p>Each kind has its own rock. Click one to filter.</p>
   <ul>
     {#each survey.legend as kind (kind.title)}
       {const on = $derived(survey.kinds.has(kind.title))}

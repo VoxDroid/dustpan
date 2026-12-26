@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { age, count, size, sizeParts } from "../format";
+  import { age, size, sizeParts } from "../format";
   import type { LogRow, Survey } from "../survey.svelte";
 
   interface Props {
@@ -36,7 +36,7 @@
       )}
       {#if !survey.busy}
         <button class="link" onclick={() => survey.toggleAll(band)}>
-          {all ? "Let go of all" : `Pick all ${count(row.count)}`}
+          {all ? "Let go of all" : "Pick all"}
         </button>
       {/if}
     {/if}
