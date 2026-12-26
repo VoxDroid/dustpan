@@ -197,7 +197,7 @@ fn real_folders(examiner: &Examiner, asked: Vec<String>) -> Answered<Vec<String>
                 return Err(format!(
                     "Dustpan does not look in {}: {}.",
                     report::visible(&path),
-                    why
+                    because(why)
                 ));
             }
             match examiner.disk.look(&path) {
@@ -206,6 +206,16 @@ fn real_folders(examiner: &Examiner, asked: Vec<String>) -> Answered<Vec<String>
             }
         })
         .collect()
+}
+
+/// The guard's short reasons as the end of a sentence.
+fn because(why: &str) -> String {
+    match why {
+        "application data" => "programs keep their data there".into(),
+        "settings of a program" => "a program keeps its settings there".into(),
+        "in a synced folder" => "it is in a synced folder".into(),
+        _ => format!("it {why}"),
+    }
 }
 
 fn caches(examiner: &Examiner) -> Vec<Cache> {
@@ -995,7 +1005,11 @@ mod tests {
     fn closed_and_missing_folders_are_refused_with_a_reason() {
         let session = Session::new(Computer::made_up(false));
         let ask = |path: &str| look_through(&session, vec![path.into()], &|_| ()).unwrap_err();
-        assert!(ask("C:\\Windows").contains("does not look in"));
+        assert_eq!(
+            ask("C:\\Windows"),
+            "Dustpan does not look in C:\\Windows: it belongs to Windows or to installed programs."
+        );
+        assert!(ask("C:\\Users\\sam\\AppData").ends_with("programs keep their data there."));
         assert!(ask("C:\\Users\\sam\\nothing").contains("no folder"));
     }
 
