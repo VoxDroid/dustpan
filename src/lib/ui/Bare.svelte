@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { count } from "../format";
   import type { Survey } from "../survey.svelte";
 
   let { survey }: { survey: Survey } = $props();
@@ -20,6 +21,17 @@
       <button class="act" onclick={() => survey.chooseFolder()}>Choose another folder</button>
       <button class="quiet" onclick={() => survey.scan()}>Look again</button>
     </div>
+    {#if survey.left.length}
+      <h2>
+        {survey.left.length === 1 ? "One folder looks" : `${count(survey.left.length)} folders look`} like it, and
+        stay{survey.left.length === 1 ? "s" : ""}
+      </h2>
+      <ul>
+        {#each survey.left.slice(0, 5) as left (left.path)}
+          <li><b>{left.place}</b>{left.why}</li>
+        {/each}
+      </ul>
+    {/if}
   </div>
 </div>
 
@@ -55,5 +67,36 @@
     display: flex;
     gap: 10px;
     margin-top: 28px;
+  }
+
+  h2 {
+    margin-top: 44px;
+    font-size: 19px;
+    font-weight: 500;
+    font-stretch: 80%;
+  }
+
+  ul {
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 9px 0 8px;
+    border-top: 1px solid var(--line);
+    color: var(--mid);
+    font-stretch: 85%;
+  }
+
+  li b {
+    overflow: hidden;
+    color: var(--ink);
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 </style>
