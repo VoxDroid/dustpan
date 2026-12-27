@@ -134,22 +134,17 @@
         </Section>
       {:else if !survey.busy}
         <div class="none">
-          {#if survey.filtered}
-            <h2>Nothing is called that</h2>
-            <p>There are {count(survey.finds.length)} other things in the list.</p>
-            <button
-              class="quiet"
-              onclick={() => {
-                survey.filter = "";
-                survey.kinds.clear();
-              }}
-            >
-              Show them all
-            </button>
-          {:else}
-            <h2>Nothing to clean here</h2>
-            <p>No folder that a tool would make again, and nothing old and forgotten.</p>
-          {/if}
+          <h2>Nothing is called that</h2>
+          <p>There are {count(survey.finds.length)} other things in the list.</p>
+          <button
+            class="quiet"
+            onclick={() => {
+              survey.filter = "";
+              survey.kinds.clear();
+            }}
+          >
+            Show them all
+          </button>
         </div>
       {:else}
         <div class="none"><p>The first layers show up as soon as something is found.</p></div>
