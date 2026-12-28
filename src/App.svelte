@@ -82,7 +82,7 @@
     {:else if survey.step === "start"}
       <Start {survey} {theme} />
     {:else if survey.step === "log" && !survey.busy && !survey.finds.length}
-      <Bare {survey} />
+      <Bare {survey} {theme} />
     {:else if survey.step === "log"}
       <Log bind:this={log} {survey} {theme} />
     {:else}
