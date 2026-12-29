@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::io;
 use std::sync::OnceLock;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::Duration;
 
 use dustpan_core::recycle::{Hands, RecycleError};
@@ -14,6 +14,8 @@ use crate::view::Drive;
 
 const DATA: &str = include_str!("../../demo.json");
 const GB: u64 = 1 << 30;
+/// What was deleted for good, so that the drive gets emptier like a real one.
+static FREED: AtomicU64 = AtomicU64::new(0);
 
 #[derive(Deserialize)]
 struct Data {
@@ -94,7 +96,7 @@ pub fn drives() -> Vec<Drive> {
         free,
     };
     vec![
-        drive("C:\\", "System", total, free),
+        drive("C:\\", "System", total, free + FREED.load(Ordering::Relaxed)),
         drive("D:\\", "Archive", 1863 * GB, 412 * GB),
         drive("E:\\", "Scratch", 465 * GB, 391 * GB),
     ]
@@ -178,7 +180,14 @@ impl Hands for Paced {
     }
 
     fn delete(&self, path: &str, folder: bool) -> io::Result<()> {
-        self.disk.delete(path, folder)
+        let size = self
+            .disk
+            .look(path)?
+            .filter(|entry| !entry.folder)
+            .map_or(0, |entry| entry.size);
+        self.disk.delete(path, folder)?;
+        FREED.fetch_add(size, Ordering::Relaxed);
+        Ok(())
     }
 
     fn everything(&self, top: &str) -> io::Result<Vec<(String, bool)>> {
