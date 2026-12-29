@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { age, count, shorten, size } from "../format";
+  import { age, count, shorten, size, took } from "../format";
   import { ruler } from "../strata/layout";
   import Section, { type RulerMark } from "../strata/Section.svelte";
   import type { LogRow as Row, Order, Survey } from "../survey.svelte";
@@ -82,9 +82,9 @@
       {:else}
         <h1>{size(survey.total)} <span>can go</span></h1>
         <p>
-          {survey.roots.length ? survey.roots.join(", ") : survey.overview?.home}, looked through in {survey.seconds.toFixed(
-            1,
-          )} seconds{survey.stopped ? ". You stopped it, so there may be more." : ""}
+          {survey.roots.length ? survey.roots.join(", ") : survey.overview?.home}, looked through in {took(
+            survey.seconds,
+          )}{survey.stopped ? ". You stopped it, so there may be more." : ""}
         </p>
       {/if}
       <div class="controls">

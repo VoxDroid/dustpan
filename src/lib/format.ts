@@ -47,3 +47,13 @@ export function shorten(path: string, width: number): string {
   const head = Math.max(3, Math.floor((width - 1) / 3));
   return `${path.slice(0, head)}…${path.slice(path.length - (width - 1 - head))}`;
 }
+
+/** How long looking took: "less than a second", "4.2 seconds", "1 minute 40". */
+export function took(seconds: number): string {
+  if (seconds < 1) return "less than a second";
+  if (seconds < 59.95) return `${seconds.toFixed(1)} seconds`;
+  const whole = Math.round(seconds);
+  const minutes = Math.floor(whole / 60);
+  const rest = whole % 60 ? ` ${whole % 60}` : "";
+  return `${minutes} minute${minutes === 1 ? "" : "s"}${rest}`;
+}

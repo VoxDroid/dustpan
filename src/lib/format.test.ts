@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { age, ago, shorten, size, things } from "./format";
+import { age, ago, shorten, size, things, took } from "./format";
 
 const KB = 1024;
 const GB = KB ** 3;
@@ -44,4 +44,10 @@ it("keeps the end of a long path", () => {
   expect(short).toHaveLength(24);
   expect(short.endsWith("target\\debug")).toBe(true);
   expect(shorten("C:\\a", 24)).toBe("C:\\a");
+});
+
+it("says how long it took", () => {
+  expect([0.04, 4.23, 59.97, 61, 125].map(took)).toEqual([
+    "less than a second", "4.2 seconds", "1 minute", "1 minute 1", "2 minutes 5",
+  ]); // prettier-ignore
 });
