@@ -40,9 +40,11 @@
   const kept = $derived(survey.outcomes.filter((o) => o.state === "stayed" || o.state === "part"));
   const moved = $derived(survey.outcomes.filter((o) => o.moved));
   const working = $derived(survey.outcomes.find((o) => o.state === "working"));
+  /** What went to the bin still takes its place on the drive. */
   const recycled = $derived(
     survey.outcomes.filter((o) => o.gone && (!survey.permanent || o.find.level === "check")),
   );
+  const binned = $derived(recycled.reduce((sum, o) => sum + o.size, 0));
   const ready = $derived(
     survey.goes.length > 0 && (!survey.permanent || typed.trim().toLowerCase() === "delete"),
   );
@@ -209,14 +211,19 @@
       <p class="sub">Each one is checked once more right before it goes.</p>
       <div class="acts"><button class="quiet" onclick={() => survey.stop()}>Stop after this one</button></div>
     {:else}
-      <h2>{size(gone)}</h2>
+      <h2>{size((drive?.free ?? 0) + binned)}</h2>
       <p class="sub">
-        {recycled.length
-          ? "The space is free once you empty the Recycle Bin."
-          : gone
-            ? "The space is free."
-            : "Nothing was moved."}
+        {binned
+          ? `free on ${drive?.root.slice(0, 2)} once you empty the Recycle Bin. Until then it is ${size(drive?.free ?? 0)}.`
+          : `free on ${drive?.root.slice(0, 2)}${gone ? " now." : ", as before."}`}
       </p>
+      {#if drive}
+        <div class="drive" aria-hidden="true">
+          <i style:flex={drive.total - drive.free - binned}></i>
+          {#if binned}<i class="going" style:flex={binned}></i>{/if}
+          <i class="free" style:flex={drive.free}></i>
+        </div>
+      {/if}
       {#if survey.error}<p class="error" role="alert">{survey.error}</p>{/if}
       {#if moved.length}
         <h3>Not where it was</h3>
@@ -434,6 +441,10 @@
     height: 26px;
     margin-top: 9px;
     box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+
+  .sub + .drive {
+    margin-top: 22px;
   }
 
   .drive i {
