@@ -44,7 +44,10 @@
   const recycled = $derived(
     survey.outcomes.filter((o) => o.gone && (!survey.permanent || o.find.level === "check")),
   );
-  const binned = $derived(recycled.reduce((sum, o) => sum + o.size, 0));
+  // The bar is about one drive, so only what was on that one counts for it.
+  const here = (find: Find) => survey.driveOf(find.path)?.root === drive?.root;
+  const binned = $derived(recycled.reduce((sum, o) => sum + (here(o.find) ? o.size : 0), 0));
+  const going = $derived(survey.goes.reduce((sum, g) => sum + (here(g.find) ? g.size : 0), 0));
   const ready = $derived(
     survey.goes.length > 0 && (!survey.permanent || typed.trim().toLowerCase() === "delete"),
   );
@@ -169,11 +172,11 @@
       {#if drive}
         <h3>Drive {drive.root.slice(0, 2)}</h3>
         <div class="drive" aria-hidden="true">
-          <i style:flex={drive.total - drive.free - survey.goesSize}></i>
-          <i class="going" style:flex={survey.goesSize}></i>
+          <i style:flex={drive.total - drive.free - going}></i>
+          <i class="going" style:flex={going}></i>
           <i class="free" style:flex={drive.free}></i>
         </div>
-        <p class="sub">{size(drive.free)} free now, {size(drive.free + survey.goesSize)} after</p>
+        <p class="sub">{size(drive.free)} free now, {size(drive.free + going)} after</p>
       {/if}
 
       {#if survey.error}<p class="error" role="alert">{survey.error}</p>{/if}
