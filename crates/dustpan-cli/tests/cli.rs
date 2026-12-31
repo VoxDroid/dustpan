@@ -454,3 +454,39 @@ fn the_program() {
     assert_eq!(answer.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&answer.stderr).contains("not valid text"));
 }
+
+/// Takes the right to list a folder of this test away, and gives it back.
+struct Denied(String);
+
+impl Denied {
+    fn new(folder: String) -> Denied {
+        icacls(&folder, &["/deny", "*S-1-1-0:(RD)"]);
+        Denied(folder)
+    }
+}
+
+impl Drop for Denied {
+    fn drop(&mut self) {
+        icacls(&self.0, &["/remove:d", "*S-1-1-0"]);
+    }
+}
+
+fn icacls(folder: &str, what: &[&str]) {
+    let done = std::process::Command::new("icacls")
+        .arg(folder)
+        .args(what)
+        .output()
+        .unwrap();
+    assert!(done.status.success(), "{done:?}");
+}
+
+#[test]
+fn top_says_when_folders_could_not_be_read() {
+    let mut c = computer();
+    c.write("closed\\x", 10);
+    let denied = Denied::new(c.temp.path("sam\\closed"));
+    let home = c.home.clone();
+    let said = c.run(&["top", &home]);
+    drop(denied);
+    assert!(said.contains("1 folders could not be read"), "{said}");
+}
