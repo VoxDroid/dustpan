@@ -98,6 +98,34 @@ describe("the start", () => {
     render(Start, { survey: new Survey(engine()), theme: "light" });
     expect(text()).toContain("Look through my folder");
   });
+
+  it("draws the drives, marks the one that is pointed at and opens it", async () => {
+    const survey = await surveyed();
+    const explore = vi.spyOn(survey, "explore").mockResolvedValue();
+    const choose = vi.spyOn(survey, "chooseFolder").mockResolvedValue();
+    render(Start, { survey, theme: "light" });
+    await pass();
+    const drive = button(/See what fills C:/);
+    expect(drive.style.height).not.toBe("");
+    const drawn = () => dom.calls.filter((call) => call.name === "strokeRect").length;
+    for (const event of [fireEvent.mouseEnter, fireEvent.mouseLeave, fireEvent.focus, fireEvent.blur]) {
+      const before = drawn();
+      await event(drive);
+      await pass();
+      expect(drawn()).toBeGreaterThan(before);
+    }
+    await click(drive);
+    expect(explore).toHaveBeenCalledWith("C:\\");
+    await click(button("Choose a folder"));
+    expect(choose).toHaveBeenCalled();
+  });
+
+  it("says what went wrong", async () => {
+    const survey = await surveyed();
+    survey.error = "The drive did not answer.";
+    render(Start, { survey, theme: "light" });
+    expect(screen.getByRole("alert").textContent).toBe("The drive did not answer.");
+  });
 });
 
 describe("bare rock", () => {
