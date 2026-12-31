@@ -399,3 +399,38 @@ pub fn on_ctrl_c(stop: fn()) -> io::Result<()> {
     // SAFETY: `control` has the shape of a handler and stays for as long as the program.
     unsafe { SetConsoleCtrlHandler(Some(control), true) }.map_err(failed)
 }
+
+#[cfg(test)]
+mod refusal_tests {
+    use super::*;
+
+    /// The way to delete on drives that do not know the newer call.
+    #[test]
+    fn a_file_can_be_deleted_the_old_way() {
+        let file = std::env::temp_dir().join(format!("dustpan-old-way-{}", std::process::id()));
+        std::fs::write(&file, b"x").unwrap();
+        delete_file(file.to_str().unwrap()).unwrap();
+        assert!(!file.exists());
+        assert!(delete_file(file.to_str().unwrap()).is_err());
+    }
+
+    #[test]
+    fn what_windows_does_not_have_is_not_made_up() {
+        assert_eq!(known_folder(0), None);
+        assert_eq!(drive_type("C:\0"), 0);
+    }
+
+    #[test]
+    fn only_ctrl_c_and_ctrl_break_are_taken() {
+        static SEEN: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        on_ctrl_c(|| {
+            SEEN.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        })
+        .unwrap();
+        // SAFETY: the handler only looks at the number and calls the function above.
+        let (taken, broken, other) =
+            unsafe { (control(CTRL_C_EVENT), control(CTRL_BREAK_EVENT), control(99)) };
+        assert!(taken.as_bool() && broken.as_bool() && !other.as_bool());
+        assert_eq!(SEEN.load(std::sync::atomic::Ordering::SeqCst), 2);
+    }
+}
