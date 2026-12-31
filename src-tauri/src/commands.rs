@@ -508,11 +508,15 @@ pub fn measure_all(session: &Session, root: &str, tell: &dyn Fn(Walked)) -> Answ
 
 #[tauri::command]
 pub fn folder(session: State<Session>, path: String) -> Answered<Folder> {
+    folder_at(&session, &path)
+}
+
+fn folder_at(session: &Session, path: &str) -> Answered<Folder> {
     let state = session.state();
     let tree = state.tree.as_ref().ok_or("Nothing has been measured yet.")?;
     let id = tree
-        .find(&path)
-        .ok_or_else(|| format!("{} was not there.", report::visible(&path)))?;
+        .find(path)
+        .ok_or_else(|| format!("{} was not there.", report::visible(path)))?;
     folder_of(tree, id, &state.rows).ok_or_else(|| "There is nothing to show.".into())
 }
 
@@ -615,6 +619,10 @@ fn veins(folder: &str, rows: &HashMap<u32, Row>) -> HashMap<String, Veins> {
 /// Everything that one line of the list stands for.
 #[tauri::command]
 pub fn names(session: State<Session>, id: u32) -> Answered<Vec<Piece>> {
+    names_of(&session, id)
+}
+
+fn names_of(session: &Session, id: u32) -> Answered<Vec<Piece>> {
     let state = session.state();
     let row = state.rows.get(&id).ok_or("It is not in the list any more.")?;
     Ok(pieces(row, &state.base, usize::MAX))
@@ -622,12 +630,18 @@ pub fn names(session: State<Session>, id: u32) -> Answered<Vec<Piece>> {
 
 #[tauri::command]
 pub fn reveal(session: State<Session>, id: u32) -> Answered<()> {
+    let path = path_to_show(&session, id)?;
+    dustpan_core::show_in_explorer(&path).map_err(|error| dustpan_core::strerror(&error))
+}
+
+/// The folder of a line, when there is an Explorer that could show it.
+fn path_to_show(session: &Session, id: u32) -> Answered<String> {
     let path = session.state().rows.get(&id).map(|row| row.finds[0].path.clone());
     let path = path.ok_or("It is not in the list any more.")?;
     if session.computer.demo {
         return Err("This computer is made up, so Explorer cannot show it.".into());
     }
-    dustpan_core::show_in_explorer(&path).map_err(|error| dustpan_core::strerror(&error))
+    Ok(path)
 }
 
 #[tauri::command]
@@ -1048,6 +1062,72 @@ mod tests {
                 .parts
                 .iter()
                 .all(|p| p.veins.len() == 1 && p.veins[0].size == p.size)
+        );
+    }
+
+    #[test]
+    fn a_line_and_a_folder_can_be_asked_about() {
+        let (session, finds, _) = scanned();
+        let many = finds.iter().find(|f| f.parts == 1204).unwrap();
+        assert_eq!(names_of(&session, many.id).unwrap().len(), 1204);
+        let gone = "It is not in the list any more.";
+        assert_eq!(names_of(&session, 9999).err().unwrap(), gone);
+        assert_eq!(path_to_show(&session, 9999).unwrap_err(), gone);
+        assert!(path_to_show(&session, many.id).unwrap_err().contains("made up"));
+
+        let none = folder_at(&session, "C:\\").err().unwrap();
+        assert_eq!(none, "Nothing has been measured yet.");
+        let whole = measure_all(&session, "C:\\", &|_| {}).unwrap();
+        assert!(folder_at(&session, "C:\\").unwrap().size == whole.size);
+        let lost = folder_at(&session, "C:\\nowhere").err().unwrap();
+        assert_eq!(lost, "C:\\nowhere was not there.");
+    }
+
+    #[test]
+    fn a_drive_that_cannot_be_measured_says_why() {
+        let session = Session::new(Computer::made_up(false));
+        let why = measure_all(&session, "C:\\nowhere", &|_| {}).err().unwrap();
+        assert!(why.starts_with("C:\\nowhere cannot be read: "), "{why}");
+        session.cancel.store(true, Ordering::SeqCst);
+        let why = measure_all(&session, "C:\\", &|_| {}).err().unwrap();
+        assert_eq!(why, "You stopped it, so there is nothing to show.");
+    }
+
+    #[test]
+    fn a_reason_ends_the_sentence() {
+        for (why, sentence) in [
+            ("application data", "programs keep their data there"),
+            ("settings of a program", "a program keeps its settings there"),
+            ("in a synced folder", "it is in a synced folder"),
+            ("holds keys", "it holds keys"),
+        ] {
+            assert_eq!(because(why), sentence);
+        }
+    }
+
+    #[test]
+    fn what_stayed_is_told_in_one_line() {
+        let one = |done, text: &str, moved| Outcome {
+            done,
+            text: text.into(),
+            moved,
+        };
+        assert_eq!(describe(&[], 3, "a note"), "a note");
+        assert_eq!(describe(&[one(true, "", false)], 1, ""), "");
+        assert_eq!(
+            describe(&[one(true, "", false)], 2, ""),
+            "stopped before it was its turn"
+        );
+        assert_eq!(describe(&[one(false, "in use", false)], 1, ""), "in use");
+        assert_eq!(
+            describe(&[one(false, "in use", false), one(true, "", false)], 2, ""),
+            "1 stayed, for example because: in use"
+        );
+        assert_eq!(describe(&[one(false, "over there", true)], 1, ""), "over there");
+        let moved: Vec<Outcome> = (0..7).map(|i| one(false, &format!("m{i}"), true)).collect();
+        assert_eq!(
+            describe(&moved, 7, ""),
+            "7 did not go. m0; m1; m2; m3; m4; and 2 more, which are in dustpan's history"
         );
     }
 }
