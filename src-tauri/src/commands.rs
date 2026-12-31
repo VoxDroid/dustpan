@@ -13,7 +13,7 @@ use dustpan_core::{
     scan_homes,
 };
 use tauri::ipc::Channel;
-use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
+use tauri::{AppHandle, Emitter, Manager, Runtime, State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
@@ -29,16 +29,16 @@ type Answered<T> = Result<T, String>;
 const MOST_LEFT: usize = 40;
 
 /// Runs something long away from the threads of the window, one job at a time.
-async fn away<T: Send + 'static>(
-    app: AppHandle,
+async fn away<R: Runtime, T: Send + 'static>(
+    app: AppHandle<R>,
     job: u32,
     work: impl FnOnce(&Session) -> Answered<T> + Send + 'static,
 ) -> Answered<T> {
     run(app, job, false, work).await
 }
 
-async fn run<T: Send + 'static>(
-    app: AppHandle,
+async fn run<R: Runtime, T: Send + 'static>(
+    app: AppHandle<R>,
     job: u32,
     cleaning: bool,
     work: impl FnOnce(&Session) -> Answered<T> + Send + 'static,
@@ -65,7 +65,7 @@ async fn run<T: Send + 'static>(
 }
 
 #[tauri::command]
-pub fn overview(window: WebviewWindow, session: State<Session>) -> Overview {
+pub fn overview<R: Runtime>(window: WebviewWindow<R>, session: State<Session>) -> Overview {
     // The page is there now, so the window can be seen.
     let _ = window.show();
     let _ = window.set_focus();
@@ -83,7 +83,12 @@ pub fn overview(window: WebviewWindow, session: State<Session>) -> Overview {
 }
 
 #[tauri::command]
-pub async fn scan(app: AppHandle, job: u32, roots: Vec<String>, events: Channel<ScanEvent>) -> Answered<()> {
+pub async fn scan<R: Runtime>(
+    app: AppHandle<R>,
+    job: u32,
+    roots: Vec<String>,
+    events: Channel<ScanEvent>,
+) -> Answered<()> {
     away(app, job, move |session| {
         look_through(session, roots, &|event| drop(events.send(event)))
     })
@@ -267,7 +272,12 @@ fn left(answers: &[Answer], base: &str) -> Vec<Left> {
 }
 
 #[tauri::command]
-pub async fn review(app: AppHandle, job: u32, ids: Vec<u32>, permanent: bool) -> Answered<Review> {
+pub async fn review<R: Runtime>(
+    app: AppHandle<R>,
+    job: u32,
+    ids: Vec<u32>,
+    permanent: bool,
+) -> Answered<Review> {
     away(app, job, move |session| look_again(session, &ids, permanent)).await
 }
 
@@ -329,8 +339,8 @@ fn changed(find: &dustpan_core::Find, now: Answer) -> Option<String> {
 }
 
 #[tauri::command]
-pub async fn clean(
-    app: AppHandle,
+pub async fn clean<R: Runtime>(
+    app: AppHandle<R>,
     job: u32,
     token: String,
     ids: Vec<u32>,
@@ -471,7 +481,12 @@ pub fn stop(session: State<Session>, job: u32) {
 }
 
 #[tauri::command]
-pub async fn explore(app: AppHandle, job: u32, root: String, events: Channel<Walked>) -> Answered<Folder> {
+pub async fn explore<R: Runtime>(
+    app: AppHandle<R>,
+    job: u32,
+    root: String,
+    events: Channel<Walked>,
+) -> Answered<Folder> {
     away(app, job, move |session| {
         measure_all(session, &root, &|walked| drop(events.send(walked)))
     })
@@ -654,7 +669,7 @@ pub fn open_bin(session: State<Session>) -> Answered<()> {
 
 /// Opens a page that a rule or a cache names, and no other.
 #[tauri::command]
-pub fn open_source(app: AppHandle, url: String) -> Answered<()> {
+pub fn open_source<R: Runtime>(app: AppHandle<R>, url: String) -> Answered<()> {
     let known = rules()
         .iter()
         .map(|r| r.source)
@@ -669,7 +684,10 @@ pub fn open_source(app: AppHandle, url: String) -> Answered<()> {
 }
 
 #[tauri::command]
-pub async fn choose_folder(app: AppHandle, session: State<'_, Session>) -> Answered<Option<String>> {
+pub async fn choose_folder<R: Runtime>(
+    app: AppHandle<R>,
+    session: State<'_, Session>,
+) -> Answered<Option<String>> {
     if session.computer.demo {
         return Ok(session
             .computer

@@ -8,28 +8,52 @@ mod demo;
 mod session;
 mod view;
 
-use tauri::{Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri::{Builder, Emitter, Manager, Runtime, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_dialog::DialogExt;
 
 fn main() {
     dustpan_core::show_cloud_files();
+    let words: Vec<String> = std::env::args().skip(1).collect();
+    let (computer, unknown) = asked_for(&words);
+    app(tauri::Builder::default(), computer, unknown)
+        .run(tauri::generate_context!())
+        .expect("the window could not be opened");
+}
+
+/// The computer that the words on the command line ask for, and the first word nobody knows.
+fn asked_for(words: &[String]) -> (computer::Computer, Option<String>) {
     // A slip in `--demo` must not open the real computer.
-    let unknown = std::env::args()
-        .skip(1)
-        .find(|word| !["--demo", "--slow"].contains(&word.as_str()));
-    let asked = |wanted: &str| std::env::args().any(|word| word == wanted);
+    let unknown = words
+        .iter()
+        .find(|word| !["--demo", "--slow"].contains(&word.as_str()))
+        .cloned();
+    let asked = |wanted: &str| words.iter().any(|word| word == wanted);
     let computer = if unknown.is_some() || asked("--demo") {
         computer::Computer::made_up(asked("--slow"))
     } else {
         computer::Computer::real()
     };
+    (computer, unknown)
+}
+
+/// True when the window has to stay open for now, and has been told why.
+fn held_open<R: Runtime>(window: &(impl Manager<R> + Emitter<R>)) -> bool {
+    let held = !window.state::<session::Session>().close();
+    if held {
+        let _ = window.emit("closing", true);
+    }
+    held
+}
+
+/// Everything the window is made of, on whatever runs it.
+fn app<R: Runtime>(builder: Builder<R>, computer: computer::Computer, unknown: Option<String>) -> Builder<R> {
     let title = if computer.demo {
         "Dustpan, made-up computer"
     } else {
         "Dustpan"
     };
 
-    tauri::Builder::default()
+    builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .manage(session::Session::new(computer))
@@ -50,10 +74,9 @@ fn main() {
         .on_window_event(|window, event| {
             // A cleaning is never cut off in the middle of a folder.
             if let WindowEvent::CloseRequested { api, .. } = event
-                && !window.state::<session::Session>().close()
+                && held_open(window)
             {
                 api.prevent_close();
-                let _ = window.emit("closing", true);
             }
         })
         .setup(move |app| {
@@ -78,6 +101,7 @@ fn main() {
                 .build()?;
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("the window could not be opened");
 }
+
+#[cfg(test)]
+mod wrappers;
