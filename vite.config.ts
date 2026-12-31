@@ -15,6 +15,7 @@ export default defineConfig({
       include: ["src/**/*.{ts,svelte}"],
       exclude: ["src/**/*.test.ts", "src/test/**"],
       reporter: ["text", "lcov"],
+      thresholds: { lines: 99.8, statements: 99.6, functions: 99.4, branches: 92.4 },
     },
   },
 });
