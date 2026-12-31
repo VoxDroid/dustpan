@@ -92,7 +92,17 @@ Run any of them with `--help` for its options.
 ```powershell
 cargo test --workspace
 pnpm test
+pnpm coverage
+cargo llvm-cov --workspace --summary-only
 ```
+
+| Coverage | Lines | Functions | Statements or regions | Branches |
+|---|---|---|---|---|
+| Window (Svelte, TypeScript) | 99.9% | 99.4% | 99.6% | 92.5% |
+| Engine, command line, app (Rust) | 89.8% | 86.8% | 90.0% | 86% |
+
+What is left is mostly code that only runs against the real thing: the Recycle Bin, Explorer, the console and the
+running window. The tests never remove anything outside folders they made themselves.
 
 Dustpan began as a Python command line tool, got a PyQt5 window, moved to PyQt6 and was then rewritten in Rust with
 a Tauri window. The history keeps all of it. See [CHANGELOG.md](CHANGELOG.md).
