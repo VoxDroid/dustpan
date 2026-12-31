@@ -210,6 +210,14 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_path_from_here_is_made_whole() {
+        // Only looked at; there is no such thing here.
+        let real = real_path("dustpan-no-such-thing");
+        assert!(paths::lettered(&real) || real.starts_with("\\\\"), "{real}");
+        assert!(real.ends_with("\\dustpan-no-such-thing"));
+    }
+
+    #[test]
     fn cloud_files_are_special() {
         let raw = win::Raw {
             name: Vec::new(),

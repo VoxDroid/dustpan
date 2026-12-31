@@ -418,3 +418,92 @@ fn a_full_disk_after_the_first_half() {
     assert_eq!(s.go(&hands), ["", "too many", "too many"]);
     assert_eq!(s.top.names(""), ["b", "c"]);
 }
+
+/// Answers like the real disk, but cannot say which thing is in the box.
+struct Blind;
+
+impl Disk for Blind {
+    fn list(&self, folder: &str) -> io::Result<Vec<dustpan_core::Entry>> {
+        RealDisk::new().list(folder)
+    }
+    fn look(&self, path: &str) -> io::Result<Option<dustpan_core::Entry>> {
+        RealDisk::new().look(path)
+    }
+    fn read(&self, path: &str, limit: usize) -> io::Result<Vec<u8>> {
+        RealDisk::new().read(path, limit)
+    }
+    fn identity(&self, _: &str) -> io::Result<dustpan_core::Identity> {
+        Err(io::Error::other("no"))
+    }
+    fn is_local(&self, path: &str) -> bool {
+        RealDisk::new().is_local(path)
+    }
+    fn real(&self, path: &str) -> io::Result<String> {
+        RealDisk::new().real(path)
+    }
+}
+
+#[test]
+fn what_cannot_be_read_in_the_box_comes_out_again() {
+    let s = setup();
+    let hands = s.plain();
+    let together = Together::new(&Blind, &hands, &|_| String::new(), &|_| {}, &hands.cancel);
+    assert!(format!("{together:?}").starts_with("Together"));
+    let (answers, _) = together.clean(&s.finds);
+    assert_eq!(answers, ["it cannot be read"; 3]);
+    assert!(s.whole());
+}
+
+#[test]
+fn no_room_for_a_second_box_leaves_everything() {
+    let s = setup();
+    let mut hands = Fake::new(Box::new(|_| refuse("no")));
+    hands.full_at = 2;
+    assert_eq!(s.go(&hands), ["no"; 3]);
+    assert!(s.whole());
+}
+
+/// The box cannot be taken away: everything is back anyway, and the panic gets out
+/// instead of being tried for ever.
+#[test]
+fn a_panic_while_the_box_is_emptied_does_not_go_round_for_ever() {
+    struct Stuck(Fake);
+    impl Hands for Stuck {
+        fn elevated(&self) -> bool {
+            false
+        }
+        fn recycle(&self, path: &str, cancel: &AtomicBool) -> Result<String, RecycleError> {
+            self.0.recycle(path, cancel)
+        }
+        fn exists(&self, path: &str) -> bool {
+            self.0.exists(path)
+        }
+        fn create_folder(&self, path: &str) -> io::Result<()> {
+            self.0.create_folder(path)
+        }
+        fn rename(&self, from: &str, to: &str) -> io::Result<()> {
+            self.0.rename(from, to)
+        }
+        fn remove_empty_folder(&self, _: &str) -> io::Result<()> {
+            panic!("the box is stuck")
+        }
+        fn delete(&self, path: &str, folder: bool) -> io::Result<()> {
+            self.0.delete(path, folder)
+        }
+        fn everything(&self, top: &str) -> io::Result<Vec<(String, bool)>> {
+            self.0.everything(top)
+        }
+        fn is_busy(&self, path: &str) -> bool {
+            self.0.is_busy(path)
+        }
+    }
+    let s = setup();
+    let hands = Stuck(Fake::new(Box::new(|_| refuse("no"))));
+    let never = AtomicBool::new(false);
+    let ended = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        Together::new(&RealDisk::new(), &hands, &|_| String::new(), &|_| {}, &never).clean(&s.finds)
+    }));
+    assert!(ended.is_err());
+    assert_eq!(s.top.names("a"), ["file"]);
+    assert!(exists(&s.top.path("c\\file")));
+}

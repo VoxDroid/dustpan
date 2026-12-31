@@ -142,3 +142,23 @@ fn the_top_of_a_drive() {
     );
     assert!(!disk.list(&root).unwrap().is_empty());
 }
+
+#[test]
+fn a_name_like_a_pattern_is_not_searched_for() {
+    let temp = Temp::new();
+    temp.write("a.txt", b"a");
+    let asked = RealDisk::default().list(&temp.path("*"));
+    assert_eq!(asked.unwrap_err().raw_os_error(), Some(123));
+}
+
+/// NTFS takes names that are no text at all. Whatever holds one is left alone.
+#[test]
+fn a_name_that_is_not_text_is_special() {
+    use std::os::windows::ffi::OsStringExt;
+    let temp = Temp::new();
+    let odd = std::ffi::OsString::from_wide(&[u16::from(b'a'), 0xD800]);
+    std::fs::write(std::path::Path::new(&temp.0).join(odd), b"data").unwrap();
+    let listed = RealDisk::new().list(&temp.0).unwrap();
+    assert_eq!(listed.len(), 1);
+    assert_eq!((listed[0].link, listed[0].size), (Link::Special, 0));
+}

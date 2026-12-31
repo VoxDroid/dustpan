@@ -120,3 +120,9 @@ fn odd_spellings_of_paths() {
     assert_eq!(paths::wide("\\\\server\\share"), "\\\\server\\share");
     assert_eq!(paths::narrow(&paths::wide("C:\\a")), "C:\\a");
 }
+
+#[test]
+fn the_process_can_be_told_about_itself() {
+    dustpan_core::show_cloud_files();
+    dustpan_core::on_ctrl_c(|| {}).unwrap();
+}
