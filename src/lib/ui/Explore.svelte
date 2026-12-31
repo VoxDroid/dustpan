@@ -27,8 +27,9 @@
   let scroller = $state<HTMLDivElement>();
   let height = $state(0);
   let room = $state(0);
-  /** Four columns fill the window; more of them scroll. */
-  const wide = $derived(Math.round(Math.min(330, Math.max(196, (room - 52 - 3 * BETWEEN) / 4))));
+  /** Whole columns fill the window, so that scrolling to the end never cuts one off. */
+  const fitting = $derived(Math.max(1, Math.ceil((room - 52 + BETWEEN) / (330 + BETWEEN))));
+  const wide = $derived(Math.max(150, Math.floor((room - 52 + BETWEEN) / fitting) - BETWEEN));
   /** The layer that the keyboard is on; null until somebody has chosen one. */
   let went = $state<[number, number] | null>(null);
 
@@ -235,7 +236,7 @@
         </div>
       {/if}
       {#each columns as { folder, slots }, i (folder.path)}
-        <div class="title" style:left="{x(i)}px" style:width="{wide + 60}px">
+        <div class="title" style:left="{x(i)}px" style:width="{i < columns.length - 1 ? wide + 60 : wide}px">
           <b>{i ? folder.path.split("\\").at(-1) : folder.path}</b>{size(folder.size)}
         </div>
         {#each slots as slot, j (slot.name)}
