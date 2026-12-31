@@ -1,0 +1,12 @@
+name: Feature or rule request
+description: Suggest a feature, or a kind of leftover Dustpan should know
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes:
+      label: What should it do
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: For a new rule, what proves the folder can go
