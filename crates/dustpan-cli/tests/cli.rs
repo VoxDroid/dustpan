@@ -60,6 +60,8 @@ struct Computer {
     target: String,
     hands: Noting,
     console: bool,
+    progress: bool,
+    cancelled: bool,
     code: u8,
 }
 
@@ -75,6 +77,8 @@ fn computer() -> Computer {
         target,
         hands: Noting::default(),
         console: true,
+        progress: false,
+        cancelled: false,
         code: 0,
     }
 }
@@ -108,9 +112,9 @@ impl Computer {
                 err: &mut err,
                 input: &mut input,
                 console: self.console,
-                progress: false,
+                progress: self.progress,
                 hands: &self.hands,
-                cancel: &AtomicBool::new(false),
+                cancel: &AtomicBool::new(self.cancelled),
             },
         );
         String::from_utf8(out).unwrap() + &String::from_utf8(err).unwrap()
@@ -294,4 +298,159 @@ fn folders_that_cannot_be_looked_in() {
         let text = c.run(&["scan", &path]);
         assert!(text.contains(why) && c.code == 1, "{text}");
     }
+}
+
+#[test]
+fn every_command_has_help() {
+    let mut c = computer();
+    for command in ["scan", "clean", "top", "rules", "why"] {
+        for flag in ["-h", "--help", "--h"] {
+            let text = c.run(&[command, flag]);
+            assert!(text.starts_with(&format!("usage: dustpan {command}")), "{text}");
+            assert_eq!(c.code, 0);
+        }
+    }
+    assert!(c.run(&["--help"]).starts_with("usage: dustpan [-h]"));
+}
+
+#[test]
+fn wrong_arguments_are_said() {
+    let mut c = computer();
+    for (args, said) in [
+        (&["sweep"][..], "invalid choice: 'sweep'"),
+        (&["--"], "unrecognized arguments: --"),
+        (&["--what"], "unrecognized arguments: --what"),
+        (&["scan", "-x"], "unrecognized arguments: -x"),
+        (&["scan", "--permanent"], "unrecognized arguments: --permanent"),
+        (&["rules", "more"], "unrecognized arguments: more"),
+        (&["scan", "a", "--each", "b"], "unrecognized arguments: b"),
+        (&["top", "a", "b"], "unrecognized arguments: b"),
+        (&["why"], "arguments are required: path"),
+        (
+            &["scan", "--each=1"],
+            "argument --each: ignored explicit argument '1'",
+        ),
+        (&["scan", "--help=1"], "argument -h/--help: ignored"),
+        (&["scan", "--min"], "argument --min: expected one argument"),
+        (
+            &["scan", "--min", "--each"],
+            "argument --min: expected one argument",
+        ),
+        (&["scan", "--min=lots"], "argument --min: not a size: 'lots'"),
+        (&["scan", "--older", "-1"], "argument --older: not an age: '-1'"),
+    ] {
+        let text = c.run(args);
+        assert!(text.contains(said), "{args:?}: {text}");
+        assert_eq!(c.code, 2, "{args:?}");
+    }
+    // After `--` even what starts like an option is a folder.
+    assert!(c.run(&["scan", "--", "--each"]).contains("There is no folder"));
+    assert_eq!(c.code, 1);
+}
+
+#[test]
+fn the_folder_being_read_is_shown() {
+    let mut c = computer();
+    c.progress = true;
+    let text = c.run(&["scan"]);
+    assert!(text.contains(&format!("\r{}\r", " ".repeat(76))), "{text}");
+    let home = c.home.clone();
+    assert!(c.run(&["top", &home]).contains("Everything of at least"));
+}
+
+#[test]
+fn ctrl_c_stops_a_look() {
+    let mut c = computer();
+    c.cancelled = true;
+    let home = c.home.clone();
+    for args in [&["scan"][..], &["top", &home]] {
+        let text = c.run(args);
+        assert_eq!((c.code, text.trim()), (130, "Stopped."), "{args:?}");
+    }
+}
+
+#[test]
+fn several_folders_and_nothing_to_clean() {
+    let mut c = computer();
+    let (a, b) = (c.temp.folder("sam\\a"), c.temp.folder("sam\\b"));
+    let text = c.run(&["scan", &a, &b]);
+    assert!(text.starts_with("Nothing to clean."), "{text}");
+    c.typed(&["clean", &a], &["1"]);
+    assert_eq!(c.code, 0);
+    assert!(c.gone().is_empty());
+}
+
+#[test]
+fn only_the_first_of_many_failures_are_listed() {
+    let mut c = computer();
+    for i in 0..8 {
+        c.write(&format!("p{i}\\__pycache__\\a.pyc"), 100 + i);
+    }
+    c.hands.refuse = vec!["__pycache__".into()];
+    let text = c.typed(&["clean", "--min", "0"], &["2", "recycle 8"]);
+    assert!(text.contains("left  "), "{text}");
+    assert!(text.contains("and 3 more, see "), "{text}");
+    assert_eq!(c.code, 1);
+    c.hands.refuse = vec!["p0\\__pycache__".into()];
+    let text = c.typed(&["clean", "--min", "0"], &["2", "recycle 8"]);
+    assert!(text.contains(", 1 of them stayed"), "{text}");
+}
+
+#[test]
+fn why_says_what_holds_a_folder_back() {
+    let mut c = computer();
+    let unknown = c.temp.folder("sam\\stuff");
+    let outside = c.temp.folder("elsewhere\\thing");
+    let door = format!("{}\\door", c.home);
+    temp::junction(&c.temp.folder("elsewhere\\target"), &door);
+    for (path, said) in [
+        (c.home.clone(), "It stays:"),
+        (unknown, "It stays: dustpan does not know what this is."),
+        (outside, "It stays:"),
+        (door, "It stays:"),
+        (
+            format!("{}\\AppData\\Local\\pip\\Cache", c.home),
+            "pip empties it with: pip cache purge",
+        ),
+    ] {
+        let text = c.run(&["why", &path]);
+        assert!(text.contains(said), "{path}: {text}");
+    }
+}
+
+#[test]
+fn what_the_outside_looks_like() {
+    let places = || Ok(Places::default());
+    let (mut out, mut err) = (Vec::new(), Vec::new());
+    let mut input = || None;
+    let env = Env {
+        places: &places,
+        out: &mut out,
+        err: &mut err,
+        input: &mut input,
+        console: false,
+        progress: false,
+        hands: &System,
+        cancel: &AtomicBool::new(false),
+    };
+    assert_eq!(format!("{env:?}"), "Env { console: false, .. }");
+}
+
+/// The program itself, only with commands that change nothing.
+#[test]
+fn the_program() {
+    let program = |args: &[&std::ffi::OsStr]| {
+        std::process::Command::new(env!("CARGO_BIN_EXE_dustpan"))
+            .args(args)
+            .stdin(std::process::Stdio::null())
+            .output()
+            .unwrap()
+    };
+    let version = program(&["--version".as_ref()]);
+    assert_eq!(String::from_utf8_lossy(&version.stdout), "3.0.0\n");
+    assert_eq!(program(&["sweep".as_ref()]).status.code(), Some(2));
+    let odd = <std::ffi::OsString as std::os::windows::ffi::OsStringExt>::from_wide(&[0xD800]);
+    let answer = program(&[&odd]);
+    assert_eq!(answer.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&answer.stderr).contains("not valid text"));
 }

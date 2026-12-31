@@ -8,12 +8,12 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
 use dustpan_core::examine::now;
-use temp::Temp;
 use dustpan_core::rules::{Look, by_key};
 use dustpan_core::{
-    Answer, Cancelled, Cleaner, Examiner, Guard, History, Log, MemoryDisk, MemoryLog, NoPlaces, Places, System,
-    advice, biggest, gitindex, paths, report, strerror,
+    Answer, Cancelled, Cleaner, Examiner, Guard, History, Log, MemoryDisk, MemoryLog, NoPlaces, Places,
+    System, advice, biggest, gitindex, paths, report, strerror,
 };
+use temp::Temp;
 
 #[test]
 fn errors_say_what_windows_says() {

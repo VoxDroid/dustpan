@@ -400,8 +400,14 @@ fn a_new_name_that_stays_is_said() {
         };
         let answer = gone_with(&hands, &goes, cancel).unwrap_err();
         let text = answer.to_string();
-        assert!(text.starts_with("nothing was deleted, but it is now called "), "{text}");
-        assert_eq!(matches!(answer, RemoveError::Stopped { done: false, .. }), stopped);
+        assert!(
+            text.starts_with("nothing was deleted, but it is now called "),
+            "{text}"
+        );
+        assert_eq!(
+            matches!(answer, RemoveError::Stopped { done: false, .. }),
+            stopped
+        );
         assert_eq!(matches!(answer, RemoveError::Partly(_)), !stopped);
         assert!(!exists(&goes));
     }
