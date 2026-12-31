@@ -7,9 +7,11 @@
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 
+use serde_json::{Value, json};
 use tauri::async_runtime::block_on;
-use tauri::ipc::{Channel, InvokeResponseBody};
-use tauri::test::{MockRuntime, mock_builder, mock_context, noop_assets};
+use tauri::ipc::{CallbackFn, Channel, InvokeBody, InvokeResponseBody};
+use tauri::test::{INVOKE_KEY, MockRuntime, get_ipc_response, mock_builder, mock_context, noop_assets};
+use tauri::webview::InvokeRequest;
 use tauri::{App, AppHandle, Listener, Manager, State};
 
 use super::{app, asked_for, commands, held_open};
@@ -229,4 +231,64 @@ fn a_word_nobody_knows_never_opens_the_real_computer() {
     let (computer, unknown) = asked_for(&words(&[]));
     assert!(!computer.demo && unknown.is_none());
     assert!(computer.drives().iter().all(|drive| drive.total >= drive.free));
+}
+
+/// Asks the way the page does: by name, with the arguments as the page spells them.
+fn ask(app: &App<MockRuntime>, command: &str, arguments: Value) -> Result<Value, Value> {
+    let window = app.get_webview_window("main").unwrap();
+    let request = InvokeRequest {
+        cmd: command.into(),
+        callback: CallbackFn(0),
+        error: CallbackFn(1),
+        url: "http://tauri.localhost".parse().unwrap(),
+        body: InvokeBody::Json(arguments),
+        headers: Default::default(),
+        invoke_key: INVOKE_KEY.to_string(),
+    };
+    get_ipc_response(&window, request).map(|body| body.deserialize::<Value>().unwrap())
+}
+
+#[test]
+fn every_command_answers_the_page_by_its_name() {
+    let app = made_up();
+    let channel = "__CHANNEL__:7";
+    let home = ask(&app, "overview", json!({})).unwrap()["home"].clone();
+    ask(&app, "scan", json!({ "job": 1, "roots": [], "events": channel })).unwrap();
+    let id = *session(&app).state().rows.keys().min().unwrap();
+    assert!(ask(&app, "names", json!({ "id": id })).unwrap().is_array());
+    let review = ask(
+        &app,
+        "review",
+        json!({ "job": 2, "ids": [id], "permanent": false }),
+    )
+    .unwrap();
+    ask(
+        &app,
+        "clean",
+        json!({ "job": 3, "token": review["token"], "ids": [id], "permanent": false, "events": channel }),
+    )
+    .unwrap();
+    ask(
+        &app,
+        "explore",
+        json!({ "job": 4, "root": home, "events": channel }),
+    )
+    .unwrap();
+    assert!(ask(&app, "folder", json!({ "path": home })).is_ok());
+    assert!(ask(&app, "stop", json!({ "job": 4 })).is_ok());
+    // The made-up computer opens nothing.
+    assert!(ask(&app, "reveal", json!({ "id": id })).is_err());
+    assert!(ask(&app, "open_bin", json!({})).is_err());
+    assert!(ask(&app, "open_source", json!({ "url": "https://example.invalid/" })).is_err());
+    assert!(ask(&app, "choose_folder", json!({})).unwrap().is_string());
+    assert!(ask(&app, "format_the_drive", json!({})).is_err());
+}
+
+#[test]
+fn the_slow_made_up_computer_takes_its_time() {
+    let computer = Computer::made_up(true);
+    let home = computer.places().unwrap().profile.clone();
+    let started = std::time::Instant::now();
+    computer.disk.list(&home).unwrap();
+    assert!(started.elapsed() >= std::time::Duration::from_millis(40));
 }
