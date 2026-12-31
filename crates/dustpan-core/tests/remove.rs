@@ -357,3 +357,52 @@ fn a_panic_after_the_new_name_gives_the_old_one_back() {
     assert!(end.is_err());
     assert!(exists(&format!("{goes}\\sub\\file")));
 }
+
+/// The first rename works; nothing can take the folder back afterwards.
+fn no_way_back(goes: &str) -> Option<Hook> {
+    let goes = goes.to_string();
+    Some(Box::new(move |from| {
+        if from == goes {
+            Ok(())
+        } else {
+            Err(io::Error::from_raw_os_error(5))
+        }
+    }))
+}
+
+#[test]
+fn what_cannot_be_read_goes_back() {
+    let (_top, goes) = setup();
+    let hands = Meddling {
+        everything: Some(Box::new(|_| Err(io::Error::from_raw_os_error(5)))),
+        ..Meddling::default()
+    };
+    let answer = gone_with(&hands, &goes, &AtomicBool::new(false));
+    let Err(RemoveError::NotRemoved(why)) = answer else {
+        panic!("{answer:?}");
+    };
+    assert!(why.starts_with("cannot be read: "), "{why}");
+    assert!(exists(&format!("{goes}\\sub\\file")));
+}
+
+#[test]
+fn a_new_name_that_stays_is_said() {
+    for stopped in [false, true] {
+        let (_top, goes) = setup();
+        let cancel: &'static AtomicBool = Box::leak(Box::new(AtomicBool::new(false)));
+        let hands = Meddling {
+            rename: no_way_back(&goes),
+            everything: Some(Box::new(move |_| {
+                cancel.store(stopped, Ordering::SeqCst);
+                Err(io::Error::from_raw_os_error(5))
+            })),
+            ..Meddling::default()
+        };
+        let answer = gone_with(&hands, &goes, cancel).unwrap_err();
+        let text = answer.to_string();
+        assert!(text.starts_with("nothing was deleted, but it is now called "), "{text}");
+        assert_eq!(matches!(answer, RemoveError::Stopped { done: false, .. }), stopped);
+        assert_eq!(matches!(answer, RemoveError::Partly(_)), !stopped);
+        assert!(!exists(&goes));
+    }
+}
