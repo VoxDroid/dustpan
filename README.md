@@ -98,8 +98,8 @@ cargo llvm-cov --workspace --summary-only
 
 | Coverage | Lines | Functions | Statements or regions | Branches |
 |---|---|---|---|---|
-| Window (Svelte, TypeScript) | 99.9% | 99.4% | 99.6% | 92.5% |
-| Engine, command line, app (Rust) | 89.8% | 86.8% | 90.0% | 86% |
+| Window (Svelte, TypeScript) | 99.9% | 99.6% | 99.8% | 92.5% |
+| Engine, command line, app (Rust) | 94.5% | 93.1% | 94.2% | 87.8% |
 
 What is left is mostly code that only runs against the real thing: the Recycle Bin, Explorer, the console and the
 running window. The tests never remove anything outside folders they made themselves.
