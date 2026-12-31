@@ -60,10 +60,19 @@ pub fn recycle(path: &str, cancel: &AtomicBool) -> Result<String, RecycleError> 
 }
 
 fn on_windows(path: &str, cancel: &AtomicBool) -> Result<String, String> {
+    let answer = win::recycle::run(path, paths::key(path), cancel);
+    verdict(answer, || win::exists(&paths::wide(path)))
+}
+
+/// What the answer of Windows means: where the thing is now, or why it stayed.
+fn verdict(
+    answer: Result<Heard, win::recycle::Trouble>,
+    still_there: impl FnOnce() -> bool,
+) -> Result<String, String> {
     use win::recycle::Trouble;
-    match win::recycle::run(path, paths::key(path), cancel) {
+    match answer {
         Ok(heard) if heard.result.is_some_and(|r| r >= 0) && !heard.bin_path.is_empty() => Ok(heard.bin_path),
-        Ok(_) => Err(if win::exists(&paths::wide(path)) {
+        Ok(_) => Err(if still_there() {
             "Windows did not move it to the Recycle Bin".into()
         } else {
             "it is gone, but Windows does not say that it is in the Recycle Bin".into()
@@ -186,6 +195,42 @@ impl Hands for System {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_answer_of_windows_has_its_words() {
+        use win::recycle::Trouble;
+        let heard = |allowed, result, bin: &str| Heard {
+            allowed,
+            result,
+            bin_path: bin.into(),
+        };
+        assert_eq!(
+            verdict(Ok(heard(true, Some(0), "D:\\bin\\x")), || false),
+            Ok("D:\\bin\\x".into())
+        );
+        for (answer, there, said) in [
+            (Ok(heard(true, Some(-1), "x")), true, "did not move it"),
+            (Ok(heard(true, Some(0), "")), false, "it is gone"),
+            (Err(Trouble::NotReady), true, "could not get ready"),
+            (Err(Trouble::NoBin), true, "cannot be reached"),
+            (Err(Trouble::NotFound), true, "cannot find it"),
+            (Err(Trouble::OtherPath), true, "differently"),
+            (
+                Err(Trouble::Failed(-1, heard(true, None, ""))),
+                true,
+                "0xffffffff",
+            ),
+            (Err(Trouble::Failed(5, heard(false, Some(0), ""))), true, "in use"),
+            (
+                Err(Trouble::Failed(5, heard(false, None, ""))),
+                true,
+                "too big for it",
+            ),
+        ] {
+            let why = verdict(answer, || there).unwrap_err();
+            assert!(why.contains(said), "{why}");
+        }
+    }
 
     #[test]
     fn nothing_goes_without_the_recycle_flag() {
