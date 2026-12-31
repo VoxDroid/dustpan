@@ -82,6 +82,17 @@ describe("the start", () => {
     await click(button("Choose a folder"));
     expect(screen.getByRole("alert").textContent).toContain("belongs to Windows");
   });
+
+  it("shows bare rock when a look finds nothing", async () => {
+    const engine = mockEngine();
+    engine.scan = async (_roots, on) =>
+      on({ type: "done", finds: [], left: [], caches: [], seconds: 1, stopped: false });
+    render(App, { engine });
+    await pass();
+    await click(button(/Look through/));
+    expect(screen.getByRole("heading", { name: "Bare rock" })).toBeTruthy();
+    expect(button("Look again")).toBeTruthy();
+  });
 });
 
 describe("the theme and the keys", () => {
